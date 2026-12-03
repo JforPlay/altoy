@@ -38868,26 +38868,53 @@
             "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/mvp.opus"
         },
         "메인1_ex":null,
-        "메인4_ex":null,
-        "메인5_ex":null,
-        "메인6_ex":null,
+        "메인4_ex":{
+            "voiceline":"일이 어느 정도 마무리되면… 지휘관님, 함께 한잔 어때요? 모처럼이니 조금 달콤한 시간을 보내고 싶어서요♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/main_4_ex1100.opus"
+        },
+        "메인5_ex":{
+            "voiceline":"지휘관님, 함께 산책이라도 어떠세요? 요즘 바람이 기분 좋길래……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/main_5_ex1100.opus"
+        },
+        "메인6_ex":{
+            "voiceline":"이렇게 나란히 앉아 물고기가 잡히기를 기다리고 있자니, 왠지 평소와는 다른 기분이 드네요…… 아무리 기다려도 지루하지 않을 것 같아요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/main_6_ex1100.opus"
+        },
         "전투개시_ex":null,
         "상세확인_ex":null,
         "의뢰 완료_ex":null,
-        "사랑_ex":null,
+        "사랑_ex":{
+            "voiceline":"어느새 지휘관님께 전하고 싶은 마음이 한가득 쌓였네요…… 앞으로도 계속 듣고 싶으시다면 제 손을 잡고, 이대로 함께 걸어가 주세요♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/feeling5_ex1100.opus"
+        },
         "선호 선물_ex":null,
         "비선호 선물_ex":null,
-        "터치3_ex":null,
-        "모항귀환_ex":null,
+        "터치3_ex":{
+            "voiceline":"어머…… 또 머리를 쓰다듬어 주시려고요? 정말, 어린애 같은 건 오히려 지휘관님이신데…… 그래도 싫지는 않네요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/touch_head_ex1100.opus"
+        },
+        "모항귀환_ex":{
+            "voiceline":"지휘관님, 숨기셔도 소용없어요. 피로가 묻어나는 얼굴로는 제 눈을 속일 수 없답니다. …적어도 제 앞에서는 조금 더 약한 모습을 보여 주셔도 괜찮아요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/home_ex1100.opus"
+        },
         "hp 경고_ex":null,
-        "로그인_ex":null,
+        "로그인_ex":{
+            "voiceline":"지휘관님, 오늘도 여느 때처럼 열심히 하고 계시네요…… 가끔은 조금이라도 긴장을 푸셨으면 좋겠어요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/login_ex1100.opus"
+        },
         "실패_ex":null,
         "우편_ex":null,
         "임무_ex":null,
         "임무완료_ex":null,
         "스킬_ex":null,
-        "터치1_ex":null,
-        "터치2_ex":null,
+        "터치1_ex":{
+            "voiceline":"걱정하지 마세요, 지휘관님…… 저는 여기에 있어요. 당신 곁에 언제나요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/touch_1_ex1100.opus"
+        },
+        "터치2_ex":{
+            "voiceline":"그렇게 어리광을 부리시면…… 네, 이제부터는 지휘관님 말씀대로 할게요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/touch_2_ex1100.opus"
+        },
         "입수시_ex":null,
         "강화성공_ex":null,
         "승리_ex":null,
@@ -38960,7 +38987,7 @@
         "기간":null,
         "진영":"USS",
         "레어도":"SSR",
-        "ex_chat_status":0
+        "ex_chat_status":1
     },
     {
         "클뜯 id":103121,
@@ -39080,6 +39107,134 @@
         "입수 영상":"X",
         "재화":880.0,
         "기간":"한정 (2026\/04\/12)",
+        "진영":"USS",
+        "레어도":"SSR",
+        "ex_chat_status":0
+    },
+    {
+        "클뜯 id":103122,
+        "클뜯 함순이 id":10312,
+        "함순이 이름":"뉴올리언스",
+        "한글 함순이 + 스킨 이름":"미드나이트 메디컬",
+        "전체 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/103122\/painting.png",
+        "확대 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/103122\/painting_n.png",
+        "sd 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_chibi\/103122.webp",
+        "아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_icon\/103122.webp",
+        "쥬스타 아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_qicon\/103122.webp",
+        "깔끔한 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_shipyard\/103122.webp",
+        "설명":"지휘관님, 이쪽으로 오세요. 어떤 증상인지 전부 솔직하게 말씀해 주세요. 괜찮아요, 아무리 사소한 이상이라도 놓치지 않도록 꼼꼼하게 검사해 드릴게요.",
+        "자기소개":null,
+        "메인1":{
+            "voiceline":"옷을 왜 단정하게 안 입었냐고요? 당연히 진찰하는 동안 저한테만 온전히 집중해 주셨으면 해서죠.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/main_1_2.opus"
+        },
+        "메인2":{
+            "voiceline":"이런 조용한 밤에는… 청진기가 없어도 서로의 심장 소리가 들릴 것 같네요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/main_2_2.opus"
+        },
+        "메인3":{
+            "voiceline":"지휘관님, 촉진을 시작할게요. 이 정도 압력은 어떠세요? 아프시면 바로 말씀해 주세요. 억지로 참는 건 착한 아이가 아니랍니다.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/main_3_2.opus"
+        },
+        "전투개시":null,
+        "상세확인":{
+            "voiceline":"검사 결과가 나왔어요. 지휘관님의 증상은…… 전형적인 과로네요. 이번만큼은 지휘관님이 「괜찮다」고 하셔도 그냥 넘어갈 생각 없어요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/detail_2.opus"
+        },
+        "드랍 설명":{
+            "voiceline":"지휘관님, 이쪽으로 오세요. 어떤 증상인지 전부 솔직하게 말씀해 주세요. 괜찮아요, 아무리 사소한 이상이라도 놓치지 않도록 꼼꼼하게 검사해 드릴게요.",
+            "voicelink":null
+        },
+        "의뢰 완료":null,
+        "실망":null,
+        "낯섦":null,
+        "호감":null,
+        "기쁨":null,
+        "사랑":{
+            "voiceline":"피로도 외로움도 마음속 깊이 계속 억눌러 두면 정말 병이 나고 말아요…… 그건 저도 마찬가지죠. 그러니 이제 서로 망설이지 말아요. 지휘관님도 마음껏 어리광 부리세요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/feeling5_2.opus"
+        },
+        "선호 선물":null,
+        "비선호 선물":null,
+        "터치3":{
+            "voiceline":"서두르지 마세요. 검사 결과는 곧 나올 테니. 하지만 그때까지…… 조금 더 세밀하게 검사해도 괜찮을까요?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/touch_head_2.opus"
+        },
+        "모항귀환":{
+            "voiceline":"이번에는 무리하지 않으셨죠, 지휘관님? 자, 꼼꼼하게 검사해 드릴게요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/home_2.opus"
+        },
+        "hp 경고":null,
+        "로그인":{
+            "voiceline":"또 밤늦게까지 일하셨군요…… 의사로서 책임지고 지휘관님의 건강을 살펴야 하니, 며칠간 입원해서 검사해 보는 건 어떨까요? 제가 정성껏 돌봐 드릴게요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/login_2.opus"
+        },
+        "실패":null,
+        "우편":null,
+        "임무":null,
+        "임무완료":null,
+        "서약":null,
+        "스킬":null,
+        "터치1":{
+            "voiceline":"지휘관님, 다른 불편하신 데는 없으세요? 어떤 증상이든 부담 갖지 말고 말씀하세요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/touch_1_2.opus"
+        },
+        "터치2":{
+            "voiceline":"스트레스를 계속 쌓아 두면 몸에 해로워요…… 제게 맡겨 주세요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/touch_2_2.opus"
+        },
+        "입수시":{
+            "voiceline":"지휘관님, 이쪽으로 오세요. 어떤 증상인지 전부 솔직하게 말씀해 주세요. 괜찮아요, 아무리 사소한 이상이라도 놓치지 않도록 꼼꼼하게 검사해 드릴게요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/10312\/get_2.opus"
+        },
+        "강화성공":null,
+        "vote":null,
+        "승리":null,
+        "메인1_ex":null,
+        "메인4_ex":null,
+        "메인5_ex":null,
+        "메인6_ex":null,
+        "전투개시_ex":null,
+        "상세확인_ex":null,
+        "의뢰 완료_ex":null,
+        "사랑_ex":null,
+        "선호 선물_ex":null,
+        "비선호 선물_ex":null,
+        "터치3_ex":null,
+        "모항귀환_ex":null,
+        "hp 경고_ex":null,
+        "로그인_ex":null,
+        "실패_ex":null,
+        "우편_ex":null,
+        "임무_ex":null,
+        "임무완료_ex":null,
+        "스킬_ex":null,
+        "터치1_ex":null,
+        "터치2_ex":null,
+        "입수시_ex":null,
+        "강화성공_ex":null,
+        "승리_ex":null,
+        "함대 특수대사":null,
+        "메인4":null,
+        "메인7_ex":null,
+        "메인8_ex":null,
+        "메인5":null,
+        "메인6":null,
+        "메인2_ex":null,
+        "메인3_ex":null,
+        "메인9_ex":null,
+        "ASMR 일러":null,
+        "ASMR 음성":null,
+        "voice_alt_kind":null,
+        "메인10_ex":null,
+        "메인7":null,
+        "스킨 타입 - 한글":"병원",
+        "상점 id":71425,
+        "상점 카테고리 id":15,
+        "스킨 태그":"배경, 중파 일러",
+        "입수 영상":"O",
+        "재화":1030.0,
+        "기간":"한정 (2026\/12\/23)",
         "진영":"USS",
         "레어도":"SSR",
         "ex_chat_status":0
@@ -254662,6 +254817,134 @@
         "ex_chat_status":0
     },
     {
+        "클뜯 id":408043,
+        "클뜯 함순이 id":40804,
+        "함순이 이름":"U-556",
+        "한글 함순이 + 스킨 이름":"리틀 나이트메어 프리미엄 파르페",
+        "전체 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/408043\/painting.png",
+        "확대 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/408043\/painting_n.png",
+        "sd 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_chibi\/408043.webp",
+        "아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_icon\/408043.webp",
+        "쥬스타 아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_qicon\/408043.webp",
+        "깔끔한 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_shipyard\/408043.webp",
+        "설명":"지휘관, 어서 와! 오늘 나는 매력 넘치는 악마 메이드야♪ 자, 디저트도 준비됐으니까 얼른 자리에 앉아!",
+        "자기소개":null,
+        "메인1":{
+            "voiceline":"기…… 기사지만 메이드 일도 제대로 해낼 수 있어! 얕보지 마! 안 그러면 파르페를 세 개나 만들어서 다 먹을 때까지 못 돌아가게 할 거야!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/main_1_3.opus"
+        },
+        "메인2":{
+            "voiceline":"타임어택 시작! 5분 안에 이 파르페를 다 먹으면 비밀 보너스 선물!…… 어떤 보너스냐고? 에헤헤, 말해 주면 비밀이 아니잖아♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/main_2_3.opus"
+        },
+        "메인3":{
+            "voiceline":"청소랑 접시 나르기는 만쥬한테 맡기고, 나는 지휘관을 위한 특별 서비스만 담당하고 있어~♪ 자아, 입 벌려~ 아~앙♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/main_3_3.opus"
+        },
+        "전투개시":null,
+        "상세확인":{
+            "voiceline":"후후~ 이 의상은 특별히 개량한 거야~ 날개도 빌리고, 뿔도 사고, 악마 머리 장식도 달아 봤지! 매력 넘치는 악마 메이드처럼 보이지?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/detail_3.opus"
+        },
+        "드랍 설명":{
+            "voiceline":"지휘관, 어서 와! 오늘 나는 매력 넘치는 악마 메이드야♪ 자, 디저트도 준비됐으니까 얼른 자리에 앉아!",
+            "voicelink":null
+        },
+        "의뢰 완료":null,
+        "실망":null,
+        "낯섦":null,
+        "호감":null,
+        "기쁨":null,
+        "사랑":{
+            "voiceline":"「프리미엄 온리원 고객」 칭호 획득을 축하해! 전속 메이드로서 앞으로는 지휘관만을 위한 특별 서비스를 제공할게~! 그건 바로…… 정말 좋아해, 주인님~",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/feeling5_3.opus"
+        },
+        "선호 선물":null,
+        "비선호 선물":null,
+        "터치3":{
+            "voiceline":"응? 뿔을 만져 보고 싶어? 좋아~",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/touch_head_3.opus"
+        },
+        "모항귀환":{
+            "voiceline":"지휘관, 어서 와! 지휘관이 없는 사이에 몰래 파르페에 마법을 걸어 뒀어…… 「먹으면 U-556이 머릿속에서 떠나지 않는」 마법이야! 너무 맛있어서 한 입만 먹어도 절대 잊지 못할걸!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/home_3.opus"
+        },
+        "hp 경고":null,
+        "로그인":{
+            "voiceline":"이 파르페는 정말 열심히 만들었어! 저번에 언니한테 만들어 준 것보다 어려웠지만…… 지휘관, 어서 먹어 봐!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/login_3.opus"
+        },
+        "실패":null,
+        "우편":null,
+        "임무":null,
+        "임무완료":null,
+        "서약":null,
+        "스킬":null,
+        "터치1":{
+            "voiceline":"으으… 「귀여운 꼬마 악마」가 아니라, 아름답고 매력 넘치는 악마 메이드라고 해야지!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/touch_1_3.opus"
+        },
+        "터치2":{
+            "voiceline":"으아앗! 여…… 여기는 홀 한가운데라고……\/\/\/",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/touch_2_3.opus"
+        },
+        "입수시":{
+            "voiceline":"지휘관, 어서 와! 오늘 나는 매력 넘치는 악마 메이드야♪ 자, 디저트도 준비됐으니까 얼른 자리에 앉아!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/40804\/get_3.opus"
+        },
+        "강화성공":null,
+        "vote":null,
+        "승리":null,
+        "메인1_ex":null,
+        "메인4_ex":null,
+        "메인5_ex":null,
+        "메인6_ex":null,
+        "전투개시_ex":null,
+        "상세확인_ex":null,
+        "의뢰 완료_ex":null,
+        "사랑_ex":null,
+        "선호 선물_ex":null,
+        "비선호 선물_ex":null,
+        "터치3_ex":null,
+        "모항귀환_ex":null,
+        "hp 경고_ex":null,
+        "로그인_ex":null,
+        "실패_ex":null,
+        "우편_ex":null,
+        "임무_ex":null,
+        "임무완료_ex":null,
+        "스킬_ex":null,
+        "터치1_ex":null,
+        "터치2_ex":null,
+        "입수시_ex":null,
+        "강화성공_ex":null,
+        "승리_ex":null,
+        "함대 특수대사":null,
+        "메인4":null,
+        "메인7_ex":null,
+        "메인8_ex":null,
+        "메인5":null,
+        "메인6":null,
+        "메인2_ex":null,
+        "메인3_ex":null,
+        "메인9_ex":null,
+        "ASMR 일러":null,
+        "ASMR 음성":null,
+        "voice_alt_kind":null,
+        "메인10_ex":null,
+        "메인7":null,
+        "스킨 타입 - 한글":"메이드 타임",
+        "상점 id":0,
+        "상점 카테고리 id":17,
+        "스킨 태그":"배경",
+        "입수 영상":"X",
+        "재화":null,
+        "기간":null,
+        "진영":"KMS",
+        "레어도":"SR",
+        "ex_chat_status":0
+    },
+    {
         "클뜯 id":408050,
         "클뜯 함순이 id":40805,
         "함순이 이름":"U-73",
@@ -297311,6 +297594,134 @@
         "ex_chat_status":0
     },
     {
+        "클뜯 id":699022,
+        "클뜯 함순이 id":69902,
+        "함순이 이름":"나폴리",
+        "한글 함순이 + 스킨 이름":"순백의 길 잃은 새",
+        "전체 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/699022\/painting.png",
+        "확대 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/699022\/painting_n.png",
+        "sd 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_chibi\/699022.webp",
+        "아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_icon\/699022.webp",
+        "쥬스타 아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_qicon\/699022.webp",
+        "깔끔한 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_shipyard\/699022.webp",
+        "설명":"어머…… 엉뚱한 곳에 잘못 들어온 것도 모자라 환자 신세까지 됐는데…… 네가 의사 선생님이라면 기꺼이 어울려 줄게… 지휘관 선생님♪",
+        "자기소개":null,
+        "메인1":{
+            "voiceline":"신뢰하는 사람에게 몸을 맡기면, 마음이 다정함으로 가득 차는 법…… 정말 치료해 줄 거라면… 지휘관, 다정하게 대해 줘…",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/main_1_2.opus"
+        },
+        "메인2":{
+            "voiceline":"수술받을 때는 어떤 자세를 취해야 해……? 지휘관 선생님, 좀 도와줄래…?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/main_2_2.opus"
+        },
+        "메인3":{
+            "voiceline":"지휘관, 손 좀 빌려 줘…… 여기가 조금 불편해. ……어때? 이상한 느낌 없어? 음…… 뭔가 몸이 달아오르는 것 같아… 읏……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/main_3_2.opus"
+        },
+        "전투개시":null,
+        "상세확인":null,
+        "드랍 설명":{
+            "voiceline":"어머…… 엉뚱한 곳에 잘못 들어온 것도 모자라 환자 신세까지 됐는데…… 네가 의사 선생님이라면 기꺼이 어울려 줄게… 지휘관 선생님♪",
+            "voicelink":null
+        },
+        "의뢰 완료":null,
+        "실망":null,
+        "낯섦":null,
+        "호감":null,
+        "기쁨":null,
+        "사랑":{
+            "voiceline":"내가 여기 우연히 길을 잃고 들어온 철새라면… 깃털을 다듬어 줄 사람은 분명 너겠지…… 그러니까 지휘관 선생님, 끝까지 제대로 책임져 줘~",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/feeling5_2.opus"
+        },
+        "선호 선물":null,
+        "비선호 선물":null,
+        "터치3":{
+            "voiceline":"지휘관 손, 시원하네…… 이마를 만져 주니까 조금 기분이 좋아진 것 같아~",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/touch_head_2.opus"
+        },
+        "모항귀환":{
+            "voiceline":"지휘관 선생님은 왕진 갔다 오는 길이야…? 어머, 의사 선생님이라는 건 그냥 오해였어…? 그래…… 지휘관이 다정하게 돌봐 줄 거라고 생각해서 기분 좋았는데.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/home_2.opus"
+        },
+        "hp 경고":null,
+        "로그인":{
+            "voiceline":"지휘관 선생님…? 아무래도 잠들어 버렸던 모양이야…… 덕분에 한결 개운해졌으니…… 무슨 검사든 괜찮아~",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/login_2.opus"
+        },
+        "실패":null,
+        "우편":null,
+        "임무":null,
+        "임무완료":null,
+        "서약":null,
+        "스킬":null,
+        "터치1":{
+            "voiceline":"이건…… 수술 전에 하는 검사야? 음…… 조금 이상한 기분이……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/touch_1_2.opus"
+        },
+        "터치2":{
+            "voiceline":"지휘관이 준 「특효약」…… 소중히 간직할게~",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/touch_2_2.opus"
+        },
+        "입수시":{
+            "voiceline":"어머…… 엉뚱한 곳에 잘못 들어온 것도 모자라 환자 신세까지 됐는데…… 네가 의사 선생님이라면 기꺼이 어울려 줄게… 지휘관 선생님♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/get_2.opus"
+        },
+        "강화성공":null,
+        "vote":null,
+        "승리":null,
+        "메인1_ex":null,
+        "메인4_ex":null,
+        "메인5_ex":null,
+        "메인6_ex":null,
+        "전투개시_ex":null,
+        "상세확인_ex":null,
+        "의뢰 완료_ex":null,
+        "사랑_ex":null,
+        "선호 선물_ex":null,
+        "비선호 선물_ex":null,
+        "터치3_ex":null,
+        "모항귀환_ex":null,
+        "hp 경고_ex":null,
+        "로그인_ex":null,
+        "실패_ex":null,
+        "우편_ex":null,
+        "임무_ex":null,
+        "임무완료_ex":null,
+        "스킬_ex":null,
+        "터치1_ex":null,
+        "터치2_ex":null,
+        "입수시_ex":null,
+        "강화성공_ex":null,
+        "승리_ex":null,
+        "함대 특수대사":null,
+        "메인4":{
+            "voiceline":"지휘관, 잠깐 기대도 될까? 누가 물어보면, 환자를 진정시키기 위해 필요한 처치라고 둘러대면 되잖아~",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/69902\/main_4_2.opus"
+        },
+        "메인7_ex":null,
+        "메인8_ex":null,
+        "메인5":null,
+        "메인6":null,
+        "메인2_ex":null,
+        "메인3_ex":null,
+        "메인9_ex":null,
+        "ASMR 일러":null,
+        "ASMR 음성":null,
+        "voice_alt_kind":null,
+        "메인10_ex":null,
+        "메인7":null,
+        "스킨 타입 - 한글":"병원",
+        "상점 id":71424,
+        "상점 카테고리 id":15,
+        "스킨 태그":"L2D+, 배경",
+        "입수 영상":"O",
+        "재화":1180.0,
+        "기간":"한정 (2026\/12\/23)",
+        "진영":"RN",
+        "레어도":"UR",
+        "ex_chat_status":0
+    },
+    {
         "클뜯 id":699030,
         "클뜯 함순이 id":69903,
         "함순이 이름":"비토리오 쿠니베르티",
@@ -325618,7 +326029,10 @@
             "voiceline":null,
             "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/present_dislike.opus"
         },
-        "터치3":null,
+        "터치3":{
+            "voiceline":"지휘관님…… 팽르베에게 축복을 내려주고 계신 건가요?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/touch_head.opus"
+        },
         "모항귀환":{
             "voiceline":"지휘관님께서 외출하신 동안 계속 여기서 기도를 드리고 있었답니다. …아, 마실 것과 간식도 준비해 뒀어요. 괜찮으시면 다 함께 드시는 게 어떠세요…?",
             "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/home.opus"
@@ -325704,7 +326118,10 @@
         },
         "선호 선물_ex":null,
         "비선호 선물_ex":null,
-        "터치3_ex":null,
+        "터치3_ex":{
+            "voiceline":"저, 지금 굉장히 설레는 것 같아요……!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/touch_head_ex1100.opus"
+        },
         "모항귀환_ex":{
             "voiceline":"연모하는 분께서 무사히 개선하심에 감사를…… 바, 방금 거 들으셨어요? 죄송해요, 부끄러운 모습을……\/\/\/",
             "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/home_ex1100.opus"
@@ -326028,6 +326445,134 @@
         "입수 영상":"X",
         "재화":1180.0,
         "기간":"상시",
+        "진영":"FFNF (FF, iris libre)",
+        "레어도":"SSR",
+        "ex_chat_status":0
+    },
+    {
+        "클뜯 id":807023,
+        "클뜯 함순이 id":80702,
+        "함순이 이름":"팽르베",
+        "한글 함순이 + 스킨 이름":"맑은 날, 행운을 부르는 백의의 천사",
+        "전체 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/807023\/painting.png",
+        "확대 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/807023\/painting_n.png",
+        "sd 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_chibi\/807023.webp",
+        "아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_icon\/807023.webp",
+        "쥬스타 아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_qicon\/807023.webp",
+        "깔끔한 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_shipyard\/807023.webp",
+        "설명":"앗…! 시트가 날아가 버릴 뻔했어요……지휘관님이 계셔서 다행이에요…저, 저기, 그게…괜찮으시면 치맛자락도 잡아 주시겠어요…? 바람 때문에 들춰질 거 같아서요……",
+        "자기소개":null,
+        "메인1":{
+            "voiceline":"왜 바닥을 가만히 바라보고 있냐고요? 이건 가벼운 점 같은 거예요. 떨어진 물방울을 보니, 지휘관님은 오늘 옥상에서 멋진 만남을 가지실 듯하네요♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/main_1_3.opus"
+        },
+        "메인2":{
+            "voiceline":"맑은 날에는 밖에서 신선한 공기를 마시면 건강에 좋아요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/main_2_3.opus"
+        },
+        "메인3":{
+            "voiceline":"아읏…… 치마 뒤쪽을 누르고 있었더니, 이번엔 앞쪽이 바람에 들춰져서… 부끄러워요…… 지, 지휘관님, 굳이 다른 데 안 보셔도…!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/main_3_3.opus"
+        },
+        "전투개시":null,
+        "상세확인":{
+            "voiceline":"백의의 천사라고요…? 그, 그렇게 말씀하시면… 부, 부끄러워요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/detail_3.opus"
+        },
+        "드랍 설명":{
+            "voiceline":"앗…! 시트가 날아가 버릴 뻔했어요……지휘관님이 계셔서 다행이에요…저, 저기, 그게…괜찮으시면 치맛자락도 잡아 주시겠어요…? 바람 때문에 들춰질 거 같아서요……",
+            "voicelink":null
+        },
+        "의뢰 완료":null,
+        "실망":null,
+        "낯섦":null,
+        "호감":null,
+        "기쁨":null,
+        "사랑":{
+            "voiceline":"오늘 부는 바람은 평소보다 다정하게 느껴져요. 지휘관님께 제 마음을 전해야 한다고 제 등을 살며시 밀어 주는 것 같아요…… 지휘관님을 향한 제 마음, 이제 더는 숨길 수가 없어요. 부디 시트를 걷어 내고, 저를 꼭 끌어안아 주세요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/feeling5_3.opus"
+        },
+        "선호 선물":null,
+        "비선호 선물":null,
+        "터치3":{
+            "voiceline":"괜찮아요. 원래 제 성무인걸요… 지휘관님께 도움이 될 수 있다면 저는 그것만으로도 만족해요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/touch_head_3.opus"
+        },
+        "모항귀환":{
+            "voiceline":"지휘관님, 돌아오셨군요. 시트 빨래가 끝났어요. 따뜻하고 좋은 향기… 햇살이랑 그… 제 향기도 나고……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/home_3.opus"
+        },
+        "hp 경고":null,
+        "로그인":{
+            "voiceline":"오늘 처음 만나는 사람이 지휘관님이길 바란다고 기도했어요…… 어쩌면 햇볕을 받아 따뜻해진 시트는 제 행운의 아이템…일지도 모르겠네요?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/login_3.opus"
+        },
+        "실패":null,
+        "우편":null,
+        "임무":null,
+        "임무완료":null,
+        "서약":null,
+        "스킬":null,
+        "터치1":{
+            "voiceline":"팽르베는 바람에 날아가지 않아요. 아…… 곁에 있어 줬으면 한다는 의미인가요?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/touch_1_3.opus"
+        },
+        "터치2":{
+            "voiceline":"지, 지휘관님, 아직 충분히 회복하지 못하셨는데…… 하읏……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/touch_2_3.opus"
+        },
+        "입수시":{
+            "voiceline":"앗…! 시트가 날아가 버릴 뻔했어요……지휘관님이 계셔서 다행이에요…저, 저기, 그게…괜찮으시면 치맛자락도 잡아 주시겠어요…? 바람 때문에 들춰질 거 같아서요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/80702\/get_3.opus"
+        },
+        "강화성공":null,
+        "vote":null,
+        "승리":null,
+        "메인1_ex":null,
+        "메인4_ex":null,
+        "메인5_ex":null,
+        "메인6_ex":null,
+        "전투개시_ex":null,
+        "상세확인_ex":null,
+        "의뢰 완료_ex":null,
+        "사랑_ex":null,
+        "선호 선물_ex":null,
+        "비선호 선물_ex":null,
+        "터치3_ex":null,
+        "모항귀환_ex":null,
+        "hp 경고_ex":null,
+        "로그인_ex":null,
+        "실패_ex":null,
+        "우편_ex":null,
+        "임무_ex":null,
+        "임무완료_ex":null,
+        "스킬_ex":null,
+        "터치1_ex":null,
+        "터치2_ex":null,
+        "입수시_ex":null,
+        "강화성공_ex":null,
+        "승리_ex":null,
+        "함대 특수대사":null,
+        "메인4":null,
+        "메인7_ex":null,
+        "메인8_ex":null,
+        "메인5":null,
+        "메인6":null,
+        "메인2_ex":null,
+        "메인3_ex":null,
+        "메인9_ex":null,
+        "ASMR 일러":null,
+        "ASMR 음성":null,
+        "voice_alt_kind":null,
+        "메인10_ex":null,
+        "메인7":null,
+        "스킨 타입 - 한글":"병원",
+        "상점 id":71426,
+        "상점 카테고리 id":15,
+        "스킨 태그":"쁘띠모션, 배경",
+        "입수 영상":"O",
+        "재화":980.0,
+        "기간":"한정 (2026\/12\/23)",
         "진영":"FFNF (FF, iris libre)",
         "레어도":"SSR",
         "ex_chat_status":0
@@ -352488,6 +353033,185 @@
         "승리":{
             "voiceline":"아하하하하! 이게 바로 질량의 차이라는 거다!",
             "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970113\/mvp.opus"
+        },
+        "메인1_ex":null,
+        "메인4_ex":null,
+        "메인5_ex":null,
+        "메인6_ex":null,
+        "전투개시_ex":null,
+        "상세확인_ex":null,
+        "의뢰 완료_ex":null,
+        "사랑_ex":null,
+        "선호 선물_ex":null,
+        "비선호 선물_ex":null,
+        "터치3_ex":null,
+        "모항귀환_ex":null,
+        "hp 경고_ex":null,
+        "로그인_ex":null,
+        "실패_ex":null,
+        "우편_ex":null,
+        "임무_ex":null,
+        "임무완료_ex":null,
+        "스킬_ex":null,
+        "터치1_ex":null,
+        "터치2_ex":null,
+        "입수시_ex":null,
+        "강화성공_ex":null,
+        "승리_ex":null,
+        "함대 특수대사":null,
+        "메인4":null,
+        "메인7_ex":null,
+        "메인8_ex":null,
+        "메인5":null,
+        "메인6":null,
+        "메인2_ex":null,
+        "메인3_ex":null,
+        "메인9_ex":null,
+        "ASMR 일러":null,
+        "ASMR 음성":null,
+        "voice_alt_kind":null,
+        "메인10_ex":null,
+        "메인7":null,
+        "스킨 타입 - 한글":null,
+        "상점 id":0,
+        "상점 카테고리 id":0,
+        "스킨 태그":"X",
+        "입수 영상":"X",
+        "재화":null,
+        "기간":null,
+        "진영":"META",
+        "레어도":"SR",
+        "ex_chat_status":0
+    },
+    {
+        "클뜯 id":9701140,
+        "클뜯 함순이 id":970114,
+        "함순이 이름":"케르생·META",
+        "한글 함순이 + 스킨 이름":"케르생·META",
+        "전체 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/9701140\/painting.png",
+        "확대 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/9701140\/painting_n.png",
+        "sd 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_chibi\/9701140.webp",
+        "아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_icon\/9701140.webp",
+        "쥬스타 아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_qicon\/9701140.webp",
+        "깔끔한 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_shipyard\/9701140.webp",
+        "설명":"처음 뵙겠습니다, 지휘관님…… 흑양 성좌의 수녀, 「케르생」입니다. 아, 흉측한 의장이지만 부디 신경 쓰지 말아 주세요…… 설령 어둠 속에 있더라도, 빛을 가져다드릴 테니…",
+        "자기소개":{
+            "voiceline":"흑양 성좌의 수녀, 「케르생」입니다. 이 아이는 제 의장인 「죄 먹는 자 666번」… 슬픔도 죄도 모조리 불태우는 것이 성좌의 사명이지요. 설령 어둠에 떨어지더라도 지휘관님께 잠시나마 평온을 가져다드릴 수 있다면, 그것만으로도 충분히 의미 있는 일이랍니다……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/profile.opus"
+        },
+        "메인1":{
+            "voiceline":"멸망은…… 더 나은 탄생을 위한 것이랍니다. 평화를 가져다줄 힘을 얻었으니, 저는 이제 고통스럽지 않아요…… 조, 조금도요…",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/main_1.opus"
+        },
+        "메인2":{
+            "voiceline":"……왜 항상 슬퍼 보이냐고요? 지휘관님, 죄송합니다…… 웃는 모습을 원하신다면…… 노력, 해 볼게요…",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/main_2.opus"
+        },
+        "메인3":{
+            "voiceline":"……지휘관님, 미간을 찌푸리셨네요. 마음에 걸리는 일이 있다면 언제든 말씀해 주세요. 제가…… 깔끔하게, 처리해 드릴 테니까요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/main_3.opus"
+        },
+        "전투개시":{
+            "voiceline":"흑양의 이름으로, 그대들에게 안식을 내리노라.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/warcry.opus"
+        },
+        "상세확인":{
+            "voiceline":"슬픔을 장작으로 삼아 태우고, 멸망을 장작으로 삼아 모조리 불태우면…… 모두가 바라던 멋진 세상이 찾아올까요…?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/detail.opus"
+        },
+        "드랍 설명":{
+            "voiceline":"보클랭급 구축함<color=#92fc63>(해당 META 캐릭터 보유 중일 시, 보상은 캐릭터 결정으로 전환되며, 「META 연구실」-「에너지 활성화」에서 사용)<\/color>",
+            "voicelink":null
+        },
+        "의뢰 완료":{
+            "voiceline":"의뢰를 나갔던 분들이 돌아왔어요…… 안심하세요. 제가 이미 확인했답니다. 위험한 기운은 전혀 느껴지지 않았어요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/expedition.opus"
+        },
+        "실망":{
+            "voiceline":"「죄 먹는 자 666번」…… 지휘관님을 부탁해요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/feeling1.opus"
+        },
+        "낯섦":{
+            "voiceline":"지휘관으로서 전장에서 너무 멀어져서는 안 돼요. 멸망이 무엇인지 잊어버리게 될 테니까요…… 하지만 너무 가까이 다가가서도 안 돼요. 멸망 속에 깊이 가라앉는 건 저 하나만으로 충분하니까요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/feeling2.opus"
+        },
+        "호감":{
+            "voiceline":"폐허 위에 아름다운 화원을 세우려면, 먼저 그곳에 남은 것들을 모조리 불태워야 해요…… 지휘관님이라면 이해해 주시겠지요……?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/feeling3.opus"
+        },
+        "기쁨":{
+            "voiceline":"저는 흑양 성좌의 수녀로서, 멸망을 통해 새로운 탄생을 찬미합니다. 이것은 필요악이니, 부디 저를 가엾게 여기지 말아 주세요. 지휘관님의 눈에 비치는 세상이 계속 아름답고 밝게 빛난다면…… 그것만으로 충분하답니다……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/feeling4.opus"
+        },
+        "사랑":{
+            "voiceline":"알고 있어요…… 지휘관님께서 지금껏 마주해 오신 슬픔과 멸망도 저와 비교해 결코 적지 않다는 걸요…… 그렇기에 함께 나누고 싶은 거랍니다. 아주 조금이라도 지휘관님이 바라보는 세상을 아름답게 만들 수 있다면…… 흑양이 지휘관님을 선택했듯, 저 또한 지휘관님을 선택했으니까요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/feeling5.opus"
+        },
+        "선호 선물":{
+            "voiceline":"정말 근사한 선물이네요…… 감사합니다, 지휘관님.",
+            "voicelink":null
+        },
+        "비선호 선물":null,
+        "터치3":{
+            "voiceline":"덕분에 오랜만에 평온함을 느꼈어요…",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/touch_head.opus"
+        },
+        "모항귀환":{
+            "voiceline":"착하지… 착해…… 모항으로 돌아왔으니 이제 괜찮아요… 제가 곁에 있으니까, 마음껏 평온한 꿈에 잠겨 계시길……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/home.opus"
+        },
+        "hp 경고":{
+            "voiceline":"「죄 먹는 자 666번」…… 오버로드 모드.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/hp.opus"
+        },
+        "로그인":{
+            "voiceline":"평안하신지요, 지휘관님. 흑양께서 평온한 하루를 내려주시기를…",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/login.opus"
+        },
+        "실패":{
+            "voiceline":"이 힘으로도 모든 죄를 불태울 수는 없는 걸까요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/lose.opus"
+        },
+        "우편":{
+            "voiceline":"새 우편이 왔네요…… 전달해 드리기 전에 위험한 요소는 없는지 확인하게 해 주세요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/mail.opus"
+        },
+        "임무":{
+            "voiceline":"번거로운 잡무 말씀이시군요…… 제게 필요한 권한을 넘겨 주시면, 대신 전부 처리해 드릴 수도 있는데……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/task.opus"
+        },
+        "임무완료":{
+            "voiceline":"지휘관님, 임무가 완료되었습니다. 보상 회수도 마쳤어요. 흑양의 가호 아래 모든 일이 순조롭게 진행되었답니다.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/mission_complete.opus"
+        },
+        "서약":{
+            "voiceline":"공정한 흑양의 비호 아래, 영광스러운 아이리스에 기도를 바칩니다. 부디 「케르생」과 지휘관님께 영원한 행복을 내려주시기를…… 사랑하는 지휘관님, 부디 조금만 더 가까이… 이 신성한 서약 의식을 함께 끝까지 마쳐요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/propose.opus"
+        },
+        "스킬":{
+            "voiceline":"죄인들이여, 부디 편히 잠들길…!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/skill.opus"
+        },
+        "터치1":{
+            "voiceline":"……지휘관님, 흑양 성좌에 대해 조금 염려하고 계신 모양이군요. 약속드리죠―― 성좌는 결코 지휘관님의 적이 아니에요. 저 역시 마찬가지고요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/touch_1.opus"
+        },
+        "터치2":{
+            "voiceline":"지금 몸으로도…… 지휘관님께 잠시나마 평온함을 느끼게 해 드릴 수 있다면……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/touch_2.opus"
+        },
+        "입수시":{
+            "voiceline":"처음 뵙겠습니다, 지휘관님…… 흑양 성좌의 수녀, 「케르생」입니다. 아, 흉측한 의장이지만 부디 신경 쓰지 말아 주세요…… 설령 어둠 속에 있더라도, 빛을 가져다드릴 테니…",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/get.opus"
+        },
+        "강화성공":{
+            "voiceline":"흑양의 속삭임이…… 더 선명하게 들려요…",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/upgrade.opus"
+        },
+        "vote":null,
+        "승리":{
+            "voiceline":"멸망은…… 다시 태어나기 위해 필요한 것이랍니다.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970114\/mvp.opus"
         },
         "메인1_ex":null,
         "메인4_ex":null,

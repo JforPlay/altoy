@@ -4562,6 +4562,10 @@
             {
                 "kind": "scene",
                 "label": "AEBCSHestiaPage"
+            },
+            {
+                "kind": "scene",
+                "label": "AEBCSStoryPage"
             }
         ],
         "year": null
@@ -11440,6 +11444,10 @@
             },
             {
                 "kind": "scene",
+                "label": "BlackFriday2026SkinMagazinePage"
+            },
+            {
+                "kind": "scene",
                 "label": "ShiningMagicSignPage"
             },
             {
@@ -13814,8 +13822,8 @@
                 "year": 2026
             },
             {
-                "kind": "main",
-                "label": "환몽 간주곡"
+                "kind": "event",
+                "label": "모항 패션 컬렉션: 설레는 진료 시간"
             }
         ],
         "year": 2024
@@ -13834,25 +13842,25 @@
         "usage": [
             {
                 "kind": "event",
-                "label": "개막! 천사들의 벽람 무대 - 「무대편」"
+                "label": "개막! 천사들의 벽람 무대 - 「무대편」",
+                "year": 2026
             },
             {
                 "kind": "event",
-                "label": "개막! 천사들의 벽람 무대 - 「일상편」"
+                "label": "개막! 천사들의 벽람 무대 - 「일상편」",
+                "year": 2026
             },
             {
                 "kind": "skin",
                 "label": "몸도 마음도",
+                "year": 2026,
                 "gid": 1180001
             },
             {
                 "kind": "skin",
                 "label": "행운의 그대에게",
+                "year": 2026,
                 "gid": 1180002
-            },
-            {
-                "kind": "scene",
-                "label": "AEBCSStoryPage"
             },
             {
                 "kind": "scene",
@@ -13863,7 +13871,7 @@
                 "label": "TwoPointFiveStagePage"
             }
         ],
-        "year": null
+        "year": 2026
     },
     "story-richang-partynight": {
         "name": "story-richang-partynight",
@@ -13926,6 +13934,10 @@
                 "kind": "event",
                 "label": "이상한 일상 진행 중",
                 "year": 2026
+            },
+            {
+                "kind": "event",
+                "label": "모항 패션 컬렉션: 설레는 진료 시간"
             },
             {
                 "kind": "scene",
@@ -14060,6 +14072,10 @@
                 "kind": "event",
                 "label": "Fight! 도시 구직 대작전!",
                 "year": 2026
+            },
+            {
+                "kind": "event",
+                "label": "모항 패션 컬렉션: 설레는 진료 시간"
             },
             {
                 "kind": "main",
@@ -15549,6 +15565,10 @@
                 "kind": "event",
                 "label": "럭셔리! 드림! 골든 베이",
                 "year": 2026
+            },
+            {
+                "kind": "scene",
+                "label": "BlackFriday2026DiscountPage"
             }
         ],
         "year": 2025
@@ -16029,23 +16049,17 @@
         "usage": [
             {
                 "kind": "event",
-                "label": "개막! 천사들의 벽람 무대 - 「무대편」"
+                "label": "개막! 천사들의 벽람 무대 - 「무대편」",
+                "year": 2026
             },
             {
                 "kind": "event",
-                "label": "개막! 천사들의 벽람 무대 - 「일상편」"
+                "label": "개막! 천사들의 벽람 무대 - 「일상편」",
+                "year": 2026
             },
             {
                 "kind": "opsi",
                 "label": "보스 함대"
-            },
-            {
-                "kind": "scene",
-                "label": "LoginScene"
-            },
-            {
-                "kind": "scene",
-                "label": "NewMainScene"
             },
             {
                 "kind": "scene",
@@ -16060,7 +16074,7 @@
                 "label": "TwoPointFiveOmenPage"
             }
         ],
-        "year": null
+        "year": 2026
     },
     "theme-akagi-inside": {
         "name": "theme-akagi-inside",
@@ -17019,10 +17033,6 @@
             },
             {
                 "kind": "scene",
-                "label": "BayardTecCatchupPage"
-            },
-            {
-                "kind": "scene",
                 "label": "BrestTecCatchupPage"
             },
             {
@@ -17048,6 +17058,10 @@
             {
                 "kind": "scene",
                 "label": "KearsargeTecCatchUpPage"
+            },
+            {
+                "kind": "scene",
+                "label": "NewPlymouthTecCatchupPage"
             }
         ],
         "year": null
@@ -17514,6 +17528,10 @@
             {
                 "kind": "scene",
                 "label": "AnniversaryNineMainPage"
+            },
+            {
+                "kind": "scene",
+                "label": "BlackFriday2026Page"
             },
             {
                 "kind": "scene",
@@ -20452,7 +20470,8 @@
             },
             {
                 "kind": "event",
-                "label": "개막! 천사들의 벽람 무대 - 「무대편」"
+                "label": "개막! 천사들의 벽람 무대 - 「무대편」",
+                "year": 2026
             },
             {
                 "kind": "main",

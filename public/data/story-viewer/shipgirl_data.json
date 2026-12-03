@@ -1119,6 +1119,10 @@
         "name": "만취하여 잔을 비우는 밤",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/103121.webp"
     },
+    "103122": {
+        "name": "미드나이트 메디컬",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/103122.webp"
+    },
     "103130": {
         "name": "미니애폴리스",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/103130.webp"
@@ -7443,6 +7447,10 @@
         "name": "Cruiserush Knight",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/408042.webp"
     },
+    "408043": {
+        "name": "리틀 나이트메어 프리미엄 파르페",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/408043.webp"
+    },
     "408050": {
         "name": "U-73",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/408050.webp"
@@ -8487,6 +8495,10 @@
         "name": "Dreamy Night",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/699021.webp"
     },
+    "699022": {
+        "name": "순백의 길 잃은 새",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/699022.webp"
+    },
     "699030": {
         "name": "비토리오 쿠니베르티",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/699030.webp"
@@ -9194,6 +9206,10 @@
     "807022": {
         "name": "생크림에 행운 있으라",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/807022.webp"
+    },
+    "807023": {
+        "name": "맑은 날, 행운을 부르는 백의의 천사",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/807023.webp"
     },
     "808010": {
         "name": "쉬르쿠프 ",
@@ -11322,6 +11338,10 @@
     "9701130": {
         "name": "소브라지텔니·META",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/9701130.webp"
+    },
+    "9701140": {
+        "name": "케르생·META",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/9701140.webp"
     },
     "9702010": {
         "name": "헬레나·META",

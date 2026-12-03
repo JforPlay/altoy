@@ -103149,7 +103149,8 @@
             ]
         },
         "description": [
-            "한정 이벤트: 어리석은 자의 천칭"
+            "이벤트: 만월이 밝아오기 전에",
+            "소형함 건조"
         ],
         "name": "하츠즈키",
         "gift_dislike": [
@@ -103407,7 +103408,8 @@
             ]
         },
         "description": [
-            "한정 이벤트: 어리석은 자의 천칭"
+            "이벤트: 만월이 밝아오기 전에",
+            "연습 상점(랜덤 출현)"
         ],
         "name": "아사나기",
         "gift_dislike": [
@@ -105403,7 +105405,8 @@
             ]
         },
         "description": [
-            "한정 이벤트: 어리석은 자의 천칭"
+            "이벤트: 만월이 밝아오기 전에",
+            "소형함 건조"
         ],
         "name": "나토리",
         "gift_dislike": [
@@ -114992,7 +114995,9 @@
             ]
         },
         "description": [
-            "한정 이벤트: 어리석은 자의 천칭"
+            "이벤트: 만월이 밝아오기 전에",
+            "대형함 건조, 특형함 건조",
+            "상설 UR 함선 교환"
         ],
         "name": "운젠",
         "gift_dislike": [
@@ -121146,7 +121151,8 @@
             ]
         },
         "description": [
-            "한정 이벤트: 어리석은 자의 천칭"
+            "이벤트: 만월이 밝아오기 전에",
+            "대형함 건조"
         ],
         "name": "오와리",
         "gift_dislike": [
@@ -213958,6 +213964,273 @@
         "tag_list": [
             "SoobrazitelnyMETA",
             "SoobrazitelnyMETA"
+        ],
+        "timer": null,
+        "light": false,
+        "heavy": false,
+        "special": false,
+        "limited": false,
+        "acquire": [
+            11
+        ]
+    },
+    {
+        "id": 30067,
+        "gid": 970114,
+        "sid": 9701141,
+        "nationality": 97,
+        "type": 1,
+        "rarity": "SR",
+        "skill": {
+            "802431": {
+                "id": 802431,
+                "parent": 802431,
+                "upgrade": 802432,
+                "downgrade": null,
+                "requirement": "Limit Break 1",
+                "weapon_true": true
+            },
+            "802432": {
+                "id": 802432,
+                "parent": 802431,
+                "upgrade": null,
+                "downgrade": 802431,
+                "requirement": "Limit Break 3",
+                "weapon_true": true
+            },
+            "802410": {
+                "id": 802410,
+                "parent": 802410,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": false
+            },
+            "802420": {
+                "id": 802420,
+                "parent": 802420,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": true,
+                "attached_weapon_skill_id": [
+                    {
+                        "id": 802421
+                    }
+                ],
+                "trigger_cd": 3
+            }
+        },
+        "base": {
+            "9701141": {
+                "health": 309,
+                "firepower": 27,
+                "torpedo": 56,
+                "antiair": 30,
+                "aviation": 0,
+                "reload": 77,
+                "accuracy": 58,
+                "evasion": 62,
+                "speed": 43,
+                "luck": 44,
+                "asw": 47
+            },
+            "9701142": {
+                "health": 384,
+                "firepower": 34,
+                "torpedo": 70,
+                "antiair": 37,
+                "aviation": 0,
+                "reload": 77,
+                "accuracy": 58,
+                "evasion": 62,
+                "speed": 43,
+                "luck": 44,
+                "asw": 59
+            },
+            "9701143": {
+                "health": 535,
+                "firepower": 47,
+                "torpedo": 97,
+                "antiair": 52,
+                "aviation": 0,
+                "reload": 77,
+                "accuracy": 58,
+                "evasion": 62,
+                "speed": 43,
+                "luck": 44,
+                "asw": 82
+            },
+            "9701144": {
+                "health": 761,
+                "firepower": 67,
+                "torpedo": 139,
+                "antiair": 74,
+                "aviation": 0,
+                "reload": 77,
+                "accuracy": 58,
+                "evasion": 62,
+                "speed": 43,
+                "luck": 44,
+                "asw": 117
+            }
+        },
+        "growth": {
+            "9701141": {
+                "health": 6264,
+                "firepower": 337,
+                "torpedo": 747,
+                "antiair": 411,
+                "aviation": 0,
+                "reload": 534,
+                "accuracy": 787,
+                "evasion": 952,
+                "speed": 0,
+                "luck": 0,
+                "asw": 632
+            },
+            "9701142": {
+                "health": 6264,
+                "firepower": 337,
+                "torpedo": 747,
+                "antiair": 411,
+                "aviation": 0,
+                "reload": 534,
+                "accuracy": 787,
+                "evasion": 952,
+                "speed": 0,
+                "luck": 0,
+                "asw": 632
+            },
+            "9701143": {
+                "health": 6264,
+                "firepower": 337,
+                "torpedo": 747,
+                "antiair": 411,
+                "aviation": 0,
+                "reload": 534,
+                "accuracy": 787,
+                "evasion": 952,
+                "speed": 0,
+                "luck": 0,
+                "asw": 632
+            },
+            "9701144": {
+                "health": 6264,
+                "firepower": 337,
+                "torpedo": 747,
+                "antiair": 411,
+                "aviation": 0,
+                "reload": 534,
+                "accuracy": 787,
+                "evasion": 952,
+                "speed": 0,
+                "luck": 0,
+                "asw": 632
+            }
+        },
+        "enhance": {
+            "health": 301,
+            "antiair": 30,
+            "accuracy": 57,
+            "evasion": 60,
+            "torpedo": 55,
+            "reload": 57
+        },
+        "armor": 1,
+        "base_list": {
+            "9701141": [
+                1,
+                1,
+                1
+            ],
+            "9701142": [
+                1,
+                1,
+                1
+            ],
+            "9701143": [
+                1,
+                2,
+                1
+            ],
+            "9701144": [
+                1,
+                2,
+                1
+            ]
+        },
+        "mounts": {
+            "9701141": [
+                1,
+                1,
+                1
+            ],
+            "9701142": [
+                1,
+                1,
+                1
+            ],
+            "9701143": [
+                1,
+                2,
+                1
+            ],
+            "9701144": [
+                1,
+                2,
+                1
+            ]
+        },
+        "description": [
+            "이벤트: 월드 투어"
+        ],
+        "name": "케르생·META",
+        "gift_dislike": [
+            180003,
+            180009
+        ],
+        "skin_id": 9701140,
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/9701140.webp",
+        "equip_1": [
+            1
+        ],
+        "equip_2": [
+            5
+        ],
+        "equip_3": [
+            6
+        ],
+        "equip_4": [
+            10,
+            14
+        ],
+        "equip_5": [
+            10,
+            14
+        ],
+        "equipment_proficiency": [
+            1.4,
+            1.4,
+            0.75
+        ],
+        "equipment_proficiency_base": [
+            1.2,
+            1.35,
+            0.7
+        ],
+        "preload_count": [
+            0,
+            1,
+            0
+        ],
+        "default_equip_list": [
+            100,
+            106,
+            104
+        ],
+        "tag_list": [
+            "KersaintMETA"
         ],
         "timer": null,
         "light": false,

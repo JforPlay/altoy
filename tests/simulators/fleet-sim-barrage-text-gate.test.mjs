@@ -773,7 +773,13 @@ const BASELINE = {
   //   displayed  checked 966 -> 968 (118020 리리엘 폭파, 118050 미리엘라 슛)
   //   전용 장비   checked held at 98 (the two new scored roots 118030 / 118032 are
   //              parser-declined), silent 198 -> 205 (118033-118038 118070, all new ids)
-  displayed: { checked: 968, disclosed: 180, silent: 67    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2
+  //
+  // MOVED 2026-12-03 by the 케르생·META data update — corpus growth only, diffed per
+  // root against the pre-update data: no existing root changed bucket, none left,
+  // disclosed/silent held in both corpora, 전용 장비 held entirely.
+  //   displayed  checked 968 -> 970 (802431 / 802432 염추의 재 - 케르생Ⅰ/Ⅱ); her third
+  //              root 802420 is parser-declined
+  displayed: { checked: 970, disclosed: 180, silent: 67    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2
   },
   spweapon: { checked: 98, disclosed: 52, silent: 205 },    // 2026-10-22: +2; 2026-11-05: +2; 2026-11-19: +1 checked, +1 disclosed, +2 silent; 2026-11-26: +7 silent
 };

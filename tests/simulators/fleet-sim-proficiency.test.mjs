@@ -169,7 +169,8 @@ test('the emitted 숙련도 corpus keeps its shape', () => {
   // ship skills 152840 / 18760 / 801220 and ten 특수장비 effect_id skills fleet-sim does not read.
   // + 1012500 (data update 2026-11-19, 바탄 VF-50 데빌캣츠 upgraded rung; label BDZW, gated).
   // + 118040 / 118041 (2026-11-26, 2.5차원의 유혹 collab 천사 공정대 + its rung; slot 1).
-  assert.equal(skills.size, 127, 'skills carrying a 숙련도 row');
+  // + 802420 (data update 2026-12-03, 케르생·META 「죄 먹는 자가 파멸을 가져오리」; MG + TP, ungated).
+  assert.equal(skills.size, 128, 'skills carrying a 숙련도 row');
   // Every record names at least one filter. A record with neither would buff every
   // weapon on the ship, which the matcher supports but no game record asks for —
   // if one appears, look at it before assuming the branch is right for it.
