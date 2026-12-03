@@ -70,7 +70,8 @@ export class AircraftEntity {
         const modelId = this.aircraftData.model_ID;
         if (modelId) {
             const img = document.createElement('img');
-            img.src = `${DATA_FOR_TOY_BASE}/aircrafticon/${modelId}.webp`;
+            // aircrafticon/ is lowercase-only; model_ID spells one model as `f4f` and `F4F`
+            img.src = `${DATA_FOR_TOY_BASE}/aircrafticon/${String(modelId).toLowerCase()}.webp`;
             img.alt = modelId;
             img.draggable = false;
             img.className = 'aircraft-icon';

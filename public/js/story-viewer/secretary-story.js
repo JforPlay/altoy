@@ -502,7 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const icon =
           memory.story_icon === 'akashi'
             ? dataForToyUrl('memoryicon/akashi.webp')
-            : `${DATA_FOR_TOY_BASE}/memoryicon/memory_${memory.story_icon}.webp`;
+            : `${DATA_FOR_TOY_BASE}/memoryicon/memory_${String(memory.story_icon).toLowerCase()}.webp`; // memoryicon/ is lowercase-only
 
         memories.push({
           id: memory.id || taskId,

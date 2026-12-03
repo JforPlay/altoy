@@ -5,6 +5,12 @@ Usage:
     python scripts/extract_equip_skin_sprites.py            # incremental (skip existing)
     python scripts/extract_equip_skin_sprites.py --force     # re-extract all
 
+The WSL data pipeline runs it every time (script_for_processing.sh §10, after
+equip_skin_template is staged) with WSL paths:
+    --bundles <AssetBundles> --skins output/equip/equip_skin_template.json
+    --out <data_for_toy>/equip_skin_sprites
+Incremental, so a run only touches skins that have no sprite yet.
+
 Requires: pip install UnityPy Pillow
 
 Sources (in priority order):
@@ -26,6 +32,9 @@ from collections import Counter
 try:
     import UnityPy
     from PIL import Image
+    # Same pin as the downloader (azlassets/imgrecon.py): KR bundles carry a
+    # stripped Unity version that UnityPy refuses without a fallback.
+    UnityPy.config.FALLBACK_UNITY_VERSION = "2022.3.51f1"
 except ImportError:
     print("ERROR: UnityPy and Pillow not installed. Run: pip install UnityPy Pillow")
     sys.exit(1)
@@ -153,15 +162,118 @@ def get_atlas_from_bundle(name: str) -> str | None:
     return None
 
 
-def extract_texture(bundle_path: str, target_name: str) -> tuple:
+def sprite_image(env, name: str):
+    """The image of the env's Sprite named `name` (case-blind), else its first
+    Sprite: the rect the game draws. None for a Spine bundle (a .atlas
+    TextAsset; main() crops those), when there is no Sprite, or when its
+    texture is not loaded (it lives in a dependency bundle). Without this a
+    sheet bundle yields its whole texture, and a prefab whose own texture is a
+    particle yields that particle."""
+    sprites, spine = [], False
+    for obj in env.objects:
+        if obj.type.name == "Sprite":
+            sprites.append(obj)
+        elif obj.type.name == "TextAsset" and obj.peek_name().endswith(".atlas"):
+            spine = True
+    if spine or not sprites:
+        return None
+    named = [s for s in sprites if s.peek_name().lower() == name.lower()]
+    try:
+        return (named or sprites)[0].read().image
+    except Exception:
+        return None
+
+
+def env_atlas(env):
+    """The env's first Spine .atlas TextAsset as text, or None."""
+    for obj in env.objects:
+        if obj.type.name == "TextAsset" and obj.peek_name().endswith(".atlas"):
+            text = obj.read().m_Script
+            return text if isinstance(text, str) else bytes(text).decode("utf-8", errors="replace")
+    return None
+
+
+def atlas_page(env):
+    """Lowercase stem of the page texture the env's .atlas names (its first
+    line), or None when the env has no atlas."""
+    text = env_atlas(env)
+    if text is None:
+        return None
+    first = next((line.strip() for line in text.splitlines() if line.strip()), "")
+    return os.path.splitext(first)[0].lower()
+
+
+def page_texture(env, page: str):
+    """The image of the env's Texture2D named `page`, or None."""
+    for obj in env.objects:
+        if obj.type.name == "Texture2D" and obj.peek_name().lower() == page:
+            return obj.read().image
+    return None
+
+
+_CAB_INDEX = None
+
+
+def cab_index() -> dict:
+    """CAB name -> bundle path over the dirs bullet textures live in; built once a run."""
+    global _CAB_INDEX
+    if _CAB_INDEX is None:
+        _CAB_INDEX = {}
+        for sub in ("artresource/item/bulletall", "artresource/item/bulletother", "bulletall"):
+            d = os.path.join(BUNDLE_BASE, sub)
+            for f in (os.listdir(d) if os.path.isdir(d) else []):
+                p = os.path.join(d, f)
+                try:
+                    for cab in UnityPy.load(p).cabs:
+                        _CAB_INDEX[cab.lower()] = p
+                except Exception:
+                    continue
+    return _CAB_INDEX
+
+
+def load_with_dependencies(path: str):
+    """The bundle plus each dependency bundle cab_index() knows (a prefab's
+    sprite or Spine page often lives in one, referenced by CAB name)."""
+    env = UnityPy.load(path)
+    deps = next((getattr(o.read(), "m_Dependencies", []) for o in env.objects
+                 if o.type.name == "AssetBundle"), [])
+    extra = [cab_index()[d.lower()] for d in deps if d.lower() in cab_index()]
+    return UnityPy.load(path, *extra) if extra else env
+
+
+def prefab_path(name: str):
+    """item/<name> or chargo/<name> (either case), or None."""
+    for src_dir in ("item", "chargo"):
+        for variant in (name, name.lower()):
+            path = os.path.join(BUNDLE_BASE, src_dir, variant)
+            if os.path.exists(path):
+                return src_dir, path
+    return None, None
+
+
+def extract_texture(bundle_path: str, target_name: str, lone_texture: bool = True) -> tuple:
     """
-    Extract the best Texture2D from a bundle.
-    Returns (image, tex_name) or (None, None).
+    Extract the bundle's sprite (see sprite_image), else its Spine page, else
+    (when lone_texture) its best Texture2D.
+    Returns (image, tex_name or "sprite") or (None, None).
     """
     try:
         env = UnityPy.load(bundle_path)
     except Exception as e:
         return None, f"load error: {e}"
+
+    img = sprite_image(env, target_name)
+    if img is not None:
+        return img, "sprite"
+
+    # A Spine bundle's atlas names its page texture: crop that one or nothing.
+    # Its largest texture can be an effect sheet (the _doa planes: 512x512 cloud).
+    page = atlas_page(env)
+    if page is not None:
+        return page_texture(env, page), page
+
+    if not lone_texture:
+        return None, None
 
     best_tex = None
     best_size = 0
@@ -197,6 +309,19 @@ def extract_from_multiple_sources(name: str) -> tuple:
     Try to extract a texture for the given skin name from multiple sources.
     Returns (image, source_info) or (None, error_info).
     """
+    # Strategy 0: the Sprite named for the skin, from its item/chargo prefab
+    # loaded with its dependency bundles: what the game draws. Before the
+    # texture strategies, which take a prefab's own texture even when that is
+    # a particle and the bullet sprite sits in a dependency.
+    src_dir, src_path = prefab_path(name)
+    if src_path:
+        try:
+            img = sprite_image(load_with_dependencies(src_path), name)
+            if img is not None:
+                return img, f"{src_dir}+deps: {src_path} (sprite)"
+        except Exception:
+            pass
+
     # Strategy 1: Try ALL directories, not just the first match.
     # Some bundles (item/) are prefab-only; the texture is elsewhere.
     for subdir in SEARCH_DIRS:
@@ -204,9 +329,11 @@ def extract_from_multiple_sources(name: str) -> tuple:
         if not os.path.exists(path):
             path = os.path.join(BUNDLE_BASE, subdir, name.lower())
         if os.path.exists(path):
-            img, info = extract_texture(path, name)
+            # A chargo/ prefab with neither sprite nor atlas holds only its
+            # effect textures (wave01, line09): the plane is drawn elsewhere.
+            img, info = extract_texture(path, name, lone_texture=subdir != "chargo")
             if img is not None:
-                return img, f"{subdir}: {path}"
+                return img, f"{subdir}: {path} ({info})"
 
     # Strategy 2: Try artresource texture bundles (may have different names)
     for subdir in ["artresource/item/bulletall", "artresource/item/bulletother"]:
@@ -214,7 +341,7 @@ def extract_from_multiple_sources(name: str) -> tuple:
         if os.path.exists(path):
             img, info = extract_texture(path, name)
             if img is not None:
-                return img, f"artresource: {path}"
+                return img, f"artresource: {path} ({info})"
 
     # Strategy 3: Check atlas in item/chargo bundle for texture name,
     # then find that texture in artresource
@@ -243,62 +370,17 @@ def extract_from_multiple_sources(name: str) -> tuple:
         except Exception:
             pass
 
-    # Strategy 4: Load item/chargo bundle WITH its artresource dependency
-    # to resolve external sprite references
-    for src_dir in ["item", "chargo"]:
-        src_path = os.path.join(BUNDLE_BASE, src_dir, name.lower())
-        if not os.path.exists(src_path):
-            src_path = os.path.join(BUNDLE_BASE, src_dir, name)
-        if not os.path.exists(src_path):
-            continue
+    # Strategy 4: a Spine prefab whose atlas and page live in a dependency
+    # bundle: that page, cropped here with that atlas (main() only sees the
+    # prefab's own). Never the largest texture: no sprite beats a wrong one.
+    src_dir, src_path = prefab_path(name)
+    if src_path:
         try:
-            env = UnityPy.load(src_path)
-            deps = []
-            for obj in env.objects:
-                if obj.type.name == "AssetBundle":
-                    data = obj.read()
-                    deps = data.m_Dependencies if hasattr(data, "m_Dependencies") else []
-                    break
-            # Try loading with each dependency resolved from artresource
-            if deps:
-                load_paths = [src_path]
-                for dep_cab in deps:
-                    # Look up in our known directories
-                    for art_sub in ["artresource/item/bulletall",
-                                    "artresource/item/bulletother",
-                                    "bulletall"]:
-                        art_dir = os.path.join(BUNDLE_BASE, art_sub)
-                        if not os.path.exists(art_dir):
-                            continue
-                        for f in os.listdir(art_dir):
-                            fpath = os.path.join(art_dir, f)
-                            if not os.path.isfile(fpath):
-                                continue
-                            try:
-                                dep_env = UnityPy.load(fpath)
-                                if dep_cab in dep_env.cabs:
-                                    load_paths.append(fpath)
-                                    break
-                            except Exception:
-                                continue
-
-                if len(load_paths) > 1:
-                    combined = UnityPy.load(*load_paths)
-                    img, info = None, None
-                    best_tex = None
-                    best_size = 0
-                    for obj in combined.objects:
-                        if obj.type.name == "Texture2D":
-                            data = obj.read()
-                            size = data.m_Width * data.m_Height
-                            if size > best_size:
-                                best_size = size
-                                best_tex = data
-                    if best_tex:
-                        try:
-                            return best_tex.image, f"combined: {load_paths}"
-                        except Exception:
-                            pass
+            env = load_with_dependencies(src_path)
+            page = atlas_page(env)
+            img = page_texture(env, page) if page else None
+            if img is not None:
+                return crop_first_frame(img, env_atlas(env)), f"combined: {src_path} (cropped)"
         except Exception:
             pass
 
@@ -306,15 +388,22 @@ def extract_from_multiple_sources(name: str) -> tuple:
 
 
 def main():
+    global BUNDLE_BASE, OUTPUT_DIR
     parser = argparse.ArgumentParser(description="Extract equip skin sprites from Unity bundles")
     parser.add_argument("--force", action="store_true", help="Re-extract all (ignore existing files)")
     parser.add_argument("--only", nargs="*", help="Extract only these names (for testing)")
+    parser.add_argument("--bundles", help=f"AssetBundles dir (default {BUNDLE_BASE})")
+    parser.add_argument("--skins", help="equip_skin_template.json (default: the repo's public/data copy)")
+    parser.add_argument("--out", help=f"Output dir (default {OUTPUT_DIR})")
     args = parser.parse_args()
+
+    BUNDLE_BASE = args.bundles or BUNDLE_BASE
+    OUTPUT_DIR = args.out or OUTPUT_DIR
 
     # Load skin data
     script_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.dirname(script_dir)
-    skin_path = os.path.join(project_root, SKIN_JSON)
+    skin_path = args.skins or os.path.join(project_root, SKIN_JSON)
 
     with open(skin_path, encoding="utf-8") as f:
         skins = json.load(f)
@@ -353,7 +442,9 @@ def main():
         if img is not None:
             try:
                 # Check if this is a sprite sheet — try to crop first frame
-                atlas_text = get_atlas_from_bundle(name)
+                # (a Sprite's image is already the drawn rect)
+                atlas_text = (None if info.endswith(("(sprite)", "(cropped)"))
+                              else get_atlas_from_bundle(name))
                 if atlas_text:
                     original_size = img.size
                     img = crop_first_frame(img, atlas_text)
@@ -384,19 +475,11 @@ def main():
     print(f"  Save error: {stats['save_error']}")
     print(f"  Output dir: {OUTPUT_DIR}")
 
+    # Printed, never written into OUTPUT_DIR: that folder is published as-is.
     if errors:
         print(f"\nErrors ({len(errors)}):")
-        for e in errors[:30]:
+        for e in errors:
             print(f"  {e}")
-        if len(errors) > 30:
-            print(f"  ... and {len(errors) - 30} more")
-
-        # Save full error log
-        log_path = os.path.join(OUTPUT_DIR, "_extraction_log.txt")
-        with open(log_path, "w", encoding="utf-8") as f:
-            for e in errors:
-                f.write(e + "\n")
-        print(f"  Full log: {log_path}")
 
 
 if __name__ == "__main__":

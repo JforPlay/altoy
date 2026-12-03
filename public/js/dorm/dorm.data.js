@@ -72,8 +72,12 @@ export function getThemeIconUrl(iconName) {
     return `${ASSET_BASE}/furnitureicon/${encodeAssetPath(iconName)}.webp`;
 }
 
+// furnitureicon/ and furnitrues/ in data_for_toy are lowercase-only (the WSL
+// pipeline lowercases them; raw URLs are case-sensitive), while the data spells
+// folders and names in any case ("KizunaAI/banka", "Cicon").
 function encodeAssetPath(path) {
     return String(path)
+        .toLowerCase()
         .split('/')
         .map(segment => encodeURIComponent(segment))
         .join('/');

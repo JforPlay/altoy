@@ -827,7 +827,7 @@ function createTabStoryViewer(config) {
                     const firstBgLine = story.scripts.find(line => line.bgName);
                     if (firstBgLine) {
                         const img = new Image();
-                        img.src = `${window.StoryViewer?.BASE_URL || `${DATA_FOR_TOY_BASE}/`}bg/${firstBgLine.bgName}.webp`;
+                        img.src = `${window.StoryViewer?.BASE_URL || `${DATA_FOR_TOY_BASE}/`}bg/${firstBgLine.bgName.trim().toLowerCase()}.webp`;
                     }
                 }
             }

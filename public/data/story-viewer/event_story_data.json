@@ -96106,7 +96106,7 @@
                         },
                         {
                             "actor": 900179,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96118,7 +96118,7 @@
                         },
                         {
                             "actor": 900179,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "expression": 4,
                             "nameColor": "#92fc63",
@@ -96131,7 +96131,7 @@
                         },
                         {
                             "actor": 301110,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96143,7 +96143,7 @@
                         },
                         {
                             "actor": 301120,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96159,7 +96159,7 @@
                         },
                         {
                             "actor": 201210,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96171,7 +96171,7 @@
                         },
                         {
                             "actor": 301050,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96183,7 +96183,7 @@
                         },
                         {
                             "actor": 900179,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96195,7 +96195,7 @@
                         },
                         {
                             "actor": 900179,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96207,7 +96207,7 @@
                         },
                         {
                             "actor": 101170,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96219,7 +96219,7 @@
                         },
                         {
                             "actor": 401230,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96231,7 +96231,7 @@
                         },
                         {
                             "actor": 301050,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96243,7 +96243,7 @@
                         },
                         {
                             "actor": 900179,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96255,7 +96255,7 @@
                         },
                         {
                             "actor": 301110,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96267,7 +96267,7 @@
                         },
                         {
                             "actor": 101170,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96289,7 +96289,7 @@
                                 }
                             ],
                             "actor": 900179,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96311,7 +96311,7 @@
                                 }
                             ],
                             "actor": 900179,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "expression": 5,
                             "nameColor": "#92fc63",
@@ -96323,7 +96323,7 @@
                             "side": 2
                         },
                         {
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "flashN": {
                                 "alpha": [
@@ -96355,7 +96355,7 @@
                         },
                         {
                             "actor": 201210,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96367,7 +96367,7 @@
                         },
                         {
                             "actor": 301120,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96380,7 +96380,7 @@
                         {
                             "actor": 900179,
                             "actorName": "키즈나 아이?",
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "expression": 1,
                             "nameColor": "#ff5c5c",
@@ -96393,7 +96393,7 @@
                         },
                         {
                             "actor": 401230,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96404,7 +96404,7 @@
                             "side": 2
                         },
                         {
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "flashN": {
                                 "alpha": [
@@ -96448,7 +96448,7 @@
                         },
                         {
                             "actor": 301050,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96460,7 +96460,7 @@
                         },
                         {
                             "actor": 303110,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "bgm": "story-1",
                             "dir": 1,
                             "nameColor": "#92fc63",
@@ -96473,7 +96473,7 @@
                         },
                         {
                             "actor": 900179,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "expression": 4,
                             "nameColor": "#92fc63",
@@ -96490,7 +96490,7 @@
                         },
                         {
                             "actor": 303110,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96502,7 +96502,7 @@
                         },
                         {
                             "actor": 101170,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96514,7 +96514,7 @@
                         },
                         {
                             "actor": 401230,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96526,7 +96526,7 @@
                         },
                         {
                             "actor": 312010,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {
@@ -96538,7 +96538,7 @@
                         },
                         {
                             "actor": 900179,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "expression": 4,
                             "nameColor": "#92fc63",
@@ -96561,7 +96561,7 @@
                                 }
                             ],
                             "actor": 312010,
-                            "bgName": "bg_story_ourdoor",
+                            "bgName": "bg_story_outdoor",
                             "dir": 1,
                             "nameColor": "#92fc63",
                             "painting": {

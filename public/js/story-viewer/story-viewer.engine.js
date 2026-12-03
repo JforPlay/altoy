@@ -714,7 +714,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     const card = this.createCard(
                         memory.title || memory.name,
                         memory.condition,
-                        memory.icon,
+                        // memoryicon/ is lowercase-only; main ev49/50 spell icons in caps
+                        memory.icon && memory.icon.toLowerCase(),
                         `${this.BASE_URL}memoryicon/`,
                         () => this.startStory(memory),
                         memory.id
@@ -899,7 +900,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const imagesToPreload = new Set();
             if (memory.mask) imagesToPreload.add(`${this.BASE_URL}${memory.mask}.webp`);
             const firstBgLine = story.scripts.find(line => line.bgName);
-            if (firstBgLine) imagesToPreload.add(`${this.BASE_URL}bg/${firstBgLine.bgName}.webp`);
+            if (firstBgLine) imagesToPreload.add(`${this.BASE_URL}bg/${firstBgLine.bgName.trim().toLowerCase()}.webp`);
             imagesToPreload.forEach(src => { new Image().src = src; });
 
             await this.beginScript({
@@ -1609,7 +1610,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (line.blackBg === true) {
                     isBlackBackground = true;
                 } else if (line.bgName) {
-                    backgroundImageUrl = `url('${this.BASE_URL}bg/${line.bgName}.webp')`;
+                    backgroundImageUrl = `url('${this.BASE_URL}bg/${line.bgName.trim().toLowerCase()}.webp')`;
                 }
             }
 

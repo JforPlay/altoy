@@ -56,12 +56,12 @@ function buildTotals(entry) {
         for (const it of n.cost.items || []) {
             const cur = items.get(it.id);
             if (cur) cur.qty += it.qty;
-            else items.set(it.id, { name: it.name, qty: it.qty });
+            else items.set(it.id, { name: it.name, qty: it.qty, icon: it.icon });
         }
     }
     const mats = [...items.entries()].map(([id, m]) => `
             <span class="retrofit-mat">
-              <img src="${getItemIconUrl(id)}" alt="" loading="lazy"
+              <img src="${getItemIconUrl(m.icon || id)}" alt="" loading="lazy"
                    data-onfail="hide" class="retrofit-mat__icon">
               <span>${m.name} ×${m.qty}</span>
             </span>`).join('');
@@ -144,7 +144,7 @@ function renderNodeDetail(node) {
     const items = node.cost.items
         .map((it) => `
             <span class="retrofit-mat">
-              <img src="${getItemIconUrl(it.id)}" alt="" loading="lazy"
+              <img src="${getItemIconUrl(it.icon || it.id)}" alt="" loading="lazy"
                    data-onfail="hide" class="retrofit-mat__icon">
               <span>${it.name} ×${it.qty}</span>
             </span>`)
