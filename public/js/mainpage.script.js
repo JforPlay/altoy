@@ -207,7 +207,13 @@ const EventCarousel = (function () {
     // stale (last refresh 2026-05-08); the WSL pipeline now ships this file from
     // the lua2json conversion of KR/sharecfg/activity_banner.lua.
     const API_URL = `${getBasePath()}/data/activity_banner.json`;
-    const IMAGE_BASE_URL = `${DATA_FOR_TOY_BASE}/activitybanner/`;
+    // KR 8.5.80 (2026-10-22) moved the main-screen banner art from
+    // activitybanner/ to mainuibanner/ (same `pic` names, refreshed weekly);
+    // the old activitybanner/temp*.webp copies are frozen at 2026-10-08.
+    const IMAGE_BASE_URL = `${DATA_FOR_TOY_BASE}/mainuibanner/`;
+    // Types the game's ActivityProxy.getBannerDisplays filters out of the
+    // main-screen carousel (GAMEUI_BANNER_9..13: limit_skin, food, seasonal).
+    const HIDDEN_TYPES = new Set([9, 10, 11, 12, 13]);
     // Bumped (v2) when the source moved from upstream GitHub to the local file —
     // forces a fresh fetch for users still holding the 30-min stale-cache entry.
     const CACHE_KEY = 'eventBannersCacheV2';
@@ -225,8 +231,7 @@ const EventCarousel = (function () {
         1: '이벤트',
         2: '상점',
         3: '공지',
-        4: '시스템',
-        9: '기타'
+        4: '시스템'
     };
 
     // Transparent fallback — the parent `.event-banner img` already has a themed
@@ -244,6 +249,7 @@ const EventCarousel = (function () {
     function isActiveBanner(banner) {
         if (!banner.time || banner.time === 'stop') return false;
         if (banner.time === 'always') return false;
+        if (HIDDEN_TYPES.has(banner.type)) return false;
 
         if (Array.isArray(banner.time) && banner.time.length === 2) {
             const now = new Date();
