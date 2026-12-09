@@ -2,7 +2,7 @@
   "_meta": {
     "synced": "2026-12-09",
     "count": 2497,
-    "checked": 0
+    "checked": 15
   },
   "entries": {
     "100000": {
@@ -185,7 +185,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "101041": {
       "eyewear": "없음",
@@ -198,7 +198,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "101049": {
       "eyewear": "없음",
@@ -211,7 +211,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "101050": {
       "eyewear": "없음",
@@ -4247,7 +4247,7 @@
       "hairMultiTone": "그라데이션",
       "eyeColor": "청색",
       "beastFeatures": [
-        "동물귀"
+        "없음"
       ],
       "checked": false
     },
@@ -4260,7 +4260,7 @@
       "hairMultiTone": "그라데이션",
       "eyeColor": "청색",
       "beastFeatures": [
-        "동물귀"
+        "없음"
       ],
       "checked": false
     },
@@ -4549,7 +4549,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "107031": {
       "eyewear": "없음",
@@ -4562,7 +4562,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "107032": {
       "eyewear": "없음",
@@ -4575,7 +4575,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "107033": {
       "eyewear": "없음",
@@ -4588,7 +4588,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "107034": {
       "eyewear": "없음",
@@ -4601,7 +4601,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "107035": {
       "eyewear": "없음",
@@ -4614,7 +4614,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "107036": {
       "eyewear": "없음",
@@ -4627,7 +4627,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "107037": {
       "eyewear": "없음",
@@ -4640,7 +4640,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "107038": {
       "eyewear": "없음",
@@ -4653,7 +4653,7 @@
       "beastFeatures": [
         "날개"
       ],
-      "checked": false
+      "checked": true
     },
     "107039": {
       "eyewear": "없음",
@@ -4666,7 +4666,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "107040": {
       "eyewear": "없음",
@@ -5973,7 +5973,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "137031": {
       "eyewear": "없음",
@@ -5986,7 +5986,7 @@
       "beastFeatures": [
         "없음"
       ],
-      "checked": false
+      "checked": true
     },
     "137060": {
       "eyewear": "고글",
@@ -11167,7 +11167,7 @@
       "hairMultiTone": "단색",
       "eyeColor": "청색",
       "beastFeatures": [
-        "동물귀"
+        "없음"
       ],
       "checked": false
     },
@@ -25678,7 +25678,7 @@
       "hairMultiTone": "단색",
       "eyeColor": "청색",
       "beastFeatures": [
-        "동물귀"
+        "없음"
       ],
       "checked": false
     },

@@ -114,9 +114,9 @@ export const ROUTE_BOOT_TARGETS = Object.freeze([
         path: 'skin/skin-list-viewer/',
         ready: {
             kind: 'count',
-            selector: '.skin-list-container .skin-box-link',
+            selector: '.sl-results [data-skin-id]',
             minimum: 1,
-            description: 'first skin-list chunk appended',
+            description: 'first skin-list batch appended',
         },
     },
     {

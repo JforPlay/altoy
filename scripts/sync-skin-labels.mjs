@@ -429,10 +429,11 @@ async function main() {
     }
     if (conflicts.length > 10) console.log(`  … ${conflicts.length - 10} more — eyeball, never bulk-fix`);
 
-    // The label files are BUILD_ONLY_DATA (astro.config.mjs): pruned from dist/, read only by the
-    // sheet from GitHub main. A bump would wipe every visitor's cache for nothing; that changes
-    // once a page reads skin_labels.json and it leaves that list.
-    console.log('\nNo version bump: no page reads these files yet. Commit + push, then 새로고침.');
+    // skin_labels.json is runtime data (스킨 모음집's 외형 특성 filters, via fetchJSONWithCache), so a
+    // changed value reaches cached visitors only with a DATA_VERSION bump. The CSV and worklist
+    // stay BUILD_ONLY_DATA (astro.config.mjs): only the sheet reads them, from GitHub main.
+    console.log('\nValues changed? Ride or make a DATA_VERSION bump (스킨 모음집 caches skin_labels.json).'
+        + ' Commit + push, then 새로고침.');
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

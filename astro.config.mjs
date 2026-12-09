@@ -30,7 +30,7 @@ const BUILD_ONLY_DATA = [
     'data/story-viewer/main_story_data.json',      // -> main_story_chapters/ + main_story_index.json
     'data/story-viewer/event_story_data.json',     // -> event_story_chunks/ + event_story_index.json
     'data/skin/skin_voiceline_data.json',          // -> skin_characters/ + skin_voiceline_index.json
-    'data/skin/skin_labels.json',                  // sync-skin-labels.mjs
+    // NOT data/skin/skin_labels.json: skin-list-viewer fetches it (외형 특성 filters).
     'data/skin/skin_label_worklist.csv',           // sync-skin-labels.mjs
     'data/skin/skin_labels_attributes.csv',        // sync-skin-labels.mjs
     'data/equip/hearing_catalog.csv',              // sync-equip-hearing.mjs

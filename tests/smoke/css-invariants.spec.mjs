@@ -107,8 +107,8 @@ test('A7: skin-detail-viewer keeps the shared .card (now in common.css)', async 
 
 // Skin-only UI still reaches skin pages. After Task 6, display:flex comes from
 // .filter-bar (canonical); .filter-container adds the box. Probe both classes.
-test('A7: skin-list-viewer keeps the skin-only .filter-container rule', async ({ page }) => {
-    await page.goto(pathFor('skin-list-viewer'), { waitUntil: 'load' });
+test('A7: skin-poll keeps the skin-only .filter-container rule', async ({ page }) => {
+    await page.goto(pathFor('skin-poll'), { waitUntil: 'load' });
     expect(await probeStyle(page, 'filter-bar filter-container', 'display')).toBe('flex');
 });
 

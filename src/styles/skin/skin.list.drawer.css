@@ -1,0 +1,102 @@
+/* =============================================================================
+   skin.list.drawer.css — 스킨 모음집 detail drawer (the global .drawer shell:
+   right side below the navbar; .drawer--sheet makes it a bottom sheet ≤768px)
+   showing one skin or 내 컬렉션, and the two Modal.astro dialogs it opens:
+   #sl-paint-modal (전체 일러) and #sl-share-modal (캡처용).
+============================================================================= */
+.sl-drawer {
+  --drawer-top: var(--sl-nav);
+  --drawer-height: calc(100% - var(--sl-nav));
+  --drawer-width: 420px;
+  --drawer-bg: var(--bg-secondary);
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+@media (max-width: 768px) {
+  #sl-drawer.drawer--sheet { height: 90dvh; max-height: 90dvh; }
+}
+.sl-dr-head { display: flex; align-items: center; padding: 0.8rem 1rem; border-bottom: 1px solid var(--sl-hair); }
+.sl-dr-x { margin-left: auto; border: 0; background: none; cursor: pointer; font-size: 1.05rem; padding: 0.2rem 0.4rem; }
+/* max-content rows: auto rows shrink overflow:hidden children (tabs, seg, sibling strip) to 0 once the body overflows */
+.sl-dr-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem; display: grid; grid-auto-rows: max-content; gap: 0.8rem; align-content: start; }
+.sl-dr-art { position: relative; height: min(46vh, 30rem); border-radius: var(--radius-lg); overflow: hidden; background: var(--sl-stage); }
+.sl-dr-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sl-dr-art .sl-rchip { position: absolute; top: 0.6rem; right: 0.6rem; }
+.sl-dr-full { position: absolute; right: 0.6rem; bottom: 0.6rem; border: 0; border-radius: var(--radius-md); padding: 0.4rem 0.7rem; background: var(--overlay-80); color: #fff !important; cursor: pointer; font-size: 0.78rem; font-weight: 700; }
+.sl-dr-name { margin: 0; font-size: 1.2rem; line-height: 1.25; }
+.sl-dr-char { margin: -0.55rem 0 0; color: var(--text-secondary); font-size: 0.84rem; }
+.sl-dr-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+.sl-dr-facts > div { padding: 0.45rem 0.6rem; border-radius: var(--radius-md); background: var(--sl-soft); display: grid; gap: 0.1rem; font-size: 0.82rem; font-weight: 700; min-width: 0; }
+.sl-dr-facts small { color: var(--text-muted); font-size: 0.66rem; font-weight: 600; }
+.sl-dr-wide { grid-column: 1 / -1; }
+.sl-dr-sub { font-size: 0.8rem; font-weight: 800; display: flex; align-items: baseline; gap: 0.4rem; }
+.sl-dr-sub small { color: var(--text-muted); font-weight: 600; font-size: 0.68rem; }
+.sl-dr-traits { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; margin-top: -0.4rem; }
+.sl-dr-traits button { display: grid; text-align: left; padding: 0.35rem 0.55rem; border-radius: var(--radius-md); cursor: pointer; border: 1px solid var(--sl-hair); background: none; font-size: 0.8rem; font-weight: 700; }
+.sl-dr-traits button small { color: var(--text-muted); font-size: 0.64rem; font-weight: 600; }
+.sl-dr-traits button i { color: var(--primary-color); font-size: 0.7rem; }
+.sl-dr-traits button:hover:not(:disabled) { border-color: var(--primary-color); background: var(--primary-alpha-10); }
+.sl-dr-traits button:disabled { cursor: default; color: var(--text-muted); }
+.sl-dr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.sl-dr-actions button, .sl-dr-actions a {
+  display: inline-flex; justify-content: center; align-items: center; gap: 0.3rem; padding: 0.6rem; border-radius: var(--radius-md);
+  border: 1px solid var(--sl-hair); background: var(--bg-tertiary); cursor: pointer; font-weight: 700; font-size: 0.84rem; text-decoration: none; color: var(--text-primary);
+}
+.sl-dr-actions .is-owned { background: var(--sl-owned); border-color: var(--sl-owned); color: #fff !important; }
+.sl-dr-actions .is-wanted { background: var(--sl-wanted); border-color: var(--sl-wanted); color: #fff !important; }
+.sl-dr-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+.sl-dr-actions a { grid-column: 1 / -1; background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+.sl-dr-sibs > div:last-child { display: flex; gap: 0.35rem; overflow-x: auto; margin-top: 0.4rem; padding-bottom: 0.2rem; }
+.sl-dr-sibs button { flex: 0 0 58px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-md); overflow: hidden; cursor: pointer; background: none; }
+.sl-dr-sibs button.is-cur { border-color: var(--primary-color); }
+.sl-dr-sibs img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
+
+/* 내 컬렉션: tabs, 옷장 stats + grouped mini grid, 장바구니 rows + totals */
+.sl-dr-tabs button { padding: 0.5rem; font-size: 0.84rem; }
+.sl-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+.sl-stats > div { padding: 0.55rem; border-radius: var(--radius-md); background: var(--sl-soft); display: grid; gap: 0.1rem; }
+.sl-stats b { font-size: 0.98rem; }
+.sl-stats small { font-size: 0.68rem; color: var(--text-muted); }
+.sl-mini { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.3rem; margin-top: 0.35rem; }
+.sl-mini button { position: relative; padding: 0; border: 0; border-radius: var(--radius-md); overflow: hidden; cursor: pointer; aspect-ratio: 3 / 4; background: var(--bg-tertiary); }
+.sl-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sl-mini .sl-rchip { position: absolute; top: 2px; right: 2px; font-size: 0.5rem; padding: 0.05rem 0.25rem; }
+.sl-cart { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.sl-cart li { display: grid; grid-template-columns: 42px 1fr auto auto; gap: 0.6rem; align-items: center; padding: 0.35rem; border-radius: var(--radius-md); background: var(--sl-soft); }
+.sl-cart-art { padding: 0; border: 0; border-radius: var(--radius-sm); overflow: hidden; cursor: pointer; }
+.sl-cart-art img { width: 42px; height: 56px; object-fit: cover; display: block; }
+.sl-cart-txt { display: grid; min-width: 0; font-size: 0.8rem; }
+.sl-cart-txt b, .sl-cart-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-cart-txt small { color: var(--text-muted); font-size: 0.7rem; }
+.sl-cart .sl-price { font-weight: 800; font-size: 0.84rem; }
+.sl-cart-x { border: 0; background: none; cursor: pointer; color: var(--text-muted) !important; padding: 0.4rem; }
+.sl-sum { padding: 0.75rem; border-radius: var(--radius-lg); border: 1px solid var(--sl-hair); display: grid; gap: 0.3rem; font-size: 0.84rem; }
+.sl-sum div { display: flex; justify-content: space-between; gap: 0.5rem; }
+.sl-sum span { color: var(--text-secondary); }
+.sl-dr-body .sl-empty { padding: 3rem 1rem; }
+.sl-dr-body .sl-empty small { font-size: 0.76rem; }
+
+/* 전체 일러 */
+#sl-paint-modal .c-modal-dialog { max-width: min(96vw, 1100px); max-height: none; margin: 4vh auto; padding: 0; overflow: hidden; background: var(--sl-stage); border-color: transparent; }
+#sl-paint-modal .modal-close { z-index: 2; top: 0.6rem; right: 0.6rem; padding: 0.45rem; border-radius: var(--radius-md); background: var(--overlay-60); color: #fff; opacity: 1; }
+.sl-paint { display: block; width: 100%; min-height: 50vh; max-height: 84vh; object-fit: contain; }
+.sl-paint.is-loading { opacity: 0.2; }
+.sl-paint-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.7rem 1rem; color: #fff; font-size: 0.85rem; }
+.sl-paint-cap a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+/* 캡처용 */
+#sl-share-modal .c-modal-dialog { max-width: min(92vw, 760px); }
+.sl-share-head { display: flex; align-items: baseline; gap: 0.75rem; margin: 0 2rem 0.75rem 0; font-size: 1.1rem; }
+.sl-share-head span { color: var(--text-muted); font-size: 0.8rem; }
+.sl-share-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.6rem; }
+.sl-share-grid figure { margin: 0; border: 1px solid var(--sl-hair); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-tertiary); }
+.sl-share-grid figure > img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
+.sl-share-grid figcaption { display: grid; gap: 1px; padding: 0.35rem 0.45rem; font-size: 0.72rem; }
+.sl-share-grid figcaption b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-share-grid figcaption span { color: var(--text-muted); }
+.sl-share-grid .sl-share-price { color: var(--text-primary); font-weight: 700; }
+.sl-share-foot { display: flex; flex-wrap: wrap; gap: 1.25rem; justify-content: flex-end; margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--sl-hair); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-drawer { transition: none; }
+}
