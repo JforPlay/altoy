@@ -77,8 +77,11 @@ export const ATTRIBUTES = [
  * Attributes that describe the CHARACTER rather than the skin, so every skin of
  * one shipgirl should agree. The sync cross-checks these across each gid group
  * and reports disagreements — free QC with no extra model calls.
+ * beastFeatures is deliberately NOT one: it records what is on her in that
+ * picture, worn or grown (a bunny headband counts, hidden ears do not), so it
+ * legitimately differs between skins.
  */
-export const CHARACTER_TRAIT_KEYS = ['hairColor', 'hairMultiTone', 'eyeColor', 'beastFeatures'];
+export const CHARACTER_TRAIT_KEYS = ['hairColor', 'hairMultiTone', 'eyeColor'];
 
 /** Sentinel meaning "positively determined to have none of this attribute". */
 const NONE = '없음';

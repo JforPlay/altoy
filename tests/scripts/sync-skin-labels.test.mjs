@@ -207,12 +207,10 @@ test('inheritSiblingTraits does not cross shipgirls', () => {
     assert.equal(inheritSiblingTraits(entries), 0);
 });
 
-test('inheritSiblingTraits copies a multi-valued trait as its own array', () => {
+test('inheritSiblingTraits leaves beastFeatures alone: it is per-skin, not a character trait', () => {
     const entries = { 100000: traitRow({ beastFeatures: ['동물귀'] }), 100002: traitRow({}) };
-    inheritSiblingTraits(entries);
-    assert.deepEqual(entries['100002'].beastFeatures, ['동물귀']);
-    entries['100002'].beastFeatures.push('꼬리');
-    assert.deepEqual(entries['100000'].beastFeatures, ['동물귀']);
+    assert.equal(inheritSiblingTraits(entries), 0);
+    assert.equal(entries['100002'].beastFeatures, null);
 });
 
 // --- buildWorklist ---
@@ -347,10 +345,10 @@ test('siblingConflicts ignores nulls rather than treating them as disagreement',
     }), []);
 });
 
-test('siblingConflicts compares multi-valued traits order-insensitively', () => {
+test('siblingConflicts ignores beastFeatures: a bunny-headband skin is not a conflict', () => {
     assert.deepEqual(siblingConflicts({
-        100000: { beastFeatures: ['동물귀', '꼬리'], hairColor: null, eyeColor: null, hairMultiTone: null },
-        100002: { beastFeatures: ['꼬리', '동물귀'], hairColor: null, eyeColor: null, hairMultiTone: null },
+        100000: { beastFeatures: ['없음'], hairColor: null, eyeColor: null, hairMultiTone: null },
+        100002: { beastFeatures: ['동물귀', '꼬리'], hairColor: null, eyeColor: null, hairMultiTone: null },
     }), []);
 });
 

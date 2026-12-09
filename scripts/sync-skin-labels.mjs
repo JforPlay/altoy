@@ -188,9 +188,9 @@ export function mergeLayers(autoEntries, humanEntries, validIds) {
  * Fill still-null CHARACTER traits from the skin's siblings, in place.
  *
  * A new skin of an existing shipgirl shares her hair and eyes, so hand-labelling
- * it should not mean re-typing four values the dataset already holds. Gated on
+ * it should not mean re-typing three values the dataset already holds. Gated on
  * the siblings agreeing UNANIMOUSLY, which is also what keeps genuinely per-skin
- * values (a 날개 that only one skin has) from spreading: one dissenting sibling
+ * values (a dyed-hair skin) from spreading: one dissenting sibling
  * and the trait is left null for a human, and siblingConflicts reports it.
  * @param {Record<string, object>} entries @returns {number} traits filled
  */
@@ -209,13 +209,13 @@ export function inheritSiblingTraits(entries) {
             for (const id of ids) {
                 const value = entries[id][key];
                 if (value === null || value === undefined) continue;
-                distinct.set(traitKey(value), value);
+                distinct.set(value, value);
             }
             if (distinct.size !== 1) continue;
             const [only] = distinct.values();
             for (const id of ids) {
                 if (entries[id][key] !== null && entries[id][key] !== undefined) continue;
-                entries[id][key] = Array.isArray(only) ? [...only] : only;
+                entries[id][key] = only;
                 filled++;
             }
         }
@@ -257,15 +257,9 @@ export function diffSummary(prevEntries, nextEntries) {
     return { added, removed, changed };
 }
 
-/** Stable comparison key for a trait value; arrays compare order-insensitively. */
-function traitKey(value) {
-    return Array.isArray(value) ? JSON.stringify([...value].sort()) : String(value);
-}
-
 /**
- * Free QC with no extra model calls: hairColor / hairMultiTone / eyeColor /
- * beastFeatures describe the CHARACTER, so every skin of one shipgirl should
- * agree. Group by gid (floor(clientId / 10) — the repo-wide skin id convention)
+ * Free QC with no extra model calls: hairColor / hairMultiTone / eyeColor
+ * describe the CHARACTER, so every skin of one shipgirl should agree. Group by gid (floor(clientId / 10) — the repo-wide skin id convention)
  * and report each trait whose value differs across a group.
  *
  * This turns "review 2,406 rows" into "review the few dozen that contradict
@@ -291,8 +285,7 @@ export function siblingConflicts(entries) {
             for (const id of ids.slice().sort()) {
                 const value = entries[id][key];
                 if (value === null || value === undefined) continue;
-                const k = traitKey(value);
-                (byValue[k] ??= []).push(id);
+                (byValue[value] ??= []).push(id);
             }
             if (Object.keys(byValue).length > 1) conflicts.push({ gid, key, byValue });
         }
@@ -436,7 +429,10 @@ async function main() {
     }
     if (conflicts.length > 10) console.log(`  … ${conflicts.length - 10} more — eyeball, never bulk-fix`);
 
-    console.log('\nReminder: deploying this change needs the DATA_VERSION/CACHE_VERSION dual PATCH bump.');
+    // The label files are BUILD_ONLY_DATA (astro.config.mjs): pruned from dist/, read only by the
+    // sheet from GitHub main. A bump would wipe every visitor's cache for nothing; that changes
+    // once a page reads skin_labels.json and it leaves that list.
+    console.log('\nNo version bump: no page reads these files yet. Commit + push, then 새로고침.');
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
