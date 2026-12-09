@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { ATTRIBUTES } from '../../scripts/skin-attributes.mjs';
 import {
     FACETS, saleOf, enrich, createFacets, emptyState, filterAndCount, money, groupBy,
-    parseCollection, toggleOwned, toggleWanted, buyAll, stateFromParams, paramsFromState,
+    parseCollection, toggleOwned, toggleWanted, buyAll, stateFromParams, paramsFromState, parseQuick, QUICK_DEFAULT,
 } from '../../public/js/skin/skin.list.model.js';
 
 const TODAY = new Date(2026, 11, 9);
@@ -120,4 +120,13 @@ test('look facets match the label vocabulary in scripts/skin-attributes.mjs', ()
         assert.equal(!!f.multi, attr.multi, `${attr.key} multi`);
         assert.deepEqual([...f.order].sort(), [...attr.values].sort(), `${attr.key} values`);
     }
+});
+
+test('빠른 필터: defaults until edited, stored list kept, stale or junk pairs dropped', () => {
+    const live = (pairs) => pairs.filter(([k, v]) => FACETS_LIVE.find((f) => f.key === k).values.includes(v));
+    assert.deepEqual(parseQuick(null, FACETS_LIVE), live(QUICK_DEFAULT));
+    assert.deepEqual(parseQuick('not json', FACETS_LIVE), live(QUICK_DEFAULT));
+    assert.deepEqual(parseQuick('[]', FACETS_LIVE), []);
+    assert.deepEqual(parseQuick(JSON.stringify([['rarity', 'UR'], ['rarity', 'UR'], ['rarity', 'EX'], ['nope', 'x'], 'junk', ['faction', '로열', 9]]), FACETS_LIVE),
+        [['rarity', 'UR'], ['faction', '로열']]);
 });

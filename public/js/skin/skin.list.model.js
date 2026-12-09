@@ -45,6 +45,27 @@ export const SORTS = [
 ];
 export const OWN_OPTIONS = [['all', '전체'], ['owned', '보유'], ['not-owned', '미보유'], ['wanted', '찜']];
 
+/** The 빠른 필터 a visitor sees until they edit the row: [facet key, value] pairs. */
+export const QUICK_DEFAULT = [['sale', '판매중'], ['tag', 'L2D'], ['tag', '듀얼'], ['type', '수영복'], ['eyewear', '안경'],
+    ['beastFeatures', '동물귀'], ['facing', '후면'], ['posture', '눕기'], ['eyeColor', '오드아이']];
+
+/**
+ * The stored 빠른 필터 list (a JSON string, or null when never edited) as valid,
+ * de-duplicated [key, value] pairs. Unreadable → the defaults; a stored empty list
+ * stays empty. Pairs whose value no longer exists in the data are dropped.
+ */
+export function parseQuick(raw, facets) {
+    let list = null;
+    try { list = JSON.parse(raw); } catch { /* unreadable → defaults */ }
+    if (!Array.isArray(list)) list = QUICK_DEFAULT;
+    const seen = new Set();
+    return list.filter((p) => {
+        if (!Array.isArray(p) || !facets.find((f) => f.key === p[0])?.values.includes(p[1])) return false;
+        const id = `${p[0]}=${p[1]}`;
+        return !seen.has(id) && seen.add(id);
+    }).map(([k, v]) => [k, v]);
+}
+
 // 9900 gems = 121000 KRW = 1 깡트럭
 export const GEMS_PER_TRUCK = 9900;
 export const KRW_PER_TRUCK = 121000;

@@ -7,7 +7,7 @@
  * results in one of three views. The detail drawer is imported on first use.
  *
  * Siblings: skin.list.model.js (pure logic), skin.list.rail.js, skin.list.cards.js,
- * skin.list.drawer.js.
+ * skin.list.quick.js (빠른 필터 editor), skin.list.drawer.js.
  */
 import { debounce, fetchJSONWithCache, getStorageItem, setStorageItem, syncedStorage, loadPageData,
     requireElements, resolveUrl, normalizeRomanNumerals } from '../utils.js';
@@ -16,11 +16,11 @@ import { SORTS, OWN_OPTIONS, enrich, createFacets, filterAndCount, money, groupB
     parseCollection, serializeCollection, toggleOwned as ownToggle, toggleWanted as wantToggle, buyAll as buyAllWanted } from './skin.list.model.js';
 import { h, icon, fmt, gemImg, TAG_SHORT, galleryCard, shopCard, listRow, listHead, paginate, syncActs } from './skin.list.cards.js';
 import { createRail } from './skin.list.rail.js';
+import { createQuick, quickLabel } from './skin.list.quick.js';
 
 const COLLECTION_KEY = 'skinCollection';
 const VIEW_KEY = 'skinListView';
 const VIEWS = [['gallery', 'fa-th-large', '갤러리'], ['card', 'fa-th', '카드'], ['list', 'fa-list', '목록']];
-const QUICK = [['sale', '판매중'], ['tag', 'L2D'], ['tag', '듀얼'], ['type', '수영복'], ['eyewear', '안경'], ['beastFeatures', '동물귀'], ['facing', '후면'], ['posture', '눕기'], ['eyeColor', '오드아이']];
 // What the default-sort section headers cover (the old page's section titles).
 const SECTION_NOTES = { '판매중': '한정 신상 · 복각', '기타': '콜라보 · 배포 · 상설화' };
 
@@ -157,6 +157,8 @@ function mountPage(root, core) {
     const cartBtn = h('button', { type: 'button', class: 'sl-coll-btn', onclick: () => openCollection('cart') });
     const countEl = h('div', { class: 'sl-total', role: 'status' });
     const chipsRow = h('div', { class: 'sl-chiprow' });
+    const quick = createQuick(core, () => renderChips());
+    const quickEdit = h('button', { type: 'button', class: 'sl-qedit', title: '빠른 필터 편집', 'aria-label': '빠른 필터 편집', onclick: () => quick.open() }, icon('fa-pen'));
 
     function renderViewSeg() {
         viewSeg.replaceChildren(...VIEWS.map(([v, ic, l]) => h('button', {
@@ -180,7 +182,7 @@ function mountPage(root, core) {
             filterBtn,
             h('label', { class: 'sl-sort' }, h('span', null, '정렬'), sort),
             viewSeg),
-        h('div', { class: 'sl-chipline' }, countEl, chipsRow));
+        h('div', { class: 'sl-chipline' }, countEl, chipsRow, quickEdit));
 
     // ----- results -----------------------------------------------------------
     const results = h('div', { class: 'sl-results' });
@@ -235,26 +237,33 @@ function mountPage(root, core) {
         cartBtn.replaceChildren(...[icon('fa-shopping-cart'), h('span', null, '장바구니'), h('b', null, fmt(core.coll.wanted.size)), m.gems && h('small', null, gemImg(), fmt(m.gems))].filter(Boolean));
     }
 
-    core.onChange((result) => {
-        const list = result.results;
-        const act = core.activeList();
-        const n = act.length + (core.state.own !== 'all') + core.state.ex;
-        rail.sync(result, n);
-        filterBtn.replaceChildren(icon('fa-sliders-h'), ' 필터', n ? h('b', null, n) : '');
-        countEl.replaceChildren(h('b', null, fmt(list.length)), h('span', null, '벌'));
+    const activeCount = () => core.activeList().length + (core.state.own !== 'all') + core.state.ex;
 
+    // Applied filters (removable) first, then the visitor's 빠른 필터 not already on.
+    function renderChips() {
+        const act = core.activeList();
+        const n = activeCount();
         const chip = (label, value, onclick) => h('button', { type: 'button', class: 'sl-qchip is-on', title: '해제', onclick }, h('small', null, label), ` ${value} `, icon('fa-times'));
-        const quick = QUICK.filter(([k, v]) => core.facet(k).values.includes(v) && !core.state.sel[k].has(v));
+        const quickOff = quick.list().filter(([k, v]) => !core.state.sel[k].has(v));
         chipsRow.replaceChildren(...[
             core.state.own !== 'all' && chip('내 컬렉션', OWN_OPTIONS.find(([v]) => v === core.state.own)[1], () => core.setOwn('all')),
             core.state.ex && chip('대사', 'ex 있음', () => core.setEx(false)),
             ...act.map((a) => chip(a.label, TAG_SHORT[a.value] || a.value, () => core.toggle(a.key, a.value))),
             n > 1 && h('button', { type: 'button', class: 'sl-chip-clear', onclick: clearAll }, '모두 해제'),
-            quick.length && h('span', { class: 'sl-quick-label' }, n ? '' : '빠른 필터'),
-            ...quick.map(([k, v]) => h('button', { type: 'button', class: 'sl-qchip', title: `${core.facet(k).label}: ${v}`, onclick: () => core.toggle(k, v) }, icon('fa-plus'), ` ${v}`)),
+            (quickOff.length || !n) && h('span', { class: 'sl-quick-label' }, n ? '' : '빠른 필터'),
+            ...quickOff.map(([k, v]) => h('button', { type: 'button', class: 'sl-qchip', title: `${core.facet(k).label}: ${v}`, onclick: () => core.toggle(k, v) }, icon('fa-plus'), ` ${quickLabel(v)}`)),
         ].filter(Boolean));
         chipsRow.scrollLeft = 0;
         updateFade();
+    }
+
+    core.onChange((result) => {
+        const list = result.results;
+        const n = activeCount();
+        rail.sync(result, n);
+        filterBtn.replaceChildren(icon('fa-sliders-h'), ' 필터', n ? h('b', null, n) : '');
+        countEl.replaceChildren(h('b', null, fmt(list.length)), h('span', null, '벌'));
+        renderChips();
 
         const qs = paramsFromState(core.state).toString();
         history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}`);
