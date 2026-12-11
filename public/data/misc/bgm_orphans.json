@@ -1496,6 +1496,11 @@
         ],
         "usage": [
             {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            },
+            {
                 "kind": "main",
                 "label": "레인보우 피날레"
             },
@@ -1510,9 +1515,13 @@
             {
                 "kind": "main",
                 "label": "거듭되는 평행 세계"
+            },
+            {
+                "kind": "opsi",
+                "label": "보스 함대"
             }
         ],
-        "year": null
+        "year": 2026
     },
     "battle-ironblood-brisk": {
         "name": "battle-ironblood-brisk",
@@ -8328,8 +8337,14 @@
                 "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/qe-ova-2/02_Waltz%20of%20Water%20Ripples.opus"
             }
         ],
-        "usage": [],
-        "year": null
+        "usage": [
+            {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            }
+        ],
+        "year": 2026
     },
     "qe-ova-3": {
         "name": "qe-ova-3",
@@ -8356,8 +8371,14 @@
                 "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/qe-ova-4/04_March%20Scherzando.opus"
             }
         ],
-        "usage": [],
-        "year": null
+        "usage": [
+            {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            }
+        ],
+        "year": 2026
     },
     "qe-ova-9": {
         "name": "qe-ova-9",
@@ -11068,6 +11089,11 @@
                 "year": 2026
             },
             {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            },
+            {
                 "kind": "main",
                 "label": "창공에 울리는 소리"
             },
@@ -11102,10 +11128,6 @@
             {
                 "kind": "event",
                 "label": "EP2-5 등가교환"
-            },
-            {
-                "kind": "event",
-                "label": "EP4-1 아스트라리움 타워로 가는 방법"
             }
         ],
         "year": 2026
@@ -11225,8 +11247,9 @@
                 "year": 2026
             },
             {
-                "kind": "main",
-                "label": "은빛 정상의 안개"
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
             }
         ],
         "year": 2024
@@ -11373,6 +11396,10 @@
             {
                 "kind": "main",
                 "label": "몽광의 아스트라리움"
+            },
+            {
+                "kind": "scene",
+                "label": "BossRushVeritasAcademyScene"
             },
             {
                 "kind": "scene",
@@ -11740,6 +11767,11 @@
             {
                 "kind": "event",
                 "label": "빛과 어둠의 이야기",
+                "year": 2026
+            },
+            {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
                 "year": 2026
             },
             {
@@ -12188,6 +12220,30 @@
             {
                 "kind": "scene",
                 "label": "DreamTourPtPage"
+            }
+        ],
+        "year": 2026
+    },
+    "story-magicschool-pv": {
+        "name": "story-magicschool-pv",
+        "cues": [
+            "魔法课间_PV "
+        ],
+        "tracks": [
+            {
+                "cue": "魔法课间_PV ",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/story-magicschool-pv/%E9%AD%94%E6%B3%95%E8%AF%BE%E9%97%B4_PV%20.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            },
+            {
+                "kind": "scene",
+                "label": "VeritasAcademySkinMagazinePage"
             }
         ],
         "year": 2026
@@ -12854,16 +12910,17 @@
                 "year": 2026
             },
             {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            },
+            {
                 "kind": "scene",
                 "label": "SleeplessCityPage"
             },
             {
                 "kind": "scene",
                 "label": "SleeplessCityRePage"
-            },
-            {
-                "kind": "scene",
-                "label": "StarsCityOmenPage"
             }
         ],
         "year": 2025
@@ -13109,6 +13166,11 @@
                 "year": 2026
             },
             {
+                "kind": "event",
+                "label": "모항 패션 컬렉션: 예쁜 물 세계",
+                "year": 2026
+            },
+            {
                 "kind": "main",
                 "label": "빛을 쫓는 별의 바다"
             },
@@ -13123,10 +13185,6 @@
             {
                 "kind": "scene",
                 "label": "SaDingSkinPage"
-            },
-            {
-                "kind": "scene",
-                "label": "ShadowCityOmenPage"
             }
         ],
         "year": 2024
@@ -13453,8 +13511,9 @@
                 "year": 2025
             },
             {
-                "kind": "scene",
-                "label": "IslandCatchTreasureGameView"
+                "kind": "event",
+                "label": "모항 패션 컬렉션: 예쁜 물 세계",
+                "year": 2026
             }
         ],
         "year": 2023
@@ -13708,6 +13767,38 @@
         ],
         "year": 2024
     },
+    "story-richang-afterschool": {
+        "name": "story-richang-afterschool",
+        "cues": [
+            "放学后的晴天_AL"
+        ],
+        "tracks": [
+            {
+                "cue": "放学后的晴天_AL",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/story-richang-afterschool/%E6%94%BE%E5%AD%A6%E5%90%8E%E7%9A%84%E6%99%B4%E5%A4%A9_AL.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            },
+            {
+                "kind": "opsi",
+                "label": "보스 함대"
+            },
+            {
+                "kind": "scene",
+                "label": "VeritasAcademyCollectPage"
+            },
+            {
+                "kind": "scene",
+                "label": "VeritasAcademyMainPage"
+            }
+        ],
+        "year": 2026
+    },
     "story-richang-fashion-pv": {
         "name": "story-richang-fashion-pv",
         "cues": [
@@ -13823,7 +13914,8 @@
             },
             {
                 "kind": "event",
-                "label": "모항 패션 컬렉션: 설레는 진료 시간"
+                "label": "모항 패션 컬렉션: 설레는 진료 시간",
+                "year": 2026
             }
         ],
         "year": 2024
@@ -13937,7 +14029,8 @@
             },
             {
                 "kind": "event",
-                "label": "모항 패션 컬렉션: 설레는 진료 시간"
+                "label": "모항 패션 컬렉션: 설레는 진료 시간",
+                "year": 2026
             },
             {
                 "kind": "scene",
@@ -14075,7 +14168,13 @@
             },
             {
                 "kind": "event",
-                "label": "모항 패션 컬렉션: 설레는 진료 시간"
+                "label": "모항 패션 컬렉션: 설레는 진료 시간",
+                "year": 2026
+            },
+            {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
             },
             {
                 "kind": "main",
@@ -14193,6 +14292,11 @@
                 "year": 2026
             },
             {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            },
+            {
                 "kind": "main",
                 "label": "은빛 정상의 안개"
             },
@@ -14219,10 +14323,6 @@
             {
                 "kind": "scene",
                 "label": "MaoxiV4FramePage"
-            },
-            {
-                "kind": "scene",
-                "label": "MaoxiV4TaskPage"
             }
         ],
         "year": 2025
@@ -15591,6 +15691,11 @@
                 "year": 2026
             },
             {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            },
+            {
                 "kind": "map",
                 "label": "B1 망설임을 넘어"
             },
@@ -15629,10 +15734,6 @@
             {
                 "kind": "opsi",
                 "label": "대형 정찰함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "소형 주력함대"
             }
         ],
         "year": 2026
@@ -15958,6 +16059,11 @@
         ],
         "usage": [
             {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
+                "year": 2026
+            },
+            {
                 "kind": "main",
                 "label": "휘광의 성에서 피어나라"
             },
@@ -15978,7 +16084,7 @@
                 "label": "안제 구출 작전"
             }
         ],
-        "year": null
+        "year": 2026
     },
     "story-zhangwu-china": {
         "name": "story-zhangwu-china",
@@ -17756,6 +17862,11 @@
             {
                 "kind": "event",
                 "label": "이상한 일상 진행 중",
+                "year": 2026
+            },
+            {
+                "kind": "event",
+                "label": "진리 학원의 전학생",
                 "year": 2026
             },
             {

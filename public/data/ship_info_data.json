@@ -123013,8 +123013,8 @@
         "timer": "02:22:00",
         "light": false,
         "heavy": false,
-        "special": false,
-        "limited": true,
+        "special": true,
+        "limited": false,
         "acquire": []
     },
     {
@@ -184772,6 +184772,273 @@
         "acquire": []
     },
     {
+        "id": 765,
+        "gid": 70213,
+        "sid": 702131,
+        "nationality": 7,
+        "type": 2,
+        "rarity": "SSR",
+        "skill": {
+            "153090": {
+                "id": 153090,
+                "parent": 153090,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": true,
+                "attached_weapon_skill_id": [
+                    {
+                        "id": 153091
+                    },
+                    {
+                        "id": 153092
+                    }
+                ]
+            },
+            "153100": {
+                "id": 153100,
+                "parent": 153100,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": false
+            },
+            "30751": {
+                "id": 30751,
+                "parent": 30751,
+                "upgrade": 30752,
+                "downgrade": null,
+                "requirement": "Limit Break 1",
+                "weapon_true": true
+            },
+            "30752": {
+                "id": 30752,
+                "parent": 30751,
+                "upgrade": null,
+                "downgrade": 30751,
+                "requirement": "Limit Break 3",
+                "weapon_true": true
+            }
+        },
+        "base": {
+            "702131": {
+                "health": 788,
+                "firepower": 33,
+                "torpedo": 47,
+                "antiair": 78,
+                "aviation": 0,
+                "reload": 69,
+                "accuracy": 54,
+                "evasion": 35,
+                "speed": 36.7,
+                "luck": 60,
+                "asw": 37
+            },
+            "702132": {
+                "health": 980,
+                "firepower": 41,
+                "torpedo": 59,
+                "antiair": 97,
+                "aviation": 0,
+                "reload": 69,
+                "accuracy": 54,
+                "evasion": 35,
+                "speed": 36.7,
+                "luck": 60,
+                "asw": 46
+            },
+            "702133": {
+                "health": 1365,
+                "firepower": 57,
+                "torpedo": 82,
+                "antiair": 135,
+                "aviation": 0,
+                "reload": 69,
+                "accuracy": 54,
+                "evasion": 35,
+                "speed": 36.7,
+                "luck": 60,
+                "asw": 65
+            },
+            "702134": {
+                "health": 1942,
+                "firepower": 82,
+                "torpedo": 116,
+                "antiair": 192,
+                "aviation": 0,
+                "reload": 69,
+                "accuracy": 54,
+                "evasion": 35,
+                "speed": 36.7,
+                "luck": 60,
+                "asw": 93
+            }
+        },
+        "growth": {
+            "702131": {
+                "health": 20195,
+                "firepower": 457,
+                "torpedo": 643,
+                "antiair": 1594,
+                "aviation": 0,
+                "reload": 478,
+                "accuracy": 798,
+                "evasion": 759,
+                "speed": 0,
+                "luck": 0,
+                "asw": 442
+            },
+            "702132": {
+                "health": 20195,
+                "firepower": 457,
+                "torpedo": 643,
+                "antiair": 1594,
+                "aviation": 0,
+                "reload": 478,
+                "accuracy": 798,
+                "evasion": 759,
+                "speed": 0,
+                "luck": 0,
+                "asw": 442
+            },
+            "702133": {
+                "health": 20195,
+                "firepower": 457,
+                "torpedo": 643,
+                "antiair": 1594,
+                "aviation": 0,
+                "reload": 478,
+                "accuracy": 798,
+                "evasion": 759,
+                "speed": 0,
+                "luck": 0,
+                "asw": 442
+            },
+            "702134": {
+                "health": 20195,
+                "firepower": 457,
+                "torpedo": 643,
+                "antiair": 1594,
+                "aviation": 0,
+                "reload": 478,
+                "accuracy": 798,
+                "evasion": 759,
+                "speed": 0,
+                "luck": 0,
+                "asw": 442
+            }
+        },
+        "enhance": {
+            "firepower": 33,
+            "torpedo": 46,
+            "reload": 51
+        },
+        "armor": 1,
+        "base_list": {
+            "702131": [
+                1,
+                1,
+                1
+            ],
+            "702132": [
+                1,
+                1,
+                1
+            ],
+            "702133": [
+                1,
+                2,
+                1
+            ],
+            "702134": [
+                1,
+                2,
+                1
+            ]
+        },
+        "mounts": {
+            "702131": [
+                1,
+                1,
+                1
+            ],
+            "702132": [
+                1,
+                1,
+                1
+            ],
+            "702133": [
+                1,
+                2,
+                1
+            ],
+            "702134": [
+                1,
+                2,
+                1
+            ]
+        },
+        "description": [
+            "이벤트: 진리 학원의 전학생"
+        ],
+        "name": "몰로토프",
+        "gift_dislike": [
+            180004,
+            180006
+        ],
+        "skin_id": 702130,
+        "class_name": "키로프급",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/702130.webp",
+        "equip_1": [
+            2
+        ],
+        "equip_2": [
+            5
+        ],
+        "equip_3": [
+            6
+        ],
+        "equip_4": [
+            10,
+            14
+        ],
+        "equip_5": [
+            10,
+            14
+        ],
+        "equipment_proficiency": [
+            1.5,
+            1.35,
+            1.1,
+            0.3
+        ],
+        "equipment_proficiency_base": [
+            1.2,
+            1.35,
+            1.1,
+            0.3
+        ],
+        "preload_count": [
+            0,
+            1,
+            0
+        ],
+        "default_equip_list": [
+            101,
+            106,
+            104
+        ],
+        "tag_list": [
+            "Northern Union-CL"
+        ],
+        "timer": "01:32:00",
+        "light": false,
+        "heavy": false,
+        "special": false,
+        "limited": true,
+        "acquire": []
+    },
+    {
         "id": 496,
         "gid": 70301,
         "sid": 703011,
@@ -187562,6 +187829,492 @@
         "heavy": false,
         "special": false,
         "limited": true,
+        "acquire": []
+    },
+    {
+        "id": 766,
+        "gid": 70510,
+        "sid": 705101,
+        "nationality": 7,
+        "type": 5,
+        "rarity": "SSR",
+        "skill": {
+            "152990": {
+                "id": 152990,
+                "parent": 152990,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": true,
+                "attached_weapon_skill_id": [
+                    {
+                        "id": 152991
+                    }
+                ]
+            },
+            "153000": {
+                "id": 153000,
+                "parent": 153000,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": false
+            }
+        },
+        "base": {
+            "705101": {
+                "health": 1494,
+                "firepower": 80,
+                "torpedo": 0,
+                "antiair": 42,
+                "aviation": 0,
+                "reload": 54,
+                "accuracy": 23,
+                "evasion": 7,
+                "speed": 27,
+                "luck": 29,
+                "asw": 0
+            },
+            "705102": {
+                "health": 1858,
+                "firepower": 100,
+                "torpedo": 0,
+                "antiair": 52,
+                "aviation": 0,
+                "reload": 54,
+                "accuracy": 23,
+                "evasion": 7,
+                "speed": 27,
+                "luck": 29,
+                "asw": 0
+            },
+            "705103": {
+                "health": 2587,
+                "firepower": 140,
+                "torpedo": 0,
+                "antiair": 73,
+                "aviation": 0,
+                "reload": 54,
+                "accuracy": 23,
+                "evasion": 7,
+                "speed": 27,
+                "luck": 29,
+                "asw": 0
+            },
+            "705104": {
+                "health": 3680,
+                "firepower": 199,
+                "torpedo": 0,
+                "antiair": 104,
+                "aviation": 0,
+                "reload": 54,
+                "accuracy": 23,
+                "evasion": 7,
+                "speed": 27,
+                "luck": 29,
+                "asw": 0
+            }
+        },
+        "growth": {
+            "705101": {
+                "health": 42563,
+                "firepower": 995,
+                "torpedo": 0,
+                "antiair": 916,
+                "aviation": 0,
+                "reload": 378,
+                "accuracy": 346,
+                "evasion": 189,
+                "speed": 0,
+                "luck": 0,
+                "asw": 0
+            },
+            "705102": {
+                "health": 42563,
+                "firepower": 995,
+                "torpedo": 0,
+                "antiair": 916,
+                "aviation": 0,
+                "reload": 378,
+                "accuracy": 346,
+                "evasion": 189,
+                "speed": 0,
+                "luck": 0,
+                "asw": 0
+            },
+            "705103": {
+                "health": 42563,
+                "firepower": 995,
+                "torpedo": 0,
+                "antiair": 916,
+                "aviation": 0,
+                "reload": 378,
+                "accuracy": 346,
+                "evasion": 189,
+                "speed": 0,
+                "luck": 0,
+                "asw": 0
+            },
+            "705104": {
+                "health": 42563,
+                "firepower": 995,
+                "torpedo": 0,
+                "antiair": 916,
+                "aviation": 0,
+                "reload": 378,
+                "accuracy": 346,
+                "evasion": 189,
+                "speed": 0,
+                "luck": 0,
+                "asw": 0
+            }
+        },
+        "enhance": {
+            "firepower": 80,
+            "reload": 41
+        },
+        "armor": 3,
+        "base_list": {
+            "705101": [
+                1,
+                1,
+                1
+            ],
+            "705102": [
+                1,
+                1,
+                1
+            ],
+            "705103": [
+                1,
+                3,
+                1
+            ],
+            "705104": [
+                1,
+                3,
+                1
+            ]
+        },
+        "mounts": {
+            "705101": [
+                1,
+                1,
+                1
+            ],
+            "705102": [
+                3,
+                1,
+                1
+            ],
+            "705103": [
+                3,
+                3,
+                1
+            ],
+            "705104": [
+                4,
+                3,
+                1
+            ]
+        },
+        "description": [
+            "이벤트: 진리 학원의 전학생"
+        ],
+        "name": "시노프",
+        "gift_dislike": [
+            180003,
+            180008
+        ],
+        "skin_id": 705100,
+        "class_name": "시노프",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/705100.webp",
+        "equip_1": [
+            4
+        ],
+        "equip_2": [
+            1,
+            2
+        ],
+        "equip_3": [
+            6,
+            21
+        ],
+        "equip_4": [
+            10
+        ],
+        "equip_5": [
+            10
+        ],
+        "equipment_proficiency": [
+            1.4,
+            2,
+            1
+        ],
+        "equipment_proficiency_base": [
+            1.1,
+            2,
+            1
+        ],
+        "preload_count": [
+            0,
+            0,
+            0
+        ],
+        "default_equip_list": [
+            103,
+            101,
+            104
+        ],
+        "tag_list": [
+            "Northern Union-BB"
+        ],
+        "timer": "06:00:00",
+        "light": false,
+        "heavy": false,
+        "special": false,
+        "limited": true,
+        "acquire": []
+    },
+    {
+        "id": 767,
+        "gid": 70511,
+        "sid": 705111,
+        "nationality": 7,
+        "type": 5,
+        "rarity": "SR",
+        "skill": {
+            "153060": {
+                "id": 153060,
+                "parent": 153060,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": true
+            },
+            "153070": {
+                "id": 153070,
+                "parent": 153070,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": false
+            }
+        },
+        "base": {
+            "705111": {
+                "health": 1101,
+                "firepower": 64,
+                "torpedo": 0,
+                "antiair": 44,
+                "aviation": 0,
+                "reload": 56,
+                "accuracy": 22,
+                "evasion": 4,
+                "speed": 21,
+                "luck": 30,
+                "asw": 0
+            },
+            "705112": {
+                "health": 1370,
+                "firepower": 80,
+                "torpedo": 0,
+                "antiair": 55,
+                "aviation": 0,
+                "reload": 56,
+                "accuracy": 22,
+                "evasion": 4,
+                "speed": 21,
+                "luck": 30,
+                "asw": 0
+            },
+            "705113": {
+                "health": 1907,
+                "firepower": 112,
+                "torpedo": 0,
+                "antiair": 76,
+                "aviation": 0,
+                "reload": 56,
+                "accuracy": 22,
+                "evasion": 4,
+                "speed": 21,
+                "luck": 30,
+                "asw": 0
+            },
+            "705114": {
+                "health": 2712,
+                "firepower": 159,
+                "torpedo": 0,
+                "antiair": 108,
+                "aviation": 0,
+                "reload": 56,
+                "accuracy": 22,
+                "evasion": 4,
+                "speed": 21,
+                "luck": 30,
+                "asw": 0
+            }
+        },
+        "growth": {
+            "705111": {
+                "health": 29784,
+                "firepower": 838,
+                "torpedo": 0,
+                "antiair": 955,
+                "aviation": 0,
+                "reload": 391,
+                "accuracy": 354,
+                "evasion": 165,
+                "speed": 0,
+                "luck": 0,
+                "asw": 0
+            },
+            "705112": {
+                "health": 29784,
+                "firepower": 838,
+                "torpedo": 0,
+                "antiair": 955,
+                "aviation": 0,
+                "reload": 391,
+                "accuracy": 354,
+                "evasion": 165,
+                "speed": 0,
+                "luck": 0,
+                "asw": 0
+            },
+            "705113": {
+                "health": 29784,
+                "firepower": 838,
+                "torpedo": 0,
+                "antiair": 955,
+                "aviation": 0,
+                "reload": 391,
+                "accuracy": 354,
+                "evasion": 165,
+                "speed": 0,
+                "luck": 0,
+                "asw": 0
+            },
+            "705114": {
+                "health": 29784,
+                "firepower": 838,
+                "torpedo": 0,
+                "antiair": 955,
+                "aviation": 0,
+                "reload": 391,
+                "accuracy": 354,
+                "evasion": 165,
+                "speed": 0,
+                "luck": 0,
+                "asw": 0
+            }
+        },
+        "enhance": {
+            "firepower": 64,
+            "reload": 42
+        },
+        "armor": 3,
+        "base_list": {
+            "705111": [
+                1,
+                1,
+                1
+            ],
+            "705112": [
+                1,
+                1,
+                1
+            ],
+            "705113": [
+                1,
+                3,
+                1
+            ],
+            "705114": [
+                1,
+                3,
+                1
+            ]
+        },
+        "mounts": {
+            "705111": [
+                1,
+                1,
+                1
+            ],
+            "705112": [
+                2,
+                1,
+                1
+            ],
+            "705113": [
+                2,
+                3,
+                1
+            ],
+            "705114": [
+                3,
+                3,
+                1
+            ]
+        },
+        "description": [
+            "이벤트: 진리 학원의 전학생"
+        ],
+        "name": "임페라트리차 마리야",
+        "gift_dislike": [
+            180005,
+            180009
+        ],
+        "skin_id": 705110,
+        "class_name": "임페라트리차 마리야급",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/705110.webp",
+        "equip_1": [
+            4
+        ],
+        "equip_2": [
+            1,
+            2
+        ],
+        "equip_3": [
+            6,
+            21
+        ],
+        "equip_4": [
+            10
+        ],
+        "equip_5": [
+            10
+        ],
+        "equipment_proficiency": [
+            1.3,
+            2,
+            1
+        ],
+        "equipment_proficiency_base": [
+            1,
+            2,
+            1
+        ],
+        "preload_count": [
+            0,
+            0,
+            0
+        ],
+        "default_equip_list": [
+            103,
+            101,
+            104
+        ],
+        "tag_list": [
+            "Empress Maria",
+            "Northern Union-BB"
+        ],
+        "timer": null,
+        "light": false,
+        "heavy": false,
+        "special": false,
+        "limited": false,
         "acquire": []
     },
     {
@@ -214191,6 +214944,7 @@
             180009
         ],
         "skin_id": 9701140,
+        "class_name": "케르생·META",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/9701140.webp",
         "equip_1": [
             1
@@ -252691,10 +253445,7 @@
             "이벤트: 개막! 천사들의 벽람 무대"
         ],
         "name": "리리엘 천사 공정대/리리사",
-        "gift_dislike": [
-            180006,
-            180008
-        ],
+        "gift_dislike": "",
         "skin_id": 11800010,
         "sp_weapon": {
             "icon": "15960",
@@ -252752,13 +253503,13 @@
             15
         ],
         "equipment_proficiency": [
-            1.45,
-            1.45,
+            1.4,
+            1.4,
             0.8
         ],
         "equipment_proficiency_base": [
-            1.25,
-            1.35,
+            1.2,
+            1.3,
             0.8
         ],
         "preload_count": [
@@ -252978,10 +253729,7 @@
             "이벤트: 개막! 천사들의 벽람 무대"
         ],
         "name": "미리엘라 천사 공정대/미카리",
-        "gift_dislike": [
-            180006,
-            180009
-        ],
+        "gift_dislike": "",
         "skin_id": 11800020,
         "sp_weapon": {
             "icon": "15980",

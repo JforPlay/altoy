@@ -31495,6 +31495,54 @@
         "op_reply2": "",
         "reply2_shipgirl": null
     },
+    "681": {
+        "id": 681,
+        "ship_group": 70511,
+        "message": "",
+        "name": "Imperatritsa Mariya",
+        "picture_persist": "",
+        "shipgirl_names": [
+            70511
+        ],
+        "op_option1": "",
+        "op_reply1": "",
+        "reply1_shipgirl": null,
+        "op_option2": "",
+        "op_reply2": "",
+        "reply2_shipgirl": null
+    },
+    "682": {
+        "id": 682,
+        "ship_group": 70510,
+        "message": "",
+        "name": "Sinop",
+        "picture_persist": "",
+        "shipgirl_names": [
+            70510
+        ],
+        "op_option1": "",
+        "op_reply1": "",
+        "reply1_shipgirl": null,
+        "op_option2": "",
+        "op_reply2": "",
+        "reply2_shipgirl": null
+    },
+    "683": {
+        "id": 683,
+        "ship_group": 70213,
+        "message": "",
+        "name": "Molotov",
+        "picture_persist": "",
+        "shipgirl_names": [
+            70213
+        ],
+        "op_option1": "",
+        "op_reply1": "",
+        "reply1_shipgirl": null,
+        "op_option2": "",
+        "op_reply2": "",
+        "reply2_shipgirl": null
+    },
     "69": {
         "id": 69,
         "ship_group": 99901,

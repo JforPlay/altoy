@@ -18566,6 +18566,32 @@
         ],
         "rarity": "SR"
     },
+    "70213": {
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/702130.webp",
+        "name": "몰로토프",
+        "add_get_attr": 1,
+        "add_get_shiptype": [
+            2
+        ],
+        "add_get_value": 1,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            2
+        ],
+        "add_level_value": 2,
+        "class": 70204,
+        "id": 70213,
+        "max_star": 6,
+        "pt_get": 20,
+        "pt_level": 32,
+        "pt_upgrage": 42,
+        "nationality": 7,
+        "type": 2,
+        "description": [
+            "이벤트: 진리 학원의 전학생"
+        ],
+        "rarity": "SSR"
+    },
     "70301": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/703010.webp",
         "name": "탈린",
@@ -18905,6 +18931,66 @@
             "이벤트: 튤리퍼의 바다로"
         ],
         "rarity": "SSR"
+    },
+    "70510": {
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/705100.webp",
+        "name": "시노프",
+        "add_get_attr": 1,
+        "add_get_shiptype": [
+            4,
+            5,
+            10
+        ],
+        "add_get_value": 2,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            4,
+            5,
+            10
+        ],
+        "add_level_value": 1,
+        "class": 70506,
+        "id": 70510,
+        "max_star": 6,
+        "pt_get": 44,
+        "pt_level": 66,
+        "pt_upgrage": 88,
+        "nationality": 7,
+        "type": 5,
+        "description": [
+            "이벤트: 진리 학원의 전학생"
+        ],
+        "rarity": "SSR"
+    },
+    "70511": {
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/705110.webp",
+        "name": "임페라트리차 마리야",
+        "add_get_attr": 1,
+        "add_get_shiptype": [
+            4,
+            5,
+            10
+        ],
+        "add_get_value": 1,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            4,
+            5,
+            10
+        ],
+        "add_level_value": 1,
+        "class": 70505,
+        "id": 70511,
+        "max_star": 5,
+        "pt_get": 28,
+        "pt_level": 42,
+        "pt_upgrage": 56,
+        "nationality": 7,
+        "type": 5,
+        "description": [
+            "이벤트: 진리 학원의 전학생"
+        ],
+        "rarity": "SR"
     },
     "70701": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/707010.webp",
@@ -21811,6 +21897,26 @@
     "970114": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/9701140.webp",
         "name": "케르생·META",
+        "add_get_attr": 1,
+        "add_get_shiptype": [
+            1,
+            20,
+            21
+        ],
+        "add_get_value": 1,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            1,
+            20,
+            21
+        ],
+        "add_level_value": 1,
+        "class": 970114,
+        "id": 970114,
+        "max_star": 5,
+        "pt_get": 9,
+        "pt_level": 13,
+        "pt_upgrage": 18,
         "nationality": 97,
         "type": 1,
         "description": [

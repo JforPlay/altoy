@@ -1599,6 +1599,11 @@
             "rarity": "UR",
             "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/305100.webp"
         },
+        "306041": {
+            "name": "즈이호",
+            "rarity": "SSR",
+            "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/306040.webp"
+        },
         "306081": {
             "name": "치토세",
             "rarity": "SR",

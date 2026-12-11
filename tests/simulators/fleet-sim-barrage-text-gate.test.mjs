@@ -779,7 +779,14 @@ const BASELINE = {
   // disclosed/silent held in both corpora, 전용 장비 held entirely.
   //   displayed  checked 968 -> 970 (802431 / 802432 염추의 재 - 케르생Ⅰ/Ⅱ); her third
   //              root 802420 is parser-declined
-  displayed: { checked: 970, disclosed: 180, silent: 67    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2
+  //
+  // MOVED 2026-12-10 by the 12/10 data update (몰로토프 / 시노프 / 임페라트리차 마리야) —
+  // corpus growth only, diffed per root against the pre-update data: no existing root
+  // changed bucket, none left, silent held, 전용 장비 held entirely.
+  //   displayed  checked 970 -> 974 (30751 / 30752 특수 탄막 - 몰로토프Ⅰ/Ⅱ; 임페라트리차
+  //              마리야 153060 폭발, 그것은 나의 예술 / 153090 불릿 바스켓),
+  //              disclosed 180 -> 181 (152990 퇴폐의 그렘린 — 시노프, a new root)
+  displayed: { checked: 974, disclosed: 181, silent: 67    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2; 2026-12-10: +4, +1 disclosed
   },
   spweapon: { checked: 98, disclosed: 52, silent: 205 },    // 2026-10-22: +2; 2026-11-05: +2; 2026-11-19: +1 checked, +1 disclosed, +2 silent; 2026-11-26: +7 silent
 };

@@ -3515,6 +3515,10 @@
         "name": "별빛과 장미",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/202351.webp"
     },
+    "202352": {
+        "name": "청량한 축복의 시련",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/202352.webp"
+    },
     "202360": {
         "name": "트리니다드",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/202360.webp"
@@ -8771,6 +8775,14 @@
         "name": "감정 데이터 점검 중",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/702101.webp"
     },
+    "702130": {
+        "name": "몰로토프",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/702130.webp"
+    },
+    "702131": {
+        "name": "바캉스 포인트",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/702131.webp"
+    },
     "703010": {
         "name": "탈린",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/703010.webp"
@@ -8890,6 +8902,22 @@
     "705091": {
         "name": "아침 햇살과 온기",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/705091.webp"
+    },
+    "705100": {
+        "name": "시노프",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/705100.webp"
+    },
+    "705101": {
+        "name": "망상의 수면 아래로",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/705101.webp"
+    },
+    "705110": {
+        "name": "임페라트리차 마리야",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/705110.webp"
+    },
+    "705111": {
+        "name": "정취 넘치는 관람차",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/705111.webp"
     },
     "707010": {
         "name": "볼가",
