@@ -1,8 +1,8 @@
 /**
  * skin-theme-filter.spec.mjs
- * The 스킨 타입 filter on skin-poll and skin-list-viewer is built from the loaded
- * data, not from a hand-typed list: skin-poll's <select> ships one markup option
- * that JS replaces; skin-list-viewer's filter rail is built entirely by JS.
+ * The 스킨 타입 filter on skin-list-viewer is built from the loaded data, not from
+ * a hand-typed list: its filter rail is built entirely by JS. (skin-poll's
+ * <select> was the other consumer until the page was removed, 2026-12-15.)
  *
  * This is the check the all-pages sweep cannot make: an empty or unpopulated
  * filter raises no console error, so pages.spec.mjs stays green while the whole
@@ -15,23 +15,6 @@ import { test, expect } from '@playwright/test';
 // '기본' is the null-theme bucket the page adds itself; 개조/서약 are real
 // shop_type_ids (9997/9998), not markup.
 const EXPECTED = ['기본', '수영복', '개조', '서약'];
-
-test('skin-poll derives its 스킨 타입 options from the data', async ({ page }) => {
-    await page.goto('skin/skin-poll/');
-
-    const options = page.locator('#skin-type-select option');
-    // Markup ships 1 option; anything at or below 2 means JS never ran or
-    // produced an empty theme list.
-    await expect.poll(() => options.count(), { timeout: 15000 }).toBeGreaterThan(20);
-
-    const values = await options.evaluateAll(els => els.map(el => el.value));
-    expect(values[0]).toBe('all');
-    for (const theme of EXPECTED) expect(values).toContain(theme);
-
-    // Derived list is ko-sorted after the two fixed leading entries.
-    const themes = values.slice(2);
-    expect(themes).toEqual([...themes].sort((a, b) => a.localeCompare(b, 'ko')));
-});
 
 test('skin-list-viewer derives its 스킨 타입 filter from the data', async ({ page }) => {
     await page.goto('skin/skin-list-viewer/');

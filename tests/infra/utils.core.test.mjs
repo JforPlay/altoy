@@ -102,7 +102,7 @@ test('getItemIconUrl resolves bare ids, Domain/id paths, and falsy refs', () => 
 // --- base path (window.location stubbed) ---
 
 test('getBasePath/resolveUrl handle the /altoy GitHub Pages base', (t) => {
-    globalThis.window = { location: { pathname: '/altoy/skin/skin-poll/' } };
+    globalThis.window = { location: { pathname: '/altoy/skin/skin-list-viewer/' } };
     t.after(() => { delete globalThis.window; });
     assert.equal(getBasePath(), '/altoy');
     assert.equal(resolveUrl('data/x.json'), '/altoy/data/x.json');
@@ -111,7 +111,7 @@ test('getBasePath/resolveUrl handle the /altoy GitHub Pages base', (t) => {
 });
 
 test('getBasePath is empty off GitHub Pages', (t) => {
-    globalThis.window = { location: { pathname: '/skin/skin-poll/' } };
+    globalThis.window = { location: { pathname: '/skin/skin-list-viewer/' } };
     t.after(() => { delete globalThis.window; });
     assert.equal(getBasePath(), '');
     assert.equal(resolveUrl('data/x.json'), '/data/x.json');

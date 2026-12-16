@@ -41,7 +41,7 @@ export const VALUE_ICONS = {
     hairMultiTone: { '단색': 'fa-circle', '브릿지': 'fa-stream', '그라데이션': 'fa-adjust', '투톤': 'fa-star-half-alt', '기타': 'fa-palette' },
 };
 /** Short display names; 'X' is the source's "no special tag" marker. */
-export const TAG_SHORT = { '특수배경 (움짤)': '움짤', '중파 일러': '중파', 'X': '태그 없음' };
+export const TAG_SHORT = { '특수배경 (움짤)': '움짤', '특수 쁘띠모션': '특수 쁘띠', 'X': '태그 없음' };
 
 export const tagList = (s) => s.tags.filter((t) => t !== 'X').map((t) => TAG_SHORT[t] || t);
 const saleDate = (s) => s.period.match(/\d{4}\/\d{2}\/\d{2}/)?.[0] || '';

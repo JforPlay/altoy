@@ -264,7 +264,9 @@ export const MANIFEST = [
         'unlock_condition': 'array',
         'unlock_time': 'array|string',
     } },
-    { file: 'skin/skin_poll_data.json', kind: 'dict', fields: {
+    // The skin master — committed, read whole by scripts/sync-skin-labels.mjs and the skin-labels tools
+    // (these are the fields they use). It used to be checked through the skin poll's 10-field projection.
+    { file: 'skin/skin_voiceline_data.json', kind: 'array', fields: {
         // 'ASMR 일러' is 100% null today but will carry URLs once extracted — string allowed up front.
         'ASMR 일러': 'string|null',
         '깔끔한 일러': 'string',

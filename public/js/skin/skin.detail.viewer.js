@@ -27,6 +27,7 @@ import {
     requireElements,
     getStorageItem,
     setStorageItem,
+    resolveUrl,
 } from '../utils.js';
 import {
     init as initSkinData,
@@ -35,6 +36,7 @@ import {
     getSkinByName,
     getAllCharacterNames,
     getCharacterNameByGid,
+    getCharacterGid,
     getReleaseDate,
     ensureReleaseDates,
     getSkinFilterData,
@@ -88,7 +90,7 @@ const GIMMICKS = {
     '쁘띠모션': ['petit', '쁘띠'],
     '브금': ['bgm'],
     '듀얼': ['dual'],
-    '중파 일러': ['dmg', '중파'],
+    '특수 쁘띠모션': ['petit', '특수 쁘띠'],
     '입막음': ['dmg'],
     'ASMR': ['asmr'],
 };
@@ -124,6 +126,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const playerBar = document.getElementById('player-bar');
     const skeleton = document.getElementById('loading-skeleton');
     const browseBtn = document.getElementById('skin-browse-btn');
+    const charDbLink = document.getElementById('char-db-link');
+    const stageDbLink = document.getElementById('stage-db-link');
 
     // ===== State =====
 
@@ -262,6 +266,7 @@ document.addEventListener('DOMContentLoaded', async () => {
      */
     function selectCharacter(name, clearSkin = true) {
         currentCharName = name;
+        syncDbLinks();
         elements.charInput.value = name;
         syncCharClear();
         if (clearSkin) {
@@ -270,6 +275,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         renderSkinRail(name);
         updateURLWithFilters();
+    }
+
+    /**
+     * Point both 함순이 DB links at the current 함순이, by gid. The rail button
+     * shows whenever one is picked; the caption one only while a skin is on the
+     * stage, so renderStageHeader / clearStageHeader own its visibility.
+     */
+    function syncDbLinks() {
+        const name = currentCharName;
+        if (name) {
+            const gid = getCharacterGid(name);
+            const href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(name)}${gid != null ? `&gid=${gid}` : ''}`);
+            for (const a of [charDbLink, stageDbLink]) if (a) a.href = href;
+            if (charDbLink) {
+                charDbLink.querySelector('.sdv-db-name')?.replaceChildren(name);
+                charDbLink.title = `${name} 함순이 DB`; // the name ellipsizes in a narrow rail
+            }
+        }
+        if (charDbLink) toggleElement(charDbLink, Boolean(name));
     }
 
     function selectSkin(skinName) {
@@ -439,6 +463,7 @@ document.addEventListener('DOMContentLoaded', async () => {
      */
     function renderStageHeader(skin, skinName) {
         elements.skinTitle.textContent = skinName;
+        if (stageDbLink) showElement(stageDbLink);
 
         const type = skin['스킨 타입 - 한글'] || '';
         elements.skinType.textContent = type;
@@ -470,6 +495,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         hideElement(elements.skinType);
         elements.skinMeta.replaceChildren();
         hideElement(elements.skinMeta);
+        if (stageDbLink) hideElement(stageDbLink);
     }
 
     /** Drop everything skin-scoped and return the stage to its empty state. */
@@ -968,6 +994,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (!matchedName && !char) {
                 currentCharName = '';
+                syncDbLinks();
                 currentSkinName = '';
                 elements.charInput.value = '';
                 syncCharClear();

@@ -1,0 +1,91 @@
+---
+/**
+ * 한해 돌아보기 — a year's new 함순이 and skins on one timeline, with the yearly
+ * community poll's 투표 모드 ballot (pre-fills the Google Form). Years are selectable
+ * (?year=YYYY, default latest); each year is a frozen snapshot in src/data/recap/.
+ * JS entry: public/js/skin/recap.page.js (+ recap.model.js, recap.view.js).
+ * CSS: src/styles/skin/recap.css. Design: dev/active/2026-recap/design.md.
+ */
+import Layout from '../layouts/Layout.astro';
+import Modal from '../components/Modal.astro';
+import '../styles/rarity.css';
+import '../styles/skin/recap.css';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Layout title="한해 돌아보기" theme="accent" {base}>
+    <main class="rc">
+        <div id="rc-status"></div>
+        <div id="rc-page" class="hidden">
+            <header class="rc-hero">
+                <nav id="rc-years" class="rc-years" aria-label="연도 선택"></nav>
+                <div class="rc-hero-row">
+                    <div id="rc-yr" class="rc-yr"></div>
+                    <div><h1 id="rc-title"></h1><p id="rc-range"></p></div>
+                </div>
+                <div id="rc-tiles" class="rc-tiles"></div>
+            </header>
+
+            <nav id="rc-modes" class="rc-modes hidden" aria-label="보기">
+                <button type="button" data-mode="timeline" aria-pressed="true">타임라인</button>
+                <button type="button" data-mode="vote" aria-pressed="false"></button>
+                <button type="button" data-mode="res" aria-pressed="false">투표 결과</button>
+            </nav>
+
+            <div class="rc-bar">
+                <div class="rc-row">
+                    <input id="rc-q" class="rc-search" type="search" placeholder="이름, 스킨, 테마, 진영, 이벤트 검색" aria-label="검색" />
+                    <div id="rc-kind" class="btn-group" role="group" aria-label="종류">
+                        <button type="button" class="btn btn-secondary btn-sm is-active" data-k="all">전체</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-k="ship">신규 함순이</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-k="skin">스킨</button>
+                    </div>
+                    <button id="rc-fbtn" type="button" class="btn btn-secondary btn-sm" aria-expanded="false" aria-controls="rc-panel">필터</button>
+                    <div id="rc-dens" class="btn-group rc-dens" role="group" aria-label="카드 크기">
+                        <button type="button" class="btn btn-secondary btn-sm is-active" data-d="">크게</button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-d="compact">작게</button>
+                    </div>
+                    <span id="rc-count" class="rc-count" role="status"></span>
+                    <button id="rc-reset" type="button" class="btn btn-ghost btn-sm hidden">초기화</button>
+                </div>
+                <div id="rc-panel" class="rc-panel scroll-styled hidden"></div>
+                <nav id="rc-rail" class="rc-rail scroll-styled" aria-label="바로 가기"></nav>
+            </div>
+
+            <div id="rc-content"></div>
+        </div>
+    </main>
+
+    <div id="rc-tray" class="rc-tray hidden">
+        <div class="rc-tray-in">
+            <span id="rc-prog" class="rc-prog"></span>
+            <span class="rc-sp"></span>
+            <button id="rc-help" type="button" class="btn btn-ghost btn-sm">사용법</button>
+            <button id="rc-clear" type="button" class="btn btn-ghost btn-sm">선택 초기화</button>
+            <button id="rc-go" type="button" class="btn btn-primary">구글 폼에서 투표 마치기 ↗</button>
+        </div>
+    </div>
+
+    <Modal id="rc-howto" title="투표 모드 사용법" maxWidth="32rem">
+        <ol class="rc-howto">
+            <li>문항마다 마음에 드는 후보 아래 <b>체크칸</b>을 눌러서 선택할 수 있습니다.<br>문항마다 고를 수 있는 최대 개수가 정해져 있습니다.</li>
+            <li><b>필수</b> 표시가 붙은 질문은 설문지에서도 필수 응답처리되어 있어서 최소 1명은 선택해주시길 바랍니다.</li>
+            <li>이미지를 누르면 전체 일러스트를 크게 볼 수 있고, 그 화면에서 바로 고를 수도 있습니다.</li>
+            <li>다 고른 이후에는 아래에 "<b>구글 폼에서 투표 마치기</b>" 버튼을 누름으로써 선택지들이 선택된 채로 구글설문지에서 나머지 설문 문항들을 진행할 수 있습니다.</li>
+            <li>구글 설문지에서 최종적으로 <b>제출</b>해야 설문이 기록됩니다. 이 장난감페이지에서는 설문 응답이 제출되지 않습니다.</li>
+        </ol>
+        <p class="rc-howto-note">고른 후보는 이 브라우저에 저장되고, Drive 동기화를 켜 두면 다른 기기에도 남습니다.</p>
+        <div class="rc-howto-foot"><button type="button" class="btn btn-primary modal-close">시작하기</button></div>
+    </Modal>
+
+    <Modal id="rc-viewer">
+        <div class="rc-stage">
+            <img id="rc-art" class="rc-art" alt="" />
+            <button id="rc-prev" type="button" class="rc-nav rc-prev" aria-label="이전">‹</button>
+            <button id="rc-next" type="button" class="rc-nav rc-next" aria-label="다음">›</button>
+        </div>
+        <div id="rc-cap" class="rc-cap"></div>
+    </Modal>
+
+    <script is:inline type="module" src={`${base}/js/skin/recap.page.js`}></script>
+</Layout>

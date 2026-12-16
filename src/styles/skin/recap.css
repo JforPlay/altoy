@@ -1,0 +1,325 @@
+/* =============================================================================
+   recap.css — 한해 돌아보기 (/recap/)
+   Hero + tiles, the 보기 tabs (타임라인 / 투표 모드 / 결과), sticky bar (search, kind, 필터 dropdown, density) with the
+   month / question rail, the timeline (month → update day → card grids), the 투표 모드
+   ballot (full-width check bar per candidate), the 결과 view (.rr-*: podiums, bar lists,
+   column charts — single series in --accent-blue, 4px data-end radius, value at the tip),
+   the bottom tray, and the viewer modal.
+   Rarity colours come from rarity.css (.rarity-XX sets --r / --r-text).
+============================================================================= */
+body {
+  --rc-nav: var(--navbar-height, 64px);
+  --rc-hair: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  --rc-stage: color-mix(in srgb, var(--accent-slate) 40%, black);
+}
+
+.rc { max-width: 1400px; margin: 0 auto; padding: 0 1.25rem 4rem; color: var(--text-primary); line-height: 1.5; }
+.rc :where(button, input) { font-family: inherit; }
+.rc-empty { color: var(--text-muted); padding: 2.5rem 0; text-align: center; }
+
+/* ----- hero ----- */
+.rc-hero { padding: 1.5rem 0 0.25rem; }
+.rc-years { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.rc-years .chip { text-decoration: none; font-size: 0.85rem; }
+.rc-hero-row { display: flex; align-items: flex-end; gap: 1.5rem; flex-wrap: wrap; }
+.rc-yr {
+  font-size: 5.5rem; font-weight: 900; line-height: 0.9; letter-spacing: -0.25rem;
+  background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+/* the pastel UR gradient only reads on a dark page */
+body.dark-mode .rc-yr { background-image: var(--rarity-ur-bg); }
+.rc-hero h1 { margin: 0; font-size: 1.5rem; }
+.rc-hero p { margin: 0.15rem 0 0; color: var(--text-secondary); }
+.rc-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; margin: 1.1rem 0 0.9rem; }
+.rc-tile { background: var(--card-bg); border: 1px solid var(--rc-hair); border-radius: var(--radius-md); padding: 0.6rem 0.9rem; }
+.rc-tile b { display: block; font-size: 1.5rem; line-height: 1.2; }
+.rc-tile span { color: var(--text-secondary); font-size: 0.75rem; }
+.rc-gem { width: 1.35rem; height: 1.35rem; margin-right: 0.3rem; vertical-align: -0.18em; }
+
+/* ----- 보기 tabs: page-level modes, above (not in) the sticky bar ----- */
+.rc-modes { display: flex; gap: 0.25rem; margin-top: 0.6rem; border-bottom: 1px solid var(--rc-hair); }
+.rc-modes button {
+  flex: none; margin-bottom: -1px; padding: 0.55rem 0.9rem; border: 0; border-bottom: 2px solid transparent;
+  background: none; color: var(--text-secondary); font-size: 0.95rem; font-weight: 700; cursor: pointer;
+}
+.rc-modes button:hover { color: var(--text-primary); }
+.rc-modes button.is-active { color: var(--text-primary); border-bottom-color: var(--accent-blue); }
+.rc-modes button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.rc-modes button:disabled { opacity: 0.6; cursor: progress; }
+
+/* ----- sticky bar ----- */
+/* the page's own colour (not a slab); translucent + blur once stuck over the content */
+.rc-bar {
+  position: sticky; top: var(--rc-nav); z-index: var(--z-sticky);
+  background: color-mix(in srgb, var(--bg-gradient-start) 94%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--rc-hair);
+}
+.rc-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; padding: 0.6rem 0 0.4rem; }
+.rc-search {
+  flex: 1 1 220px; max-width: 360px; padding: 0.45rem 0.75rem; border-radius: var(--radius-md);
+  border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text-primary); font-size: 0.9rem;
+}
+.rc-n { margin-left: 0.3rem; padding: 0 0.35rem; border-radius: var(--radius-sm); background: #fff; color: var(--accent-blue); font-size: 0.7rem; }
+.rc-count { margin-left: auto; color: var(--text-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.rc-rail { display: flex; gap: 0.25rem; overflow-x: auto; padding: 0 0 0.6rem; }
+.rc-rail a {
+  padding: 0.2rem 0.55rem; border-radius: var(--radius-sm); border: 1px solid transparent; background: var(--card-bg);
+  color: var(--text-secondary); font-size: 0.8rem; white-space: nowrap; text-decoration: none;
+}
+.rc-rail a b { color: var(--text-primary); }
+.rc-rail a.is-on { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+.rc-rail a.is-on :is(b, .rc-qc, .rc-star) { color: #fff; }
+.rc-rail a.rc-dim { opacity: 0.35; pointer-events: none; }
+.rc-qc { font-size: 0.75rem; color: var(--text-muted); }
+.rc-qc.is-done { color: var(--accent-green-text); font-weight: 700; }
+
+/* 필터: a dropdown under the bar, never pushes the rail down */
+.rc-panel {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: var(--z-dropdown);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.9rem 1.5rem;
+  max-height: 65vh; overflow: auto; padding: 0.9rem 1rem;
+  background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 0 0 var(--radius-md) var(--radius-md);
+  box-shadow: var(--shadow-xl);
+}
+.rc-fg h4 { margin: 0 0 0.4rem; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); }
+.rc-fg h4 em { font-style: normal; color: var(--text-secondary); }
+.rc-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.rc-chips .chip small { opacity: 0.7; margin-left: 0.15rem; }
+.rc-chips .chip.rc-zero { opacity: 0.4; }
+
+/* ----- badges + cards ----- */
+.rc-badges { position: absolute; top: 0.35rem; left: 0.35rem; display: flex; gap: 0.2rem; }
+.rc-badges .rarity-badge { border-radius: var(--radius-sm); padding: 0 0.35rem; font-size: 0.7rem; }
+.rc-tbadge {
+  padding: 0 0.3rem; border-radius: var(--radius-sm); font-size: 0.68rem; font-weight: 700;
+  background: var(--overlay-intense); color: #fff; border: 1px solid var(--highlight-medium);
+}
+.rc-src { border-color: transparent; color: #111; }
+.rc-src[data-src='배포'] { background: var(--accent-teal); }
+.rc-src[data-src='시즌 패스'] { background: var(--accent-amber); }
+.rc-src[data-src='서약'] { background: var(--rarity-ur-light); }
+
+.rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.6rem; }
+.rc-card {
+  position: relative; display: block; padding: 0; border: 0; overflow: hidden; text-align: left; cursor: pointer;
+  background: var(--card-bg); color: var(--text-primary); border-radius: var(--radius-md);
+  box-shadow: inset 0 -3px 0 var(--r); transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.rc-card:hover, .rc-card:focus-visible { transform: translateY(-3px); box-shadow: inset 0 -3px 0 var(--r), var(--shadow-lg); outline: none; }
+.rc-card img, .rc-bimg img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: var(--bg-secondary); }
+.rc-meta { display: grid; padding: 0.35rem 0.5rem 0.55rem; }
+.rc-t1 { font-weight: 700; font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-t2 { font-size: 0.7rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-compact .rc-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 0.4rem; }
+.rc-compact .rc-meta { padding: 0.2rem 0.3rem 0.3rem; }
+.rc-compact .rc-t2, .rc-compact .rc-tbadge { display: none; }
+
+/* ----- timeline ----- */
+.rc-month {
+  display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 1.25rem; padding: 1.6rem 0;
+  border-bottom: 1px solid var(--rc-hair); scroll-margin-top: calc(var(--rc-nav) + 120px);
+}
+.rc-mh { position: sticky; top: calc(var(--rc-nav) + 130px); align-self: start; }
+.rc-y { font-size: 0.75rem; color: var(--text-muted); }
+.rc-m { font-size: 2.75rem; font-weight: 900; line-height: 1; }
+.rc-ms { color: var(--text-secondary); font-size: 0.75rem; margin-top: 0.4rem; line-height: 1.7; }
+.rc-ms .rarity-badge { border-radius: var(--radius-sm); padding: 0 0.35rem; }
+.rc-day { margin-bottom: 1.6rem; }
+.rc-dh { display: flex; gap: 0.6rem; align-items: baseline; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.rc-dd { font-weight: 800; font-size: 0.95rem; white-space: nowrap; }
+.rc-dd small { color: var(--text-muted); font-weight: 400; }
+.rc-evs { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.rc-ev { display: inline-flex; gap: 0.35rem; align-items: center; padding: 0.1rem 0.5rem 0.1rem 0.15rem; border-radius: var(--radius-sm); background: var(--card-bg); font-size: 0.8rem; }
+.rc-ev a { font-size: 0.75rem; text-decoration: none; color: var(--accent-blue-text); }
+.rc-k { padding: 0.05rem 0.35rem; border-radius: var(--radius-xs); font-size: 0.68rem; color: #fff; background: var(--accent-slate-light); }
+.rc-k[data-k='대형'] { background: color-mix(in srgb, var(--accent-amber) 75%, black); }
+.rc-k[data-k='중형'] { background: color-mix(in srgb, var(--accent-amber) 60%, black); }
+.rc-k[data-k='콜라보'] { background: var(--accent-pink); }
+.rc-k[data-k='META전'] { background: var(--accent-slate); }
+.rc-k[data-k='공투'] { background: color-mix(in srgb, var(--accent-teal) 70%, black); }
+.rc-k[data-k='룽주년'] { background: var(--accent-purple); }
+.rc-lbl { margin: 0.5rem 0 0.25rem; font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.03em; }
+
+/* ----- 투표 모드 ballot ----- */
+body.rc-voting { padding-bottom: 5rem; }
+/* the site's scroll-to-top button sits above the tray instead of on its buttons */
+body.rc-voting .scroll-to-top { bottom: 5rem; }
+.rc-intro {
+  margin: 1.1rem 0 0.25rem; padding: 0.75rem 1rem; border-left: 3px solid var(--accent-blue);
+  border-radius: var(--radius-md); background: var(--card-bg); color: var(--text-secondary); line-height: 1.7;
+}
+.rc-intro b { color: var(--text-primary); }
+.rc-intro .btn { margin-left: 0.25rem; vertical-align: baseline; }
+.rc-star { color: var(--accent-red-text); font-weight: 700; margin-left: 0.1rem; }
+.rc-qhead .badge { align-self: center; }
+.rc-req-left { color: var(--accent-red-text); }
+
+/* 사용법 popup (Modal.astro shell) */
+.rc-howto { margin: 0.25rem 0 0.75rem; padding-left: 1.25rem; color: var(--text-primary); line-height: 1.65; }
+.rc-howto li + li { margin-top: 0.45rem; }
+.rc-howto-note { margin: 0 0 1rem; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; }
+.rc-howto-foot { display: flex; justify-content: flex-end; }
+.rc-qsec { padding: 1.5rem 0 1.9rem; border-bottom: 1px solid var(--rc-hair); scroll-margin-top: calc(var(--rc-nav) + 120px); }
+.rc-qhead { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.rc-qn { font: 800 0.9rem ui-monospace, Consolas, monospace; color: var(--accent-blue-text); }
+.rc-qhead h2 { margin: 0; font-size: 1.25rem; }
+.rc-rule { color: var(--text-secondary); font-size: 0.8rem; }
+.rc-cnt { margin-left: auto; padding: 0.2rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--card-bg); font-weight: 800; font-size: 0.95rem; }
+.rc-cnt.is-done { border-color: var(--success-color); color: var(--accent-green-text); }
+.rc-bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 0.75rem; }
+.rc-bcard {
+  display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-md);
+  border: 2px solid var(--border-color); background: var(--card-bg); transition: border-color var(--transition-fast);
+}
+.rc-bcard.is-on { border-color: var(--accent-blue); }
+.rc-bimg { position: relative; display: block; padding: 0; border: 0; cursor: zoom-in; background: var(--bg-secondary); }
+.rc-zoom {
+  position: absolute; right: 0.35rem; bottom: 0.35rem; padding: 0.1rem 0.4rem; border-radius: var(--radius-sm);
+  background: var(--overlay-heavy); color: #fff; font-size: 0.7rem; opacity: 0; transition: opacity var(--transition-fast);
+}
+.rc-bimg:hover .rc-zoom, .rc-bimg:focus-visible .rc-zoom { opacity: 1; }
+.rc-bcheck {
+  display: flex; gap: 0.6rem; align-items: center; width: 100%; min-height: 58px; padding: 0.6rem;
+  border: 0; border-top: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-primary);
+  text-align: left; cursor: pointer;
+}
+.rc-bcheck[aria-disabled='true'] { cursor: default; }
+.rc-box {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px;
+  border: 2px solid var(--text-muted); border-radius: var(--radius-sm); color: transparent; font-weight: 900; font-size: 0.95rem;
+}
+.rc-bcheck:hover .rc-box { border-color: var(--accent-blue); }
+.rc-bcheck:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.rc-tx { display: grid; min-width: 0; }
+.rc-bcheck .rc-t1 { font-size: 0.8rem; }
+.rc-code { margin-right: 0.25rem; font: 700 0.7rem ui-monospace, Consolas, monospace; color: var(--text-secondary); }
+.rc-bcard.is-on .rc-bcheck { background: var(--accent-blue); color: #fff; }
+.rc-bcard.is-on .rc-box { background: #fff; border-color: #fff; color: var(--accent-blue); }
+.rc-bcard.is-on .rc-code, .rc-bcard.is-on .rc-bcheck .rc-t2 { color: var(--highlight-85); }
+.rc-bcard.is-full .rc-bcheck { opacity: 0.45; }
+
+/* ----- 결과 (poll totals) ----- */
+/* search / kind / 필터 / density don't apply to the totals: the bar is just the rail */
+body.rc-results .rc-row { display: none; }
+body.rc-results .rc-rail { padding-top: 0.6rem; }
+/* 결과 waiting for the final count: no rail either, so no bar at all (an empty sticky strip otherwise) */
+body.rc-results .rc-bar:has(.rc-rail:empty) { display: none; }
+.rr-banner {
+  margin: 0 0 0.25rem; padding: 0.65rem 1rem; border-left: 3px solid var(--accent-blue);
+  border-radius: var(--radius-md); background: var(--card-bg); color: var(--text-secondary);
+}
+.rr-banner b { color: var(--text-primary); }
+.rr-banner span { margin-left: 0.35rem; color: var(--text-muted); font-size: 0.85rem; }
+.rr-fig { margin: 0.5rem 0 0; }
+.rr-fig figcaption, .rr-hl h3, .rr-extra h3 { margin: 0 0 0.5rem; font-size: 0.95rem; font-weight: 700; }
+.rr-hl h3 small { margin-left: 0.3rem; color: var(--text-muted); font-size: 0.75rem; font-weight: 400; }
+
+/* column charts (responses per day, the 1–5 rating) */
+.rr-cols { display: flex; align-items: flex-end; gap: 2px; height: 150px; max-width: 760px; }
+.rr-col { flex: 1; max-width: 56px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.rr-col i { width: min(24px, 80%); height: calc(var(--v) * (100% - 2.6rem)); border-radius: 4px 4px 0 0; background: var(--accent-blue); }
+.rr-cv, .rr-cl { min-height: 1.2rem; font-size: 0.72rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rr-cv { font-weight: 700; }
+.rr-cl { color: var(--text-muted); }
+
+/* podium: the top 3 with the art */
+.rr-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 0.75rem; margin-bottom: 0.9rem; }
+.rr-pod { display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--border-color); border-radius: var(--radius-md); background: var(--card-bg); }
+.rr-pod[data-rank='1'] { border-color: var(--accent-blue); }
+.rr-pmeta { display: grid; gap: 0.1rem; padding: 0.5rem 0.65rem 0.6rem; min-width: 0; }
+.rr-pmeta .rc-t1 { font-weight: 700; }
+.rr-pmeta .rc-t2 { color: var(--text-secondary); font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-rank { font-weight: 900; color: var(--accent-blue-text); }
+.rr-pv { font-size: 0.8rem; color: var(--text-secondary); }
+.rr-pv b { color: var(--text-primary); font-size: 0.95rem; }
+
+/* ranked bar lists */
+.rr-bars { list-style: none; margin: 0; padding: 0; }
+.rr-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.28rem 0; border-bottom: 1px solid var(--rc-hair); }
+.rr-rk { flex: 0 0 1.8rem; text-align: right; font-weight: 800; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.rr-th { flex: 0 0 36px; height: 48px; padding: 0; border: 0; border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-secondary); }
+button.rr-th { cursor: zoom-in; }
+.rr-th img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rr-th:empty { background: none; } /* alignment spacer for an option without an image */
+.rr-nm { flex: 0 0 13rem; min-width: 0; display: grid; font-size: 0.85rem; line-height: 1.35; }
+.rr-nm small { color: var(--text-secondary); font-size: 0.72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-nm em { font-style: normal; color: var(--text-secondary); }
+.rr-track { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.4rem; }
+.rr-track i { flex: none; width: calc(var(--v) * (100% - 3.6rem)); height: 14px; border-radius: 0 4px 4px 0; background: var(--accent-blue); }
+.rr-val { font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rr-zero { margin-top: 0.75rem; color: var(--text-secondary); font-size: 0.85rem; }
+.rr-zero summary { cursor: pointer; }
+.rr-zero p { margin: 0.4rem 0 0; font-size: 0.8rem; line-height: 1.7; }
+
+/* highlights + the extra questions */
+.rr-hl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; }
+.rr-chars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.75rem; }
+.rr-chars li { display: grid; gap: 0.1rem; min-width: 0; font-size: 0.85rem; }
+.rr-chars .rc-t2 { color: var(--text-secondary); font-size: 0.72rem; }
+.rr-cimg { position: relative; display: block; overflow: hidden; border-radius: var(--radius-md); background: var(--bg-secondary); }
+.rr-cimg img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.rr-cimg .rr-rank { position: absolute; left: 0.3rem; top: 0.3rem; padding: 0 0.4rem; border-radius: var(--radius-sm); background: var(--overlay-heavy); color: #fff; font-size: 0.8rem; }
+.rr-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.75rem 2.5rem; }
+.rr-extra .rc-rule { margin: -0.35rem 0 0.5rem; }
+.rr-extra .rr-nm { flex-basis: 10rem; }
+.rr-scale { display: flex; align-items: flex-end; gap: 1.5rem; }
+.rr-avg b { display: block; font-size: 2.5rem; font-weight: 900; line-height: 1; }
+.rr-avg span { color: var(--text-secondary); font-size: 0.75rem; }
+.rr-cols--scale { flex: 1; height: 130px; max-width: 320px; }
+
+/* bottom tray (투표 모드 with a form) — fixed, so it sets its own text colour */
+.rc-tray {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky);
+  background: var(--card-bg); color: var(--text-primary); line-height: 1.5;
+  border-top: 1px solid var(--border-color); box-shadow: var(--shadow-xl);
+}
+.rc-tray-in { max-width: 1400px; margin: 0 auto; padding: 0.5rem 1.25rem 0.65rem; display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.rc-prog { font-weight: 700; }
+.rc-prog small { margin-left: 0.4rem; color: var(--text-muted); font-weight: 400; }
+.rc-sp { flex: 1; }
+
+/* ----- viewer modal ----- */
+#rc-viewer .c-modal-dialog { max-width: min(96vw, 1100px); max-height: none; margin: 3vh auto; padding: 0; overflow: hidden; background: var(--rc-stage); border-color: transparent; color: #fff; }
+#rc-viewer .modal-close { z-index: 2; top: 0.6rem; right: 0.6rem; padding: 0.45rem; border-radius: var(--radius-md); background: var(--overlay-60); color: #fff; opacity: 1; }
+.rc-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 50vh; }
+.rc-art { display: block; width: 100%; max-height: 82vh; object-fit: contain; }
+.rc-art.is-loading { filter: blur(2px) brightness(0.6); }
+.rc-nav {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; border: 0; border-radius: var(--radius-md);
+  background: var(--highlight-soft); color: #fff; font-size: 1.4rem; cursor: pointer;
+}
+.rc-nav:hover { background: var(--highlight-medium); }
+.rc-prev { left: 0.6rem; }
+.rc-next { right: 0.6rem; }
+.rc-cap { display: flex; gap: 0.6rem 0.9rem; align-items: center; flex-wrap: wrap; padding: 0.7rem 1rem 0.9rem; font-size: 0.85rem; }
+.rc-cap .rarity-badge { border-radius: var(--radius-sm); }
+.rc-nm { font-size: 1.05rem; font-weight: 700; }
+.rc-sub { color: var(--highlight-70); }
+.rc-pos { color: var(--highlight-60); font-size: 0.75rem; }
+.rc-cap .rc-code { color: var(--highlight-70); }
+.rc-cap a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+@media (max-width: 700px) {
+  .rc { padding: 0 0.75rem 4rem; }
+  .rc-yr { font-size: 3.5rem; letter-spacing: -0.15rem; }
+  .rc-tiles { grid-template-columns: repeat(2, 1fr); }
+  .rc-count { display: none; } /* would wrap onto a row of its own; the tray / summary carry the numbers */
+  .rc-month { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; scroll-margin-top: calc(var(--rc-nav) + 150px); }
+  .rc-mh { position: static; display: flex; gap: 0.6rem; align-items: baseline; }
+  .rc-m { font-size: 1.75rem; }
+  .rc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rc-compact .rc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rc-bgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .rc-qsec { scroll-margin-top: calc(var(--rc-nav) + 200px); }
+  .rc-qhead h2 { font-size: 1.05rem; }
+  body.rc-voting { padding-bottom: 7.5rem; }
+  body.rc-voting .scroll-to-top { bottom: 7.5rem; }
+  .rc-nav { width: 36px; height: 52px; }
+  .rr-hl { grid-template-columns: minmax(0, 1fr); }
+  .rr-podium { gap: 0.4rem; }
+  .rr-pmeta { padding: 0.4rem 0.45rem 0.5rem; }
+  .rr-pv { font-size: 0.72rem; }
+  .rr-nm, .rr-extra .rr-nm { flex-basis: 7.5rem; }
+  .rr-chars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+}

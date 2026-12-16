@@ -36,7 +36,7 @@ export const PAGE_CATALOG = [
     // ===== Skin =====
     { key: 'SKIN_DETAIL',     path: 'skin/skin-detail-viewer/', name: '일러/대사',                description: '선택된 스킨의 일러스트 및 대사보기/재생',      icon: 'image',         category: '스킨' },
     { key: 'SKIN_LIST',       path: 'skin/skin-list-viewer/',   name: '스킨 모음집',              description: '여러 스킨들을 필터링/판매중 정보와 같이보기', icon: 'photo_library', category: '스킨' },
-    { key: 'SKIN_POLL',       path: 'skin/skin-poll/',          name: '스킨 투표',                description: '벽챈 스킨선호도 실시간으로 보기',              icon: 'poll',          category: '스킨' },
+    { key: 'RECAP',           path: 'recap/',                   name: '한해 돌아보기',              description: '한 해 동안 나온 신규 함순이·스킨 돌아보기와 인기투표',  icon: 'event_note',    category: '스킨' },
     { key: 'SKIN_EXPRESSION', path: 'skin/expression-viewer/',  name: '기타 캐릭터 일러 뷰어',    description: '적 및 특수상황에서의 함순이들의 표정 일러스트 뷰어', icon: 'face',     category: '스킨' },
     { key: 'SKIN_SD',         path: 'skin/skin-sd-viewer/',     name: '설비스킨',                 description: '장비(설비) 스킨 뷰어',                          icon: 'construction',  category: '스킨' },
     { key: 'EQUIP_SKIN',      path: 'skin/equip-skin-viewer/',  name: '장비 스킨 뷰어',           description: '장비 스킨 테마별 미리보기',                     icon: 'palette',       category: '스킨' },
@@ -116,7 +116,7 @@ export const NAV_STRUCTURE = [
         label: '함순이/스킨/대사',
         columns: [
             { title: '함순이 정보', keys: ['SHIPGIRL_INFO', 'SHIPGIRL_BUILD', 'SHIPGIRL_BIRTHDAY', 'SHIPGIRL_STATS', 'SHIPGIRL_RELATIONS'] },
-            { title: '스킨 & 대사', keys: ['SKIN_DETAIL', 'SKIN_LIST', 'SKIN_POLL', 'SKIN_EXPRESSION'] },
+            { title: '스킨 & 대사', keys: ['SKIN_DETAIL', 'SKIN_LIST', 'RECAP', 'SKIN_EXPRESSION'] },
             { title: '함순이 트래커', keys: ['SHIPGIRL_TRACKER', 'RESEARCH_TRACKER'] },
         ],
     },

@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { buildGidMap, resolveCharByGid } from '../../public/js/skin/skin.gid.js';
+import { buildGidMap, resolveCharByGid, baseGid } from '../../public/js/skin/skin.gid.js';
 import { normalizeRomanNumerals } from '../../public/js/utils.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -97,4 +97,12 @@ test('cross-data invariant: gid resolution never diverges from an exact name mat
         }
     }
     assert.deepEqual(diverged, [], `gid diverged from exact name:\n  ${diverged.join('\n  ')}`);
+});
+
+test('baseGid reads the base skin, not an alt skin 30000 above it', () => {
+    // 엔터프라이즈: base 107060, alt-block skin 137061 (floor/10 = 13706, no such ship)
+    assert.equal(baseGid([137061, 107060, 107063]), 10706);
+    assert.equal(baseGid(['107061']), 10706);   // index clientIds may arrive as strings
+    assert.equal(baseGid([]), null);
+    assert.equal(baseGid(['', null]), null);
 });

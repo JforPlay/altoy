@@ -64,6 +64,13 @@ export default defineConfig({
     site: isCloudflare ? 'https://altoy.pages.dev' : 'https://jforplay.github.io',
     base: isCloudflare ? '/' : '/altoy',
 
+    // Retired pages → their replacement, so old links and bookmarks still land somewhere.
+    // 스킨 투표 was removed 2026-12-15 (little participation); 한해 돌아보기 took its place.
+    // Astro does not prefix a redirect DESTINATION with `base`, so it is spelled out here.
+    redirects: {
+        '/skin/skin-poll': `${isCloudflare ? '' : '/altoy'}/recap/`,
+    },
+
     // Build configuration
     build: {
         assets: '_assets'

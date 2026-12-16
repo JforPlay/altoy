@@ -23,7 +23,7 @@ import { syncedStorage } from './synced-storage.js';
  * Must stay in sync with public/sw.js CACHE_VERSION. Bumping just one
  * leaves the other cache stale on first visit. See CLAUDE.md "Cache & Data Versioning".
  */
-const DATA_VERSION = '1.96.2';
+const DATA_VERSION = '1.97.0';
 
 /**
  * localStorage keys that participate in Google Drive sync.
@@ -77,6 +77,9 @@ const SYNCED_KEYS = new Set([
 
     // BGM misc player (queue + repeat + shuffle)
     'bgm-misc-player',
+
+    // 한해 돌아보기 poll picks per year (skin/recap.page.js) — kept as the visitor's record
+    'recapPicks',
 ]);
 
 // ===== Core Utilities =====
@@ -457,7 +460,7 @@ export function compareByRarity(a, b) {
  * Distinct `스킨 타입 - 한글` values across a skin collection, ko-sorted.
  *
  * The theme list is derived from the data on purpose. It used to be hand-typed
- * <option> lists in skin-list-viewer.astro and skin-poll.astro, which meant a
+ * <option> lists in skin-list-viewer.astro and the old skin poll page, which meant a
  * new KR theme was invisible on every page until someone added it by hand —
  * id 29 백함기담 shipped with 아마츠카제's skins and appeared nowhere.
  *

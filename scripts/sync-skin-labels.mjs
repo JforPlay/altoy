@@ -39,7 +39,7 @@ const LABEL_GID = '933499057';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SCRIPT_DIR, '..');
-const POLL_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_poll_data.json');
+const SKINS_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_voiceline_data.json'); // the committed skin master
 const AUTO_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_labels_attributes.csv');
 const WORKLIST_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_label_worklist.csv');
 const OUT_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_labels.json');
@@ -96,7 +96,7 @@ export function mapRows(rows) {
  * `allowUnknown` keeps rows whose skin vanished from the catalog — the data is
  * preserved, the site simply won't render an entry it cannot join.
  * @param {ReturnType<typeof mapRows>} rows
- * @param {Set<string>} validIds - String(클뜯 id) set from skin_poll_data.json
+ * @param {Set<string>} validIds - String(클뜯 id) set from skin_voiceline_data.json
  * @param {{allowUnknown?: boolean}} [opts]
  * @returns {{errors: string[], entries: Record<string, object>}}
  */
@@ -128,7 +128,7 @@ export function validateRows(rows, validIds, { allowUnknown = false } = {}) {
     }
 
     if (unknown.size && !allowUnknown) {
-        errors.push(`unknown 클뜯 id(s) not in skin_poll_data.json: ${[...unknown].join(', ')}`
+        errors.push(`unknown 클뜯 id(s) not in skin_voiceline_data.json: ${[...unknown].join(', ')}`
             + ' (re-run with --allow-unknown to keep them)');
     }
     return { errors, entries };
@@ -342,11 +342,11 @@ export const WORKLIST_FEED_HEADER = ['id', 'reason', 'name', 'image_url', ...ATT
  * it into the sheet — its refresh() aborts on a header mismatch by design.
  * @param {ReturnType<typeof buildWorklist>} work
  * @param {Record<string, object>} entries - merged, post-inheritance
- * @param {Record<string, object>} pollData
+ * @param {Record<string, object>|object[]} skins - skin master rows
  * @returns {string}
  */
-export function buildWorklistCsv(work, entries, pollData) {
-    const byId = new Map(Object.values(pollData).map((s) => [String(s['클뜯 id']), s]));
+export function buildWorklistCsv(work, entries, skins) {
+    const byId = new Map(Object.values(skins).map((s) => [String(s['클뜯 id']), s]));
     const queues = [
         ['신규', new Set(work.unlabelled)],
         ['공란', new Set(work.incomplete)],
@@ -375,9 +375,9 @@ export function buildWorklistCsv(work, entries, pollData) {
 
 async function main() {
     const allowUnknown = process.argv.includes('--allow-unknown');
-    const poll = JSON.parse(readFileSync(POLL_PATH, 'utf8'));
+    const skins = JSON.parse(readFileSync(SKINS_PATH, 'utf8'));
 
-    const validIds = new Set(Object.values(poll).map((s) => String(s['클뜯 id'])));
+    const validIds = new Set(Object.values(skins).map((s) => String(s['클뜯 id'])));
     const auto = parseAutoCsv(
         existsSync(AUTO_PATH) ? readFileSync(AUTO_PATH, 'utf8') : '', validIds,
     );
@@ -413,7 +413,7 @@ async function main() {
 
     const conflicts = siblingConflicts(entries);
     const work = buildWorklist(entries, validIds, conflicts);
-    writeFileSync(WORKLIST_PATH, buildWorklistCsv(work, entries, poll));
+    writeFileSync(WORKLIST_PATH, buildWorklistCsv(work, entries, skins));
     console.log(`\nskin_label_worklist.csv written — ${work.all.length} skin(s) needing a human:`);
     console.log(`  ${work.unlabelled.length} 신규 (no labels at all)`);
     console.log(`  ${work.incomplete.length} 공란 (a blank attribute)`);

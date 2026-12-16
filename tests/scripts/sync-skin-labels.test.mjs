@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const POLL = {
+const SKINS = {
     1: {
         '클뜯 id': 100002,
         '함순이 이름': '범용형 부린',
@@ -256,7 +256,7 @@ test('buildWorklist drops a checked entry from the blank and conflict queues', (
 const WORK_IDS = new Set(['100000', '100002']);
 
 test('buildWorklistCsv emits the header contract mirrored by skin-label-sheet.gs', () => {
-    const csv = buildWorklistCsv(buildWorklist({}, new Set(), []), {}, POLL);
+    const csv = buildWorklistCsv(buildWorklist({}, new Set(), []), {}, SKINS);
     assert.equal(csv, WORKLIST_FEED_HEADER.join(',') + '\n');
     assert.equal(WORKLIST_FEED_HEADER.slice(0, 4).join(','), 'id,reason,name,image_url');
 });
@@ -264,9 +264,9 @@ test('buildWorklistCsv emits the header contract mirrored by skin-label-sheet.gs
 test('buildWorklistCsv joins name, wsrv-wrapped painting url and prefill values per id', () => {
     const entries = { 100002: full({ posture: null, beastFeatures: ['동물귀', '꼬리'] }) };
     const work = buildWorklist(entries, WORK_IDS, []);
-    const [, unlabelledRow, incompleteRow] = buildWorklistCsv(work, entries, POLL).trimEnd().split('\n');
+    const [, unlabelledRow, incompleteRow] = buildWorklistCsv(work, entries, SKINS).trimEnd().split('\n');
 
-    // 100000: unlabelled — 신규, name/image from poll, every prefill blank.
+    // 100000: unlabelled — 신규, name/image from the skin master, every prefill blank.
     assert.ok(unlabelledRow.startsWith('100000,신규,범용형 부린,'));
     assert.ok(unlabelledRow.includes('https://wsrv.nl/?w=400&output=jpg&bg=white&url='
         + encodeURIComponent('https://example.test/skin_shipyard/100000.webp')));
@@ -285,7 +285,7 @@ test('buildWorklistCsv combines queue reasons with ·', () => {
         100002: full({ hairColor: '금발', posture: null }), // incomplete AND conflicted
     };
     const work = buildWorklist(entries, WORK_IDS, siblingConflicts(entries));
-    const rows = buildWorklistCsv(work, entries, POLL).trimEnd().split('\n');
+    const rows = buildWorklistCsv(work, entries, SKINS).trimEnd().split('\n');
     assert.ok(rows.some((r) => r.startsWith('100002,공란·충돌,')));
 });
 

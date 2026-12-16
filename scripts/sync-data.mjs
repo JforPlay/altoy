@@ -32,6 +32,10 @@ const MAPPINGS = [
     // Root of public/data on purpose: public/data/sim/ and public/data/shipgirl/
     // are WSL-generated trees, and a hand-maintained file is safer outside them.
     { src: 'src/data/fleet_sim_presets.json',   dest: 'public/data/fleet_sim_presets.json' },
+    // 한해 돌아보기: frozen per-year snapshots (scripts/recap-snapshot.mjs). One line per year.
+    { src: 'src/data/recap/recap_2026.json',    dest: 'public/data/recap/recap_2026.json' },
+    // Final poll totals (scripts/recap-results.mjs) get a line here only once published, together with
+    // the year in RESULT_YEARS (recap.model.js) — a missing source fails this script on purpose.
 ];
 
 let copied = 0;

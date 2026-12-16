@@ -42,6 +42,18 @@ export function buildGidMap(characters) {
 }
 
 /**
+ * A 함순이's ship-group id from her skins' clientIds: the base skin's (the smallest).
+ * Alt-block skins sit 30000 above the base (엔터프라이즈 137061 → 13706, no such
+ * ship), so dividing any one skin's id can name a gid ship_info doesn't have.
+ * @param {Array<number|string>} clientIds
+ * @returns {number|null} null when no usable id
+ */
+export function baseGid(clientIds) {
+    const ids = (clientIds || []).filter(v => v !== '' && v != null).map(Number).filter(Number.isFinite);
+    return ids.length ? Math.floor(Math.min(...ids) / 10) : null;
+}
+
+/**
  * Resolve a ship-group id to its skin character name. Exact, no fuzzy.
  * @param {Map<number, string>} gidMap - from buildGidMap
  * @param {number|string|null|undefined} gid - ship-group id (URL params arrive as strings)

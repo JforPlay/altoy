@@ -10,7 +10,7 @@
  *   - same-origin non-image HTTP failures (renamed JSON, broken script path)
  *   - console.error emitted by our own (same-origin) code
  *
- * Deliberately NOT gated on: external hosts (CDN images/audio/Firebase — not
+ * Deliberately NOT gated on: external hosts (CDN images/audio/Google — not
  * this deploy's problem) and image 404s (IMG_FALLBACKS in utils.js handles
  * those by design). It asserts nothing about content correctness — boot-only.
  *
@@ -84,3 +84,12 @@ for (const { key, path } of TARGETS) {
         expect(problems).toEqual([]);
     });
 }
+
+// Retired routes keep landing somewhere (astro.config.mjs `redirects`). Astro writes a meta-refresh
+// page whose destination it does NOT prefix with `base`, so a bare '/recap' would 404 under /altoy/.
+test('the retired skin poll URL lands on 한해 돌아보기 (/recap/)', async ({ page, baseURL }) => {
+    await page.goto('skin/skin-poll/');
+    await page.waitForURL(/\/recap\/$/);
+    expect(new URL(page.url()).pathname).toBe(`${new URL(baseURL).pathname.replace(/\/$/, '')}/recap/`);
+    await expect(page.locator('#rc-modes')).toBeAttached();
+});

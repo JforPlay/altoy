@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateSyncedValue, VALUE_KINDS, MAX_VALUE_BYTES } from '../../public/js/sync/drive-sync.validate.js';
+import { summarize } from '../../public/js/sync/drive-sync.summary.js';
 import { SYNCED_KEYS } from '../../public/js/utils.js';
 
 // --- drift guard ---
@@ -63,4 +64,12 @@ test('non-strings and oversized values are rejected for any key', () => {
 test('a synced key with no validator entry is accepted (size-capped only)', () => {
     assert.ok(validateSyncedValue('some-future-synced-key', 'anything'));
     assert.equal(validateSyncedValue('some-future-synced-key', 'x'.repeat(MAX_VALUE_BYTES + 1)), false);
+});
+
+test('한해 돌아보기 picks sync and summarize across years', () => {
+    assert.ok(SYNCED_KEYS.has('recapPicks'));
+    assert.ok(validateSyncedValue('recapPicks', '{"v":1,"d":{"2026":["U03"]}}'));
+    assert.equal(validateSyncedValue('recapPicks', '["U03"]'), false);
+    assert.deepEqual(summarize({ recapPicks: '{"v":1,"d":{"2026":["U03","L02"],"2027":["U01"]}}' }), ['한해 돌아보기 선택 3개']);
+    assert.deepEqual(summarize({ recapPicks: '{"v":1,"d":{}}' }), []);
 });

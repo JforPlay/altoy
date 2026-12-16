@@ -81,13 +81,7 @@
         ]
       }
     ],
-    "globalAssignments": [
-      {
-        "id": "global-assignment:public/js/skin/skin.poll.js:window.skinPollCleanup",
-        "path": "public/js/skin/skin.poll.js",
-        "global": "window.skinPollCleanup"
-      }
-    ],
+    "globalAssignments": [],
     "legacyGlobals": [
       {
         "id": "global-assignment:public/js/island/island.character.engine.js:window.CharacterModule",

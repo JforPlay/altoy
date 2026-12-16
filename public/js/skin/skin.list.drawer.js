@@ -149,7 +149,8 @@ export function createDrawer(core, pageRoot) {
             h('div', { class: 'sl-dr-actions' },
                 h('button', { type: 'button', class: owned ? 'is-owned' : '', dataset: { act: 'own' }, 'aria-pressed': String(owned), onclick: () => core.toggleOwned(s.id) }, icon('fa-check'), owned ? ' 보유중' : ' 보유 표시'),
                 h('button', { type: 'button', class: wanted ? 'is-wanted' : '', dataset: { act: 'want' }, 'aria-pressed': String(wanted), disabled: owned, onclick: () => core.toggleWanted(s.id) }, icon('fa-heart'), wanted ? ' 찜함' : ' 찜하기'),
-                h('a', { href: core.detailUrl(s) }, '상세정보 / 대사 ', icon('fa-arrow-right'))),
+                h('a', { href: core.detailUrl(s) }, '상세정보 / 대사 ', icon('fa-arrow-right')),
+                h('a', { href: core.shipUrl(s) }, '함순이 DB ', icon('fa-arrow-right'))),
             siblings.length > 1 && h('div', { class: 'sl-dr-sibs' },
                 h('div', { class: 'sl-dr-sub' }, `${s.char}의 스킨`, h('small', null, `${siblings.length}벌`)),
                 h('div', null, siblings.map((o) => h('button', {

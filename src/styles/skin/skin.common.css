@@ -1,162 +1,14 @@
 /* =================================================================
    SKIN COMMON UI — shared across the SKIN pages only
-   (skin list / detail / poll / expression viewers).
+   (skin detail / expression viewer / CN preview).
    Base elements + the .card component now live in ../common.css
    (imported by every page BEFORE this file); theme tokens come from
    theme.css via ../common.css. Keep ONLY skin-specific UI here:
-   filters, clear/reset buttons, loading skeletons, gem icon, lightbox.
+   loading skeletons, gem icon, lightbox. (The filter / clear-reset rules
+   left with the skin poll page, 2026-12-15.)
    The accent palette these pages use is `body[data-theme="accent"]`
    in theme.css; pages opt in via `theme="accent"` on Layout.astro.
    ================================================================= */
-
-/* --- Filter Container (shared by list and poll) ---
-   .filter-bar (global component) supplies display:flex/flex-wrap/align-items:center/gap.
-   Local overrides: skin's box surface, centered justification, gap token, and
-   align-items:stretch to preserve the old CSS-default equal-height .filter-group columns. */
-.filter-container {
-  --filter-bar-gap: var(--spacing-lg);
-  justify-content: center;
-  align-items: stretch;
-  padding: var(--spacing-lg);
-  background-color: var(--bg-elevated);
-  border-radius: var(--radius-md);
-  margin: var(--spacing-lg) 0;
-  border: 1px solid var(--border-color);
-}
-
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-}
-
-.filter-group label {
-  font-weight: bold;
-  color: var(--text-primary);
-  font-size: 0.9375rem;
-}
-
-.filter-group select {
-  font-size: 1rem;
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--border-color);
-  background-color: var(--bg-input);
-  color: var(--text-secondary);
-  transition: border-color var(--transition-fast);
-}
-
-.filter-group select:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  box-shadow: var(--focus-ring);
-}
-
-/* Filter toggle button (mobile) */
-.filter-toggle-btn {
-  display: none;
-  background-color: var(--primary-color);
-  color: var(--text-primary);
-  border: none;
-  border-radius: var(--radius-sm);
-  padding: 0.75rem 1.25rem;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-  margin: var(--spacing-lg) auto;
-  width: 100%;
-  max-width: 25rem;
-}
-
-.filter-toggle-btn:hover {
-  background-color: var(--primary-hover);
-}
-
-.filter-toggle-btn i {
-  margin-left: var(--spacing-xs);
-  transition: transform var(--transition-base);
-}
-
-.filter-toggle-btn.active i {
-  transform: rotate(180deg);
-}
-
-/* --- Checkbox Group (for filters) --- */
-.checkbox-group {
-  display: flex;
-  gap: var(--spacing-md);
-  padding: var(--spacing-xs) var(--spacing-sm);
-  justify-content: center;
-  background-color: var(--bg-tertiary);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-}
-
-.checkbox-group label {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  font-weight: normal;
-  cursor: pointer;
-  color: var(--text-secondary);
-}
-
-/* --- Clear/Reset Buttons --- */
-.clear-btn,
-.reset-button {
-  background: linear-gradient(135deg, var(--bg-elevated), var(--bg-tertiary));
-  color: var(--text-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 0.75rem 1.25rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-}
-
-.clear-btn:hover,
-.reset-button:hover {
-  background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-elevated));
-  border-color: var(--primary-color);
-  color: var(--primary-color);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.clear-btn:active,
-.reset-button:active {
-  transform: translateY(0);
-}
-
-.clear-btn i {
-  color: var(--danger-color);
-  transition: transform var(--transition-base);
-}
-
-.clear-btn:hover i {
-  transform: rotate(180deg);
-}
-
-/* Reset-intent pastel red hue for .clear-btn (scoped to not affect .reset-button) */
-.clear-btn {
-  background: linear-gradient(135deg, var(--danger-alpha-10), var(--danger-alpha-15));
-}
-
-.clear-btn:hover {
-  background: linear-gradient(135deg, var(--danger-alpha-15), var(--danger-alpha-25));
-  border-color: var(--danger-color);
-  color: var(--danger-color);
-  box-shadow: 0 4px 12px var(--danger-alpha-25);
-}
-
-.clear-btn:active {
-  box-shadow: inset 0 2px 4px var(--danger-alpha-25);
-}
 
 /* --- Loading Skeleton --- */
 .loading-skeleton {
@@ -265,87 +117,12 @@
 /* .hidden utility class defined in global.utilities.css */
 
 /* --- Responsive Styles --- */
-@media (max-width: 768px) {
-  /* Filter toggle shows on mobile */
-  .filter-toggle-btn {
-    display: block;
-  }
-
-  .filter-container {
-    display: none;
-    flex-direction: column;
-    gap: var(--spacing-md);
-    padding: var(--spacing-md);
-  }
-
-  .filter-container.visible {
-    display: flex;
-  }
-
-  .filter-group {
-    width: 100%;
-  }
-
-  .filter-group select {
-    width: 100%;
-  }
-
-  .checkbox-group {
-    flex-wrap: wrap;
-    gap: var(--spacing-sm);
-  }
-}
 
 @media (max-width: 480px) {
   .gem-icon {
     width: 1.25rem;
     height: 1.25rem;
   }
-}
-
-/* =================================================================
-   DARK MODE - COMPONENT OVERRIDES
-   ================================================================= */
-
-body.dark-mode .filter-container {
-  background-color: var(--bg-secondary);
-  border: none;
-}
-
-body.dark-mode .checkbox-group {
-  background-color: var(--bg-input);
-  border: none;
-}
-
-body.dark-mode .filter-group select {
-  background-color: var(--bg-input);
-  border: 2px solid var(--bg-secondary);
-}
-
-body.dark-mode .filter-group select:focus {
-  box-shadow: none;
-}
-
-body.dark-mode .clear-btn,
-body.dark-mode .reset-button {
-  background: linear-gradient(135deg, var(--bg-elevated), var(--bg-secondary));
-}
-
-body.dark-mode .clear-btn:hover,
-body.dark-mode .reset-button:hover {
-  background: linear-gradient(135deg, var(--bg-secondary), var(--bg-elevated));
-}
-
-/* Dark-mode pastel red override for .clear-btn (beats shared dark rules) */
-body.dark-mode .clear-btn {
-  background: linear-gradient(135deg, var(--danger-alpha-15), var(--danger-alpha-25));
-}
-
-body.dark-mode .clear-btn:hover {
-  background: linear-gradient(135deg, var(--danger-alpha-25), var(--danger-alpha-40));
-  border-color: var(--danger-color);
-  color: var(--danger-color);
-  box-shadow: 0 4px 12px var(--danger-alpha-25);
 }
 
 body.dark-mode .skeleton-card {
@@ -365,11 +142,4 @@ body.dark-mode .skeleton-element {
 
 body.dark-mode .gem-icon {
   filter: drop-shadow(0 2px 4px var(--overlay-strong));
-}
-
-/* --- Print Styles --- */
-@media print {
-  .filter-toggle-btn {
-    display: none !important;
-  }
 }

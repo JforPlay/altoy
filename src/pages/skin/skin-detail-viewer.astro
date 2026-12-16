@@ -12,6 +12,7 @@
  * Static shell only. Every data region below is filled at runtime and its owner
  * is fixed by the DOM contract in dev/active/2026-09-21-skin-detail-viewer-renewal.md §3.1:
  *   controller (skin.detail.viewer.js) → #skin-rail, #skin-title/#skin-type/#skin-meta,
+ *                                        #char-db-link, #stage-db-link (함순이 DB links),
  *                                        #voice-tabs, #voice-bank, #voice-desc,
  *                                        #voice-list, #player-bar
  *   stage module (skin.detail.stage.js) → #skin-stage, #stage-art-label, #stage-tools,
@@ -67,6 +68,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                         <span class="sdv-browse-sep" aria-hidden="true"></span>
                         <span class="sdv-browse-part"><i class="fas fa-dice" aria-hidden="true"></i> 랜덤</span>
                     </button>
+
+                    <!-- To the picked 함순이's 함순이 DB page; the controller fills the
+                         name and href, and keeps it hidden until a 함순이 is picked.
+                         No .btn-block: its width: 100% plus the button's padding ran
+                         past the rail on phones; the column flex stretches it anyway. -->
+                    <a id="char-db-link" class="btn btn-primary sdv-db-link hidden" href="#">
+                        <span class="sdv-db-name"></span> 함순이 DB <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
                 </div>
 
                 <p id="skin-rail-count" class="sdv-rail-count" aria-live="polite"></p>
@@ -83,7 +92,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                         <p id="skin-meta" class="sdv-stage-meta"></p>
                         <span id="stage-art-label" class="sdv-art-label"></span>
                     </div>
-                    <div id="stage-tools" class="sdv-stage-tools"></div>
+                    <!-- The caption's right end: the controller's 함순이 DB link, then the
+                         stage module's own slot (#stage-tools). -->
+                    <div class="sdv-stage-actions">
+                        <a id="stage-db-link" class="sdv-art-db sdv-glass hidden" href="#">
+                            <i class="fas fa-id-card" aria-hidden="true"></i>함순이 DB
+                        </a>
+                        <div id="stage-tools" class="sdv-stage-tools"></div>
+                    </div>
                 </header>
 
                 <div id="loading-skeleton" class="loading-skeleton sdv-skeleton hidden" aria-hidden="true">

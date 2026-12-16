@@ -9,7 +9,7 @@ import { formatReleaseDate, releaseSortKey } from './skin.dates.js';
 
 export const SALE_ORDER = ['판매중', '지난 한정', '상시', '기타'];
 /** Source tag vocabulary in display order. 'X' is the source's "no special tag" marker. */
-export const TAG_ORDER = ['L2D+', 'L2D', '듀얼', '쁘띠모션', '특수배경 (움짤)', '배경', '브금', '중파 일러', '입막음', 'ASMR', 'X'];
+export const TAG_ORDER = ['L2D+', 'L2D', '듀얼', '특수 쁘띠모션', '쁘띠모션', '특수배경 (움짤)', '배경', '브금', '입막음', 'ASMR', 'X'];
 
 /**
  * Filter facets. `multi` = a skin can hold several values, so picking several means

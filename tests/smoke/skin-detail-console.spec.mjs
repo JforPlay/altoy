@@ -208,3 +208,54 @@ test('확대 rail thumbnails come from painting_n, not the base painting', async
     expect(zoom.length).toBeGreaterThan(0);
     expect(zoom.every(src => /\/painting_n_face_\d+\./.test(src))).toBe(true);
 });
+
+/**
+ * Both 함순이 DB links (rail button, caption glass button) must carry the BASE
+ * gid. Alt-block skins sit 30000 above the base id, so dividing the skin on the
+ * stage gives a gid no ship has (엔터프라이즈 137061 → 13706). The fixture is such
+ * a skin, so a link built from the current skin's own id fails here.
+ */
+let altFixture = null;
+for (const [character, entry] of Object.entries(skinIndex.characters || {})) {
+    const ids = (entry?.skins || []).map(s => Number(s.clientId)).filter(Number.isFinite);
+    if (!ids.length) continue;
+    const base = Math.floor(Math.min(...ids) / 10);
+    const alt = (entry.skins || []).find(s => Math.floor(Number(s.clientId) / 10) !== base);
+    if (alt) { altFixture = { character, skin: alt.name, gid: base }; break; }
+}
+if (!altFixture) {
+    throw new Error('skin-detail-console: no 함순이 with an alt-block skin in the skin index');
+}
+
+test('함순이 DB links point at the base gid and sit on top', async ({ page }) => {
+    await seedFuse(page);
+    await page.setViewportSize({ width: 1100, height: 800 });
+
+    const url = `${SKIN_DETAIL_PATH}?character=${encodeURIComponent(altFixture.character)}`
+        + `&skin=${encodeURIComponent(altFixture.skin)}`;
+    await page.goto(url);
+    await expect(page.locator('#skin-title')).toHaveText(altFixture.skin, { timeout: 45_000 });
+    await expect(page.locator('#char-db-link')).toBeVisible();
+    await expect(page.locator('#stage-db-link')).toBeVisible();
+
+    const links = await page.evaluate(() => {
+        const out = {};
+        for (const id of ['char-db-link', 'stage-db-link']) {
+            const a = document.getElementById(id);
+            const r = a.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            out[id] = { href: a.getAttribute('href'), onTop: !!hit?.closest(`#${id}`) };
+        }
+        return out;
+    });
+    for (const link of Object.values(links)) {
+        expect(link.onTop).toBe(true);
+        expect(link.href).toContain('shipgirl/shipgirl-info/?ship=');
+        expect(link.href).toMatch(new RegExp(`[?&]gid=${altFixture.gid}$`));
+    }
+
+    // Phone width: a `.btn-block` (width: 100% + padding, no border-box) ran the
+    // rail button 16px past the viewport and the whole page scrolled sideways.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});

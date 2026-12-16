@@ -7,7 +7,7 @@
  */
 import { fetchJSONWithCache, normalizeRomanNumerals, createSearchIndex, ensureFuse } from '../utils.js';
 import { mergeReleaseDates, formatReleaseDate } from './skin.dates.js';
-import { buildGidMap, resolveCharByGid } from './skin.gid.js';
+import { buildGidMap, resolveCharByGid, baseGid } from './skin.gid.js';
 
 const state = {
     skinIndex: null,         // Lightweight index: character names, skin names, file hashes
@@ -296,6 +296,16 @@ function getCharacterNameByGid(gid) {
     return resolveCharByGid(state.gidMap, gid);
 }
 
+/**
+ * A character's ship-group id, for links into 함순이 DB (see skin.gid.js baseGid).
+ * @param {string} charName
+ * @returns {number|null}
+ */
+function getCharacterGid(charName) {
+    const hit = state.charByName?.get(normalizeRomanNumerals(charName));
+    return hit ? baseGid(hit.entry.skins.map(s => s.clientId)) : null;
+}
+
 export {
     init,
     searchCharacters,
@@ -304,6 +314,7 @@ export {
     loadCharacterData,
     getAllCharacterNames,
     getCharacterNameByGid,
+    getCharacterGid,
     getReleaseDate,
     ensureReleaseDates,
     loadReleaseDates,

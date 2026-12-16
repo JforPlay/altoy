@@ -105,12 +105,7 @@ test('A7: skin-detail-viewer keeps the shared .card (now in common.css)', async 
     expect(await probeStyle(page, 'card', 'backgroundImage')).toContain('gradient');
 });
 
-// Skin-only UI still reaches skin pages. After Task 6, display:flex comes from
-// .filter-bar (canonical); .filter-container adds the box. Probe both classes.
-test('A7: skin-poll keeps the skin-only .filter-container rule', async ({ page }) => {
-    await page.goto(pathFor('skin-poll'), { waitUntil: 'load' });
-    expect(await probeStyle(page, 'filter-bar filter-container', 'display')).toBe('flex');
-});
+// A7 (skin-poll's skin-only .filter-container rule) retired with the skin poll page, 2026-12-15.
 
 // --- Wave-1 spinner unification: canonical-applied probes ---------------------
 // probeStyle injects <div class="<cls>"> and reads a computed prop. After

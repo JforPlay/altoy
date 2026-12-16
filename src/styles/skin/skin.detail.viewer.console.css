@@ -411,6 +411,21 @@ body.dark-mode .sdv-page.main-container {
   background: var(--primary-color);
 }
 
+/* 함순이 DB: the same blue button as the 스킨 모음집 drawer's, at the height of the
+   찾아보기 · 랜덤 row above it. Only the name shrinks when it runs long. */
+.sdv-db-link {
+  --btn-pad-y: 0;
+  --btn-font-size: 0.76rem;
+  height: 32px;
+  border-radius: var(--sdv-r-md);
+}
+
+.sdv-db-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* --- Skin list --------------------------------------------------------------- */
 /* The list's section header, and the only thing separating the navigation block
    above from the skins below. At 0.67rem muted it was indistinguishable from the
@@ -619,7 +634,7 @@ body.dark-mode .sdv-skin-tag {
    대사 column (z-index 5 over this caption's 3) and could not be clicked. Wrapping
    the head itself is not enough: the button then drops to a third line at 1100px
    and lands on the 일러 column hanging at --sdv-assets-top. Grouped, only the text
-   wraps and the button stays on line 1, clear of both (see .sdv-stage-tools). */
+   wraps and the button stays on line 1, clear of both (see .sdv-stage-actions). */
 .sdv-stage-caption {
   flex: 1;
   min-width: 0;
@@ -693,12 +708,14 @@ body.dark-mode .sdv-skin-tag {
   display: none;
 }
 
-/* Stage module's slot on the caption row: the 전체화면 · 저장 button, pushed to the
-   right. The art's native-size label is its own element (#stage-art-label) and
-   stays on the left with the rest of the metadata.
+/* The caption row's right end: the controller's 함순이 DB link, then the stage
+   module's slot (#stage-tools: 검열판, 전체화면 · 저장), pushed right as one group.
+   The art's native-size label is its own element (#stage-art-label) and stays on
+   the left with the rest of the metadata.
    Top-aligned, not centred: beside a four-line caption (1100px, long name) a centred
    button slid down onto the 일러 column. On one line it is the tallest member and
    sets the line height, so there the two alignments are identical. */
+.sdv-stage-actions,
 .sdv-stage-tools {
   display: flex;
   align-items: center;

@@ -121,6 +121,15 @@ function countFleetSim(raw) {
     return saves.length > 0 ? `함대 저장 ${saves.length}개` : '';
 }
 
+// {v, d: {year: codes[]}} — every year's picks together
+function countRecapPicks(raw) {
+    const obj = tryParse(raw);
+    const d = obj && typeof obj === 'object' && obj.d && typeof obj.d === 'object' ? obj.d : null;
+    if (!d) return '';
+    const n = Object.values(d).reduce((sum, codes) => sum + (Array.isArray(codes) ? codes.length : 0), 0);
+    return n > 0 ? `한해 돌아보기 선택 ${n}개` : '';
+}
+
 // Restaurant shipgirl selections are single attribute configurations — having
 // them set doesn't carry a meaningful count. Silently skip rather than
 // printing "설정됨" noise for the conflict modal.
@@ -140,6 +149,7 @@ const SUMMARIZERS = {
     'island-season-owned-points': describeSeasonPoints,
     'island-tech-completion': countTechCompletion,
     fleetSimSaves: countFleetSim,
+    recapPicks: countRecapPicks,
 };
 
 /**

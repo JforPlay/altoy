@@ -12,6 +12,7 @@
 import { debounce, fetchJSONWithCache, getStorageItem, setStorageItem, syncedStorage, loadPageData,
     requireElements, resolveUrl, normalizeRomanNumerals } from '../utils.js';
 import { loadReleaseDates } from './skin.data.js';
+import { baseGid } from './skin.gid.js';
 import { SORTS, OWN_OPTIONS, enrich, createFacets, filterAndCount, money, groupBy, stateFromParams, paramsFromState,
     parseCollection, serializeCollection, toggleOwned as ownToggle, toggleWanted as wantToggle, buyAll as buyAllWanted } from './skin.list.model.js';
 import { h, icon, fmt, gemImg, TAG_SHORT, galleryCard, shopCard, listRow, listHead, paginate, syncActs } from './skin.list.cards.js';
@@ -87,6 +88,13 @@ function createStore(skins, facets, state) {
         detailUrl(s) {
             const c = encodeURIComponent(normalizeRomanNumerals(s.char));
             return resolveUrl(`skin/skin-detail-viewer/?character=${c}&skin=${encodeURIComponent(s.fullName)}&gid=${s.gid}`);
+        },
+
+        /** 함순이 DB link, by the base skin's gid: an alt-block skin's own id names no ship. */
+        shipUrl(s) {
+            const gid = baseGid(skins.filter((o) => o.char === s.char).map((o) => o.id));
+            const name = encodeURIComponent(normalizeRomanNumerals(s.char));
+            return resolveUrl(`shipgirl/shipgirl-info/?ship=${name}${gid != null ? `&gid=${gid}` : ''}`);
         },
     };
 }

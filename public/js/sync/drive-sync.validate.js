@@ -52,6 +52,7 @@ export const VALUE_KINDS = {
     'island-tech-completion': 'array',
     fleetSimSaves: 'object-or-array',
     'bgm-misc-player': 'object',
+    recapPicks: 'object',
 };
 
 /**

@@ -43,3 +43,6 @@ public/data/relmap/
 
 # Python bytecode from running/compiling scripts/*.py
 *.pyc
+
+# 연도별 결산 results: the response sheet link (anyone with it can read every answer) — never commit
+scripts/recap-results.local.json
