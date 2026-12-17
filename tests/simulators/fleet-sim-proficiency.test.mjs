@@ -170,7 +170,8 @@ test('the emitted 숙련도 corpus keeps its shape', () => {
   // + 1012500 (data update 2026-11-19, 바탄 VF-50 데빌캣츠 upgraded rung; label BDZW, gated).
   // + 118040 / 118041 (2026-11-26, 2.5차원의 유혹 collab 천사 공정대 + its rung; slot 1).
   // + 802420 (data update 2026-12-03, 케르생·META 「죄 먹는 자가 파멸을 가져오리」; MG + TP, ungated).
-  assert.equal(skills.size, 128, 'skills carrying a 숙련도 row');
+  // + 1090530 (KR 8.6 data update 2026-12-17, 런던 운전용 안경 rung 포술 지휘·런던; slot 2, ungated).
+  assert.equal(skills.size, 129, 'skills carrying a 숙련도 row');
   // Every record names at least one filter. A record with neither would buff every
   // weapon on the ship, which the matcher supports but no game record asks for —
   // if one appears, look at it before assuming the branch is right for it.

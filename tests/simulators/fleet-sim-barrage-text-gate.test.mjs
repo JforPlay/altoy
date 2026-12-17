@@ -786,9 +786,17 @@ const BASELINE = {
   //   displayed  checked 970 -> 974 (30751 / 30752 특수 탄막 - 몰로토프Ⅰ/Ⅱ; 임페라트리차
   //              마리야 153060 폭발, 그것은 나의 예술 / 153090 불릿 바스켓),
   //              disclosed 180 -> 181 (152990 퇴폐의 그렘린 — 시노프, a new root)
+  //
+  // MOVED 2026-12-17 by the KR 8.6 client data update (five new 전용 장비: 콘고, 카가(전함),
+  // 브레머튼, U-522, 런던) — corpus growth only, diffed per root against the pre-update
+  // data: no existing root changed bucket, none left, displayed held entirely.
+  //   전용 장비   checked  98 -> 100 (1011810 임전필승+ — 카가(전함), 1013100 Flame-HEAT-Wing+
+  //              — 브레머튼), disclosed 52 -> 53 (1090520 울프팩 - U-522), silent 205 -> 209
+  //              (1011330 영광 드높은 1번함+ — 콘고, 1090530 포술 지휘·런던, sub-roots 1013101
+  //              1090523); one more parser-declined (1090522)
   displayed: { checked: 974, disclosed: 181, silent: 67    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2; 2026-12-10: +4, +1 disclosed
   },
-  spweapon: { checked: 98, disclosed: 52, silent: 205 },    // 2026-10-22: +2; 2026-11-05: +2; 2026-11-19: +1 checked, +1 disclosed, +2 silent; 2026-11-26: +7 silent
+  spweapon: { checked: 100, disclosed: 53, silent: 209 },    // 2026-10-22: +2; 2026-11-05: +2; 2026-11-19: +1 checked, +1 disclosed, +2 silent; 2026-11-26: +7 silent; 2026-12-17: +2 checked, +1 disclosed, +4 silent
 };
 
 function assertCoverage(which, got) {
