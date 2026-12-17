@@ -9,7 +9,7 @@
  * Usage: node scripts/split_relmap_data.mjs
  */
 import fs from 'fs';
-import { buildRelmap } from './relmap-graph.mjs';
+import { buildRelmap, classDiff } from './relmap-graph.mjs';
 
 const OUT_DIR = 'public/data/relmap';
 const read = (file) => JSON.parse(fs.readFileSync(file, 'utf-8'));
@@ -19,7 +19,10 @@ if (!voicelines.some((e) => (e['함대 특수대사'] || []).some((x) => Array.i
     throw new Error('relmap: no 함대 특수대사 entry has "partners" — run the WSL pipeline (Task 1)');
 }
 const full = read('public/data/ship_info_data.json');
-const shipTags = Object.fromEntries((Array.isArray(full) ? full : Object.values(full)).map((s) => [s.gid, s.tag_list || []]));
+const fullList = Array.isArray(full) ? full : Object.values(full);
+const shipTags = Object.fromEntries(fullList.map((s) => [s.gid, s.tag_list || []]));
+// 함대 기술 class names (fleet_tech_ship_class); some carry a trailing space
+const classTable = Object.fromEntries(fullList.filter((s) => s.class_name).map((s) => [s.gid, s.class_name.trim()]));
 
 const { graph, evidence, warnings } = buildRelmap({
     ships: read('public/data/ship_info_lite.json'),
@@ -29,9 +32,12 @@ const { graph, evidence, warnings } = buildRelmap({
     juusPosts: Object.values(read('public/data/juustagram_data.json')),
     nations: read('public/data/mapping/nationality_mapping.json'),
     classNames: read('src/data/relmap_class_names.json'),
+    classTable,
     aliases: read('src/data/relmap_aliases.json'),
 });
 
+// the last build, for the class-change report (absent on a fresh checkout / CI)
+const prevGraph = fs.existsSync(`${OUT_DIR}/relmap_graph.json`) ? read(`${OUT_DIR}/relmap_graph.json`) : null;
 fs.mkdirSync(OUT_DIR, { recursive: true });
 const write = (name, data) => {
     const json = JSON.stringify(data);
@@ -45,3 +51,5 @@ console.log(
     + `${graph.classes.length} classes, ${graph.provinces.length} provinces → ${sizes.join(', ')}`,
 );
 for (const w of warnings) console.warn(`[relmap] warning: ${w}`);
+const moves = prevGraph ? classDiff(prevGraph, graph) : [];
+if (moves.length) console.log(`[relmap] class changes since the last build (check them):\n  ${moves.join('\n  ')}`);

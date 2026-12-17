@@ -60,6 +60,7 @@ export function nationColor(nat) {
 /**
  * Turn relmap_graph.json into the page model. Links start scored with every
  * source on; nodes get their adjacency, class indices and class sisters (mates).
+ * A class's `subOf` maps a member index to her 함대 기술 sub-class {name, size}.
  */
 export function parseGraph(json) {
     const nodes = json.nodes.map(([gid, name, nat, x, y, r, linkCount, province], i) => ({
@@ -71,7 +72,12 @@ export function parseGraph(json) {
         nodes[b].adj.push(l);
         return l;
     });
-    const classes = json.classes.map(([kr, tag, members]) => ({ kr, tag, members }));
+    // subs (4th field) is absent on classes without sub-classes and in older graphs
+    const classes = json.classes.map(([kr, tag, members, subs = []]) => {
+        const subOf = new Map();
+        for (const [name, idxs] of subs) for (const i of idxs) subOf.set(i, { name, size: idxs.length });
+        return { kr, tag, members, subOf };
+    });
     classes.forEach((c, ci) => {
         for (const m of c.members) {
             nodes[m].classes.push(ci);

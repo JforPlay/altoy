@@ -127,6 +127,7 @@
 .relmap-head h2 { margin: 0; font-size: 1.05rem; }
 .relmap-head h2 a { color: inherit; text-decoration: none; }
 .relmap-head h2 a:hover { text-decoration: underline; }
+.relmap-head .relmap-hint { word-break: keep-all; } /* wrap the info line between words, not inside 연결 */
 .relmap-close {
   margin-left: auto;
   align-self: flex-start;

@@ -73,7 +73,11 @@ function row(o, body, badges, score) {
  */
 export function panelHtml({ node, model, links, evidence, evidenceState, on, showClasses, href }) {
     const nation = model.nations.find((n) => n.nat === node.nat)?.name ?? '';
-    const classText = node.classes.map((ci) => `${model.classes[ci].kr} ${model.classes[ci].members.length}명`);
+    const classText = node.classes.map((ci) => {
+        const c = model.classes[ci];
+        const sub = c.subOf.get(node.i);
+        return `${c.kr} ${c.members.length}명${sub ? ` (${sub.name} ${sub.size}명)` : ''}`;
+    });
     const info = [nation, ...classText, `연결 ${links.length}명`].filter(Boolean).map(escapeHtml).join(' · ');
     const dbHref = href(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(node.name)}&gid=${node.gid}`);
     let html = `<div class="relmap-head"><img src="${escapeHtml(iconUrl(node.gid))}" alt="" data-fallback="${escapeHtml(IMG_FALLBACKS.DEFAULT)}">`

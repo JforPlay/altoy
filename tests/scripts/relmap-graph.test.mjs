@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     ownBase, createMentionMatcher, collectPairs, selectLinks, pairCounts,
-    buildClasses, buildProvinces, buildRelmap, descClass,
+    buildClasses, buildProvinces, buildRelmap, descClass, classDiff,
 } from '../../scripts/relmap-graph.mjs';
 
 const SARA = 10701, SARA_META = 90701, PRINCETON = 10702, VAMP = 20104, VAMP_META = 90702;
@@ -400,4 +400,74 @@ test('buildRelmap reads 설명 lines into classes', () => {
 
 test('descClass folds odd whitespace inside class names', () => {
     assert.equal(descClass('두카 델리  아브루치급 경순양함—주세페 가리발디', []), '두카 델리 아브루치급');
+});
+
+// ---------- 함대 기술 table: third class source, and sub-classes ----------
+const FT = [
+    // [gid, class tags, 함대 기술 name, ship name]
+    [31, ['Town-Class'], '사우스햄튼급'], [32, ['Town-Class'], '사우스햄튼급'],
+    [33, ['Town-Class'], '에든버러급'], [34, ['Town-Class'], '에든버러급'],
+    [41, ['KGV-Class'], 'K5급'], [42, ['KGV-Class'], 'K5급'], [43, ['KGV-Class'], '모나크', '모나크'],
+    [51, ['Bogue-Class'], '보그급'], [52, ['Bogue-Class'], '어태커급'],
+    [61, ['York-Class'], '요크급'], [62, ['York-Class'], '요크급'], [63, ['Surrey-Class'], '요크급'],
+    [71, ['Yugumo-Class'], '유구모급'], [72, ['Yugumo-Class'], '유구모급'], [73, [], '유구모급'],
+    [74, ['Kazagumo-Class'], '유구모급'],
+    [81, ['Shouhou-Class'], '즈이호급'], [82, ['Shouhou-Class'], '쇼호급'],
+    [83, ['Zuihou-Class'], '즈이호급'], [84, ['Zuihou-Class'], '즈이호급'], [85, [], '즈이호급'],
+    [91, [], '쇼카쿠급'], [92, [], '쇼카쿠급'], [93, [], '쇼카쿠급', '쇼카쿠·META'],
+    [94, [], '울리히 폰 후텐', '울리히 폰 후텐'], [95, [], '울리히 폰 후텐'],
+    [96, [], '해대형'],
+].map(([gid, tags, cls, name]) => ({ gid, name: name ?? `ship${gid}`, nationality: 3, tags, cls }));
+const ftClasses = buildClasses(
+    FT,
+    Object.fromEntries(FT.map((s) => [s.gid, s.tags])),
+    { 'Town-Class': '타운급', 'Bogue-Class': '보그급', 'Yugumo-Class': '유구모급', '함대기술:울리히 폰 후텐': 'H급' },
+    new Map([[74, '유구모급']]),
+    Object.fromEntries(FT.map((s) => [s.gid, s.cls])),
+).classes;
+const ft = (tag) => ftClasses.find((c) => c.tag === tag);
+const sorted = (a) => [...a].sort((x, y) => x - y);
+
+test('the 함대 기술 table places ships that tags and 설명 left out', () => {
+    assert.deepEqual(sorted(ft('Yugumo-Class').members), [71, 72, 73, 74]);
+    assert.deepEqual(ft('함대기술:쇼카쿠급'), { tag: '함대기술:쇼카쿠급', kr: '쇼카쿠급', members: [91, 92] }); // META stays out
+    assert.equal(ft('함대기술:울리히 폰 후텐').kr, 'H급');                       // hand-table name
+    assert.ok(!ftClasses.some((c) => c.members.includes(96)));                // a lone entry forms nothing
+});
+
+test('a one-ship class tag does not hide the 설명 line', () => {
+    assert.ok(ft('Yugumo-Class').members.includes(74));
+    assert.ok(!ftClasses.some((c) => c.tag === 'Kazagumo-Class'));
+});
+
+test('the table never overrides a class tag and never picks between two classes', () => {
+    assert.deepEqual(ft('York-Class').members, [61, 62]);                     // 63 is tagged Surrey-Class
+    assert.ok(!ftClasses.some((c) => c.members.includes(85)));                // her mates sit in two classes
+});
+
+test('a class lists the 함대 기술 sub-classes it holds', () => {
+    assert.deepEqual(ft('Town-Class').subs, [['사우스햄튼급', [31, 32]], ['에든버러급', [33, 34]]]);
+    assert.deepEqual(ft('Bogue-Class').subs, [['어태커급', [52]]]);           // the one named like the class is implied
+    assert.equal(ft('KGV-Class').subs, undefined);                            // "모나크" is a per-ship row
+    assert.equal(ft('Shouhou-Class').subs, undefined);                        // 즈이호급 spills into another class
+    assert.equal(ft('Yugumo-Class').subs, undefined);
+});
+
+test('buildRelmap emits sub-classes as a fourth class field, by node index', () => {
+    const out = buildRelmap({
+        ships: ROSTER, shipTags: { [SARA]: ['Test-Class'], [PRINCETON]: ['Test-Class'] },
+        voicelines: [], actorIndex: { memories: [], ships: {} }, juusPosts: [],
+        nations: {}, classNames: {}, classTable: { [SARA]: 'A형', [PRINCETON]: 'B형' },
+    });
+    const [s, p] = [SARA, PRINCETON].map((g) => out.graph.nodes.findIndex((n) => n[0] === g));
+    assert.deepEqual(out.graph.classes, [['Test-Class', 'Test-Class', [s, p], [['A형', [s]], ['B형', [p]]]]]);
+});
+
+test('classDiff lists shipgirls that joined, left or changed class', () => {
+    const graph = (classes) => ({ nodes: [[1, 'A'], [2, 'B'], [3, 'C'], [4, 'D']], classes });
+    const prev = graph([['X급', 'X', [0, 1]], ['Y급', 'Y', [2]]]);
+    const next = graph([['X급', 'X', [0]], ['Y급', 'Y', [2, 1]], ['Z급', 'Z', [3]]]);
+    assert.deepEqual(classDiff(prev, next), ['B: X급 → Y급', 'D: (none) → Z급']);
+    assert.deepEqual(classDiff(next, prev), ['B: Y급 → X급', 'D: Z급 → (none)']);
+    assert.deepEqual(classDiff(next, next), []);
 });

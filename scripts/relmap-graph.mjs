@@ -155,15 +155,24 @@ export function collectPairs({ ships, voicelines, actorIndex, juusPosts, aliases
 // ===== Classes (함급) =====
 
 /**
- * Hull classes from skill-target tags: `X-Class` minus `Plan-Class` (research
- * ships), ≥ 2 members. Korean names come from the hand table; a tag without
- * one keeps the tag as its name and is reported in missingNames.
+ * Hull classes, from three sources in order of trust, each placing only ships the
+ * ones before left out (META forms never join):
+ * 1. skill-target tags: `X-Class` minus `Plan-Class` (research ships), ≥ 2 members.
+ *    Korean names come from the hand table; a tag without one keeps the tag as its
+ *    name and is reported in missingNames.
+ * 2. the 설명 line (`descOf`: gid → "<name>급").
+ * 3. the 함대 기술 class table (`classTable`: gid → class name).
+ * The class level is the tags' (타운급, Z급); a class holding two or more 함대 기술
+ * sub-classes lists them as `subs`: [name, gids] for every sub-class not named
+ * like the class itself.
  */
-export function buildClasses(ships, shipTags, classNames, descOf = new Map()) {
+export function buildClasses(ships, shipTags, classNames, descOf = new Map(), classTable = {}) {
     const isClassTag = (tag) => /-Class$/.test(tag) && tag !== 'Plan-Class';
+    const ownTags = (g) => (shipTags[g] || []).filter(isClassTag);
+    const isMeta = (s) => /·META$/.test(s.name.trim());
     const byTag = new Map();
     for (const s of ships) {
-        for (const tag of (shipTags[s.gid] || []).filter(isClassTag)) {
+        for (const tag of ownTags(s.gid)) {
             if (!byTag.has(tag)) byTag.set(tag, []);
             byTag.get(tag).push(s.gid);
         }
@@ -171,15 +180,17 @@ export function buildClasses(ships, shipTags, classNames, descOf = new Map()) {
     const classes = [...byTag].filter(([, members]) => members.length >= 2)
         .map(([tag, members]) => ({ tag, kr: classNames[tag] ?? tag, members }));
     const missingNames = classes.filter((c) => !(c.tag in classNames)).map((c) => c.tag);
+    const placed = () => new Set(classes.flatMap((c) => c.members));
 
-    // Ships no skill targets carry no class tag; their 설명 line often names the class.
-    // Join a same-nation tag class of that name ("M급" is a RN and a KMS class), else
-    // group by name. META forms stay out, as they do for tags.
+    // Ships no skill targets name carry no class tag (or a one-ship one); their 설명
+    // line often names the class. Join a same-nation tag class of that name ("M급" is
+    // a RN and a KMS class), else group by name.
     const natOf = new Map(ships.map((s) => [s.gid, s.nationality]));
+    let inClass = placed();
     const byDesc = new Map();
     for (const s of ships) {
         const kr = descOf.get(s.gid);
-        if (!kr || (shipTags[s.gid] || []).some(isClassTag) || /·META$/.test(s.name.trim())) continue;
+        if (!kr || inClass.has(s.gid) || isMeta(s)) continue;
         const host = classes.find((c) => c.kr === kr && c.members.some((g) => natOf.get(g) === s.nationality));
         if (host) { host.members.push(s.gid); continue; }
         if (!byDesc.has(kr)) byDesc.set(kr, []);
@@ -187,6 +198,46 @@ export function buildClasses(ships, shipTags, classNames, descOf = new Map()) {
     }
     for (const [kr, members] of byDesc) {
         if (members.length >= 2) classes.push({ tag: `설명:${kr}`, kr, members });
+    }
+
+    // 함대 기술 table: a ship still unplaced joins the one class her table-mates sit in
+    // (two such classes → the table lumps more than the map, she stays out), unless her
+    // own class tag says she is another class. Unplaced mates with no class form one.
+    const byTable = new Map();
+    for (const s of ships) {
+        const name = classTable[s.gid];
+        if (!name || isMeta(s)) continue;
+        if (!byTable.has(name)) byTable.set(name, []);
+        byTable.get(name).push(s.gid);
+    }
+    inClass = placed();
+    const loose = new Map();
+    for (const s of ships) {
+        const name = classTable[s.gid];
+        if (!name || inClass.has(s.gid) || isMeta(s)) continue;
+        const hosts = classes.filter((c) => c.members.some((g) => classTable[g] === name));
+        if (hosts.length === 1) {
+            if (!ownTags(s.gid).length) hosts[0].members.push(s.gid); // a tag here is a one-ship class
+        } else if (!hosts.length) {
+            if (!loose.has(name)) loose.set(name, []);
+            loose.get(name).push(s.gid);
+        }
+    }
+    for (const [name, members] of loose) {
+        const tag = `함대기술:${name}`;
+        if (members.length >= 2) classes.push({ tag, kr: classNames[tag] ?? name, members });
+    }
+
+    // Sub-classes: table entries wholly inside the class. A one-ship entry named after
+    // its shipgirl ("아카기", "부아 벨루") is the game's per-faction/per-hull row, not one.
+    const bare = (str) => str.replace(/\s/g, '');
+    const nameOf = new Map(ships.map((s) => [s.gid, bare(s.name)]));
+    for (const c of classes) {
+        const inside = new Set(c.members);
+        const subs = [...new Set(c.members.map((g) => classTable[g]))].filter((n) => byTable.has(n)
+            && byTable.get(n).every((g) => inside.has(g))
+            && !byTable.get(n).some((g) => nameOf.get(g) === bare(n)));
+        if (subs.length >= 2) c.subs = subs.filter((n) => n !== c.kr).map((n) => [n, byTable.get(n)]);
     }
     return { classes, missingNames };
 }
@@ -277,7 +328,7 @@ function fnv1a(str) {
  * baked layout, links, nations, classes, provinces) and the lazy evidence file
  * whose links[i] explains graph.links[i]. See the plan's data contract.
  */
-export function buildRelmap({ ships, shipTags, voicelines, actorIndex, juusPosts, nations, classNames, aliases: rawAliases = [] }) {
+export function buildRelmap({ ships, shipTags, voicelines, actorIndex, juusPosts, nations, classNames, classTable = {}, aliases: rawAliases = [] }) {
     const warnings = [];
     const idx = new Map(ships.map((s, i) => [s.gid, i]));
     // The alias table is hand-edited: a typo'd gid must not take the build down.
@@ -301,7 +352,7 @@ export function buildRelmap({ ships, shipTags, voicelines, actorIndex, juusPosts
         const kr = descOf.has(g) ? null : descClass(typeof e['설명'] === 'string' ? e['설명'] : e['설명']?.voiceline, nationNames);
         if (kr) descOf.set(g, kr);
     }
-    const { classes, missingNames } = buildClasses(ships, shipTags, classNames, descOf);
+    const { classes, missingNames } = buildClasses(ships, shipTags, classNames, descOf, classTable);
     if (missingNames.length) warnings.push(`class names missing (tag used): ${missingNames.join(', ')}`);
     const provinces = buildProvinces(ships, classes).map((p) => ({ ...p, members: p.members.map((g) => idx.get(g)) }));
     const provinceOf = new Array(ships.length).fill(-1);
@@ -334,7 +385,9 @@ export function buildRelmap({ ships, shipTags, voicelines, actorIndex, juusPosts
         nations: layout.nations.map((n) => [
             n.nat, nations[n.nat]?.name ?? '기타', Math.round(n.labelX), Math.round(n.labelY), n.members.length, n.hull,
         ]),
-        classes: classes.map((c) => [c.kr, c.tag, c.members.map((g) => idx.get(g))]),
+        // [kr, tag, members, subs?]; subs = [[name, members]] only when the class has them
+        classes: classes.map((c) => [c.kr, c.tag, c.members.map((g) => idx.get(g)),
+            ...(c.subs ? [c.subs.map(([n, gids]) => [n, gids.map((g) => idx.get(g))])] : [])]),
         groups: layout.collab
             ? [['콜라보', Math.round(layout.collab.labelX), Math.round(layout.collab.labelY), layout.collab.hull]]
             : [],
@@ -355,4 +408,23 @@ export function buildRelmap({ ships, shipTags, voicelines, actorIndex, juusPosts
         ]),
     };
     return { graph, evidence, warnings };
+}
+
+/** Class moves between two built graphs, one line per shipgirl ("이름: 타운급 → 카운티급"). */
+export function classDiff(prev, next) {
+    const classOf = (g) => {
+        const m = new Map();
+        for (const [kr, , members] of g.classes) {
+            for (const i of members) {
+                const [gid, name] = g.nodes[i];
+                m.set(gid, [name, m.has(gid) ? `${m.get(gid)[1]} / ${kr}` : kr]);
+            }
+        }
+        return m;
+    };
+    const [a, b] = [classOf(prev), classOf(next)];
+    const lines = [];
+    for (const [gid, [name, kr]] of b) if (a.get(gid)?.[1] !== kr) lines.push(`${name}: ${a.get(gid)?.[1] ?? '(none)'} → ${kr}`);
+    for (const [gid, [name, kr]] of a) if (!b.has(gid)) lines.push(`${name}: ${kr} → (none)`);
+    return lines;
 }

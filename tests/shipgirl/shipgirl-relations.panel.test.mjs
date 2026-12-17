@@ -84,6 +84,15 @@ test('a shipgirl with no links says so and lists her sisters', () => {
     assert.match(html, /플레처급 2명/);
 });
 
+test('the header names her 함대 기술 sub-class after the class', () => {
+    const sub = parseGraph({ ...GRAPH, classes: [['플레처급', 'Fletcher-Class', [7, 8], [['플레처 1차형', [7]]]]] });
+    const at = (i) => panelHtml({
+        node: sub.nodes[i], model: sub, links: [], evidence: null, evidenceState: 'idle', on: ALL_ON, showClasses: true, href,
+    });
+    assert.match(at(7), /플레처급 2명 \(플레처 1차형 1명\)/);
+    assert.match(at(8), /플레처급 2명 · /);
+});
+
 test('failed evidence keeps the counts and says why quotes are missing', () => {
     const html = render(5, { evidence: null, evidenceState: 'error' });
     assert.match(html, /대사를 불러오지 못했습니다/);

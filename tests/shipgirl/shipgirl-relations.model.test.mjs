@@ -77,6 +77,13 @@ test('parseGraph fills adjacency, classes, sisters and the gid index', () => {
     assert.deepEqual(model.links[0], { i: 0, a: 0, b: 1, f: 1, m: 2, sw: 0.5, j: 0, s: 7.5, d: 'mention', vis: true });
 });
 
+test('parseGraph maps class members to their sub-class, and reads graphs without one', () => {
+    assert.equal(parseGraph(GRAPH).classes[0].subOf.size, 0);
+    const model = parseGraph({ ...GRAPH, classes: [['렉싱턴급', 'Lexington-Class', [0, 1], [['콘스텔레이션급', [1]]]]] });
+    assert.deepEqual(model.classes[0].subOf.get(1), { name: '콘스텔레이션급', size: 1 });
+    assert.equal(model.classes[0].subOf.get(0), undefined);
+});
+
 test('visibleLinks is empty when every source is off or the bar is too high', () => {
     const model = parseGraph(GRAPH);
     assert.deepEqual(visibleLinks(model, OFF, 0), []);
