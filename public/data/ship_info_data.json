@@ -29439,6 +29439,25 @@
             180004
         ],
         "skin_id": 103240,
+        "sp_weapon": {
+            "icon": "15760",
+            "name": "상담사의 짐작",
+            "skill_upgrade": [
+                [
+                    0,
+                    1013100
+                ]
+            ],
+            "attribute_1": "cannon",
+            "attribute_2": "hit",
+            "weapon_true": true,
+            "attached_weapon_skill_id": [
+                {
+                    "id": 1013101,
+                    "time": 5
+                }
+            ]
+        },
         "class_name": "볼티모어급 ",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/103240.webp",
         "equip_1": [
@@ -70340,6 +70359,19 @@
             180005
         ],
         "skin_id": 203010,
+        "sp_weapon": {
+            "icon": "15800",
+            "name": "운전용 안경",
+            "skill_upgrade": [
+                [
+                    0,
+                    1090530
+                ]
+            ],
+            "attribute_1": "cannon",
+            "attribute_2": "hit",
+            "weapon_true": false
+        },
         "class_name": "런던급",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/203010.webp",
         "equip_1": [
@@ -115765,6 +115797,19 @@
             180005
         ],
         "skin_id": 304010,
+        "sp_weapon": {
+            "icon": "15820",
+            "name": "홍차 한 잔의 우아함",
+            "skill_upgrade": [
+                [
+                    0,
+                    1011330
+                ]
+            ],
+            "attribute_1": "cannon",
+            "attribute_2": "hit",
+            "weapon_true": false
+        },
         "class_name": "콘고급",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/304010.webp",
         "equip_1": [
@@ -119881,6 +119926,19 @@
             180007
         ],
         "skin_id": 305070,
+        "sp_weapon": {
+            "icon": "15780",
+            "name": "황혼의 여우 가면",
+            "skill_upgrade": [
+                [
+                    0,
+                    1011810
+                ]
+            ],
+            "attribute_1": "cannon",
+            "attribute_2": "hit",
+            "weapon_true": true
+        },
         "class_name": "카가급",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/305070.webp",
         "equip_1": [
@@ -155412,6 +155470,29 @@
             180008
         ],
         "skin_id": 408070,
+        "sp_weapon": {
+            "icon": "15840",
+            "name": "플러그테일 웨폰",
+            "skill_upgrade": [
+                [
+                    0,
+                    1090520
+                ]
+            ],
+            "attribute_1": "torpedo",
+            "attribute_2": "hit",
+            "weapon_true": true,
+            "attached_weapon_skill_id": [
+                {
+                    "id": 1090523,
+                    "quota": 1
+                },
+                {
+                    "id": 1090522,
+                    "quota": 1
+                }
+            ]
+        },
         "class_name": "IXC형 ",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/408070.webp",
         "equip_1": [
@@ -213391,7 +213472,8 @@
         "special": false,
         "limited": false,
         "acquire": [
-            13
+            13,
+            14
         ]
     },
     {

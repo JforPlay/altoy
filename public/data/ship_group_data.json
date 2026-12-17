@@ -2857,7 +2857,8 @@
             "한정 이벤트: 어둠을 쫓는 은익",
             "중형함 건조"
         ],
-        "rarity": "SSR"
+        "rarity": "SSR",
+        "sp_weapon": true
     },
     "10325": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/103250.webp",
@@ -6804,7 +6805,8 @@
             "함대 상점 교환"
         ],
         "rarity": "SR",
-        "retrofit": true
+        "retrofit": true,
+        "sp_weapon": true
     },
     "20302": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/203020.webp",
@@ -11506,7 +11508,8 @@
             "이벤트 : 검게 물든 강철의 벚꽃",
             "코어 교환 획득"
         ],
-        "rarity": "SR"
+        "rarity": "SR",
+        "sp_weapon": true
     },
     "30402": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/304020.webp",
@@ -11909,7 +11912,8 @@
             "한정 이벤트 : 청홍의 메아리",
             "특별 보급 (공훈치 소비)"
         ],
-        "rarity": "SSR"
+        "rarity": "SSR",
+        "sp_weapon": true
     },
     "30508": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/305080.webp",
@@ -15523,7 +15527,8 @@
         "description": [
             "특형함 건조"
         ],
-        "rarity": "SR"
+        "rarity": "SR",
+        "sp_weapon": true
     },
     "40808": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/408080.webp",

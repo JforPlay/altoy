@@ -10381,6 +10381,10 @@
             {
                 "kind": "scene",
                 "label": "TianYuTianYuanPtPage"
+            },
+            {
+                "kind": "scene",
+                "label": "TianYuTianYuanPtRePage"
             }
         ],
         "year": null
@@ -11285,6 +11289,10 @@
             {
                 "kind": "scene",
                 "label": "HelenaPtNewPage"
+            },
+            {
+                "kind": "scene",
+                "label": "HelenaPtRePage"
             }
         ],
         "year": null
@@ -11371,6 +11379,10 @@
             },
             {
                 "kind": "scene",
+                "label": "RosePtRePage"
+            },
+            {
+                "kind": "scene",
                 "label": "TheNileRiverSkinMagazinePage1"
             }
         ],
@@ -11408,6 +11420,10 @@
             {
                 "kind": "scene",
                 "label": "SecretsAbyssMainPage"
+            },
+            {
+                "kind": "scene",
+                "label": "SecretsAbyssMainRePage"
             }
         ],
         "year": 2025
@@ -12787,15 +12803,15 @@
             },
             {
                 "kind": "scene",
+                "label": "HelenaLoginRePage"
+            },
+            {
+                "kind": "scene",
                 "label": "Jp7thPtPage"
             },
             {
                 "kind": "scene",
-                "label": "LittleMusashiPage"
-            },
-            {
-                "kind": "scene",
-                "label": "RuiFengSpPage"
+                "label": "Jp7thPtRePage"
             }
         ],
         "year": 2026
@@ -13996,6 +14012,10 @@
             {
                 "kind": "scene",
                 "label": "UrExchangeZ52Page"
+            },
+            {
+                "kind": "scene",
+                "label": "UrExchangeZ52RePage"
             }
         ],
         "year": null
@@ -14743,6 +14763,10 @@
             {
                 "kind": "scene",
                 "label": "UrExTrafalgarPage"
+            },
+            {
+                "kind": "scene",
+                "label": "UrExTrafalgarRePage"
             }
         ],
         "year": null
@@ -14798,6 +14822,10 @@
             {
                 "kind": "scene",
                 "label": "RaphaelSPPtPage"
+            },
+            {
+                "kind": "scene",
+                "label": "RaphaelSPPtRePage"
             },
             {
                 "kind": "scene",
@@ -15448,6 +15476,10 @@
             {
                 "kind": "scene",
                 "label": "ForestVacationSkinPage"
+            },
+            {
+                "kind": "scene",
+                "label": "ForestVacationSkinRePage"
             },
             {
                 "kind": "scene",
@@ -16297,6 +16329,10 @@
             {
                 "kind": "scene",
                 "label": "DeXiV6TaskPage"
+            },
+            {
+                "kind": "scene",
+                "label": "DeXiV6TaskRePage"
             }
         ],
         "year": null
@@ -16353,6 +16389,10 @@
             {
                 "kind": "scene",
                 "label": "Japan2024AnniversaryMainPage"
+            },
+            {
+                "kind": "scene",
+                "label": "Japan2024AnniversaryMainRePage"
             }
         ],
         "year": 2024
@@ -17139,6 +17179,10 @@
             },
             {
                 "kind": "scene",
+                "label": "BayardTecCatchupPage"
+            },
+            {
+                "kind": "scene",
                 "label": "BrestTecCatchupPage"
             },
             {
@@ -17164,10 +17208,6 @@
             {
                 "kind": "scene",
                 "label": "KearsargeTecCatchUpPage"
-            },
-            {
-                "kind": "scene",
-                "label": "NewPlymouthTecCatchupPage"
             }
         ],
         "year": null

@@ -3127,6 +3127,10 @@
         "name": "센치한 BIsqueDoll",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/202041.webp"
     },
+    "202042": {
+        "name": "하얀 날개의 기도",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/202042.webp"
+    },
     "202070": {
         "name": "사우스햄튼 ",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/202070.webp"
@@ -4718,6 +4722,10 @@
     "301295": {
         "name": "토끼토끼는 움직이지 않아",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/301295.webp"
+    },
+    "301296": {
+        "name": "러브 엔젤 콜",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/301296.webp"
     },
     "301300": {
         "name": "카미카제",
