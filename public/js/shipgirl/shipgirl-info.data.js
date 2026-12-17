@@ -20,6 +20,7 @@ let skillToIconIdPromise = null;
 let skillDataTemplatePromise = null;
 let skillTagsPromise = null;
 let archiveDropPromise = null;
+let shipGroupPromise = null;
 
 export function setup(stateRef) {
     state = stateRef;
@@ -79,6 +80,18 @@ export function loadArchiveDropEntries() {
         .then(archiveDropEntries, () => null)
         .then((entries) => { state.archiveDropEntries = entries || {}; });
     return archiveDropPromise;
+}
+
+/**
+ * gid → ship_group_data record for the 함대 기술 card (`pt_*` 진영 기술 points,
+ * `add_*` 함종 기술 bonuses — fields the full file lacks). 36 KB gz, cache shared
+ * with the trackers and fleet-sim. Optional: a failed load only hides the card.
+ */
+export function loadShipGroupData() {
+    shipGroupPromise ??= fetchJSONWithCache('data/ship_group_data.json')
+        .catch(() => null)
+        .then((data) => { state.shipGroupData = data || {}; });
+    return shipGroupPromise;
 }
 
 export async function loadNationalityData() {

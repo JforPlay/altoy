@@ -19,6 +19,7 @@ import {
     loadSkillDataTemplate,
     loadSkillTags,
     loadArchiveDropEntries,
+    loadShipGroupData,
     getSkillTagRows
 } from './shipgirl-info.data.js';
 import { isEmptyTagRows } from './skill-tags.js';
@@ -105,7 +106,8 @@ export async function showDetailView(shipName, gid) {
             loadSkillToIconId(),
             loadSkillDataTemplate(),
             loadSkillTags(),
-            loadArchiveDropEntries()
+            loadArchiveDropEntries(),
+            loadShipGroupData()
         ]);
     } catch (error) {
         showToast('상세 데이터를 불러오는데 실패했습니다. 다시 시도해 주세요.', 'error');
@@ -162,7 +164,10 @@ function renderDetailView(ship) {
     const detailContent = document.getElementById('detailContent');
     detailContent.innerHTML = `
         ${renderDetailHeader(ship, nationalityInfo)}
-        ${renderAcquisitionSection(ship)}
+        <div class="detail-pair">
+            ${renderAcquisitionSection(ship)}
+            ${renderFleetTechSection(ship)}
+        </div>
         ${renderGiftSection(ship)}
         ${renderStatsSection(ship, limitBreakOptions)}
         ${renderEquipSlotSection(ship, getEquipTypeName)}
@@ -305,6 +310,56 @@ function renderAcquisitionSection(ship) {
         <div class="acquisition-section">
             <h3 class="section-title">실제 드랍 정보</h3>
             ${body}
+        </div>
+    `;
+}
+
+/**
+ * 함대 기술: what this ship feeds into fleet tech — 진영 기술 points (보유 / 풀돌 /
+ * Lv120, the tracker card's labels and order) and the 함종 기술 stat bonus her
+ * 입수 / 120렙 grants to the listed hull types. Ships worth no points (부린, 꼬마,
+ * μ장비…) get no card, and 실제 드랍 정보 then spans the row alone.
+ */
+function renderFleetTechSection(ship) {
+    const rec = state.shipGroupData?.[String(ship.gid)];
+    if (!rec) return '';
+    const points = [['보유', rec.pt_get], ['풀돌', rec.pt_upgrage], ['Lv120', rec.pt_level]]
+        .map(([label, pt]) => [label, Number(pt) || 0]);
+    const total = points.reduce((sum, [, pt]) => sum + pt, 0);
+    if (!total) return '';
+
+    const icon = (src) => (src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy">` : '');
+    const hull = (id) => {
+        const info = state.shipTypeData[String(id)];
+        return info ? `<span class="ft-hull">${icon(info.icon)}${escapeHtml(info.type_name)}</span>` : '';
+    };
+    const bonusRow = (label, attrId, hulls, value) => {
+        const attr = state.attrTypeData[String(attrId)];
+        if (!attr || !value) return '';
+        return `
+            <dt><span class="badge badge--neutral">${label}</span></dt>
+            <dd>
+                <span class="ft-stat">${icon(attr.icon)}${escapeHtml(attr.condition)} <b>+${Number(value)}</b></span>
+                <span class="ft-hulls">${(hulls || []).map(hull).join('')}</span>
+            </dd>`;
+    };
+    const bonusRows = bonusRow('입수', rec.add_get_attr, rec.add_get_shiptype, rec.add_get_value)
+        + bonusRow('120렙', rec.add_level_attr, rec.add_level_shiptype, rec.add_level_value);
+    const nation = state.nationalityData[String(ship.nationality)];
+
+    return `
+        <div class="fleet-tech-section">
+            <h3 class="section-title">함대 기술</h3>
+            <div class="ft-head">
+                <span class="ft-head-name">${icon(nation?.image)}진영 기술${nation ? ` <small>${escapeHtml(nation.name)}</small>` : ''}</span>
+                <span class="badge badge--info">총 ${total}pt</span>
+            </div>
+            <div class="ft-points">${points.map(([label, pt]) => `
+                <span class="ft-point">${label} <b>+${pt}</b></span>`).join('')}
+            </div>
+            ${bonusRows ? `
+            <div class="ft-head"><span class="ft-head-name">함종 기술</span></div>
+            <dl class="ft-bonus">${bonusRows}</dl>` : ''}
         </div>
     `;
 }

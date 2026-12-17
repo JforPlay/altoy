@@ -252,6 +252,7 @@ body.dark-mode .back-button:hover:not(:disabled) {
 /* ===== Unified Section Style ===== */
 
 .acquisition-section,
+.fleet-tech-section,
 .gift-section,
 .stat-controls,
 .stats-section,
@@ -263,6 +264,139 @@ body.dark-mode .back-button:hover:not(:disabled) {
   margin-bottom: 1rem;
   box-shadow: 0 4px 12px var(--shadow-color);
   transition: background 0.3s, box-shadow 0.3s;
+}
+
+/* ===== 실제 드랍 정보 + 함대 기술 side by side. auto-fit stacks them once the
+   row can't hold two 22rem cards, and a lone 드랍 card (no 함대 기술) spans it. */
+.detail-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.detail-pair > .acquisition-section,
+.detail-pair > .fleet-tech-section {
+  margin-bottom: 0;
+}
+
+/* ===== 함대 기술 ===== */
+.ft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0.45rem;
+}
+
+.ft-head-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ft-head-name small {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.ft-head-name img {
+  width: 1.4rem;
+  height: 1.4rem;
+  object-fit: contain;
+  padding: 0.1rem;
+  border-radius: var(--radius-sm);
+  background: var(--item-bg);
+}
+
+/* One segmented strip, label and value inline — a row, not a block of boxes. */
+.ft-points {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--section-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.ft-point {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.ft-point + .ft-point {
+  border-left: 1px solid var(--border-color);
+}
+
+.ft-point b {
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+/* start, not center: on a narrow card the hull chips wrap under the stat, and
+   the 입수/120렙 tag belongs to the stat line. */
+.ft-bonus {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: start;
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.ft-bonus dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.ft-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.ft-stat b {
+  color: var(--accent-blue-text);
+}
+
+.ft-hulls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ft-hull {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.4rem 0.1rem 0.25rem;
+  border-radius: var(--radius-sm);
+  background: var(--section-bg);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.ft-stat img,
+.ft-hull img {
+  height: 1.1rem;
+  width: auto;
 }
 
 /* ===== Gift Section ===== */

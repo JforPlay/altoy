@@ -176,6 +176,36 @@ test('R11: a detail deep link loads full and skill data concurrently, then reuse
         .toHaveLength(OPTIONAL_DATA_PATHS.length);
 });
 
+test('함대 기술 card shows only for ships worth tech points', async ({ page }) => {
+    const group = JSON.parse(readFileSync(
+        new URL('../../public/data/ship_group_data.json', import.meta.url),
+        'utf8'
+    ));
+    const points = (s) => {
+        const rec = group[String(s.gid)] || {};
+        return (rec.pt_get || 0) + (rec.pt_upgrage || 0) + (rec.pt_level || 0);
+    };
+    const withTech = liteShips.find((s) => points(s) > 0);
+    const withoutTech = liteShips.find((s) => group[String(s.gid)] && points(s) === 0);
+    const open = (s) => page.goto(`${SHIPGIRL_INFO_PATH}?${new URLSearchParams({
+        ship: s.name, gid: String(s.gid),
+    })}`, { waitUntil: 'domcontentloaded' });
+
+    await open(withTech);
+    const card = page.locator('.detail-pair .fleet-tech-section');
+    await expect(card).toContainText(`총 ${points(withTech)}pt`);
+    await expect(card.locator('.ft-point')).toHaveCount(3);
+    await expect(card.locator('.ft-bonus dt')).toHaveCount(2);
+    await expect(card.locator('.ft-hull').first()).toBeVisible();
+    await expectNoDocumentOverflow(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectNoDocumentOverflow(page);
+
+    await open(withoutTech);
+    await expect(page.locator('.detail-pair .acquisition-section')).toBeVisible();
+    await expect(page.locator('.fleet-tech-section')).toHaveCount(0);
+});
+
 // R11 moved a 5.5 MB download onto the first detail click, so the spinner is the
 // only feedback there. It has to survive `.hidden { display: none !important }`,
 // which an inline style.display cannot override once init() hides the element.
