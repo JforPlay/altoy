@@ -25,11 +25,6 @@ const BULLET_TYPE_NAMES = {
     12: '전격', 13: '미사일', 14: '우주레이저', 15: '확장탄',
 };
 
-// Game-frame → ms (frame-time inputs use SIM_TARGET_FPS as the divisor).
-export function convertToMs(value, timeUnitIsFrames = false) {
-    return timeUnitIsFrames ? (value / SIM_TARGET_FPS) * 1000 : value * 1000;
-}
-
 function createElement(tag, className, text = null) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -247,7 +242,7 @@ function buildArmorRow(damageType) {
 // Inline barrage breakdown (replaces the old <details> collapsible). Rows follow
 // the game's firing model via computeBarrageStats; zero-valued rows are omitted.
 function buildBarrageRows(weapon, weaponInfo, barrageData) {
-    const stats = computeBarrageStats(weapon, { barrageData }, weaponInfo);
+    const stats = computeBarrageStats(weapon, { barrageData });
     if (!stats) return null;
 
     const wrap = createElement('div', 'barrage-rows');
@@ -262,7 +257,7 @@ function buildBarrageRows(weapon, weaponInfo, barrageData) {
     if (stats.delay) addRow('barrage-row', '탄 간격', `${stats.delay}s`);
     if (stats.seniorDelay) addRow('barrage-row', '연사 간격', `${stats.seniorDelay}s`);
     if (stats.scatterAngle) addRow('barrage-row', '산포각', `${stats.scatterAngle}°`);
-    if (weaponInfo.time) addRow('barrage-row', '발동 딜레이', `${(weaponInfo.time / SIM_TARGET_FPS).toFixed(2)}s`);
+    if (weaponInfo.delay) addRow('barrage-row', '발동 딜레이', `${weaponInfo.delay.toFixed(2)}s`);
     if (stats.patternCount > 1) addRow('barrage-row', '탄막 패턴', `${stats.patternCount}개`);
     addRow('barrage-total', '총 발사 수', `${stats.totalBullets}발`);
     return wrap;

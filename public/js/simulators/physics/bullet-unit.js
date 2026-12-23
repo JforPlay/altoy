@@ -25,9 +25,12 @@ export class BulletUnit {
   constructor(opts = {}) {
     this.type = opts.type ?? 1;
     this.velocity = opts.velocity ?? 0;       // base data velocity
+    const spread = opts.velocityOffset ?? 0;  // extra_param.velocity_offset: a whole-number roll
     this.yAngle = opts.yAngle ?? 0;           // heading, degrees
     this.gravity = opts.gravity ?? 0;         // 0 for cannon
     this.rng = opts.rng ?? Math.random;
+    if (spread) this.velocity += Math.min(Math.floor(this.rng() * (2 * spread + 1)), 2 * spread) - spread;
+    this.outBound = opts.outBound ?? 0;       // BulletOutBound: what the field edge does (World)
 
     this._baseRange = opts.range ?? 0;
     this._rangeOffset = opts.rangeOffset ?? 0;
@@ -40,6 +43,7 @@ export class BulletUnit {
     this.speed = { x: 0, y: 0 };  // per-tick horizontal displacement vector
     this.verticalSpeed = 0;       // per-tick altitude change
     this.altitude = opts.spawnAltitude ?? 0;
+    this.spawnAltitude = this.altitude;
 
     this.range = 0;
     this.sqrRange = 0;
@@ -85,27 +89,6 @@ export class BulletUnit {
       : this._baseRange + this._rangeOffset * (this.rng() - 0.5);
     this.range = Math.max(0, this.range);
     this.sqrRange = this.range * this.range;
-  }
-
-  /**
-   * Seed the launch vertical speed for a gravity bullet. Mirrors the game's base
-   * SetSpawnPosition (battlebulletunit.lua:511-523, spec §B8): a non-gravity
-   * bullet is untouched (verticalSpeed stays 0); a gravity bullet launches with
-   *   verticalSpeed = -0.5 * gravity * 60 / convertedVelocity
-   * so it ARCS (rises, then falls under gravity in doNothing) instead of dropping
-   * straight down. The world calls this before InitSpeed; `velocity` is immutable,
-   * so computing convertedVelocity inline is order-safe. BombBulletUnit and
-   * ShrapnelBulletUnit override this with their own spawn geometry.
-   *
-   * The zero-convertedVelocity guard stands in for the game's atan2 degenerate
-   * check (a bullet with no horizontal motion gets verticalSpeed 0).
-   */
-  SetSpawnPosition() {
-    if (this.gravity === 0) return;
-    const convertedVelocity = this.velocity * BULLET_SPEED_CONVERT;
-    this.verticalSpeed = convertedVelocity !== 0
-      ? -0.5 * this.gravity * 60 / convertedVelocity
-      : 0;
   }
 
   // PascalCase mirrors the Lua originals (battlebulletunit.lua:411-423) to
@@ -244,7 +227,9 @@ export class BulletUnit {
 
     this._speedLength = magnitude(this.speed);
     if (this._speedLength !== 0) {
-      this._speedNormal = scale(this.speed, 1 / this._speedLength);
+      // Divide as the game does: a shell braked to a stop keeps rounding residue as its next
+      // heading (마르세예즈 162311), so 1/length would send it another way.
+      this._speedNormal = { x: this.speed.x / this._speedLength, y: this.speed.y / this._speedLength };
     }
     // _speedCross = _speedNormal rotated 90deg (game: Cross with Vector3.up).
     this._speedCross = { x: -this._speedNormal.y, y: this._speedNormal.x };
@@ -262,7 +247,7 @@ export class BulletUnit {
    * and then never drops.
    */
   _resolveTrackingTarget() {
-    const distance = magnitude(sub(this._target, this.position));
+    const distance = Math.hypot(this._target.x - this.position.x, this._target.y - this.position.y, this.altitude);
     if (this._trackingTarget === null && distance <= this._trackRange) {
       this._trackingTarget = this._target;
     }
@@ -288,7 +273,10 @@ export class BulletUnit {
     const target = this._resolveTrackingTarget();
     if (!target) return;
 
-    const toTarget = normalize(sub(target, this.position));
+    // The target sits at height 0 and the shell flies above it, so the unit vector loses some
+    // of its flat length close in, and the shell keeps correcting there.
+    const flat = sub(target, this.position);
+    const toTarget = scale(flat, 1 / (Math.hypot(flat.x, flat.y, this.altitude) || 1));
     const speedDir = normalize(this.speed);
     const dotValue = dot(speedDir, toTarget);
     if (dotValue >= TRACKER_ANGLE) return;        // inside the 10deg deadzone
@@ -377,7 +365,9 @@ export class BulletUnit {
     this.altitude += this.verticalSpeed;
 
     if (this.gravity === 0) {
-      this.reachDestFlag = this.sqrRange < sqrDistance(this.spawnPos, this.position);
+      // Height counts: a shell drifting up by a hair passes a range it lands on exactly.
+      this.reachDestFlag = this.sqrRange
+        < sqrDistance(this.spawnPos, this.position) + (this.altitude - this.spawnAltitude) ** 2;
     } else {
       this.reachDestFlag = this.altitude <= BOMB_DETONATE_HEIGHT;
     }

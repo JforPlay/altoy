@@ -49,18 +49,10 @@ export class AircraftEntity {
 
         this._createElement();
 
-        const startDelay = options.startDelay || 0;
-        if (startDelay > 0) {
-            this.element.style.display = 'none';
-            this._delayTimer = setTimeout(() => {
-                if (!this.shouldRemove) {
-                    this.element.style.display = '';
-                    this._startAnimation();
-                }
-            }, startDelay);
-        } else {
-            this._startAnimation();
-        }
+        // A later plane of the group waits hidden while its clock runs up to 0.
+        this.timeElapsed = -(options.startDelay || 0) / 1000;
+        if (this.timeElapsed < 0) this.element.style.display = 'none';
+        this._startAnimation();
     }
 
     _createElement() {
@@ -105,11 +97,13 @@ export class AircraftEntity {
             const now = performance.now();
             const deltaMs = Math.max(now - this.lastFrameTime, 1);
             this.lastFrameTime = now;
-            const delta = (deltaMs / (1000 / this.engine.targetFps)) * (this.engine.bulletEngine?.gSpeed ?? this.engine.gSpeed);
-            this.timeElapsed += deltaMs / 1000;
-
-            this._update(delta);
-            this._render();
+            const speed = this.engine.bulletEngine?.gSpeed ?? this.engine.gSpeed;
+            this.timeElapsed += deltaMs / 1000 * speed;
+            if (this.timeElapsed >= 0) {
+                this.element.style.display = '';
+                this._update(deltaMs / (1000 / this.engine.targetFps) * speed);
+                this._render();
+            }
 
             this._rafId = requestAnimationFrame(animate);
         };
@@ -194,16 +188,12 @@ export class AircraftEntity {
         });
     }
 
-    /** Immediately stop the aircraft: cancel animation frame, clear start timer, remove DOM element. */
+    /** Immediately stop the aircraft: cancel animation frame, remove DOM element. */
     destroy() {
         this.shouldRemove = true;
         if (this._rafId) {
             cancelAnimationFrame(this._rafId);
             this._rafId = null;
-        }
-        if (this._delayTimer) {
-            clearTimeout(this._delayTimer);
-            this._delayTimer = null;
         }
         if (this.element) {
             this.element.remove();

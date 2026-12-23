@@ -17,7 +17,7 @@
 
 import { BulletUnit } from '../bullet-unit.js';
 import { BULLET_SPEED_CONVERT, GRAVITY, AIRCRAFT_HEIGHT, BOMB_DETONATE_HEIGHT } from '../constants.js';
-import { sqrDistance } from '../vec.js';
+import { sqrDistance, add, sub, scale, rotate } from '../vec.js';
 
 const DEG_PER_RAD = 180 / Math.PI;
 
@@ -36,26 +36,23 @@ export class BombBulletUnit extends BulletUnit {
     this.dropOffset = opts.dropOffset ?? false;           // spawn behind the aim point?
     this.launchVrtSpeed = opts.launchVrtSpeed ?? null;    // explicit vertical-speed override
     this.explodeTime = opts.explodeTime ?? null;          // extra_param.timeToExplode, seconds
+    this.barragePriority = !!opts.barragePriority;
+    this.barrageLowPriority = !!opts.barrageLowPriority;
+    this.fixToRange = !!opts.fixToRange;
+    this.offset = opts.offset ?? { x: 0, y: 0 };          // the shot's barrage offset
+    this.barrageAngle = opts.barrageAngle ?? 0;
   }
 
   /**
-   * Resolve the spawn geometry. Two modes:
-   *
-   * Airdrop (this.airdrop === true): mirrors getHeightAdjust
-   * (battlebullet.lua:226-239). The bomb spawns at `offsetY` altitude above
-   * the explode point and, with dropOffset set, behind it by
-   *   sqrt(|2 * offsetY / gravity|) * convertedVelocity
-   * mirrored by host facing. Then solves verticalSpeed for parabolic arrival.
-   *
-   * Non-airdrop: spawn position was already placed by base BulletUnit from
-   * spawnX/spawnY; altitude defaults to spawnAltitude (the firing weapon's
-   * altitude). If an explodePos was supplied, solves verticalSpeed for the
-   * parabola (battlebombbulletunit.lua:73-76). Without one, verticalSpeed
-   * stays 0 and the bomb falls under gravity only (doNothing).
+   * Resolve the spawn geometry, then the vertical speed that brings the bomb down on
+   * explodePos. An airdrop bomb is placed above that point (getHeightAdjust,
+   * battlebullet.lua) and, with dropOffset, behind it; a launched one leaves from
+   * spawnX / spawnY. Without an explodePos it just falls.
+   * Mirrors battlebombbulletunit.lua SetSpawnPosition.
    */
   SetSpawnPosition() {
+    const convertedVelocity = this.velocity * BULLET_SPEED_CONVERT;
     if (this.airdrop) {
-      const convertedVelocity = this.velocity * BULLET_SPEED_CONVERT;
       const dropOffsetX = this.dropOffset
         ? Math.sqrt(Math.abs(2 * this.offsetY / this.gravity))
             * convertedVelocity * Math.sign(this.direction || 1)
@@ -63,61 +60,46 @@ export class BombBulletUnit extends BulletUnit {
       this.position = { x: this.explodePos.x - dropOffsetX, y: this.explodePos.y };
       this.spawnPos = { x: this.position.x, y: this.position.y };
       this.altitude = this.offsetY;
+    }
+    if (!this.explodePos) return;
 
-      // SetSpawnPosition (battlebombbulletunit.lua:73-76): solve verticalSpeed
-      // so the parabola passes through the explode point at BOMB_DETONATE_HEIGHT.
-      // flightTime is in TICKS (convertedVelocity is per-tick displacement). The
-      // game's 3D distance keeps the explode point's vertical un-filtered, so the
-      // BOMB_DETONATE_HEIGHT term is load-bearing when the bomb is directly
-      // overhead (planar distance 0 — flightTime would otherwise be 0).
-      if (convertedVelocity !== 0) {
-        const flightTime = Math.sqrt(
-          sqrDistance(this.spawnPos, this.explodePos)
-          + BOMB_DETONATE_HEIGHT * BOMB_DETONATE_HEIGHT,
-        ) / convertedVelocity;
-        this.verticalSpeed = this.launchVrtSpeed != null
-          ? this.launchVrtSpeed
-          : (BOMB_DETONATE_HEIGHT - this.altitude) / flightTime
-            - 0.5 * this.gravity * flightTime;
-      }
-      return;
+    // barragePriority: the pattern moves the landing spots, not the launch. The shot's
+    // offset shifts the spot, then its angle swings it round the ship.
+    if (this.barragePriority) {
+      const a = this.barrageAngle * Math.PI / 180;
+      const d = sub(add(this.explodePos, this.offset), this.spawnPos);
+      this.explodePos = add(this.spawnPos, rotate(d, Math.cos(a), Math.sin(a)));
+    }
+    let landing = BOMB_DETONATE_HEIGHT;
+    const reach = Math.sqrt(sqrDistance(this.explodePos, this.spawnPos));
+    if (this.fixToRange && this.range < reach) {
+      this.explodePos = add(this.spawnPos, scale(sub(this.explodePos, this.spawnPos), this.range / reach));
+      landing = this.altitude;
     }
 
-    // Non-airdrop branch. position/spawnPos/altitude already set by super.
-    // Only the parabola solve runs, and only if an explodePos was supplied.
-    if (this.explodePos && this.velocity !== 0) {
-      const convertedVelocity = this.velocity * BULLET_SPEED_CONVERT;
-      const flightTime = Math.sqrt(
-        sqrDistance(this.spawnPos, this.explodePos)
-        + BOMB_DETONATE_HEIGHT * BOMB_DETONATE_HEIGHT,
-      ) / convertedVelocity;
-      this.verticalSpeed = this.launchVrtSpeed != null
-        ? this.launchVrtSpeed
-        : (BOMB_DETONATE_HEIGHT - this.altitude) / flightTime
-          - 0.5 * this.gravity * flightTime;
+    // Flight time in ticks. The game's distance keeps the landing height, which is what
+    // stops it being 0 for a bomb directly overhead.
+    if (convertedVelocity !== 0) {
+      const flightTime = Math.sqrt(sqrDistance(this.spawnPos, this.explodePos) + landing * landing) / convertedVelocity;
+      this.verticalSpeed = this.launchVrtSpeed
+        ?? (landing - this.altitude) / flightTime - 0.5 * this.gravity * flightTime;
     }
   }
 
   /**
-   * Aim the bomb (when an explodePos is supplied) and pick the movement
-   * function via the base priority chain. Mirrors BattleBombBulletUnit.InitSpeed
-   * (battlebombbulletunit.lua:15-25) plus the §B3 mutual-exclusivity rule:
-   * a bomb with HasAcceleration runs doAccelerate (gravity suppressed for those
-   * ticks because gravity integration lives inside doNothing).
-   *
-   * CRITICAL ORDERING: aim is set BEFORE super.InitSpeed() because the priority
-   * chain's doAccelerate branch seeds _speedNormal from yAngle.
-   *
-   * _barrageLowPriority is not modelled (0 reached bombs use it).
+   * Point the bomb at its landing spot; with barrageLowPriority it keeps the pattern's
+   * own angle. A bomb never steers: the game always gives it doNothing, whatever
+   * acceleration its record carries (battlebombbulletunit.lua InitSpeed).
    */
   InitSpeed() {
-    if (this.explodePos) {
+    if (this.explodePos && !this.barrageLowPriority) {
       this.yAngle = Math.atan2(
         this.explodePos.y - this.spawnPos.y,
         this.explodePos.x - this.spawnPos.x,
       ) * DEG_PER_RAD;
     }
-    super.InitSpeed();
+    this.calcSpeed();
+    this.updateSpeed = this.doNothing;
   }
 
   /**
@@ -131,7 +113,7 @@ export class BombBulletUnit extends BulletUnit {
   Update() {
     super.Update();
     if (this.explodeTime != null) {
-      this.reachDestFlag = this.timeElapsed >= this.explodeTime;
+      this.reachDestFlag = this.timeElapsed + 1e-9 >= this.explodeTime;
     }
   }
 }

@@ -420,8 +420,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function updateWeaponCards(skillId) {
         // One card per weapon, however many times the skill fires it.
-        const weaponInfoList = [...new Map(weaponSimData.getWeaponIdsFromSkill(skillId, currentSkillLevel)
-            .map((info) => [info.weaponId, info])).values()];
+        const weaponInfoList = weaponSimData.getWeaponIdsFromSkill(skillId, currentSkillLevel)
+            .filter((info, i, all) => all.findIndex((o) => o.weaponId === info.weaponId) === i);
         if (weaponInfoList.length === 0) {
             renderPlaceholder(weaponCardsContainer, '무기 데이터가 없습니다.');
             return;

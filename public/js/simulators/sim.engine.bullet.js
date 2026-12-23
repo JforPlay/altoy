@@ -11,7 +11,9 @@
 
 import { World } from './physics/world.js';
 import { drainAccumulator } from './physics/accumulator.js';
-import { TICK_SECONDS, AIRCRAFT_HEIGHT } from './physics/constants.js';
+import { launchGeometry } from './physics/launch.js';
+import { BULLET_HEIGHT } from './physics/constants.js';
+import { airdropExplodeBase } from './sim.weapon.stats.js';
 
 // Bullet type → CSS placeholder class. Keys are game BattleConst.BulletType.
 const BULLET_TYPE_CLASSES = {
@@ -42,18 +44,10 @@ export class BulletEngine {
         // shared 30 fps loop (world.step). The legacy per-bullet rAF path was
         // deleted in Phase 5b. See dev/active/2026-05-17-weapon-physics-rework.md.
         this.world = new World();
-        // ShrapnelBulletUnit.drainEmits returns child specs in GAME coords.
-        // createBullet's contract is SCREEN coords; convert once here so the
-        // engine's dispatch (_createWorldBullet/_createWorldBomb -> screenToGame)
-        // receives screen coordinates as expected.
-        this.world.onEmit = (spec) => {
-            const screen = this.gameToScreen(spec.startX, spec.startY);
-            this.createBullet({
-                ...spec,
-                startX: screen.x,
-                startY: screen.y,
-            });
-        };
+        this.world.onEmit = (spec) => this.launchShell(spec);
+        // The game's margins around the field (battledataproxy.lua).
+        const { minX, maxX, minY, maxY } = this.gameCoords.totalArea;
+        this.world.bounds = { l: minX - 10, r: maxX + 10, u: maxY + 3, uv: maxY + 30, d: minY - 10 };
         this._worldViews = new Map();   // BulletUnit -> { element, bulletInfo, baseWidth, baseHeight }
         // Weapon-driver (beam type 24 / space-laser type 28) DOM views:
         // unit -> { beamEls: Map<i, el>, columnEls: Map<i, el> }.
@@ -126,210 +120,121 @@ export class BulletEngine {
 
     // ===== Bullet Creation & Animation =====
 
-    createBullet(options) {
-        const {
-            startX, startY, angle, bulletInfo,
-            transformChain = [], parentBullet = null,
-            inheritSpeed = null, airdropData = null,
-            enemyTarget = null, barrageAngle = null
-        } = options;
+    /** Run `fn` after `delay` game seconds (follows the speed buttons and the pause). */
+    schedule(delay, fn) {
+        this.world.schedule(delay, fn);
+        this._ensureWorldLoop();
+    }
 
+    /**
+     * Launch one shell of a barrage, from a ship, a plane or a splitting shell. Positions
+     * are game coords.
+     *
+     * @param {object} s
+     * @param {{x,y}} s.from  @param {number} s.altitude  where it leaves
+     * @param {{x,y}} s.offset  @param {boolean} s.offsetPriority  @param {number} s.barrageAngle  the pattern's share
+     * @param {{x,y}|null} s.target   aim here, or fire along s.baseAngle
+     * @param {{x,y}|null} s.explodeAt  where a bomb or a lobbed shell comes down
+     * @param {{x,y}|null} s.homing   what a tracking shell looks for
+     * @param {{host: {x,y}, range: number}} s.source  the ship and its weapon range
+     */
+    launchShell(s) {
+        const ep = s.bulletInfo.extra_param || {};
+        const scatter = (r) => (r ? Math.random() * r * 2 - r : 0);
+        const offset = {
+            x: s.offset.x + scatter(ep.randomLaunchOffsetX),
+            y: s.offset.y + scatter(ep.randomLaunchOffsetZ),
+        };
+        const spot = launchGeometry({ ...s, offset, gravity: ep.gravity || this._isBomb(s.bulletInfo) });
+        const screen = this.gameToScreen(spot.x, spot.y);
+        return this.createBullet({
+            startX: screen.x, startY: screen.y, angle: spot.angle, altitude: spot.altitude,
+            bulletInfo: s.bulletInfo,
+            barrageAngle: s.barrageAngle,
+            baseAngle: s.baseAngle,
+            offset,
+            enemyTarget: s.homing,
+            explodePos: this._isBomb(s.bulletInfo) ? this._bombTarget(s, ep) : s.explodeAt,
+            source: s.source,
+        });
+    }
+
+    _isBomb(bulletInfo) {
+        return bulletInfo.type === 2 || bulletInfo.type === 16;
+    }
+
+    /**
+     * A bomb's landing spot: the enemy, a fixed point, or the ship's weapon range straight
+     * ahead, then its scatter (battlebombbulletunit.lua SetTemplateData / SetExplodePosition).
+     * `accuracy` narrows the scatter with a buff the sim does not have.
+     */
+    _bombTarget({ explodeAt, source }, ep) {
+        const spot = airdropExplodeBase({
+            aimAtEnemy: !!explodeAt, enemy: explodeAt, host: source.host, range: source.range,
+            targetFixX: ep.targetFixX, targetFixZ: ep.targetFixZ,
+        });
+        if (ep.barragePriority) return spot;
+        const scatter = (size, shift) => (size ? size * (Math.random() - 0.5) + (shift || 0) : 0);
+        spot.x += scatter(ep.randomOffsetX, ep.offsetX) + (ep.targetOffsetX || 0);
+        spot.y += scatter(ep.randomOffsetZ, ep.offsetZ) + (ep.targetOffsetZ || 0);
+        return spot;
+    }
+
+    /**
+     * Put one shell into the physics core and build its DOM element. startX / startY are
+     * SCREEN coords, every other position game coords. Without an explodePos a bomb lands on
+     * enemyTarget. Returns the element, or undefined when the input is not finite.
+     */
+    createBullet(options) {
+        const { startX, startY, angle, bulletInfo } = options;
         if (isNaN(startX) || isNaN(startY) || isNaN(angle)) {
             console.error('Invalid bullet position:', { startX, startY, angle });
             return;
         }
-
-        // Phase 5b: the physics core is the only bullet pipeline. Bombs (type
-        // 2/16) need the parabolic spawn solve, so they route to _createWorldBomb;
-        // everything else — straight/curving movers, effect, shrapnel, gravitation,
-        // and the synthetic esv-skin preview bullet — routes to _createWorldBullet,
-        // whose base BulletUnit handles any unregistered type as a straight bullet.
-        if (this._isAirdropBomb(bulletInfo, options)) {
-            return this._createWorldBomb({ ...options, mode: 'airdrop' });
-        }
-        if (bulletInfo.type === 2 || bulletInfo.type === 16) {
-            // Every type-2/16 bomb takes the bomb path — never the straight
-            // catch-all. This also catches an airdrop bomb that failed
-            // _isAirdropBomb's shrapnel/missile/inheritSpeed/transformChain
-            // exclusions; verified 0-reached (Phase 5a audit: 0 reached bombs
-            // carry shrapnel or missile), so the non-airdrop route is safe here.
-            return this._createWorldBomb({ ...options, mode: 'non-airdrop' });
-        }
-        return this._createWorldBullet(options);
-    }
-
-    // ===== Physics-Core Render Path =====
-
-    /**
-     * True only for an airdrop bomb the physics path provably renders
-     * correctly: a bomb type (2 / 16) flagged extra_param.airdrop, carrying
-     * the firing pipeline's airdropData (the explode point), with no shrapnel,
-     * missile, transform chain or inherited speed.
-     *
-     * Phase 3c relaxed the _hasEmptyAcceleration gate: curving airdrop bombs
-     * (1 reached, bullet 170838) now ride the base priority chain via
-     * BombBulletUnit.InitSpeed deferring to super.
-     */
-    _isAirdropBomb(bulletInfo, options) {
-        return (bulletInfo.type === 2 || bulletInfo.type === 16)
-            && bulletInfo.extra_param?.airdrop
-            && options.airdropData != null
-            && !bulletInfo.extra_param?.shrapnel
-            && !bulletInfo.extra_param?.missile
-            && options.inheritSpeed == null
-            && (!options.transformChain || options.transformChain.length === 0);
-    }
-
-    /**
-     * Build the DOM element for a physics-core bullet: the base `bullet`
-     * class, the skin modle_ID class, and the bullet-type class so a bullet
-     * keeps its type styling. Size and position are set by the caller.
-     */
-    _createBulletElement(bulletInfo) {
-        const element = document.createElement('div');
-        element.className = 'bullet';
-        if (bulletInfo.modle_ID) element.classList.add(bulletInfo.modle_ID);
-        const typeClass = BULLET_TYPE_CLASSES[bulletInfo.type];
-        if (typeClass) element.classList.add(typeClass);
-        return element;
-    }
-
-    /**
-     * Spawn a bullet (straight or curving) into the physics core and build its
-     * DOM element. Receives screen-space coordinates and converts to game space
-     * for the core. Returns the element, or null if the core rejected the spawn
-     * (non-finite input).
-     */
-    _createWorldBullet(options) {
-        const { startX, startY, angle, bulletInfo, barrageAngle, enemyTarget } = options;
-        const startGamePos = this.screenToGame(startX, startY);
-
-        const unit = this.world.spawnBullet({
+        const ep = bulletInfo.extra_param || {};
+        const start = this.screenToGame(startX, startY);
+        const explodePos = options.explodePos ?? (this._isBomb(bulletInfo) ? options.enemyTarget : null);
+        const spec = {
             type: bulletInfo.type,
             velocity: bulletInfo.velocity,
+            velocityOffset: ep.velocity_offset,
             yAngle: angle,
             range: bulletInfo.range,
             rangeOffset: bulletInfo.range_offset || 0,
-            spawnX: startGamePos.x,
-            spawnY: startGamePos.y,
-            // Shrapnel children carry the parent's burst altitude (set by
-            // ShrapnelBulletUnit._emitChild). Without it a gravity child spawns at
-            // altitude 0 and the base `altitude <= BOMB_DETONATE_HEIGHT` expiry
-            // culls it on tick 1 — the Kirishima 11270 fragment-vanish regression.
-            // Top-level bullets pass no spawnAltitude → 0, unchanged.
-            spawnAltitude: options.spawnAltitude ?? 0,
-            // Curving-movement data (Phase 2c). `acceleration` drives the core's
-            // InitSpeed priority chain; `barrageAngle` resolves the per-record
-            // `flip`; `target` (enemyTarget — already game coords) is the
-            // homing / circle-centre target. A plain bullet has empty
-            // acceleration and ignores all three.
-            acceleration: bulletInfo.acceleration,
-            barrageAngle: barrageAngle,
-            target: enemyTarget,
-            // Phase 3a additions — subclasses pick what they need; base ignores.
-            // gravity comes from extra_param for shrapnel parents (e.g. bullet
-            // 19920 carries `-0.05`). Undefined for cannon / torpedo / effect
-            // → BulletUnit defaults to 0, no change.
-            gravity: bulletInfo.extra_param?.gravity,
-            extraParam: bulletInfo.extra_param,
-            hitTypeTime: bulletInfo.hit_type?.time,
-            explodePos: options.explodePos ?? options.airdropData?.explodePos,
-            bulletTemplates: this.allBullets,
-            barrages: this.allBarrages,                  // NEW for shrapnel
-            parentBullet: options.parentBullet,
-        });
-        if (!unit) return null;
-
-        const element = this._createBulletElement(bulletInfo);
-        const baseWidth = bulletInfo.cld_box[0] * this.scale;
-        const baseHeight = bulletInfo.cld_box[1] * this.scale;
-        const spawnScreen = this.gameToScreen(startGamePos.x, startGamePos.y);
-        Object.assign(element.style, {
-            width: `${baseWidth}px`,
-            height: `${baseHeight}px`,
-            opacity: 0.85,
-            zIndex: Math.floor(spawnScreen.depth * 0.1) + 5,
-        });
-        this.container.appendChild(element);
-
-        this._worldViews.set(unit, { element, bulletInfo, baseWidth, baseHeight });
-        this._renderWorldBullet(unit);
-        this._ensureWorldLoop();
-        return element;
-    }
-
-    /**
-     * Spawn a bomb into the physics core and build its DOM element. Two modes
-     * differ only in how the spawn point is derived; everything from spawnBomb
-     * onward (validation, FixRange, InitSpeed) is in BombBulletUnit /
-     * world.spawnBomb. The DOM tail is identical for both modes.
-     *
-     * - 'airdrop' (default for back-compat): airdropData.explodePos drives
-     *   SetSpawnPosition. Used by _isAirdropBomb hits.
-     * - 'non-airdrop': passes spawnX/spawnY/yAngle through like
-     *   _createWorldBullet, plus enemyTarget as the (nullable) explodePos.
-     *   Acceleration + barrageAngle + target flow through for curving bombs.
-     *   Used by the Phase 5b non-airdrop bomb route.
-     *
-     * Returns the element, or null if the core rejected the spawn (non-finite
-     * input).
-     */
-    _createWorldBomb(options) {
-        const { mode, bulletInfo } = options;
-        const ep = bulletInfo.extra_param || {};
-
-        let unit;
-        if (mode === 'non-airdrop') {
-            const { startX, startY, angle, barrageAngle, enemyTarget } = options;
-            const startGamePos = this.screenToGame(startX, startY);
-            // spawnAltitude approximates the host weapon's deck altitude. Base
-            // BulletUnit defaults to 0, but the absolute-altitude detonation
-            // (`altitude <= BOMB_DETONATE_HEIGHT`) trips on tick 1 from altitude
-            // 0, so non-airdrop bombs need runway. ep.offsetY (set on some bomb
-            // templates as a host-altitude hint) wins; otherwise AIRCRAFT_HEIGHT
-            // is the same convention airdrop bombs use.
-            unit = this.world.spawnBomb({
-                type: bulletInfo.type,
-                airdrop: false,
-                velocity: bulletInfo.velocity,
-                yAngle: angle,
-                range: bulletInfo.range,
-                rangeOffset: bulletInfo.range_offset || 0,
-                spawnX: startGamePos.x,
-                spawnY: startGamePos.y,
-                spawnAltitude: ep.offsetY ?? AIRCRAFT_HEIGHT,
-                gravity: ep.gravity,
-                launchVrtSpeed: ep.launchVrtSpeed,
-                explodeTime: ep.timeToExplode,
-                explodePos: enemyTarget || null,
-                acceleration: bulletInfo.acceleration,
-                barrageAngle: barrageAngle,
-                target: enemyTarget,
-            });
-        } else {
-            // Airdrop path. The acceleration / barrageAngle / target fields
-            // are new to this path in Phase 3c — needed for curving airdrop
-            // bomb 170838. Plain airdrops have empty acceleration and ignore
-            // them via the base priority chain's fallback to doNothing.
-            const { airdropData } = options;
-            unit = this.world.spawnBomb({
-                type: bulletInfo.type,
-                velocity: bulletInfo.velocity,
-                range: bulletInfo.range,
-                rangeOffset: bulletInfo.range_offset || 0,
-                gravity: ep.gravity,             // undefined -> BombBulletUnit uses GRAVITY
-                offsetY: ep.offsetY,             // undefined -> BombBulletUnit uses AIRCRAFT_HEIGHT
+            outBound: bulletInfo.out_bound,
+            spawnX: start.x,
+            spawnY: start.y,
+            spawnAltitude: options.altitude ?? BULLET_HEIGHT,
+            gravity: ep.gravity,
+            barrageAngle: options.barrageAngle,
+            explodePos,
+        };
+        const unit = this._isBomb(bulletInfo)
+            ? this.world.spawnBomb({
+                ...spec,
+                airdrop: !!(ep.airdrop && explodePos),
+                offsetY: ep.offsetY ?? options.altitude,
                 dropOffset: ep.dropOffset,
                 launchVrtSpeed: ep.launchVrtSpeed,
                 explodeTime: ep.timeToExplode,
-                explodePos: airdropData.explodePos,
-                direction: airdropData.direction,
+                barragePriority: ep.barragePriority,
+                barrageLowPriority: ep.barrageLowPriority,
+                fixToRange: ep.fixToRange,
+                offset: options.offset,
+                ...(ep.barrageLowPriority ? { yAngle: (options.baseAngle ?? angle) + (options.barrageAngle ?? 0) } : {}),
+            })
+            : this.world.spawnBullet({
+                ...spec,
+                // `acceleration` picks how it steers, `target` is what it homes on or circles.
                 acceleration: bulletInfo.acceleration,
-                barrageAngle: options.barrageAngle,
                 target: options.enemyTarget,
+                extraParam: ep,
+                hitTypeTime: bulletInfo.hit_type?.time,
+                bulletTemplates: this.allBullets,
+                barrages: this.allBarrages,
+                source: options.source,
             });
-        }
-        if (!unit) return null;
+        if (!unit) return;
 
         const element = this._createBulletElement(bulletInfo);
         const baseWidth = bulletInfo.cld_box[0] * this.scale;
@@ -346,6 +251,22 @@ export class BulletEngine {
         this._worldViews.set(unit, { element, bulletInfo, baseWidth, baseHeight, shadowEl: null });
         this._renderWorldBullet(unit);
         this._ensureWorldLoop();
+        return element;
+    }
+
+    // ===== Physics-Core Render Path =====
+
+    /**
+     * Build the DOM element for a physics-core bullet: the base `bullet`
+     * class, the skin modle_ID class, and the bullet-type class so a bullet
+     * keeps its type styling. Size and position are set by the caller.
+     */
+    _createBulletElement(bulletInfo) {
+        const element = document.createElement('div');
+        element.className = 'bullet';
+        if (bulletInfo.modle_ID) element.classList.add(bulletInfo.modle_ID);
+        const typeClass = BULLET_TYPE_CLASSES[bulletInfo.type];
+        if (typeClass) element.classList.add(typeClass);
         return element;
     }
 
@@ -453,17 +374,15 @@ export class BulletEngine {
 
         const screenPos = this.gameToScreen(unit.position.x, unit.position.y);
 
-        // Type-11 gravitation owns the element's geometry via the pulse helper —
-        // size, position and borderRadius are all set there. Skip the default
-        // rotate/scale render below.
-        if (view.bulletInfo.type === 11) {
+        // An open vortex is drawn by the pulse helper, which sets size and position itself.
+        if (view.bulletInfo.type === 11 && unit.openedAt !== null) {
             this._renderGravitationPulse(unit, view, screenPos);
             return;
         }
 
         const w = view.baseWidth * screenPos.scale;
         const h = view.baseHeight * screenPos.scale;
-        const altitudeOffset = unit.altitude * this.scale;
+        const altitudeOffset = Math.max(0, unit.altitude - BULLET_HEIGHT) * this.scale;   // sea level draws flat
 
         view.element.style.left = `${screenPos.x - w / 2}px`;
         view.element.style.top = `${screenPos.y - h / 2 - altitudeOffset}px`;
@@ -472,7 +391,8 @@ export class BulletEngine {
             view.element.style.transform = `scale(${screenPos.scale})`;
         } else {
             // Game y points up, screen y points down (gameToScreen), so the angle flips too.
-            const visualAngle = -Math.atan2(unit.speed.y, unit.speed.x) * 180 / Math.PI;
+            // Rising and falling moves a shell on screen as well.
+            const visualAngle = -Math.atan2(unit.speed.y + unit.verticalSpeed, unit.speed.x) * 180 / Math.PI;
             view.element.style.transform = `rotate(${visualAngle}deg) scale(${screenPos.scale})`;
         }
 
@@ -500,22 +420,14 @@ export class BulletEngine {
     }
 
     /**
-     * Render a gravitation (type-11) bullet's pulsing alert -> active ring.
-     * Ported from the deleted _animate "Gravitation bullet rendering" block.
-     *
-     * The deleted path keyed `elapsed` off `gravitationBehavior.activeStartTime`
-     * — the moment its invented FALLING phase ended. There is no FALLING phase
-     * in the physics core, so `elapsed` is simply the unit's `timeElapsed`
-     * (spawn-relative). Alert phase covers `timeElapsed < alert_duration`;
-     * active phase comes after.
-     *
-     * cld_box[0] is the original size index; the `* 3` multiplier is unchanged.
+     * Draw an open vortex (type 11): a short alert ring drawing inward, then the whirlpool,
+     * pulsing once per damage interval. hit_type.range is its full width in the game.
      */
     _renderGravitationPulse(unit, view, screenPos) {
         const { bulletInfo } = view;
         const alertDuration = bulletInfo.extra_param?.alert_duration ?? 0.1;
         const hitInterval = bulletInfo.hit_type?.interval ?? 0.2;
-        const elapsed = unit.timeElapsed;
+        const elapsed = unit.timeElapsed - unit.openedAt;
         const inAlert = elapsed < alertDuration;
 
         view.element.classList.add('gravitation-bullet');
@@ -523,12 +435,9 @@ export class BulletEngine {
             view.element.classList.add('gravitation-active');
         }
 
-        const baseSize = (bulletInfo.cld_box?.[0] ?? 5) * this.scale * 3;
+        const baseSize = (bulletInfo.hit_type?.range ?? 12) * this.scale;
         const pulsePhase = (elapsed % hitInterval) / hitInterval;
-        // Alert phase: scale draws INWARD (1.0 -> 0.6) — visually a vortex
-        // gathering / pulling in. The legacy did 0.5 -> 1.0 (outward grow);
-        // we reverse direction to match the in-game whirlpool's "drawing
-        // things toward the center" feel.
+        // The alert ring draws inward, as the whirlpool pulls things to its centre.
         const pulseScale = inAlert
             ? 1.0 - (elapsed / alertDuration) * 0.4
             : 0.8 + pulsePhase * 0.2;
@@ -544,26 +453,8 @@ export class BulletEngine {
     }
 
     /**
-     * Off-viewport safety cull: a bullet past an edge and still heading further
-     * out. The gate ignores the first few ticks (matching the deleted path's
-     * framesLived > 3 threshold) so a bullet spawned near an edge is not culled
-     * instantly; a plain time threshold is fine for a safety net.
-     */
-    _isUnitOffScreen(unit, view) {
-        if (unit.timeElapsed < 4 * TICK_SECONDS) return false;
-        const screenPos = this.gameToScreen(unit.position.x, unit.position.y);
-        const w = view.baseWidth * screenPos.scale;
-        const h = view.baseHeight * screenPos.scale;
-        return (screenPos.x < -w && unit.speed.x <= 0)
-            || (screenPos.x > this.container.offsetWidth + w && unit.speed.x >= 0)
-            || (screenPos.y < -h && unit.speed.y >= 0)
-            || (screenPos.y > this.container.offsetHeight + h && unit.speed.y <= 0);
-    }
-
-    /**
      * Render every live physics unit and reap finished ones. A unit the core
-     * has culled (reachDestFlag) has its element removed; a unit that has left
-     * the viewport is flagged so the core culls it on the next step.
+     * has culled (reachDestFlag) has its element removed.
      */
     _renderWorld() {
         for (const [unit, view] of this._worldViews) {
@@ -574,9 +465,6 @@ export class BulletEngine {
                 continue;
             }
             this._renderWorldBullet(unit);
-            if (this._isUnitOffScreen(unit, view)) {
-                unit.reachDestFlag = true;   // world.step() culls it next tick
-            }
         }
         this._renderWeaponDrivers();
     }
@@ -608,8 +496,9 @@ export class BulletEngine {
             // from _worldViews each frame, so when world.bullets is empty the
             // view map is empty too — the loop can safely stop.
             // A weapon-driver (no view) ticks via world.step() with no bullets
-            // present, so keep the loop alive while either list is non-empty.
-            if (this.world.bullets.length === 0 && this.world.weapons.length === 0) {
+            // present, so keep the loop alive while either list is non-empty, or while
+            // a shot is still waiting for its moment.
+            if (this.world.bullets.length === 0 && this.world.weapons.length === 0 && this.world.pending.length === 0) {
                 this._worldLoopId = null;   // idle — stop until the next spawn
                 return;
             }
@@ -622,8 +511,7 @@ export class BulletEngine {
 
     clearAllBullets() {
         // Drop every unit, remove its element + shadow, stop the loop.
-        this.world.bullets = [];
-        this.world.weapons = [];
+        this.world.clear();
         for (const view of this._worldViews.values()) {
             view.element.remove();
             if (view.shadowEl) view.shadowEl.remove();

@@ -17,7 +17,8 @@ export const GRAVITY = -0.05;                // battleconfig.lua:167
 export const BOMB_DETONATE_HEIGHT = 1.2;     // battleconfig.lua:84
 export const AIRCRAFT_HEIGHT = 10;           // battleconfig.lua:86
 export const ACC_INTERVAL = 1 / 30;          // battlebulletunit.lua:14
-export const BULLET_SPLIT_SHIFT_DELAY = 0.2; // battleconfig.lua:27
+export const BULLET_HEIGHT = 1;              // battleconfig.lua: where shells fly and leave a ship
+export const HEIGHT_OFFSET_RATE = 1.5;       // battleconfig.lua: see launchGeometry
 
 // Tracker turn deadzone — cos(10 degrees) (battlebulletunit.lua:15).
 export const TRACKER_ANGLE = Math.cos((10 * Math.PI) / 180);

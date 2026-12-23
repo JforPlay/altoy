@@ -220,86 +220,23 @@ test('InitSpeed non-airdrop with explodePos: yAngle overridden to aim', () => {
   assert.equal(b.yAngle, 45, 'atan2(dy=10, dx=10) * 180/pi = 45');
 });
 
-test('InitSpeed with acceleration: priority chain picks doAccelerate', () => {
+test('a bomb never steers, whatever acceleration its record carries (164461)', () => {
   const b = new BombBulletUnit({
-    velocity: 15, gravity: -0.05, airdrop: false,
-    spawnX: 0, spawnY: 0, yAngle: 0,
-    acceleration: [{ t: 0.5, u: -1, v: 0, flip: false }],
+    velocity: 15, gravity: -0.05, airdrop: false, spawnX: 0, spawnY: 0, yAngle: 0,
+    acceleration: [{ t: 0.1, u: -1, v: 1, flip: false }],
   });
   b.SetSpawnPosition();
   b.InitSpeed();
-  assert.equal(b.updateSpeed, b.doAccelerate,
-    'HasAcceleration -> doAccelerate per the base priority chain');
+  for (let i = 0; i < 10; i++) { b.timeElapsed += TICK_SECONDS; b.Update(); }
+  assert.deepEqual(b.speed, { x: 3, y: 0 });
+  assert.ok(b.verticalSpeed < 0, 'it falls');
 });
 
-test('curving non-airdrop bomb (shape of bullet 164461): horizontal arc, no gravity integration', () => {
-  // velocity=15, gravity=-0.05, acceleration=[{t:0.5, u:-1, v:0}]
-  // No explodePos -> verticalSpeed stays 0 -> flat trajectory.
+test('barragePriority moves the landing spots: offset first, then a turn round the ship', () => {
   const b = new BombBulletUnit({
-    velocity: 15, gravity: -0.05, airdrop: false,
-    spawnX: 0, spawnY: 0, yAngle: 0,
-    acceleration: [{ t: 0.5, u: -1, v: 0, flip: false }],
+    velocity: 15, airdrop: false, spawnX: 0, spawnY: 0, explodePos: { x: 50, y: 0 },
+    barragePriority: true, offset: { x: 10, y: 0 }, barrageAngle: 90,
   });
   b.SetSpawnPosition();
-  b.InitSpeed();
-  // Initial: convertedVelocity = 15 * 0.2 = 3.0 along +x.
-  assert.equal(b.speed.x, 3.0);
-  assert.equal(b.verticalSpeed, 0);
-
-  // Ticks 1-13: record inactive. It starts one ACC_INTERVAL early (battlebulletunit.lua:434),
-  // so tick 14 (14/30 + 1/30 = 0.5) is the first active one.
-  // Speed unchanged; verticalSpeed STAYS 0 even though gravity=-0.05.
-  for (let i = 0; i < 13; i++) {
-    b.timeElapsed += TICK_SECONDS;
-    b.Update();
-  }
-  assert.ok(Math.abs(b.speed.x - 3.0) < 1e-9, 'forward speed unchanged before t=0.5');
-  assert.equal(b.verticalSpeed, 0, '§B3: gravity suppressed because doAccelerate runs');
-  assert.equal(b.altitude, 0, 'altitude unchanged when verticalSpeed is 0');
-
-  b.timeElapsed += TICK_SECONDS;
-  b.Update();
-  assert.ok(Math.abs(b.speed.x - 2.0) < 1e-9,
-    'tick 14: u=-1 decays forward speed by 1');
-  assert.equal(b.verticalSpeed, 0, 'still no gravity integration');
-});
-
-test('curving non-airdrop bomb: acceleration record is active at its own t', () => {
-  const b = new BombBulletUnit({
-    velocity: 15, airdrop: false, spawnX: 0, spawnY: 0, yAngle: 0,
-    acceleration: [{ t: 0.5, u: -1, v: 0, flip: false }],
-  });
-  b.SetSpawnPosition();
-  b.InitSpeed();
-  b.timeElapsed = 0.5;
-  const before = b.speed.x;
-  b.Update();
-  assert.ok(before - b.speed.x > 0.9, 'record active at t=0.5 (boundary inclusive)');
-});
-
-test('curving airdrop bomb (shape of bullet 170838): launchVrtSpeed override + horizontal decel', () => {
-  // velocity=1.5, gravity=-0.05, acceleration=[{t:0.1, u:-0.3, v:0}],
-  // launchVrtSpeed=-3, offsetY=60. Airdrop spawn: altitude=60, verticalSpeed=-3.
-  const b = new BombBulletUnit({
-    velocity: 1.5, gravity: -0.05, airdrop: true,
-    offsetY: 60, launchVrtSpeed: -3, dropOffset: false,
-    explodePos: { x: 100, y: 0 }, direction: 1,
-    acceleration: [{ t: 0.1, u: -0.3, v: 0, flip: false }],
-  });
-  b.SetSpawnPosition();
-  b.InitSpeed();
-  assert.equal(b.altitude, 60, 'airdrop spawn altitude');
-  assert.equal(b.verticalSpeed, -3, 'launchVrtSpeed override beats parabola solve');
-  assert.equal(b.updateSpeed, b.doAccelerate, 'HasAcceleration -> doAccelerate');
-
-  // The t=0.1 record starts one ACC_INTERVAL early, so it acts on ticks 2 and 3.
-  // verticalSpeed stays -3 and altitude drops 3 per tick throughout.
-  const initialSpeedX = b.speed.x;
-  for (let i = 0; i < 3; i++) {
-    b.timeElapsed += TICK_SECONDS;
-    b.Update();
-  }
-  assert.ok(b.speed.x < initialSpeedX - 0.3 - 1e-9, 'decays on two ticks, not one');
-  assert.equal(b.verticalSpeed, -3, 'verticalSpeed frozen at launchVrtSpeed');
-  assert.equal(b.altitude, 60 - 3 * 3, 'altitude dropped by 3 per tick (3 ticks)');
+  assert.deepEqual([Math.round(b.explodePos.x), Math.abs(Math.round(b.explodePos.y))], [0, 60]);
 });

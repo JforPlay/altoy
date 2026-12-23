@@ -193,10 +193,6 @@ export class SimulationEngine {
         setTimeout(() => p.remove(), 5000);
     }
 
-    convertToMs(value, timeUnitIsFrames = false) {
-        return timeUnitIsFrames ? value * (1000 / this.targetFps) : value * 1000;
-    }
-
     /**
      * Resolve a weapon by merging it with its base weapon if one is specified.
      * Upgrade-level weapons store only changed fields; non-null barrage_ID/bullet_ID override the base.
@@ -229,45 +225,6 @@ export class SimulationEngine {
         }
         
         return weapon;
-    }
-
-    /**
-     * Walk a barrage's trans_ID chain and build a transform array for mid-flight angle changes.
-     * Each entry has a triggerTime (accumulated) and either a target angle or a target position.
-     */
-    generateTransformBarrages(barrageID, direction, primalIndex) {
-        const transformChain = [];
-        let currentBarrage = this.allBarrageData[barrageID];
-
-        while (currentBarrage && currentBarrage.trans_ID && currentBarrage.trans_ID !== -1) {
-            const transBarrage = this.allBarrageData[currentBarrage.trans_ID];
-            if (!transBarrage) break;
-
-            const transformData = {
-                barrage: transBarrage,
-                transStartDelay: (transBarrage.first_delay || 0) +
-                    (transBarrage.delay || 0) * primalIndex +
-                    (transBarrage.delta_delay || 0) * primalIndex
-            };
-
-            if (transBarrage.offset_prioritise) {
-                transformData.transAimPosX = (transBarrage.offset_x || 0) +
-                    (transBarrage.delta_offset_x || 0) * primalIndex;
-                transformData.transAimPosZ = (transBarrage.offset_z || 0) +
-                    (transBarrage.delta_offset_z || 0) * primalIndex;
-            } else {
-                transformData.transAimAngle = (transBarrage.angle || 0) +
-                    (transBarrage.delta_angle || 0) * primalIndex;
-                if (direction === -1) {
-                    transformData.transAimAngle += 180;
-                }
-            }
-
-            transformChain.push(transformData);
-            currentBarrage = transBarrage;
-        }
-
-        return transformChain;
     }
 
     clearBullets() {

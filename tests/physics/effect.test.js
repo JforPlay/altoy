@@ -15,24 +15,16 @@ test('EffectBulletUnit: extends BulletUnit movement (calcSpeed + Update advances
   assert.equal(b.position.x, 10);            // 50 * 0.2
 });
 
-test('EffectBulletUnit: lifetime cap expires the bullet at hit_type.time', () => {
-  // hitTypeTime = 3 ticks * TICK_SECONDS = 0.1s. Range 1000 keeps range expiry
-  // out of the way so the cap is the only expiry path.
-  const b = new EffectBulletUnit({
-    velocity: 1, yAngle: 0, range: 1000, rangeOffset: 0,
-    spawnX: 0, spawnY: 0,
-    hitTypeTime: 3 * TICK_SECONDS,
-  });
-  b.FixRange();
-  b.InitSpeed();
-  for (let i = 0; i < 2; i++) {
-    b.timeElapsed += TICK_SECONDS;
-    b.Update();
-  }
-  assert.equal(b.reachDestFlag, false, 'still alive at 2 ticks');
-  b.timeElapsed += TICK_SECONDS;
-  b.Update();
-  assert.equal(b.reachDestFlag, true, 'expired at hitTypeTime');
+test('EffectBulletUnit: hit_type.time removes only a shell that does not move', () => {
+  const run = (velocity) => {
+    const b = new EffectBulletUnit({ velocity, yAngle: 0, range: 1000, rangeOffset: 0, spawnX: 0, spawnY: 0, hitTypeTime: 3 * TICK_SECONDS });
+    b.FixRange();
+    b.InitSpeed();
+    for (let t = 1; t <= 10; t++) { b.timeElapsed += TICK_SECONDS; b.Update(); if (b.reachDestFlag) return t; }
+    return null;
+  };
+  assert.equal(run(0), 3);
+  assert.equal(run(1), null);
 });
 
 test('EffectBulletUnit: range expiry still applies when no lifetime cap', () => {

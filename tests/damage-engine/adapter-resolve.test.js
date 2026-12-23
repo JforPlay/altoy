@@ -485,7 +485,7 @@ test('splitShellHits: where the shell splits decides how many children land', ()
   const child = (over) => ({ type: 1, damage_type: [1, 1, 1], velocity: 10, range: 100, cld_box: [3, 3, 3], acceleration: [], ...over });
   const run = (shell, kid, link = {}) => {
     const parent = { type: 5, damage_type: [1, 1, 1], velocity: 10, cld_box: [3, 3, 3], acceleration: [], ...shell,
-      extra_param: { ...shell.extra_param, shrapnel: { 1: { barrage_ID: 'ring', bullet_ID: 'kid', ...link }, FXID: '' } } };
+      extra_param: { ...shell.extra_param, shrapnel: { 1: { barrage_ID: 'ring', bullet_ID: 'kid', emitterType: 'BattleBulletEmitter', ...link }, FXID: '' } } };
     const parts = splitShellHits(parent, 1, true, { getBarrage: (id) => barrages[id], getBullet: () => kid });
     return Object.fromEntries(parts.map((p) => [p.bullet === kid ? 'kid' : 'shell', p.hits]));
   };

@@ -25,7 +25,7 @@ const BULLET_CLASSES = {
   16: BombBulletUnit,         // bomb-family (airdrop-dispatched only if flagged; none in current data)
   9: EffectBulletUnit,        // EFFECT — lifetime cap by hit_type.time
   5: ShrapnelBulletUnit,      // SHRAPNEL — fan-fired child bullets from a parent burst
-  11: GravitationBulletUnit,  // GRAVITATION — straight movement + hit_type.time cap
+  11: GravitationBulletUnit,  // GRAVITATION — flies, then opens a whirlpool for hit_type.time
   // 13 (MISSILE), 15 (SCALE) deliberately unregistered — harness-only.
 };
 

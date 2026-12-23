@@ -43,13 +43,9 @@ test('single barrage: total = (senior+1) * (primal+1)', () => {
     assert.equal(s.uniform, true);
 });
 
-test('quota overrides senior_repeat for wave count', () => {
-    const weapon = { barrage_ID: [1], bullet_ID: [1] };
-    const barrages = { 1: { primal_repeat: 0, senior_repeat: 5 } };
-    const s = computeBarrageStats(weapon, stores(barrages), { quota: 3 });
-    assert.equal(s.waves, 3);
-    assert.equal(s.bulletsPerWave, 1);
-    assert.equal(s.totalBullets, 3);
+test('quota is how often a skill casts, not a wave count', () => {
+    const s = computeBarrageStats({ barrage_ID: [1], bullet_ID: [1] }, stores({ 1: { primal_repeat: 0, senior_repeat: 5 } }), { quota: 3 });
+    assert.equal(s.waves, 6);
 });
 
 test('multi-pattern uniform sums all patterns', () => {
@@ -209,7 +205,7 @@ test('getWeaponIdsFromSkill keeps a weapon fired again after a delay', () => {
 });
 
 test('a shell flying up in game space is drawn pointing up on screen', () => {
-    const unit = { position: { x: 0, y: 0 }, speed: { x: 1, y: 1 }, altitude: 0 };
+    const unit = { position: { x: 0, y: 0 }, speed: { x: 1, y: 1 }, verticalSpeed: 0, altitude: 1 };
     const view = { bulletInfo: { type: 1 }, baseWidth: 10, baseHeight: 2, element: { style: {} } };
     BulletEngine.prototype._renderWorldBullet.call({
         _worldViews: new Map([[unit, view]]), scale: 1, perspective: { enabled: false },

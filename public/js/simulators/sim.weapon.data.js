@@ -8,6 +8,23 @@
 
 import { fetchJSONWithCache } from '../utils.js';
 
+/** A period this long is how often the skill comes round, not a pause inside one volley. */
+const CADENCE_SECONDS = 10;
+
+/** Cast a fixed number of times, close together: part of one activation. */
+const isTimedCast = (effect) => effect.quota != null && (effect.time || 0) < CADENCE_SECONDS;
+
+/**
+ * Seconds at which one activation casts an effect. The pipeline copies `time` (cast period,
+ * seconds) and `quota` (most casts) from the buff that casts the skill: 비토리오 쿠니베르티
+ * 0.5 × 6 is six casts half a second apart, while 20 with no quota is "every 20 s", of which
+ * the sim shows one. Times count from the skill's first cast.
+ */
+function castDelays(effect, firstCast) {
+    if (!isTimedCast(effect) || !effect.time) return [0];
+    return Array.from({ length: effect.quota }, (_, i) => effect.time * (i + 1) - firstCast);
+}
+
 export class WeaponSimData {
     constructor(simEngine) {
         this.simEngine = simEngine;
@@ -151,9 +168,9 @@ export class WeaponSimData {
     /**
      * Extract weapon IDs from a skill's effect_list at the given level.
      * Falls back through level → '1' → root effect_list to handle different data shapes.
-     * Also captures quota, time and delay, used for barrage count and fire delay.
-     * One entry per weapon AND delay: a skill can fire the same weapon again later
-     * (카가 67750 at 0 / 0.1 / 0.2 / 0.3 s). Two casts at the same moment overlap exactly.
+     * One entry per weapon AND moment (`delay`, seconds): a skill can fire the same weapon
+     * again later (카가 67750 at 0 / 0.1 / 0.2 / 0.3 s). Two casts at the same moment overlap
+     * exactly. See castDelays for `time` / `quota`.
      */
     getWeaponIdsFromSkill(skillId, level = '1') {
         const weaponInfoList = [];
@@ -180,6 +197,9 @@ export class WeaponSimData {
         // weapons fire via SingleFire, which ignores aim_type (see
         // targetChoiceAimsAtEnemy + sim.weapon.controller.js fireSingleBullet).
         let lastTargetChoise;
+        const firstCast = Math.min(...effectList
+            .filter((e) => e.arg_list?.weapon_id && isTimedCast(e))
+            .map((e) => e.time || 0));
         for (const effect of effectList) {
             let targetChoise = effect.target_choise;
             if (targetChoise === 'TargetSameToLastEffect') targetChoise = lastTargetChoise;
@@ -188,35 +208,20 @@ export class WeaponSimData {
             if (effect.arg_list && effect.arg_list.weapon_id) {
                 const weaponId = effect.arg_list.weapon_id.toString();
 
-                // battleskilleffect.lua:15 — seconds before this effect fires.
-                const delay = effect.arg_list.delay || 0;
-                const castKey = `${weaponId}|${delay}`;
-
-                if (!foundCasts.has(castKey)) {
-                    const weaponInfo = { weaponId: weaponId, delay };
-
-                    // Capture quota and time if they exist
-                    if (effect.quota !== undefined) {
-                        weaponInfo.quota = effect.quota;
-                    }
-                    if (effect.time !== undefined) {
-                        weaponInfo.time = effect.time;
-                    }
-
-                    // §E6: carry the Lua emitter class so the firing pipeline can
-                    // pick the shotgun (replace-angle) emitter when selected.
-                    if (effect.arg_list.emitter !== undefined) {
-                        weaponInfo.emitter = effect.arg_list.emitter;
-                    }
-
-                    // Resolved target_choise (null = a skill effect that resolved
-                    // no enemy → fire forward). Stays absent only for non-skill
-                    // fire paths (e.g. aircraft sub-weapons) so they can fall back
-                    // to aim_type in the controller.
-                    weaponInfo.targetChoise = targetChoise ?? null;
-
-                    weaponInfoList.push(weaponInfo);
+                for (const castDelay of castDelays(effect, firstCast)) {
+                    // battleskilleffect.lua:15 — arg_list.delay, seconds before this effect fires.
+                    const delay = castDelay + (effect.arg_list.delay || 0);
+                    const castKey = `${weaponId}|${delay.toFixed(3)}`;
+                    if (foundCasts.has(castKey)) continue;
                     foundCasts.add(castKey);
+                    weaponInfoList.push({
+                        weaponId,
+                        delay,
+                        // §E6: the Lua emitter class, so the shotgun one can be picked.
+                        emitter: effect.arg_list.emitter,
+                        // null = the effect resolved no enemy → fire forward.
+                        targetChoise: targetChoise ?? null,
+                    });
                 }
             }
         }

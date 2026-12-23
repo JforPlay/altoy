@@ -14,6 +14,11 @@ export class World {
   constructor() {
     this.bullets = [];
     this.weapons = [];
+    this.time = 0;       // game seconds stepped so far
+    this.pending = [];   // shots waiting for their moment, see schedule()
+    this._ticks = 0;
+    /** Field edges { l, r, u, d, uv }, or null for an endless field. See _edge(). */
+    this.bounds = null;
     /**
      * Optional emit callback. A unit that produces children mid-tick (e.g.
      * ShrapnelBulletUnit on SPLIT) pushes child specs onto its own
@@ -41,14 +46,79 @@ export class World {
         !Number.isFinite(opts.velocity)) {
       return null;
     }
+    return this._launch(opts);
+  }
+
+  _launch(opts) {
     const unit = createBulletUnit(opts.type, opts);
     unit.FixRange();
-    if (typeof unit.SetSpawnPosition === 'function') {
-      unit.SetSpawnPosition();
-    }
+    unit.SetSpawnPosition?.();
     unit.InitSpeed();
     this.bullets.push(unit);
+    unit.Start?.();
+    this._drain(unit);
     return unit;
+  }
+
+  _drain(unit) {
+    if (!this.onEmit || !unit.drainEmits) return;
+    for (const spec of unit.drainEmits()) this.onEmit(spec);
+  }
+
+  /**
+   * Run `fn` after `delay` game seconds, or now when there is none. Shots are timed here
+   * rather than with setTimeout so that they follow the speed buttons and the pause.
+   */
+  schedule(delay, fn) {
+    if (delay <= 0) fn();
+    else this.pending.push({ at: this.time + delay, fn });
+  }
+
+  _runDue() {
+    const due = this.pending.filter((p) => p.at <= this.time + 1e-9);
+    if (!due.length) return;
+    this.pending = this.pending.filter((p) => !due.includes(p));
+    due.sort((a, b) => a.at - b.at).forEach((p) => p.fn());
+  }
+
+  /** Forget every shell, driver and waiting shot. */
+  clear() {
+    this.bullets = [];
+    this.weapons = [];
+    this.pending = [];
+  }
+
+  /**
+   * What the field edge does to a shell heading out, by its `out_bound`
+   * (battledataproxy.lua Update). 0: removed at any edge. 1: may leave and come back,
+   * except on the left. 3: may leave, and has more room at the top. 4: a splitting shell
+   * splits. A bomb may also leave on the left.
+   */
+  _edge(b) {
+    if (!this.bounds) return null;
+    const { l, r, u, d } = this.bounds;
+    const { position: p, speed: v, outBound } = b;
+    if (outBound === 4 && b.OutRange
+      && ((p.x > r && v.x > 0) || (p.x < l + 8 && v.x < 0) || (p.y > u && v.y > 0) || (p.y < d + 8 && v.y < 0))) return 'end';
+    if (outBound === 0 && ((p.x > r && v.x > 0) || (p.y < d && v.y < 0))) return 'gone';
+    if (p.x < l && v.x < 0 && b.type !== 2 && b.type !== 16) return 'gone';
+    return null;
+  }
+
+  _overTop(b) {
+    if (!this.bounds || b.speed.y <= 0) return false;
+    return (b.outBound === 0 && b.position.y > this.bounds.u) || (b.outBound === 3 && b.position.y > this.bounds.uv);
+  }
+
+  _advance(b) {
+    b.timeElapsed += TICK_SECONDS;
+    let edge = this._edge(b);
+    if (!edge) {
+      b.Update();
+      if (this._overTop(b)) edge = 'end';
+    }
+    if (edge === 'end' && b.OutRange) b.OutRange();
+    else if (edge) b.reachDestFlag = true;
   }
 
   /**
@@ -79,12 +149,7 @@ export class World {
         return null;
       }
     }
-    const unit = createBulletUnit(opts.type, opts);
-    unit.FixRange();
-    unit.SetSpawnPosition();   // mode-branched inside BombBulletUnit
-    unit.InitSpeed();          // priority chain via base
-    this.bullets.push(unit);
-    return unit;
+    return this._launch(opts);
   }
 
   /**
@@ -112,7 +177,8 @@ export class World {
    *
    * Bullets advance in three phases: (1) Update every bullet alive at tick
    * start, (2) drain each one's emit queue through onEmit, (3) cull expired
-   * units. Weapons then take an independent update + cull pass (no emit queue).
+   * units. Weapons then take an independent update + cull pass (no emit queue). Shots
+   * whose time has come leave last, so they first move on the next step.
    *
    * Length-cached iteration is the mid-tick spawn invariant: a child
    * spawned via onEmit appends to `bullets` past index `n` and Updates on
@@ -121,20 +187,10 @@ export class World {
    * the current iteration — and it makes split timing deterministic.
    */
   step() {
+    this.time = ++this._ticks * TICK_SECONDS;
     const n = this.bullets.length;
-    for (let i = 0; i < n; i++) {
-      this.bullets[i].timeElapsed += TICK_SECONDS;
-      this.bullets[i].Update();
-    }
-    if (this.onEmit) {
-      for (let i = 0; i < n; i++) {
-        const b = this.bullets[i];
-        if (b.drainEmits) {
-          const emits = b.drainEmits();
-          for (const spec of emits) this.onEmit(spec);
-        }
-      }
-    }
+    for (let i = 0; i < n; i++) this._advance(this.bullets[i]);
+    for (let i = 0; i < n; i++) this._drain(this.bullets[i]);
     this.bullets = this.bullets.filter((b) => !b.reachDestFlag);
 
     // Weapons run their own update + cull, independent of bullets. Length-cached
@@ -145,5 +201,7 @@ export class World {
       this.weapons[i].Update();
     }
     this.weapons = this.weapons.filter((w) => !w.finished);
+
+    this._runDue();
   }
 }

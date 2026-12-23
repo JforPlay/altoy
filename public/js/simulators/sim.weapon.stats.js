@@ -90,7 +90,7 @@ export function airdropExplodeBase({ aimAtEnemy, host, enemy, range = 0, directi
 
 /**
  * Bullet-count + geometry for a weapon's barrage(s), mirroring the firing loop
- * in sim.weapon.controller.js (fireWeapon → fireBarrage → fireWave*).
+ * in engine/damage/salvo-timing.js (emitterShots).
  * Representative rows (waves/bulletsPerWave/delay/seniorDelay/scatter) come from
  * the first VALID barrage; `totalBullets` sums every pattern in weapon.barrage_ID[].
  * `uniform` is false when patterns differ in bullet count. Returns null when no
@@ -98,9 +98,8 @@ export function airdropExplodeBase({ aimAtEnemy, host, enemy, range = 0, directi
  *
  * @param {object} weapon       weapon_property entry ({ barrage_ID, bullet_ID, ... })
  * @param {object} dataStores   { barrageData } keyed by barrage id
- * @param {object} [weaponInfo] { quota? } from the skill effect (quota overrides senior_repeat)
  */
-export function computeBarrageStats(weapon, dataStores, weaponInfo = {}) {
+export function computeBarrageStats(weapon, dataStores) {
     const barrageIds = Array.isArray(weapon?.barrage_ID) ? weapon.barrage_ID : [];
     const barrageData = dataStores?.barrageData || {};
 
@@ -114,8 +113,7 @@ export function computeBarrageStats(weapon, dataStores, weaponInfo = {}) {
         const b = barrageData[id];
         if (!b) continue;
         patternCount++;
-        const waves = weaponInfo.quota ?? ((b.senior_repeat || 0) + 1);
-        const perPattern = waves * ((b.primal_repeat || 0) + 1);
+        const perPattern = ((b.senior_repeat || 0) + 1) * ((b.primal_repeat || 0) + 1);
         total += perPattern;
         if (rep === null) { rep = b; firstPerPattern = perPattern; }
         else if (perPattern !== firstPerPattern) { uniform = false; }
@@ -125,7 +123,7 @@ export function computeBarrageStats(weapon, dataStores, weaponInfo = {}) {
 
     return {
         totalBullets: total,
-        waves: weaponInfo.quota ?? ((rep.senior_repeat || 0) + 1),
+        waves: (rep.senior_repeat || 0) + 1,
         bulletsPerWave: (rep.primal_repeat || 0) + 1,
         delay: rep.delay || 0,
         seniorDelay: rep.senior_delay || 0,

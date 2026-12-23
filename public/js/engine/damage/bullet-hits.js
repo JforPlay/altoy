@@ -1,6 +1,7 @@
 // public/js/engine/damage/bullet-hits.js
 /**
  * How many times one bullet damages one boss. Pure; bullet/barrage rows come in as lookups.
+ * Paths are checked against the audited weapon-sim engine by dev/barrage-audit/fleet.mjs.
  *
  * Mirrors the KR battle Lua. Skill barrages are flown frame by frame (battlebulletunit.lua,
  * battleshrapnelbulletfactory.lua): how many shells pass through the boss depends on their
@@ -14,6 +15,8 @@
  * has the range to reach it. Screen edges and mid-flight turns by `trans_ID` / `circle`
  * (no live skill barrage has one) are not modelled.
  */
+import { emitterShots } from './salvo-timing.js';
+
 const T = { CANNON: 1, BOMB: 2, TORPEDO: 3, SHRAPNEL: 5, ANTI_AIR: 6, ANTI_SEA: 7, EFFECT: 9, VORTEX: 11 };
 /** battleconfig.lua calcFPS */
 const FPS = 30;
@@ -56,25 +59,12 @@ export function hitsPerBullet(bullet) {
   return Math.max(0, Math.floor((time * FPS + 1e-6 - wait(alert)) / wait(interval)) + 1);
 }
 
-/**
- * Every bullet of one barrage: launch time, offset and angle (battlebulletemitter.lua).
- * Random spread is filled in even golden-ratio steps so the result is repeatable.
- */
-function shots(barrage) {
-  const out = [];
-  if (!barrage) return out;
-  const q = (key) => barrage[key] || 0;
-  let t = q('first_delay');
-  for (let s = 0; s <= q('senior_repeat'); s++) {
-    if (s) t += q('senior_delay');
-    for (let p = 0; p <= q('primal_repeat'); p++) {
-      t += q('delay') + p * q('delta_delay');
-      let angle = q('angle') + p * q('delta_angle');
-      if (barrage.random_angle) angle *= ((out.length + 1) * 0.618034) % 1 - 0.5;
-      out.push({ t, x: q('offset_x') + p * q('delta_offset_x'), z: q('offset_z') + p * q('delta_offset_z'), angle });
-    }
-  }
-  return out;
+/** Every shell of one barrage. Random spread runs in even golden-ratio steps, so it is repeatable. */
+function shots(barrage, shotgun = false) {
+  let n = 0;
+  return barrage
+    ? emitterShots(barrage, { shotgun, angleRange: barrage.angle || 0, random: () => (++n * 0.618034) % 1 })
+    : [];
 }
 
 const list = (v) => Object.keys(v || {}).filter((k) => Number.isInteger(+k)).map((k) => v[k]);
@@ -83,9 +73,10 @@ const aimAt = (x, z, distance) => Math.atan2(-z, distance - x) / RAD;
 /**
  * Fly one bullet until it hits (`stop`) or passes its range. `reach` stretches the range
  * to the boss: ships close in, so falling short is not counted as a miss. A shell that
- * splits keeps its own, because that is where it splits.
+ * splits keeps its own, because that is where it splits. `spread` is the part of `angle`
+ * that comes from the barrage.
  */
-function fly(bullet, x0, z0, angle, distance, { stop = true, reach = true } = {}) {
+function fly(bullet, x0, z0, angle, distance, { spread = 0, stop = true, reach = true } = {}) {
   const speed = (bullet.velocity || 0) * SPEED;
   const [w = 2, , d = 2] = bullet.cld_box || [];
   const [ox = 0, , oz = 0] = bullet.cld_offset || [];   // 100/100 on a shell that must not touch anything
@@ -96,8 +87,8 @@ function fly(bullet, x0, z0, angle, distance, { stop = true, reach = true } = {}
   let nz = Math.sin(angle * RAD);
   let vx = speed * nx;
   let vz = speed * nz;
-  // SetRotateInfo mirrors a flip entry's sideways pull for a bullet launched to one side.
-  const side = ((angle % 360) + 360) % 360;
+  // SetRotateInfo mirrors a flip entry's sideways pull for a shell the BARRAGE turns to one side.
+  const side = ((spread % 360) + 360) % 360;
   const flip = side > 0 && side < 180 ? -1 : 1;
   let sign = 1;
   let x = x0;
@@ -142,12 +133,12 @@ function fly(bullet, x0, z0, angle, distance, { stop = true, reach = true } = {}
 }
 
 /** Bullets one split shell lands at one distance, reported through add(bullet, landed). */
-function burst(shell, x, z, angle, distance, deps, add, depth = 0) {
+function burst(shell, x, z, angle, spread, distance, deps, add, depth = 0) {
   const { shrapnel, fragile, hitSplitOnly, directHit, gravity } = shell.extra_param;
   const pierces = shell.pierce_count > 0;
   // A directHit shell is placed on the target rather than flown to it.
   const flown = directHit || gravity ? { hit: false, path: [[distance, 0]], angle }
-    : fly(shell, x, z, angle, distance, { stop: !pierces || !!fragile, reach: false });
+    : fly(shell, x, z, angle, distance, { spread, stop: !pierces || !!fragile, reach: false });
   if (flown.hit && fragile !== 2 && (pierces || fragile === 1)) add(shell, 1, 0);
   if (flown.hit && fragile) return;
   const splits = flown.hit || !hitSplitOnly;
@@ -155,9 +146,10 @@ function burst(shell, x, z, angle, distance, deps, add, depth = 0) {
   for (const child of list(shrapnel)) {
     const bullet = child?.bullet_ID && deps.getBullet(child.bullet_ID);
     if (!bullet || depth > 4) continue;
-    for (const shot of shots(deps.getBarrage(child.barrage_ID))) {
+    const ahead = child.initialSplit ? angle + ((shell.velocity || 0) < 0 ? 180 : 0) : flown.angle;
+    for (const shot of shots(deps.getBarrage(child.barrage_ID), child.emitterType !== 'BattleBulletEmitter')) {
       const [px, pz] = flown.path[child.initialSplit ? Math.min(end, Math.round(shot.t * FPS)) : end];
-      let { x: ox, z: oz } = shot;
+      let { x: ox, y: oz } = shot;
       if (child.rotateOffset) {
         const turn = angle * RAD;
         const len = Math.hypot(ox, oz);
@@ -168,12 +160,12 @@ function burst(shell, x, z, angle, distance, deps, add, depth = 0) {
       }
       const cx = px + ox;
       const cz = pz + oz;
-      let base = 0;
+      let base = Math.cos(ahead * RAD) > 0 ? 0 : 180;
       if (child.reaim) base = aimAt(cx, cz, distance);
       else if (child.inheritAngle === 1) base = angle;
       else if (child.inheritAngle === 2) base = flown.angle;
       if (bullet.type === T.SHRAPNEL) {
-        if (splits || child.initialSplit) burst(bullet, cx, cz, base + shot.angle, distance, deps, add, depth + 1);
+        if (splits || child.initialSplit) burst(bullet, cx, cz, base + shot.angle, shot.angle, distance, deps, add, depth + 1);
         continue;
       }
       // Two cases cannot be traced, so only MIN_HIT_SHARE counts them: a child BOMB
@@ -181,7 +173,7 @@ function burst(shell, x, z, angle, distance, deps, add, depth = 0) {
       // shell (삼식탄, 키리시마) scatters pellets whose drop depends on launch heights
       // the data does not hold.
       const lands = (splits || child.initialSplit) && bullet.type !== T.BOMB && !gravity
-        && fly(bullet, cx, cz, base + shot.angle, distance).hit;
+        && fly(bullet, cx, cz, base + shot.angle, distance, { spread: shot.angle }).hit;
       add(bullet, lands ? 1 : 0, 1);
     }
   }
@@ -192,6 +184,12 @@ const cache = new WeakMap();   // bullet row -> { "barrage|aim|row": hits }
 function memo(bullet, key, make) {
   if (!cache.has(bullet)) cache.set(bullet, {});
   return (cache.get(bullet)[key] ??= make());
+}
+
+/** How many shells of one plain volley pass through the boss at one distance. */
+export function traceVolley(bullet, barrage, aimed, distance) {
+  return shots(barrage).filter((s) =>
+    fly(bullet, s.x, s.y, s.angle + (aimed ? aimAt(s.x, s.y, distance) : 0), distance, { spread: s.angle }).hit).length;
 }
 
 /** Lobbed shells and bombs land on their target spot, and direct or homing types cannot stray. */
@@ -206,15 +204,12 @@ export function barrageHitShare(bullet, barrageId, aimed, deps) {
   if (!strays(bullet)) return 1;
   const row = deps.row || 'vanguard';
   return memo(bullet, `${barrageId}|${aimed}|${row}`, () => {
-    const volley = shots(deps.getBarrage(barrageId));
-    if (!volley.length) return 1;
-    let landed = 0;
-    for (const distance of TRACE_DISTANCES[row]) {
-      for (const s of volley) {
-        if (fly(bullet, s.x, s.z, s.angle + (aimed ? aimAt(s.x, s.z, distance) : 0), distance).hit) landed++;
-      }
-    }
-    return Math.max(MIN_HIT_SHARE, landed / volley.length / TRACE_DISTANCES[row].length);
+    const barrage = deps.getBarrage(barrageId);
+    const count = shots(barrage).length;
+    if (!count) return 1;
+    const distances = TRACE_DISTANCES[row];
+    const landed = distances.reduce((sum, distance) => sum + traceVolley(bullet, barrage, aimed, distance), 0);
+    return Math.max(MIN_HIT_SHARE, landed / count / distances.length);
   });
 }
 
@@ -234,7 +229,7 @@ function _splitShellHits(shell, barrageId, aimed, deps, distances) {
   };
   for (const distance of distances) {
     for (const s of shots(deps.getBarrage(barrageId))) {
-      burst(shell, s.x, s.z, s.angle + (aimed ? aimAt(s.x, s.z, distance) : 0), distance, deps, add);
+      burst(shell, s.x, s.y, s.angle + (aimed ? aimAt(s.x, s.y, distance) : 0), s.angle, distance, deps, add);
     }
   }
   return [...tally].map(([bullet, { landed, fired }]) => ({
