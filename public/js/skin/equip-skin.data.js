@@ -20,6 +20,21 @@ const RARITY_STARS = { 2: '★★', 3: '★★★', 4: '★★★★', 5: '★�
 const EQUIP_ICON_BASE = `${DATA_FOR_TOY_BASE}/equips/`;
 const SKIN_SPRITE_BASE = `${DATA_FOR_TOY_BASE}/equip_skin_sprites/`;
 
+/** Aircraft equip_type codes (checked against skin.equip_type array, not skin.type) */
+const AIRCRAFT_EQUIP_TYPES = new Set([7, 8, 9, 12, 15]);
+
+export function isAircraftSkin(skin) {
+    return (skin.equip_type || []).some(t => AIRCRAFT_EQUIP_TYPES.has(t));
+}
+
+/**
+ * The picture a skin puts on its shells. A plane skin's bullet_name is the plane itself;
+ * its bombs or torpedoes have their own (battleweaponunit.lua setBulletSkin).
+ */
+export function shellSpriteName(skin) {
+    return isAircraftSkin(skin) ? skin.derivate_torpedo || skin.derivate_boom || skin.derivate_bullet : skin.bullet_name;
+}
+
 class EquipSkinData {
     constructor() {
         this.skins = {};

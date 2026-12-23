@@ -1,13 +1,17 @@
 /**
  * equip-skin.preview.js
- * Canvas-based preview engine for equipment skins — fires weapon barrages or spawns aircraft
- * using the existing SimulationEngine and AircraftEntity from the simulator module.
+ * Canvas-based preview engine for equipment skins. Fires what the game's own preview fires
+ * (view/common/weaponpreviewer.lua) through the weapon sim's engine: the skin's weapons one
+ * after another, straight ahead, a plane skin as a flight of planes and then a sample drop.
  * Part of the equip skin viewer group (equip-skin-viewer.js + equip-skin.data.js + equip-skin.preview.js).
  * Provides loop/pause/speed playback controls on top of the underlying engine.
  */
 import { showElement, hideElement } from '../utils.js';
 import { SimulationEngine } from '../simulators/sim.engine.common.js';
 import { AircraftEntity } from '../simulators/sim.engine.aircraft.js';
+import { fireWeaponShells } from '../simulators/sim.weapon.fire.js';
+import { emitterShots } from '../engine/damage/salvo-timing.js';
+import { isAircraftSkin, shellSpriteName } from './equip-skin.data.js';
 
 // Zoomed-in view centered on vanguard↔enemy area
 // Slightly wider for aircraft to have room to fly. 110 units X, ~1.8x zoom vs full sim.
@@ -18,10 +22,18 @@ const GAME_COORDS = {
 const VANGUARD_POS = { x: -36, y: 58 };
 const ENEMY_POS = { x: 15, y: 58 };
 const TARGET_FPS = 30;
-const DEFAULT_SPEED = 1.5;
+const DEFAULT_SPEED = 1;
 
-/** Aircraft equip_type codes (checked against skin.equip_type array, not skin.type) */
-const AIRCRAFT_EQUIP_TYPES = new Set([7, 8, 9, 12, 15]);
+/** Seconds between two weapons, and from the last one to the next round (SeaFire's timers). */
+const WEAPON_GAP = 1.5;
+const ROUND_GAP = 6;
+
+/** Weapon type whose "bullets" are aircraft_template ids: planes that only fly past. */
+const PREVIEW_AIRCRAFT = 99;
+// ponytail: every plane those weapons name flies at 45; read aircraft_template (2 MB) if one ever differs.
+const PLANE_SPEED = 45;
+/** Rows the planes drift between, low enough to stay on this stage at flying height. */
+const PLANE_ROWS = { min: 46, max: 60 };
 
 function cssUrl(url) {
     return String(url).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n]/g, '');
@@ -33,8 +45,6 @@ class EquipSkinPreview {
         this.data = dataModule;
         this.engine = null;
         this.currentSkin = null;
-        this.loopTimer = null;
-        this.fireTimers = [];
         this.activeAircraft = [];
         this.isLooping = false;
         this.isPaused = false;
@@ -91,39 +101,38 @@ class EquipSkinPreview {
     }
 
     /**
-     * Apply a skin's sprite as the bullet visual via CSS injection.
-     * Uses the preloaded image dimensions to set a visible display size.
+     * Dress the stage in the skin: its planes and its shells. The shell picture sits centred
+     * on the engine's own (much smaller) shell element, so it follows its position and turn.
      */
-    applySkinSprite(skin, spriteImg) {
-        const bulletName = skin.bullet_name;
-        if (!bulletName || !spriteImg) {
-            this._styleEl.textContent = '';
-            return;
-        }
-
-        const aspectRatio = spriteImg.width / spriteImg.height;
-        const displayHeight = 48; // Large enough to clearly see skin sprite details
-        const displayWidth = Math.round(displayHeight * aspectRatio);
-
-        const spriteUrl = this.data.getSpriteUrl(bulletName);
-        this._styleEl.textContent = `
-            #simulation-container .bullet.esv-skin-bullet {
-                width: ${displayWidth}px !important;
-                height: ${displayHeight}px !important;
-                background: none !important;
-                background-image: url('${cssUrl(spriteUrl)}') !important;
-                background-size: contain !important;
-                background-repeat: no-repeat !important;
-                background-position: center !important;
-                box-shadow: none !important;
-                border-radius: 0 !important;
+    applySkinSprites(planeImg, shellImg) {
+        const plane = planeImg ? `
+            #simulation-container .aircraft-entity .aircraft-icon {
+                width: 48px;
+                height: auto;
+                transform: scaleX(-1); /* skins face right; AircraftEntity flips for icons that face left */
+            }` : '';
+        const height = 48; // Large enough to clearly see skin sprite details
+        const shell = shellImg ? `
+            #simulation-container .bullet {
+                background: none;
+                box-shadow: none;
                 opacity: 1 !important;
             }
-        `;
+            #simulation-container .bullet::before {
+                content: '';
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                width: ${Math.round(height * shellImg.width / shellImg.height)}px;
+                height: ${height}px;
+                transform: translate(-50%, -50%);
+                background: url('${cssUrl(shellImg.src)}') center / contain no-repeat;
+            }` : '';
+        this._styleEl.textContent = plane + shell;
     }
 
     /**
-     * Fire the skin's preview — dispatches to bullet or aircraft mode based on skin type
+     * Fire one round of the skin's preview; while looping, the next round follows it.
      */
     async fireSkin(skin) {
         const fireToken = ++this._fireToken;
@@ -132,25 +141,25 @@ class EquipSkinPreview {
 
         // The first fire downloads the simulator data (~32 MiB raw) with nothing
         // on the stage. Only the cold path gets the spinner: once loaded,
-        // startLoop re-fires every 3s and a per-cycle flash would strobe.
+        // startLoop re-fires every few seconds and a per-cycle flash would strobe.
         if (!this.data.simDataLoaded) showElement(this._loadingEl);
         try {
             await this.data.loadSimData();
             if (fireToken !== this._fireToken) return false;
             this.setSimData(this.data.barrageData, this.data.bulletData);
 
-            const spriteImg = await this.data.preloadSprite(skin.bullet_name);
+            const [planeImg, shellImg] = await Promise.all([
+                isAircraftSkin(skin) ? this.data.preloadSprite(skin.bullet_name) : null,
+                this.data.preloadSprite(shellSpriteName(skin)),
+            ]);
             if (fireToken !== this._fireToken) return false;
 
-            const isAircraft = (skin.equip_type || []).some(t => AIRCRAFT_EQUIP_TYPES.has(t));
-            if (isAircraft) {
-                this._fireAircraft(skin, spriteImg);
-            } else {
-                this.applySkinSprite(skin, spriteImg);
-                const weaponIds = skin.weapon_ids || [];
-                for (const weaponId of weaponIds) {
-                    this._fireWeapon(weaponId, skin);
-                }
+            this.applySkinSprites(planeImg, shellImg);
+            const weaponIds = skin.weapon_ids || [];
+            weaponIds.forEach((id, i) => this._fireWeapon(id, i * WEAPON_GAP, planeImg));
+            if (this.isLooping) {
+                const round = (weaponIds.length - 1) * WEAPON_GAP + ROUND_GAP;
+                this.engine.bulletEngine.schedule(round, () => { if (this.isLooping) this._playRound(skin); });
             }
             return true;
         } catch (error) {
@@ -163,189 +172,26 @@ class EquipSkinPreview {
         }
     }
 
-    // === AIRCRAFT PREVIEW ===
-
-    /**
-     * Spawn aircraft entities that fly across with the skin sprite as their icon.
-     * Aircraft skins' weapon_ids are the weapons the aircraft carries —
-     * we fire those as sub-weapon barrages when the aircraft reaches firing range.
-     */
-    _fireAircraft(skin, spriteImg) {
-        const spriteUrl = spriteImg ? this.data.getSpriteUrl(skin.bullet_name) : null;
-        const count = skin.weapon_ids?.length || 1;
-        const subWeaponIds = skin.weapon_ids || [];
-
-        // Inject CSS for aircraft icon using the skin sprite.
-        // Skin sprites face RIGHT natively, but AircraftEntity applies scaleX(-1)
-        // for direction=1 (assuming icons face left). Counter-flip the icon.
-        if (spriteUrl) {
-            this._styleEl.textContent = `
-                #simulation-container .aircraft-entity.esv-skin-aircraft .aircraft-icon {
-                    content: url('${cssUrl(spriteUrl)}');
-                    width: 48px !important;
-                    height: auto !important;
-                    transform: scaleX(-1);
-                }
-            `;
-        } else {
-            this._styleEl.textContent = '';
-        }
-
-        for (let i = 0; i < Math.max(count, 1); i++) {
-            const startY = VANGUARD_POS.y + (i - (count - 1) / 2) * 3;
-
-            // Build a minimal aircraftData for the entity
-            const aircraftData = {
-                model_ID: skin.bullet_name,
-                speed: 40,
-                type: skin.type === 7 ? 1 : skin.type === 8 ? 2 : 3,
-                spawn_brownian: 0
-            };
-
-            const aircraft = new AircraftEntity({
-                engine: this.engine,
-                aircraftData,
-                weaponIds: subWeaponIds,
-                startX: VANGUARD_POS.x - 15,
-                startY,
-                targetX: ENEMY_POS.x,
-                targetY: ENEMY_POS.y,
-                direction: 1,
-                startDelay: i * 200,
-                firingRange: 35
-            });
-
-            // Override the aircraft icon with the skin sprite
-            if (spriteUrl && aircraft.element) {
-                const existingImg = aircraft.element.querySelector('.aircraft-icon');
-                if (existingImg) {
-                    existingImg.src = spriteUrl;
-                } else {
-                    const img = document.createElement('img');
-                    img.src = spriteUrl;
-                    img.alt = skin.bullet_name;
-                    img.draggable = false;
-                    img.className = 'aircraft-icon';
-                    aircraft.element.appendChild(img);
-                    aircraft.element.classList.add('has-icon');
-                }
-                aircraft.element.classList.add('esv-skin-aircraft');
-            }
-
-            // When aircraft fires, create skin-styled bullets from its sub-weapons.
-            // All bullets fire toward the enemy — the engine's GravityBehavior
-            // automatically creates the parabolic arc for bombs (type=2).
-            aircraft.onFireWeapon = (x, y, weaponId) => {
-                this.applySkinSprite(skin, spriteImg);
-                const weapon = this.engine.resolveWeapon(weaponId, this.data.weaponData);
-                if (!weapon) return;
-
-                const barrageIds = weapon.barrage_ID || [];
-                const bulletIds = weapon.bullet_ID || [];
-                for (let bi = 0; bi < barrageIds.length; bi++) {
-                    const barrage = this.data.barrageData[barrageIds[bi]];
-                    const bulletInfo = this.data.bulletData[bulletIds[bi] || bulletIds[0]];
-                    if (!barrage || !bulletInfo) continue;
-
-                    const skinBulletInfo = { ...bulletInfo, modle_ID: 'esv-skin-bullet' };
-                    // Fire toward enemy — gravity handles the drop arc for bombs
-                    this._fireBarrageFrom({ x, y }, barrage, skinBulletInfo);
-                }
-            };
-
-            this.activeAircraft.push(aircraft);
-        }
-    }
-
-    // === BULLET PREVIEW ===
-
-    /**
-     * Resolve a weapon from its ID and fire all its barrage/bullet pairs from VANGUARD_POS.
-     */
-    _fireWeapon(weaponId, skin) {
+    _fireWeapon(weaponId, delay, planeImg) {
         const weapon = this.engine.resolveWeapon(weaponId, this.data.weaponData);
         if (!weapon) return;
-
-        const barrageIds = weapon.barrage_ID || [];
-        const bulletIds = weapon.bullet_ID || [];
-
-        for (let i = 0; i < barrageIds.length; i++) {
-            const barrageId = barrageIds[i];
-            const bulletId = bulletIds[i] || bulletIds[0];
-            const barrage = this.data.barrageData[barrageId];
-            const bulletInfo = this.data.bulletData[bulletId];
-            if (!barrage || !bulletInfo) continue;
-
-            const skinBulletInfo = { ...bulletInfo, modle_ID: 'esv-skin-bullet' };
-            this._fireBarrageFrom(VANGUARD_POS, barrage, skinBulletInfo);
-        }
+        if (weapon.type === PREVIEW_AIRCRAFT) this._launchPlanes(weapon, delay, planeImg);
+        else fireWeaponShells(this.engine, weapon, { from: () => VANGUARD_POS, aim: false, hasTarget: true, delay });
     }
 
-    /**
-     * Fire a barrage pattern from a given position.
-     * Supports multi-salvo (senior_repeat), per-bullet offsets and timing.
-     * @param {number|null} overrideBaseAngle - If set, use this angle instead of aiming at enemy.
-     *   Used for aircraft sub-weapons: bombs drop at 90°, torpedoes at ~15°.
-     */
-    _fireBarrageFrom(origin, barrage, bulletInfo, overrideBaseAngle = null) {
-        let baseAngle;
-        if (overrideBaseAngle !== null) {
-            baseAngle = overrideBaseAngle;
-        } else {
-            const dx = ENEMY_POS.x - origin.x;
-            const dy = ENEMY_POS.y - origin.y;
-            baseAngle = Math.atan2(dy, dx) * (180 / Math.PI);
-        }
-
-        const bulletCount = barrage.primal_repeat || 1;
-        const seniorRepeat = barrage.senior_repeat || 0;
-        const totalSalvos = seniorRepeat + 1;
-        const spreadAngle = barrage.angle || 0;
-        const deltaAngle = barrage.delta_angle || 0;
-        const firstDelay = (barrage.first_delay || 0) * 1000;
-        const seniorDelay = (barrage.senior_delay || 0) * 1000;
-        const bulletDelay = (barrage.delay || 0) * 1000;
-        const deltaBulletDelay = (barrage.delta_delay || 0) * 1000;
-
-        for (let salvo = 0; salvo < totalSalvos; salvo++) {
-            const salvoDelay = firstDelay + salvo * seniorDelay;
-
-            for (let j = 0; j < bulletCount; j++) {
-                let angle;
-                if (bulletCount === 1) {
-                    angle = baseAngle + deltaAngle * salvo;
-                } else {
-                    const startAngle = baseAngle - spreadAngle / 2;
-                    const angleStep = spreadAngle / (bulletCount - 1);
-                    angle = startAngle + angleStep * j + deltaAngle * salvo;
-                }
-
-                const offsetX = (barrage.offset_x || 0) + j * (barrage.delta_offset_x || 0);
-                const offsetZ = (barrage.offset_z || 0) + j * (barrage.delta_offset_z || 0);
-                const gameX = origin.x + offsetX;
-                const gameY = origin.y + offsetZ;
-
-                const screenPos = this.engine.bulletEngine.gameToScreen(gameX, gameY);
-
-                const perBulletDelay = j * (bulletDelay + j * deltaBulletDelay);
-                const totalDelay = salvoDelay + perBulletDelay;
-
-                const fireFn = () => {
-                    this.engine.bulletEngine.createBullet({
-                        startX: screenPos.x,
-                        startY: screenPos.y,
-                        angle,
-                        bulletInfo,
-                        enemyTarget: ENEMY_POS
-                    });
-                };
-
-                if (totalDelay > 0) {
-                    const timerId = setTimeout(fireFn, totalDelay);
-                    this.fireTimers.push(timerId);
-                } else {
-                    fireFn();
-                }
+    _launchPlanes(weapon, delay, planeImg) {
+        for (const barrageId of weapon.barrage_ID || []) {
+            const barrage = this.data.barrageData[barrageId];
+            if (!barrage) continue;
+            for (const shot of emitterShots(barrage)) {
+                this.engine.bulletEngine.schedule(delay + shot.t, () => this.activeAircraft.push(new AircraftEntity({
+                    engine: this.engine,
+                    aircraftData: { speed: PLANE_SPEED * Math.cos(shot.angle * Math.PI / 180) },
+                    iconUrl: planeImg?.src,
+                    startX: VANGUARD_POS.x + shot.x,
+                    startY: VANGUARD_POS.y + shot.y,
+                    rows: PLANE_ROWS,
+                })));
             }
         }
     }
@@ -355,38 +201,28 @@ class EquipSkinPreview {
     startLoop(skin) {
         this.stopLoop();
         this.isLooping = true;
-        const cycle = async () => {
-            if (!this.isLooping) return;
-            try {
-                await this.fireSkin(skin);
-            } catch (error) {
-                this.stopLoop();
-                if (typeof this.onError === 'function') {
-                    this.onError(error);
-                } else {
-                    console.error('Equipment skin preview loop failed:', error);
-                }
-                return;
+        this._playRound(skin);
+    }
+
+    async _playRound(skin) {
+        try {
+            await this.fireSkin(skin);
+        } catch (error) {
+            this.stopLoop();
+            if (typeof this.onError === 'function') {
+                this.onError(error);
+            } else {
+                console.error('Equipment skin preview loop failed:', error);
             }
-            if (this.isLooping) {
-                this.loopTimer = setTimeout(cycle, 3000);
-            }
-        };
-        cycle();
+        }
     }
 
     stopLoop() {
         this.isLooping = false;
-        if (this.loopTimer) {
-            clearTimeout(this.loopTimer);
-            this.loopTimer = null;
-        }
     }
 
     clearAll() {
         this._styleEl.textContent = '';
-        this.fireTimers.forEach(id => clearTimeout(id));
-        this.fireTimers = [];
         this.activeAircraft.forEach(a => a.destroy());
         this.activeAircraft = [];
         if (this.engine) {

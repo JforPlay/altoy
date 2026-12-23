@@ -183,6 +183,13 @@
         "to": "public/js/simulators/sim.engine.common.js",
         "sourceFeature": "skin",
         "targetFeature": "simulators"
+      },
+      {
+        "id": "cross-feature-import:public/js/skin/equip-skin.preview.js->public/js/simulators/sim.weapon.fire.js",
+        "from": "public/js/skin/equip-skin.preview.js",
+        "to": "public/js/simulators/sim.weapon.fire.js",
+        "sourceFeature": "skin",
+        "targetFeature": "simulators"
       }
     ]
   }

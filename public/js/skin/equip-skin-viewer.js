@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // --- State ---
     let activeThemeId = null;
     let activeSkinId = null;
-    let currentSpeed = 1.5;
+    let currentSpeed = 1;
     let themeSearchIndex = null;
     let selectSkinToken = 0;
 

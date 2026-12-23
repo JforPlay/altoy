@@ -35,6 +35,8 @@ export class AircraftEntity {
         this.speed = (this.aircraftData.speed || 50) * 0.01; // AircraftSpeedConvertConst
         this.brownianAmplitude = this.aircraftData.spawn_brownian || 0;
         this.brownianPhase = Math.random() * Math.PI * 2;
+        this.rows = options.rows || null; // { min, max }: drift between these rows like BattleAircraftUnit
+        this.iconUrl = options.iconUrl;
 
         this.state = 'CREATE';
         this.createDuration = 0.5; // seconds to reach altitude
@@ -60,11 +62,11 @@ export class AircraftEntity {
         this.element.className = 'aircraft-entity';
 
         const modelId = this.aircraftData.model_ID;
-        if (modelId) {
+        if (modelId || this.iconUrl) {
             const img = document.createElement('img');
             // aircrafticon/ is lowercase-only; model_ID spells one model as `f4f` and `F4F`
-            img.src = `${DATA_FOR_TOY_BASE}/aircrafticon/${String(modelId).toLowerCase()}.webp`;
-            img.alt = modelId;
+            img.src = this.iconUrl || `${DATA_FOR_TOY_BASE}/aircrafticon/${String(modelId).toLowerCase()}.webp`;
+            img.alt = modelId || '';
             img.draggable = false;
             img.className = 'aircraft-icon';
             this.element.appendChild(img);
@@ -127,6 +129,13 @@ export class AircraftEntity {
                 if (this.brownianAmplitude > 0) {
                     this.brownianPhase += 0.05 * delta;
                     this.y += Math.sin(this.brownianPhase) * this.brownianAmplitude * 0.01 * delta;
+                }
+
+                // battleaircraftunit.lua UpdateSpeed / SetTargetZ: head for a row at half speed, then pick another
+                if (this.rows) {
+                    const gap = (this.targetRow ?? this.y) - this.y;
+                    if (Math.abs(gap) > this.speed) this.y += Math.sign(gap) * this.speed * 0.5 * delta;
+                    else this.targetRow = this.rows.min + Math.random() * (this.rows.max - this.rows.min);
                 }
 
                 // Slow descent during ATTACK, clamped to targetAltitude
