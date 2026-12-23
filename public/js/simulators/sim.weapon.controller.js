@@ -63,7 +63,7 @@ export function createWeaponSim({ container, entities, visualLog }) {
 
         data.getWeaponIdsFromSkill(skillId, level).forEach((weaponInfo) =>
             scheduleFireTimer(() => fireWeapon(weaponInfo, skillPosition),
-                weaponInfo.time ? convertToMs(weaponInfo.time, true) : 0)
+                convertToMs(weaponInfo.delay) + (weaponInfo.time ? convertToMs(weaponInfo.time, true) : 0))
         );
     }
 

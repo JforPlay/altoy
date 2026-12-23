@@ -7,6 +7,8 @@ import {
     targetChoiceAimsAtEnemy,
     airdropExplodeBase,
 } from '../../public/js/simulators/sim.weapon.stats.js';
+import { WeaponSimData } from '../../public/js/simulators/sim.weapon.data.js';
+import { BulletEngine } from '../../public/js/simulators/sim.engine.bullet.js';
 
 // ===== weaponCooldownSeconds =====
 
@@ -194,4 +196,25 @@ test('aimAtEnemy but no enemy resolved → forward fallback', () => {
 test('missing range defaults to 0 → drop at host', () => {
     const p = airdropExplodeBase({ aimAtEnemy: false, host: HOST, enemy: ENEMY });
     assert.deepEqual(p, { x: -105, y: 58 });
+});
+
+// ===== firing list and drawing =====
+
+test('getWeaponIdsFromSkill keeps a weapon fired again after a delay', () => {
+    const data = new WeaponSimData({});
+    const fire = (weapon_id, delay) => ({ target_choise: 'TargetNil', arg_list: { weapon_id, delay } });
+    data.allSkillData = { 1: { effect_list: [fire(67750), fire(67750, 0.1), fire(67750, 0.1), fire(66150)] } };
+    assert.deepEqual(data.getWeaponIdsFromSkill('1').map((w) => [w.weaponId, w.delay]),
+        [['67750', 0], ['67750', 0.1], ['66150', 0]]);
+});
+
+test('a shell flying up in game space is drawn pointing up on screen', () => {
+    const unit = { position: { x: 0, y: 0 }, speed: { x: 1, y: 1 }, altitude: 0 };
+    const view = { bulletInfo: { type: 1 }, baseWidth: 10, baseHeight: 2, element: { style: {} } };
+    BulletEngine.prototype._renderWorldBullet.call({
+        _worldViews: new Map([[unit, view]]), scale: 1, perspective: { enabled: false },
+        gameToScreen: (x, y) => ({ x, y: -y, scale: 1 }),
+    }, unit);
+    // CSS rotates clockwise, so pointing up is a negative angle.
+    assert.match(view.element.style.transform, /^rotate\(-45deg\)/);
 });

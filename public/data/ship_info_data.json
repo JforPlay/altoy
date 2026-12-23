@@ -173227,6 +173227,26 @@
                 "C",
                 "C"
             ],
+            "rear": {
+                "id": 521014,
+                "type": 21,
+                "preload_count": [
+                    0,
+                    1,
+                    0
+                ],
+                "tag_list": [
+                    "Qinglong",
+                    "Anshan-Class",
+                    "PRE"
+                ],
+                "skill_swap": [
+                    [
+                        29801,
+                        29802
+                    ]
+                ]
+            },
             "equip_1": [
                 1
             ],
@@ -173691,6 +173711,27 @@
                 "C",
                 "C"
             ],
+            "rear": {
+                "id": 521024,
+                "type": 21,
+                "preload_count": [
+                    0,
+                    1,
+                    0
+                ],
+                "tag_list": [
+                    "Zhuque",
+                    "Anshan-Class",
+                    "PRE",
+                    "Fubo's Plan"
+                ],
+                "skill_swap": [
+                    [
+                        30411,
+                        30412
+                    ]
+                ]
+            },
             "equip_1": [
                 1
             ],
@@ -174154,6 +174195,26 @@
                 "C",
                 "C"
             ],
+            "rear": {
+                "id": 521034,
+                "type": 21,
+                "preload_count": [
+                    0,
+                    1,
+                    0
+                ],
+                "tag_list": [
+                    "Baihu",
+                    "Anshan-Class",
+                    "PRE"
+                ],
+                "skill_swap": [
+                    [
+                        29811,
+                        29812
+                    ]
+                ]
+            },
             "equip_1": [
                 1
             ],
@@ -174616,6 +174677,26 @@
                 "C",
                 "C"
             ],
+            "rear": {
+                "id": 521044,
+                "type": 21,
+                "preload_count": [
+                    0,
+                    1,
+                    0
+                ],
+                "tag_list": [
+                    "Xuanwu",
+                    "Anshan-Class",
+                    "PRE"
+                ],
+                "skill_swap": [
+                    [
+                        30191,
+                        30192
+                    ]
+                ]
+            },
             "equip_1": [
                 1
             ],

@@ -7,6 +7,7 @@
 
 import { fetchJSON, fetchJSONWithCache, DATA_FOR_TOY_BASE } from '../utils.js';
 import { buildTierMaps } from '../equip/equip-code.js';
+import { rowForm } from '../ship-stat-table.js';
 
 // State reference (set via setup)
 let state;
@@ -162,6 +163,14 @@ export function getShipByGid(gid) {
     return shipByGid[gid] || null;
 }
 
+/** Slots 0–2 are 주력. Mirrors MAIN_SLOTS in fleet-sim.calc.js. */
+const MAIN_SLOTS = 3;
+
+/** The ship as it deploys in `slot` — 안샨-class change form with the row (`rowForm`). */
+export function getShipForSlot(gid, slot) {
+    return rowForm(getShipByGid(gid), slot >= 0 && slot < MAIN_SLOTS);
+}
+
 /** Get equip lite data by ID */
 export function getEquipById(id) {
     return equipById[id] || null;
@@ -268,7 +277,8 @@ export function getSPWeaponIconUrl(iconId) {
 
 /**
  * Filter ships by position (전열/후열/잠수).
- * Uses shipTypeData to map ship type → position.
+ * Uses shipTypeData to map ship type → position. 안샨-class are listed in both rows:
+ * their base type is 전열 구축, their 개조 also deploys as 미구-후열.
  */
 export function getShipsByPosition(position) {
     if (!state.shipData || !state.shipTypeData) return [];
@@ -281,7 +291,9 @@ export function getShipsByPosition(position) {
         }
     }
 
-    return state.shipData.filter(ship => matchingTypes.has(ship.type));
+    return state.shipData
+        .map(ship => (matchingTypes.has(ship.retrofit?.rear?.type) ? rowForm(ship, true) : ship))
+        .filter(ship => matchingTypes.has(ship.type));
 }
 
 /**

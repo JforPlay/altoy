@@ -229,7 +229,7 @@ function ctx() {
       slot: 1, attr: 'cannon' });
   }
   for (let t = 20; t <= window; t += 20) {
-    events.push({ t, names: ['onFire', 'onTorpedoWeaponFire', 'onWeaponSteday'], slot: 2, attr: 'torpedo' });
+    events.push({ t, names: ['onFire', 'onTorpedoWeaponFire', 'onManualMissileFire', 'onWeaponSteday'], slot: 2, attr: 'torpedo' });
   }
   for (let t = 12; t <= window; t += 12) {
     events.push({ t, names: ['onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady'], slot: 1, attr: 'air' });
@@ -582,6 +582,11 @@ const _COUNT_CONFIG = 'config counter vs description: countTarget paired by coun
   + 'directions across these ships, so no single engine mechanic (gunnerBonus needs a max-star '
   + 'gunner hull and can only reduce) explains it';
 
+// 안샨-class 전탄 발사III (미구-후열): 「미사일로 1회 공격 시마다」 and the row agree — one
+// cast per missile salvo — but the cast hangs off a buff's onAttach, so the row carries the
+// probe's 20 s missile interval instead of a count of 1.
+const _MISSILE_SALVO = 'one cast per missile salvo; the row states the salvo interval in seconds';
+
 const TEXT_CORRECTIONS = {
   // The stated opening belongs to a clause the LOADOUT rejects — the 인디애나 150290
   // class, now reachable because `label` is evaluated instead of disclosed.
@@ -606,6 +611,9 @@ const TEXT_CORRECTIONS = {
   '30701|cadence': _COUNT_CONFIG,   // 아마츠카제 15 vs 12 (data update 2026-09-10)
   '30702|cadence': _COUNT_CONFIG,   // 아마츠카제 10 vs 8
   // The config states the threshold in a different UNIT from the prose.
+  '29802|cadence': _MISSILE_SALVO,
+  '29812|cadence': _MISSILE_SALVO,
+  '30192|cadence': _MISSILE_SALVO,
   '150160|cadence': 'Z47 스탬프 피버: 「[특수 탄막 - Z47]을 2회 발동할 때마다」 counts activations '
     + 'of ANOTHER barrage, while the config implements it as a main-gun salvo counter — '
     + 'BattleBuffCount {countType: 30285, index: [1]} — so the two numbers are in different '
@@ -794,7 +802,11 @@ const BASELINE = {
   //              — 브레머튼), disclosed 52 -> 53 (1090520 울프팩 - U-522), silent 205 -> 209
   //              (1011330 영광 드높은 1번함+ — 콘고, 1090530 포술 지휘·런던, sub-roots 1013101
   //              1090523); one more parser-declined (1090522)
-  displayed: { checked: 974, disclosed: 181, silent: 67    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2; 2026-12-10: +4, +1 disclosed
+  //
+  // MOVED 2026-12-23 by onManualMissileFire joining RAISED: the four 미구-후열 전탄 발사
+  // (29802, 29812, 30192, 30412) left `disclosed` and now fire once per missile salvo.
+  // Three are scored; the fourth's wording is one the parser declines.
+  displayed: { checked: 977, disclosed: 177, silent: 67    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2; 2026-12-10: +4, +1 disclosed
   },
   spweapon: { checked: 100, disclosed: 53, silent: 209 },    // 2026-10-22: +2; 2026-11-05: +2; 2026-11-19: +1 checked, +1 disclosed, +2 silent; 2026-11-26: +7 silent; 2026-12-17: +2 checked, +1 disclosed, +4 silent
 };

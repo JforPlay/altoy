@@ -155,7 +155,13 @@ test('every gate key in the published graph is one evalGate knows about', () => 
   const CONTROL = new Set(['skill_id', 'skill_id_list', 'buff_id', 'time', 'rant', 'quota',
     'initialCD', 'countType', 'countTarget', 'count', 'index', 'buff_level', 'target',
     'repeat_count', 'range', 'keep', 'tag', 'tag_list', 'weapon_id',
-    'delay', 'buff_id_list']);
+    'delay', 'buff_id_list',
+    // scales a BattleBuffCount threshold (the GNR max-star bonus), gates nothing
+    'gunnerBonus',
+    // whether a fired weapon points at an enemy, gates nothing
+    'aim']);
+  const fires = Object.fromEntries(graph.s['17970'].e.map((e) => [e.a.weapon_id, e.a.aim]));
+  assert.deepEqual(fires, { 66150: undefined, 164500: 1 }, '콜로라도: 빅세븐 flies straight, the follow-up aims');
   const seen = new Set();
   for (const node of [...Object.values(graph.b), ...Object.values(graph.s)]) {
     for (const e of node.e) for (const k of Object.keys(e.a)) if (!CONTROL.has(k)) seen.add(k);

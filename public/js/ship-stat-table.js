@@ -39,14 +39,13 @@ export const LB_BONUS_TEXT = {
  *    FIRST key, not the last — "second to last" then lands on her LB2.
  *  - 안샨/푸슌/창춘/타이위안 carry TWO 改 tables: `retrofit.id` (type 20 미구-전열)
  *    and a second one 1000 higher (type 21 미구-후열, +505 내구 / −40 회피), which
- *    sorts last. The two differ only in 내구/회피 — every offensive stat and the
- *    포좌 are identical — so the pick is a display question, not a damage one.
+ *    sorts last. The two TABLES differ only in 내구/회피; what else the form changes
+ *    (전탄 발사, 미사일, GNR bonus) is `retrofit.rear` — see `rowForm`.
  *  - The three 부린 have a lone `sid` key and no `sid + 3`, so they fall through.
  *
- * The 후열 form is deliberately NOT reachable here: the ship record carries no id
- * for it (only `retrofit.type: 20`), and which one applies depends on the row the
- * ship is deployed in, which the roster page has no notion of. Resolving it would
- * need the pipeline to emit that second form rather than a `+ 1000` guess.
+ * The 후열 form is not picked here: which one applies depends on the row the ship is
+ * deployed in, which the roster page has no notion of. A caller that knows the row
+ * passes `rowForm(ship, main)` instead of the ship.
  *
  * @param {Object} ship - Entry from ship_info_data
  * @param {boolean} useRetrofit - resolve the 改 table when the ship has one
@@ -68,6 +67,40 @@ export function statTableKey(ship, useRetrofit) {
 }
 
 /**
+ * The ship as it deploys in one row.
+ *
+ * Only 안샨/푸슌/창춘/타이위안 differ: 주력 배치 swaps their 개조 form for a second ship
+ * id, stated in `retrofit.rear`. Every other ship is returned as is. The record lists
+ * BOTH forms' 전탄 발사 rungs, so each row drops the other's and re-points the
+ * `upgrade` that named it — otherwise the superseded base rung comes back to life.
+ *
+ * @param {Object} ship - Entry from ship_info_data
+ * @param {boolean} main - true for a 주력 slot, false for 전열
+ */
+export function rowForm(ship, main) {
+    const rear = ship?.retrofit?.rear;
+    if (!rear) return ship;
+
+    const skill = { ...ship.skill };
+    for (const [front, back] of rear.skill_swap) {
+        const [drop, keep] = main ? [front, back] : [back, front];
+        delete skill[drop];
+        for (const [id, sk] of Object.entries(skill)) {
+            if (sk.upgrade === drop) skill[id] = { ...sk, upgrade: keep };
+        }
+    }
+    if (!main) return { ...ship, skill };
+    return {
+        ...ship, skill,
+        type: rear.type,
+        preload_count: rear.preload_count,
+        tag_list: rear.tag_list,
+        lb_bonus: rear.lb_bonus,
+        retrofit: { ...ship.retrofit, id: rear.id, type: rear.type },
+    };
+}
+
+/**
  * Order a ship's stat-table keys the way its ladder actually runs, and name each.
  *
  * Labelling by ARRAY POSITION is wrong for the same reason picking a table by
@@ -81,10 +114,7 @@ export function statTableKey(ship, useRetrofit) {
  * plain 한계돌파 3 label and produce no 개조 row at all — correct, and unchanged.
  *
  * Only the four 안샨-class carry two 改 tables: `retrofit.id` is the 미구-전열
- * form (`retrofit.type` 20) and the other is its 미구-후열 twin. That second id
- * is absent from the ship record, so it is named by elimination and only when
- * there are exactly two — see dev/icebox for the pipeline fix that would let a
- * consumer resolve it properly.
+ * form (`retrofit.type` 20) and the other is its 미구-후열 twin.
  *
  * @param {Object} ship - Entry from ship_info_data
  * @param {Object} [table] - key set to order (defaults to ship.base; `mounts`

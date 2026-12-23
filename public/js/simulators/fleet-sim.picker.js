@@ -6,7 +6,7 @@
 
 import { createSearchIndex, ensureFuse, debounce, setupModal, openModal, closeModal, fetchJSONWithCache, IMG_FALLBACKS, RARITY_TIERS_DESC as RARITY_ORDER, renderStatus } from '../utils.js';
 import {
-    getShipByGid,
+    getShipForSlot,
     getShipsByPosition,
     getEquipsByAllowedTypes,
     getShipPortraitUrl,
@@ -196,7 +196,7 @@ export function openEquipPicker(slotIndex, equipIndex) {
 
     // Get the ship at this slot
     const slotConfig = state.getSlot(slotIndex);
-    const ship = slotConfig && slotConfig.gid ? getShipByGid(slotConfig.gid) : null;
+    const ship = slotConfig && slotConfig.gid ? getShipForSlot(slotConfig.gid, slotIndex) : null;
 
     // Determine allowed equip types from ship's equip_X field, honoring the retrofit
     // toggle — retrofits sometimes change a slot's allowed types and/or the ship type
@@ -260,7 +260,7 @@ export function openSPWeaponPicker(slotIndex) {
     activeEquipIndex = -1; // Flag: SP weapon mode
 
     const slotConfig = state.getSlot(slotIndex);
-    const ship = slotConfig && slotConfig.gid ? getShipByGid(slotConfig.gid) : null;
+    const ship = slotConfig && slotConfig.gid ? getShipForSlot(slotConfig.gid, slotIndex) : null;
 
     let spWeapons = [];
     if (ship) {

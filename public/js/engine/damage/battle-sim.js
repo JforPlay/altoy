@@ -32,6 +32,7 @@ const RAISED = new Set([
   'onStartGame', 'onUpdate', 'onAttach', 'onStack', 'onRemove', 'onBattleBuffCount',
   'onFire', 'onChargeWeaponFire', 'onTorpedoWeaponFire', 'onWeaponSteday',
   'onChargeWeaponReady', 'onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady',
+  'onManualMissileFire',
 ]);
 
 const FIRE_TYPES = new Set(['BattleSkillFire', 'BattleSkillFireSupport']);
@@ -40,6 +41,7 @@ const FIRE_TYPES = new Set(['BattleSkillFire', 'BattleSkillFireSupport']);
 const EVENT_TRIGGERS = new Set([
   'onFire', 'onChargeWeaponFire', 'onTorpedoWeaponFire', 'onWeaponSteday',
   'onChargeWeaponReady', 'onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady',
+  'onManualMissileFire',
 ]);
 
 class Sim {
@@ -209,7 +211,12 @@ class Sim {
       // confidently wrong number.
       const reads = (edge.e.tr || []).includes('onStack');
       const n = reads ? buff.stacks : (this.counters.get(key) || 0) + 1;
-      if (n >= (a.countTarget || Infinity)) {
+      // battlebuffcount.lua getCount: the hull's bonus divides a flagged threshold,
+      // rounding up. Only onFire counters read it (checkModCount); all 112 flagged
+      // records in the published graph are onFire.
+      const need = a.gunnerBonus && trigger === 'onFire'
+        ? Math.ceil(a.countTarget / (this.ctx.unit.barrageCounterMod || 1)) : a.countTarget;
+      if (n >= (need || Infinity)) {
         if (!reads) this.counters.set(key, 0);
         // countTarget and the watched slots ride the event: record() copies them onto
         // the row, and they are the only source cadenceLabel has for 「주포 N회마다」.
@@ -218,7 +225,7 @@ class Sim {
         // it for readers that only ever wanted the leading one.
         this.trigger('onBattleBuffCount', null, {
           names: ['onBattleBuffCount'], countType: key,
-          countTarget: a.countTarget, slot: (a.index || [])[0], slots: a.index,
+          countTarget: need, slot: (a.index || [])[0], slots: a.index,
         }, cascade + 1);
       } else if (!reads) {
         this.counters.set(key, n);
@@ -394,14 +401,14 @@ class Sim {
     if (!node || mass <= 0 || cascade > MAX_CASCADE) return;
     for (const e of node.e) {
       if (FIRE_TYPES.has(e.ty)) {
-        this.record(buff, e.a.weapon_id, mass, trigger, ev, stated, statedAlt);
+        this.record(buff, e.a, mass, trigger, ev, stated, statedAlt);
       } else if (e.ty === 'BattleSkillAddBuff' && e.a.buff_id) {
         this.addBuff(e.a.buff_id, buff.root, mass, cascade + 1, ev);
       }
     }
   }
 
-  record(buff, weaponId, mass, trigger, ev, stated, statedAlt) {
+  record(buff, { weapon_id: weaponId, aim }, mass, trigger, ev, stated, statedAlt) {
     if (weaponId == null) return;
     const root = buff.root;
     // A cast reached THROUGH a count answers the count, whatever the edge that
@@ -413,7 +420,7 @@ class Sim {
     const k = `${root}|${weaponId}|${trig}`;
     let row = this.rows.get(k);
     if (!row) {
-      row = { skillId: root, weaponId, activations: 0, trigger: trig, first: this.now,
+      row = { skillId: root, weaponId, aimed: aim === 1, activations: 0, trigger: trig, first: this.now,
         _last: this.now, _gaps: 0, _n: 0, _burstGap: null,
         _burstAt: this.now, _burstId: buff.id, _burstKey: buff.key };
       // A count row's label needs the threshold and the slot it watches; both ride

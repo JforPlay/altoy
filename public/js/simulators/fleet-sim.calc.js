@@ -5,7 +5,7 @@
  */
 
 import { getStorageItem } from '../utils.js';
-import { statTableKey } from '../ship-stat-table.js';
+import { DEVICE_EQUIP_TYPES, statTableKey } from '../ship-stat-table.js';
 import { getShipByGid, getEquipFullById, getWeaponProperty, getSPWeaponById, getEffectiveShipType, getSlotName } from './fleet-sim.data.js';
 import {
     TECH_STAT_BY_ATTR_ID, shipTypeTechCaps, shipTypeTechFromProgress, effectiveShipTypeTech,
@@ -146,6 +146,9 @@ const ATTR_TYPE_ID_TO_STAT = TECH_STAT_BY_ATTR_ID;
  */
 const calcFloor = (x) => Math.floor(x + 1e-9);
 
+/** battleconst.lua UltimateBonus.AuxBoostValue — see step 4 of calculateShipStats. */
+const AUX_BOOST = 0.3;
+
 /** Reload formula constants (from battleformulas.lua) */
 const RELOAD_K1 = 6;
 const RELOAD_K2 = 100;
@@ -186,13 +189,12 @@ const SLOT_LABELS = {
  * @param {object} slotConfig - { gid, level, affinity, equips: [{id, level}, null, ...] }
  * @param {object|null} fleetTechBonuses - Result of calculateFleetTechBonuses()
  * @param {Array} fleetPassiveBuffs - Result of resolvePassiveBuffs() for this ship
+ * @param {object} [ship] - the ship in its row's form (getShipForSlot); 전열 by default
  * @returns {{ stats: object, reloads: Array<{label: string, seconds: number}> }|null}
  */
-export function calculateShipStats(slotConfig, fleetTechBonuses, fleetPassiveBuffs) {
-    if (!slotConfig || !slotConfig.gid) return null;
-
-    const ship = getShipByGid(slotConfig.gid);
-    if (!ship) return null;
+export function calculateShipStats(slotConfig, fleetTechBonuses, fleetPassiveBuffs,
+    ship = getShipByGid(slotConfig?.gid)) {
+    if (!slotConfig || !slotConfig.gid || !ship) return null;
 
     const level = slotConfig.level || 125;
     const affinityKey = slotConfig.affinity || 'love';
@@ -252,7 +254,7 @@ export function calculateShipStats(slotConfig, fleetTechBonuses, fleetPassiveBuf
     // --- Breakdown: snapshot base stat (in-game ship stat) ---
     const breakdown = {};
     for (const key of ALL_STAT_KEYS) {
-        breakdown[key] = { base: stats[key], equip: 0, tech: 0, buffFlat: 0, buffRatio: 0, buffRatioPercent: 0 };
+        breakdown[key] = { base: stats[key], equip: 0, aux: 0, tech: 0, buffFlat: 0, buffRatio: 0, buffRatioPercent: 0 };
     }
 
     // --- Step 4: Equipment flat bonuses ---
@@ -262,10 +264,16 @@ export function calculateShipStats(slotConfig, fleetTechBonuses, fleetPassiveBuf
         if (!equipConfig || !equipConfig.id) continue;
 
         const equipBonuses = _getEquipStatBonuses(equipConfig.id, equipConfig.level);
+        // 보조 (AUX) hulls gain 30% more from every DEVICE, unrounded and folded into the
+        // base attrs, so ratio buffs scale it too (battleunitdatafunction.lua AuxBoost).
+        // GetEquipment holds no 특수장비, so step 4b takes none of it.
+        const boost = ship.lb_bonus === 'AUX'
+            && DEVICE_EQUIP_TYPES.has(getEquipFullById(equipConfig.id)?.type) ? AUX_BOOST : 0;
         for (const [statKey, value] of Object.entries(equipBonuses)) {
             if (stats[statKey] !== undefined) {
-                stats[statKey] += value;
+                stats[statKey] += value * (1 + boost);
                 breakdown[statKey].equip += value;
+                breakdown[statKey].aux += value * boost;
             }
         }
     }
@@ -323,6 +331,7 @@ export function calculateShipStats(slotConfig, fleetTechBonuses, fleetPassiveBuf
     for (const key of ALL_STAT_KEYS) {
         stats[key] = calcFloor(stats[key]);
         breakdown[key].buffRatio = calcFloor(breakdown[key].buffRatio);
+        breakdown[key].aux = calcFloor(breakdown[key].aux);
     }
 
     // --- Reload calculation ---

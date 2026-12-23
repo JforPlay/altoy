@@ -1,6 +1,8 @@
 // tests/damage-engine/adapter-resolve.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { barrageHitShare, hitsPerBullet, splitShellHits } from '../../public/js/engine/damage/bullet-hits.js';
 import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, mergeWeaponWithBase, effectiveProficiency,
   weaponEvents, activeBarrageSkillIds, hasFateSimulation, cadenceLabel, resolveBarrageDescriptors, attachedSPBarrageIds }
   from '../../public/js/simulators/fleet-sim.damage.js';
@@ -444,4 +446,88 @@ test('attachedSPBarrageIds dedupes the per-level ladder and skips the ship own s
   assert.deepEqual(
     attachedSPBarrageIds({ skill: { 19300: {}, 18300: {} }, sp_weapon: { attached_weapon_skill_id: [{ id: 1019301, time: 10 }] } }),
     ['1019301']);
+});
+
+test('hitsPerBullet: one hit whatever it pierces, none for effect areas, 30 fps ticks for a vortex', () => {
+  assert.equal(hitsPerBullet({ type: 1, pierce_count: 99, damage_type: [1, 1, 1] }), 1);
+  assert.equal(hitsPerBullet({ type: 9, damage_type: [1, 1, 1] }), 0);
+  assert.equal(hitsPerBullet({ type: 7, damage_type: [1, 1, 1] }), 0, 'depth charges: 레겐스부르크 161090');
+  assert.equal(hitsPerBullet({ type: 2, damage_type: [0, 0, 0] }), 0);
+  const vortex = (time, interval, extra = {}) => hitsPerBullet({ type: 11, damage_type: [1, 1, 1],
+    hit_type: { time, interval }, extra_param: { alert_duration: 0.1, ...extra } });
+  assert.equal(vortex(1, 0.2), 4);     // 카리브디스 63550, 메르쿠리 161920: frames 4, 11, 18, 25 of 30
+  assert.equal(vortex(2, 0.4), 5);     // 야마이 자매 169880: frames 4, 17, 30, 43, 56 of 60
+  assert.equal(vortex(1, 0.2, { noIntervalDMG: true }), 0);
+});
+
+test('a mixed volley yields one descriptor per armor/ammo profile, barrage i firing bullet i', () => {
+  const bullets = {
+    1: { type: 1, damage_type: [1, 0.8, 0.6], ammo_type: 2 },
+    2: { type: 1, damage_type: [1.35, 0.95, 0.7], ammo_type: 1 },
+    3: { type: 9, damage_type: [1, 1, 1], ammo_type: 1 },
+  };
+  const run = (bullet_ID, barrage_ID) => resolveWeaponDescriptors(
+    { type: 1, attack_attribute: 1, damage: 10, corrected: 100, bullet_ID, barrage_ID },
+    { firepower: 100 }, { getBarrage, getBullet: (id) => bullets[id] ?? null },
+  ).map(({ d }) => [d.bulletsPerSalvo, d.ammoType]);
+  assert.deepEqual(run([1, 2, 1], [8, 1, 1]), [[7, 2], [1, 1]]);
+  assert.deepEqual(run([1, 2], [8]), [[6, 2]], 'a bullet with no barrage never fires');
+  assert.deepEqual(run([3, 1], [1, 8]), [[6, 2]], 'an effect bullet adds no hit');
+  assert.deepEqual(run([3], [1]), [[0, 1]], 'effect-only: fired, nothing to count');
+});
+
+test('splitShellHits: where the shell splits decides how many children land', () => {
+  const barrages = {
+    1: { primal_repeat: 0, senior_repeat: 0 },
+    ring: { primal_repeat: 19, senior_repeat: 0, delta_angle: 18 },     // full circle of 20
+    back: { primal_repeat: 0, senior_repeat: 0, angle: 180 },
+  };
+  const child = (over) => ({ type: 1, damage_type: [1, 1, 1], velocity: 10, range: 100, cld_box: [3, 3, 3], acceleration: [], ...over });
+  const run = (shell, kid, link = {}) => {
+    const parent = { type: 5, damage_type: [1, 1, 1], velocity: 10, cld_box: [3, 3, 3], acceleration: [], ...shell,
+      extra_param: { ...shell.extra_param, shrapnel: { 1: { barrage_ID: 'ring', bullet_ID: 'kid', ...link }, FXID: '' } } };
+    const parts = splitShellHits(parent, 1, true, { getBarrage: (id) => barrages[id], getBullet: () => kid });
+    return Object.fromEntries(parts.map((p) => [p.bullet === kid ? 'kid' : 'shell', p.hits]));
+  };
+  // Bursts on contact: most of the circle starts inside the hitbox (the rest fly straight back
+  // out), and the shell itself deals nothing.
+  const contact = run({ pierce_count: 0, range: 100 }, child());
+  assert.ok(contact.kid > 10 && !contact.shell, JSON.stringify(contact));
+  // Splits early instead: only the few children pointing at the boss, unless they re-aim.
+  const early = run({ pierce_count: 99, range: 5 }, child());
+  assert.ok(early.kid >= 2 && early.kid < 5 && !early.shell, JSON.stringify(early));
+  assert.equal(run({ pierce_count: 99, range: 5 }, child(), { barrage_ID: 1, reaim: true }).kid, 1);
+  // Passes through, so it hits once itself.
+  assert.equal(run({ pierce_count: 99, range: 100 }, child()).shell, 1);
+  // Fired backwards, it brakes, turns round and comes back at the boss.
+  const boomerang = child({ velocity: 5.5, acceleration: [{ t: 0, u: -0.05, v: 0 }] });
+  assert.equal(run({ pierce_count: 99, range: 1 }, boomerang, { barrage_ID: 'back' }).kid, 1);
+  // Bombs and lobbed pellets cannot be traced: a flat 10%.
+  assert.ok(Math.abs(run({ pierce_count: 0, range: 100 }, child({ type: 2 })).kid - 2) < 1e-9);
+  assert.ok(Math.abs(run({ pierce_count: 0, range: 100, extra_param: { gravity: -0.05 } }, child()).kid - 2) < 1e-9);
+  // A hitbox shifted 100 away touches nothing, so the shell flies on to the end of its range.
+  assert.ok(run({ pierce_count: 0, range: 5, cld_offset: [100, 0, 100] }, child()).kid < 5);
+});
+
+test('skill barrages land what crosses the boss; checked against in-game footage', () => {
+  const sim = (name) => JSON.parse(readFileSync(new URL(`../../public/data/sim/${name}.json`, import.meta.url), 'utf8'));
+  const [bullets, barrages, weapons] = ['bullet_template', 'barrage_template', 'weapon_property'].map(sim);
+  const deps = { getBullet: (id) => bullets[id], getBarrage: (id) => barrages[id], row: 'main' };
+  // 플랑드르 162030: two rings of 20, about 7 hits each on video (1,721 and 1,714 HP at ~246).
+  const flandre = mergeWeaponWithBase(weapons[162030], (id) => weapons[id]);
+  const rings = splitShellHits(bullets[flandre.bullet_ID[0]], flandre.barrage_ID[0], false, deps);
+  for (const ring of rings) assert.ok(ring.hits >= 6 && ring.hits <= 11, String(ring.hits));
+  // 프리드리히 데어 그로세 160650: 3-4 of 48 on video.
+  const fdg = mergeWeaponWithBase(weapons[160650], (id) => weapons[id]);
+  const total = (aimed) => resolveWeaponDescriptors(fdg, { firepower: 1 }, { ...deps, aimed })
+    .reduce((n, { d }) => n + d.bulletsPerSalvo, 0);
+  assert.ok(total(true) >= 3 && total(true) <= 6, String(total(true)));
+  assert.equal(total(undefined), 48, 'an equipped weapon is aimed by the player, so it counts in full');
+  // Falling short is not a miss, and a lobbed shell lands where it was aimed.
+  const one = { getBarrage: () => ({ primal_repeat: 0, senior_repeat: 0 }), row: 'main' };
+  const shell = { type: 1, velocity: 10, range: 30, cld_box: [3, 3, 3], acceleration: [], extra_param: {} };
+  assert.equal(barrageHitShare(shell, 1, false, one), 1);
+  const wide = { ...one, getBarrage: () => ({ primal_repeat: 0, senior_repeat: 0, offset_z: 20 }) };
+  assert.equal(barrageHitShare({ ...shell }, 1, false, wide), 0.1);
+  assert.equal(barrageHitShare({ ...shell, extra_param: { gravity: -0.05 } }, 1, false, wide), 1);
 });

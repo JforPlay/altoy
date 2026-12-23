@@ -19,8 +19,9 @@
  * called in a browser context). The pure helpers below are safe to import in
  * Node unit tests because they only depend on engine/damage/constants.js.
  */
-import { ATTR_TO_KEY, PERCENT, BASE_ARP } from '../engine/damage/constants.js';
+import { ATTR_TO_KEY, PERCENT, BASE_ARP, HULL_LOCKED_WEAPONS } from '../engine/damage/constants.js';
 import { weaponSalvoDuration } from '../engine/damage/salvo-timing.js';
+import { barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits } from '../engine/damage/bullet-hits.js';
 import { runBattleSim } from '../engine/damage/battle-sim.js';
 import { dotSchedule } from '../engine/damage/dot.js';
 import { defaultWindow } from './fleet-sim.saves.js';
@@ -47,6 +48,39 @@ export function barrageBulletCount(barrageIds, getBarrage) {
     return total;
 }
 
+/**
+ * A weapon's volley as [{ bullet, hits }], one entry per armor/ammo profile: barrage i
+ * fires bullet i (battleweaponunit.lua createMajorEmitter), so one volley can mix HE and
+ * AP, and a splitting shell adds its children. Shells of one profile share an entry,
+ * so `hits` is fractional where only some of them land. A volley that damages nothing
+ * keeps a single 0-hit entry.
+ *
+ * A skill barrage carries `deps.aimed` (does its cast target enemies; weapon.aim_type is
+ * never read for these) and counts only the shells whose path crosses the boss. Equipped
+ * guns and torpedoes leave it undefined and count in full: the player aims those.
+ */
+function _volleyParts(weapon, first, deps) {
+    const ids = [].concat(weapon.bullet_ID);
+    const parts = new Map();
+    const aimed = deps.aimed ?? weapon.aim_type === 1;
+    const add = (bullet, hits) => {
+        if (!hits) return;
+        const key = `${bullet.damage_type}|${bullet.ammo_type}`;
+        if (parts.has(key)) parts.get(key).hits += hits;
+        else parts.set(key, { bullet, hits });
+    };
+    (weapon.barrage_ID || []).forEach((barrageId, i) => {
+        const bullet = (i && deps.getBullet(ids[i])) || first;
+        if (isSplitShell(bullet)) {
+            for (const p of splitShellHits(bullet, barrageId, aimed, deps)) add(p.bullet, p.hits);
+        } else {
+            const share = deps.aimed === undefined ? 1 : barrageHitShare(bullet, barrageId, aimed, deps);
+            add(bullet, barrageBulletCount([barrageId], deps.getBarrage) * hitsPerBullet(bullet) * share);
+        }
+    });
+    return parts.size ? [...parts.values()] : [{ bullet: first, hits: 0 }];
+}
+
 /** attack attribute key → stat key in ship stats object */
 const ATTR_KEY_TO_STAT = { cannon: 'firepower', torpedo: 'torpedo', air: 'aviation' };
 
@@ -68,7 +102,8 @@ export const CLOAK_HULL_TYPES = new Set([6, 7, 21]);
  * The fork lives HERE rather than at the call sites because it is a property of the
  * weapon, not of who fired it: both callers (an equipped slot, a barrage skill) reach
  * hives, and the barrage half silently returned null for two years, zeroing the
- * signature skill airstrike of 34 항모 and 9 경항모.
+ * signature skill airstrike of 34 항모 and 9 경항모. A volley mixing bullet types
+ * yields one per type (`_volleyParts`); no equipped gun does, so a slot stays one row.
  *
  * The paired `weapon` is what the DOT lane must read `bullet_ID`/`barrage_ID` off —
  * for a hive that is the ordnance, never the bulletless launcher.
@@ -103,7 +138,6 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
 
     // bullets/volley = base_list[slot] (mounts/planes per wave) × barrage expansion.
     const mountCount = deps.mountCount ?? 1;
-    const bulletsPerSalvo = barrageBulletCount(weapon.barrage_ID, deps.getBarrage) * mountCount;
 
     // Surface fire cycle adds the salvo firing time + 발사 후 경직 to the reload (the wiki's gun
     // cycle). Airstrike-overridden descriptors keep 0 — the air-assist ×2.2 already owns that cycle.
@@ -121,7 +155,7 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
     const preloaded = PRELOADABLE_TYPES.has(weapon.type) ? (deps.preloadCount || 0) : 0;
     const preloadShare = mountCount > 0 ? Math.min(preloaded, mountCount) / mountCount : 0;
 
-    return [{ weapon, d: {
+    return _volleyParts(weapon, bullet, deps).map(({ bullet: b, hits }) => ({ weapon, d: {
         attackAttribute,
         stat: stats[ATTR_KEY_TO_STAT[attackAttribute]] ?? 0,
         damage: weapon.damage,
@@ -129,9 +163,9 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
         ratio: weapon.attack_attribute_ratio,
         potential: deps.potential ?? 1,   // equipment_proficiency (slot efficiency %)
         mounts: mountCount,               // 포좌/함재기 수 — display only, bulletsPerSalvo already folds it in
-        bulletsPerSalvo,
-        damageType: bullet.damage_type,
-        ammoType: bullet.ammo_type,
+        bulletsPerSalvo: hits * mountCount,
+        damageType: b.damage_type,
+        ammoType: b.ammo_type,
         reloadMax: deps.reloadMaxOverride ?? weapon.reload_max,
         weaponType: weapon.type,          // weapon_property.type — what a weaponReloadRatio keys on
         cycleExtra,
@@ -139,7 +173,7 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
         startsOnCooldown,
         preloadShare,
         label: deps.label || '무기',
-    } }];
+    } }));
 }
 
 /**
@@ -214,9 +248,8 @@ export function effectiveProficiency(ship, useRetrofit) {
  * missile equip.
  */
 const CHARGE_SALVO = ['onChargeWeaponFire', 'onChargeWeaponReady', 'onWeaponSteday'];
-// TriggerBuffOnFire/OnReady fork on the type INSIDE the charge class. Neither name is in
-// the sim's RAISED set and no graph edge carries one, so a missile salvo correctly
-// raises onWeaponSteday alone rather than borrowing another class's trigger.
+// TriggerBuffOnFire/OnReady fork on the type INSIDE the charge class. The 미구-후열
+// 전탄 발사 rides onManualMissileFire; no graph edge carries the Ready name.
 const MISSILE_SALVO = ['onManualMissileFire', 'onManualMissileReady', 'onWeaponSteday'];
 const TORPEDO_SALVO = ['onTorpedoWeaponFire', 'onWeaponSteday'];
 const GUN_SALVO = ['onFire', 'onWeaponSteday'];
@@ -448,12 +481,15 @@ export function resolveBarrageDescriptors(skillIds, deps) {
                 mountCount: 1,      // the barrage expansion IS the bullet count
                 potential: 1,       // not equipment — no slot proficiency
                 reloadMaxOverride: 0,
+                aimed: row.aimed,
             });
             for (const { d, weapon: src } of resolved) {
                 d.activations = row.activations;
                 d.activationWindow = deps.simCtx?.window ?? 0;   // the count is FOR this window
                 d.cadence = cadenceLabel(row);
-                descriptors.push(d);
+                // An effect-only weapon fired but damages nothing: no row, and no
+                // 미구현 note either. It stays in `built` for the burn it may attach.
+                if (d.bulletsPerSalvo) descriptors.push(d);
                 built.push({ d, weapon: src, weaponId: row.weaponId, row });
             }
         }
@@ -851,6 +887,7 @@ function _resolveEquippedWeapons(slotConfig, shipType, stats, baseList, prof, pr
         // straight through weapon_property). Absent field ⇒ slot stays idle.
         const launchers = (ec && ec.id)
             ? _launchersForEquip(ec.id, ec.level)
+                .filter((w) => (HULL_LOCKED_WEAPONS[w.type] ?? shipType) === shipType)
             : _defaultLauncher(defaults[i]);
         if (!launchers.length) continue;
         const hives = launchers.filter((w) => w.type === STRIKE_AIRCRAFT_TYPE);
@@ -963,7 +1000,7 @@ export function _applyWeaponModifiers(weapons, mods, equipLabels = [], unit = nu
  * `activations` count) and any 지속 피해 those barrages attach. Must be called from
  * an async context after _ensureImports().
  * @param {object} slotConfig  { gid, level, retrofit, equips: [{id, level}, ...] }
- * @param {object} ship        Ship data object (from getShipByGid)
+ * @param {object} ship        Ship data object (from getShipForSlot)
  * @param {object} stats       Buffed ship stats { firepower, torpedo, aviation, ... }
  * @param {number} [window]    Battle time window in seconds (barrage activation counts need it)
  * @param {object} [damageBuffs] Resolved damage multipliers riding every weapon
@@ -1008,6 +1045,8 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         nationality: ship.nationality,
         shipType,
         spEquipped,
+        // battleconst.lua UltimateBonus.GunnerCountMod, on a max-star GNR hull.
+        barrageCounterMod: ship.lb_bonus === 'GNR' ? 2 : 1,
         allyCount: 6,
         // Static tags only. The runtime half — BattleBuffAddTag stamps — is
         // the sim's own multiset, which this seeds rather than replaces.
@@ -1052,6 +1091,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         // root with no name there falls through to the label's own bare-'탄막' default.
         getSkillName: (id) => graph?.b?.[String(id)]?.n || '',
         stats,
+        row: fleetSlot < MAIN_SLOTS ? 'main' : 'vanguard',   // how far the boss is
         // Only the DOT lane reads this: a burn attaches on a landed hit unless the
         // bullet says hit_ignore, and it is the same (attacker, target) hit rate for
         // every weapon, so it is resolved once per ship rather than per descriptor.
@@ -1308,7 +1348,7 @@ function _buildTarget(targetOpts) {
  * buffed stats (so equips/tech/affinity/passives are already applied).
  *
  * resolvePassiveBuffs(targetShip, allFleetShips, slot) expects SHIP DATA OBJECTS
- * (from getShipByGid), NOT slot configs, and the array must stay POSITIONAL —
+ * (from getShipForSlot), NOT slot configs, and the array must stay POSITIONAL —
  * slots 0–2 are 주력 and 3–5 전열, so compacting it moves ships between the rows
  * and mis-resolves every vanguard/main/flagship-targeted 지휘 skill.
  *
@@ -1322,7 +1362,7 @@ export async function simulateFleetDamage(ships, targetOpts) {
     const target = _buildTarget(targetOpts);
     const techBonuses = _calc.calculateFleetTechBonuses();
     const slots = ships || [];
-    const fleetShips = slots.map((s) => (s && s.gid ? _data.getShipByGid(s.gid) : null));
+    const fleetShips = slots.map((s, i) => (s && s.gid ? _data.getShipForSlot(s.gid, i) : null));
     // The user's 제한 시간 is the fight clock; the fleet cannot fire for all of it
     // (approach + intro), so the sim window is that much shorter.
     const limit = targetOpts.window ?? defaultWindow(targetOpts.kind);
@@ -1405,7 +1445,7 @@ function _computeStatsForSlot(slot, slotIndex, fleetShips, techBonuses, slots) {
 
     const passiveBuffs = _calc.resolvePassiveBuffs(ship, fleetShips, slotIndex, slots);
 
-    const res = _calc.calculateShipStats(slot, techBonuses, passiveBuffs);
+    const res = _calc.calculateShipStats(slot, techBonuses, passiveBuffs, ship);
     if (!res) return null;
     // The same resolved list carries both kinds; calculateShipStats keeps the stat
     // clauses and ignores the rest, sumDamageBuffs takes the damage multipliers.

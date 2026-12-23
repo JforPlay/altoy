@@ -19,6 +19,10 @@ export const AIR_ASSIST_RELOAD_RATIO = 2.2; // AIR_ASSIST_RELOAD_RATIO=220 × PE
 // fight's time limit minus this.
 export const BATTLE_START_DELAY = 2;
 
+// Weapon types only one hull type arms (battleconfig.lua EQUIPMENT_ACTIVE_LIMITED_BY_TYPE).
+// A 미사일 carries both launchers: 미구-후열 fires the manual one, 미구-전열 the auto one.
+export const HULL_LOCKED_WEAPONS = { 31: 21, 32: 20 };
+
 // Damage scalars
 export const AIR_MIT_CONST = 150;      // DRATE[7]: air mitigation 150/(AA+150)
 export const BASE_ARP = 0.1;           // battleconfig.lua:393 — 항공 저항 관통, added to the term above

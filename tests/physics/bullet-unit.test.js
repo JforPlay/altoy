@@ -144,11 +144,13 @@ test('_accTable: a plain bullet has an empty table — every predicate false', (
   assert.equal(b.IsOrbit(), false);
 });
 
-test('GetAcceleration: returns the latest record whose t has elapsed', () => {
+test('GetAcceleration: a record starts one ACC_INTERVAL early, as in the Lua', () => {
   const b = new BulletUnit({ acceleration: [{ t: 0, u: 1, v: 0 }, { t: 0.5, u: 5, v: 0 }] });
   b.timeElapsed = 0.1;
   assert.deepEqual(b.GetAcceleration(), { u: 1, v: 0 });
-  b.timeElapsed = 0.6;
+  b.timeElapsed = 0.5 - 1.5 / 30;
+  assert.deepEqual(b.GetAcceleration(), { u: 1, v: 0 });
+  b.timeElapsed = 0.5 - 1 / 30;
   assert.deepEqual(b.GetAcceleration(), { u: 5, v: 0 });
 });
 

@@ -151,11 +151,13 @@ export class WeaponSimData {
     /**
      * Extract weapon IDs from a skill's effect_list at the given level.
      * Falls back through level → '1' → root effect_list to handle different data shapes.
-     * Also captures quota and time fields used for barrage count and fire delay.
+     * Also captures quota, time and delay, used for barrage count and fire delay.
+     * One entry per weapon AND delay: a skill can fire the same weapon again later
+     * (카가 67750 at 0 / 0.1 / 0.2 / 0.3 s). Two casts at the same moment overlap exactly.
      */
     getWeaponIdsFromSkill(skillId, level = '1') {
         const weaponInfoList = [];
-        const foundWeaponIds = new Set();
+        const foundCasts = new Set();
         const skill = this.allSkillData[skillId];
         if (!skill) return weaponInfoList;
 
@@ -186,8 +188,12 @@ export class WeaponSimData {
             if (effect.arg_list && effect.arg_list.weapon_id) {
                 const weaponId = effect.arg_list.weapon_id.toString();
 
-                if (!foundWeaponIds.has(weaponId)) {
-                    const weaponInfo = { weaponId: weaponId };
+                // battleskilleffect.lua:15 — seconds before this effect fires.
+                const delay = effect.arg_list.delay || 0;
+                const castKey = `${weaponId}|${delay}`;
+
+                if (!foundCasts.has(castKey)) {
+                    const weaponInfo = { weaponId: weaponId, delay };
 
                     // Capture quota and time if they exist
                     if (effect.quota !== undefined) {
@@ -210,7 +216,7 @@ export class WeaponSimData {
                     weaponInfo.targetChoise = targetChoise ?? null;
 
                     weaponInfoList.push(weaponInfo);
-                    foundWeaponIds.add(weaponId);
+                    foundCasts.add(castKey);
                 }
             }
         }

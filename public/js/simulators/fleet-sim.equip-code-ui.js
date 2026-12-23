@@ -7,6 +7,7 @@
 import { setupModal, openModal, showToast, showElement, hideElement, toggleElement } from '../utils.js';
 import {
     getShipByGid,
+    getShipForSlot,
 
     getEquipCodeMaps,
     getEquipById,
@@ -39,7 +40,7 @@ export function openEquipCodeModal(slotIndex) {
     if (!slotConfig) return;
     activeSlot = slotIndex;
 
-    const ship = getShipByGid(slotConfig.gid);
+    const ship = getShipForSlot(slotConfig.gid, activeSlot);
     const title = document.getElementById('equipCodeModal-title');
     if (title) title.textContent = ship ? `장비 코드 — ${ship.name}` : '장비 코드';
 
@@ -175,7 +176,7 @@ function _handleApplyClick() {
 
     const slotConfig = state.getSlot(activeSlot);
     if (!slotConfig) return;
-    const ship = getShipByGid(slotConfig.gid);
+    const ship = getShipForSlot(slotConfig.gid, activeSlot);
     const plan = planImport(decoded, _buildCtx(slotConfig, ship));
 
     if (plan.gidMismatch) {
@@ -208,7 +209,7 @@ function _applyPending(switchShip) {
         callbacks.onShipSelected(activeSlot, decoded.gid);
         // re-plan against the NEW ship (slot config was replaced)
         const slotConfig = state.getSlot(activeSlot);
-        const ship = getShipByGid(slotConfig.gid);
+        const ship = getShipForSlot(slotConfig.gid, activeSlot);
         _applyPlan(planImport(decoded, _buildCtx(slotConfig, ship)));
     } else {
         _applyPlan(pending.plan);

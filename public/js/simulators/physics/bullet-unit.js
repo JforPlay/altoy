@@ -9,7 +9,7 @@
  */
 
 import {
-  BULLET_SPEED_CONVERT, BOMB_DETONATE_HEIGHT, TRACKER_ANGLE, TICK_SECONDS,
+  BULLET_SPEED_CONVERT, BOMB_DETONATE_HEIGHT, TRACKER_ANGLE, TICK_SECONDS, ACC_INTERVAL,
 } from './constants.js';
 import { sqrDistance, magnitude, scale, sub, normalize, dot, rotate, add } from './vec.js';
 import { parseAccTable } from './acc-table.js';
@@ -190,11 +190,10 @@ export class BulletUnit {
 
   /**
    * The acceleration (u, v) active at the current time. Mirrors GetAcceleration
-   * (battlebulletunit.lua:427-442): the latest record whose `t` has elapsed.
-   * The game quantises the lookup to ACC_INTERVAL because it can be called at a
-   * variable rate; the fixed-timestep core advances `timeElapsed` by exactly
-   * one ACC_INTERVAL per tick, so the quantisation is structural and the lookup
-   * is a plain threshold test. `accels` is pre-sorted ascending by `t`.
+   * (battlebulletunit.lua:427-442): the latest record whose `t` is at most one
+   * ACC_INTERVAL ahead. That look-ahead matters: 빅세븐's shells brake to nearly
+   * zero before the `t: 1` record turns them, so extra ticks of braking stall them.
+   * The epsilon absorbs the drift of summing 1/30. `accels` is sorted by `t`.
    *
    * `GetSpeedRatio()` multiplies u and v in the game; the simulator has no buff
    * system so the ratio is always 1 and is omitted (same rationale as calcSpeed).
@@ -203,11 +202,11 @@ export class BulletUnit {
     const accels = this._accTable.accels;
     // Scan from the LAST record backward, matching the game's loop direction
     // (battlebulletunit.lua:432-439). accels is sorted ascending by t, so the
-    // first record found with t <= timeElapsed IS the latest active one.
+    // first record found inside the look-ahead IS the latest active one.
     // O(1) in the steady state — typically the last or second-to-last record.
     for (let i = accels.length - 1; i >= 0; i--) {
       const rec = accels[i];
-      if (rec.t <= this.timeElapsed) return { u: rec.u, v: rec.v };
+      if (rec.t <= this.timeElapsed + ACC_INTERVAL + 1e-9) return { u: rec.u, v: rec.v };
     }
     return { u: 0, v: 0 };
   }

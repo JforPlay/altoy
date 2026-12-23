@@ -5,7 +5,7 @@
  */
 
 import { showElement, hideElement, IMG_FALLBACKS, resolveUrl, escapeHtml, renderStatus } from '../utils.js';
-import { getShipByGid, getEquipById, getEquipIconUrl, getRarityBgUrl, getShipPortraitUrl, getSlotName, getSPWeaponIconUrl, getMetaBoss } from './fleet-sim.data.js';
+import { getShipByGid, getShipForSlot, getEquipById, getEquipIconUrl, getRarityBgUrl, getShipPortraitUrl, getSlotName, getSPWeaponIconUrl, getMetaBoss } from './fleet-sim.data.js';
 import {
     DISPLAY_STATS,
     pickVitalStats,
@@ -158,10 +158,10 @@ export function renderFleet() {
  * @returns {Array<object|null>} the group's ship data objects, positional
  */
 function _renderGroup(offset, slots, techBonuses, positional) {
-    const ships = slots.map((s) => (s && s.gid ? getShipByGid(s.gid) : null));
+    const ships = slots.map((s, i) => (s && s.gid ? getShipForSlot(s.gid, offset + i) : null));
     const results = slots.map((slotConfig, i) => (ships[i]
         ? calculateShipStats(slotConfig, techBonuses,
-            resolvePassiveBuffs(ships[i], ships, positional ? i : -1, slots))
+            resolvePassiveBuffs(ships[i], ships, positional ? i : -1, slots), ships[i])
         : null));
     const highlights = computeHighlights(results.map((r) => (r ? r.stats : null)));
     // Uses _lastDamageResult from the previous calc for the main fleet's breakdowns
@@ -183,7 +183,7 @@ function _renderCard(slotIndex, calcResult, highlights) {
         return;
     }
 
-    const ship = getShipByGid(slotConfig.gid);
+    const ship = getShipForSlot(slotConfig.gid, slotIndex);
     if (!ship) {
         _renderEmptyCard(card, slotIndex);
         return;
@@ -276,9 +276,11 @@ function _buildIdentityHTML(slotIndex, ship, slotConfig) {
     let retrofitHTML = '';
     if (ship.retrofit) {
         const isRetrofit = slotConfig.retrofit !== false;
+        // Only the 개조 form deploys in the 주력 row, so there is nothing to switch off.
+        const locked = isRetrofit && ship.type === ship.retrofit.rear?.type;
         retrofitHTML = `
-            <label class="retrofit-toggle" title="개장 적용">
-                <input type="checkbox" data-action="toggle-retrofit" data-slot="${slotIndex}" ${isRetrofit ? 'checked' : ''} />
+            <label class="retrofit-toggle" title="${locked ? '주력 배치는 개장 후에만 가능합니다.' : '개장 적용'}">
+                <input type="checkbox" data-action="toggle-retrofit" data-slot="${slotIndex}" ${isRetrofit ? 'checked' : ''} ${locked ? 'disabled' : ''} />
                 <span class="toggle-track"></span>
                 <span class="toggle-label">개장</span>
             </label>`;
@@ -567,6 +569,7 @@ function _buildBreakdownHTML(bd) {
     parts.push(`<span class="bd-base">${bd.base}</span>`);
 
     if (bd.equip) parts.push(`<span class="bd-equip">+${bd.equip}</span>`);
+    if (bd.aux) parts.push(`<span class="bd-equip">+${bd.aux}<small>(설비 30%)</small></span>`);
     if (bd.tech) parts.push(`<span class="bd-tech">+${bd.tech}</span>`);
     if (bd.buffFlat) parts.push(`<span class="bd-buff">+${bd.buffFlat}</span>`);
     if (bd.buffRatio) {
@@ -796,9 +799,13 @@ const _fmt = (n) => Math.round(n).toLocaleString('en-US');
  */
 function _volleyLabel(w) {
     if (!w.mounts || !w.bulletsPerSalvo) return '';
-    const each = w.bulletsPerSalvo / w.mounts;
-    const title = `함재기·포좌 ${w.mounts} × 1기당 ${each % 1 ? each.toFixed(1) : each}발 = ${w.bulletsPerSalvo}발`;
-    return ` <span class="dmg-volley" title="${escapeHtml(title)}">${w.mounts}×${each % 1 ? each.toFixed(1) : each}</span>`;
+    // A skill barrage counts the shells that reach the boss, rarely a whole number.
+    const num = (n) => String(+n.toFixed(1));
+    const each = num(w.bulletsPerSalvo / w.mounts);
+    const title = w.cadence && w.mounts === 1
+        ? `보스에 명중하는 탄 약 ${each}발 (추정치)`
+        : `함재기·포좌 ${w.mounts} × 1기당 ${each}발 = ${num(w.bulletsPerSalvo)}발`;
+    return ` <span class="dmg-volley" title="${escapeHtml(title)}">${w.mounts}×${each}</span>`;
 }
 
 /**

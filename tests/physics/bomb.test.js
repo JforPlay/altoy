@@ -246,32 +246,25 @@ test('curving non-airdrop bomb (shape of bullet 164461): horizontal arc, no grav
   assert.equal(b.speed.x, 3.0);
   assert.equal(b.verticalSpeed, 0);
 
-  // Ticks 1-15: acceleration record inactive (t=0.5 > timeElapsed).
-  // Floating-point note: accumulated 15*(1/30) = 0.49999...994 < 0.5, so the
-  // record does NOT activate until tick 16 (timeElapsed ≈ 0.5333 > 0.5).
+  // Ticks 1-13: record inactive. It starts one ACC_INTERVAL early (battlebulletunit.lua:434),
+  // so tick 14 (14/30 + 1/30 = 0.5) is the first active one.
   // Speed unchanged; verticalSpeed STAYS 0 even though gravity=-0.05.
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 13; i++) {
     b.timeElapsed += TICK_SECONDS;
     b.Update();
   }
-  // After 15 ticks: timeElapsed ≈ 0.4999...994 (still < 0.5 due to float accumulation)
   assert.ok(Math.abs(b.speed.x - 3.0) < 1e-9, 'forward speed unchanged before t=0.5');
   assert.equal(b.verticalSpeed, 0, '§B3: gravity suppressed because doAccelerate runs');
   assert.equal(b.altitude, 0, 'altitude unchanged when verticalSpeed is 0');
 
-  // Tick 16: timeElapsed ≈ 0.5333 > 0.5. Record activates (Lua: t <= timeElapsed).
-  // Note: accumulated float arithmetic means the t=0.5 boundary is first crossed
-  // at tick 16, not tick 15 (15*(1/30) underflows 0.5 by ~6e-18).
   b.timeElapsed += TICK_SECONDS;
   b.Update();
   assert.ok(Math.abs(b.speed.x - 2.0) < 1e-9,
-    'tick 16: u=-1 decays forward speed by 1');
+    'tick 14: u=-1 decays forward speed by 1');
   assert.equal(b.verticalSpeed, 0, 'still no gravity integration');
 });
 
-test('curving non-airdrop bomb: acceleration record activates at t=0.5 exactly (boundary)', () => {
-  // Direct boundary test mirroring the Phase 3b lesson: GetAcceleration uses
-  // rec.t <= timeElapsed. At timeElapsed === 0.5 the {t:0.5} record is active.
+test('curving non-airdrop bomb: acceleration record is active at its own t', () => {
   const b = new BombBulletUnit({
     velocity: 15, airdrop: false, spawnX: 0, spawnY: 0, yAngle: 0,
     acceleration: [{ t: 0.5, u: -1, v: 0, flip: false }],
@@ -299,18 +292,14 @@ test('curving airdrop bomb (shape of bullet 170838): launchVrtSpeed override + h
   assert.equal(b.verticalSpeed, -3, 'launchVrtSpeed override beats parabola solve');
   assert.equal(b.updateSpeed, b.doAccelerate, 'HasAcceleration -> doAccelerate');
 
-  // Ticks 0-2: acceleration record inactive (t=0.1 > timeElapsed for i<3).
-  // verticalSpeed stays -3, altitude drops 3/tick. Forward speed unchanged.
+  // The t=0.1 record starts one ACC_INTERVAL early, so it acts on ticks 2 and 3.
+  // verticalSpeed stays -3 and altitude drops 3 per tick throughout.
   const initialSpeedX = b.speed.x;
   for (let i = 0; i < 3; i++) {
     b.timeElapsed += TICK_SECONDS;
     b.Update();
   }
-  // After 3 ticks: timeElapsed = 3/30 = 0.1 exactly -> record activates THIS tick.
-  // So: ticks 0-2 had inactive record (early-out); tick 3 (= the 3rd Update call)
-  // had timeElapsed=0.1 going in, record active, forward speed decays by 0.3.
-  assert.ok(Math.abs(b.speed.x - (initialSpeedX - 0.3)) < 1e-9,
-    'record activates at t=0.1 boundary, forward speed decays by 0.3');
+  assert.ok(b.speed.x < initialSpeedX - 0.3 - 1e-9, 'decays on two ticks, not one');
   assert.equal(b.verticalSpeed, -3, 'verticalSpeed frozen at launchVrtSpeed');
   assert.equal(b.altitude, 60 - 3 * 3, 'altitude dropped by 3 per tick (3 ticks)');
 });

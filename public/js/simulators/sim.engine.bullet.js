@@ -413,7 +413,7 @@ export class BulletEngine {
             el.style.top = `${s.y - widthPx / 2}px`;
             el.style.width = `${lengthPx}px`;
             el.style.height = `${widthPx}px`;
-            el.style.transform = `rotate(${b.angle}deg)`;
+            el.style.transform = `rotate(${-b.angle}deg)`;
             el.style.transformOrigin = '0 50%';
         });
         for (const [i, el] of view.beamEls) { if (!seen.has(i)) { el.remove(); view.beamEls.delete(i); } }
@@ -471,7 +471,8 @@ export class BulletEngine {
         if (view.bulletInfo.extra_param?.dontRotate === true) {
             view.element.style.transform = `scale(${screenPos.scale})`;
         } else {
-            const visualAngle = Math.atan2(unit.speed.y, unit.speed.x) * 180 / Math.PI;
+            // Game y points up, screen y points down (gameToScreen), so the angle flips too.
+            const visualAngle = -Math.atan2(unit.speed.y, unit.speed.x) * 180 / Math.PI;
             view.element.style.transform = `rotate(${visualAngle}deg) scale(${screenPos.scale})`;
         }
 
