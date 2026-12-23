@@ -6,7 +6,7 @@
  * timelineRows ID must exist in kr_event_timeline.json. Notes match by ID only,
  * so a drifted ID would otherwise vanish silently from the 선택 복각 view.
  * If the game ever drops an old banner, this fails on its notes — that failure
- * is the cue to decide what happens to them (design: dev/active/2026-12-22-remaster-banners).
+ * is the cue to decide what happens to them (design: dev/archive/event-timeline-remaster/).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
