@@ -1,6 +1,6 @@
 /**
  * shipgirl-info.equip-slots.js
- * Pure, DOM-free logic + HTML builder for the shipgirl-info "장비 효율" section.
+ * Pure, DOM-free logic + HTML builder for the shipgirl-info "장비 효율 · 한계돌파" section.
  *
  * Mirrors the game's equipment screen: efficiency is shown only for weapon
  * slots (the game hides it for device slots via `not isDevice()` in
@@ -14,16 +14,18 @@
 
 'use strict';
 
-// Device equip types — equiptype.lua DeviceEquipTypes. Slots holding ONLY
-// these never show efficiency in-game (Equipment, Sonar, AntiSubAircraft,
-// Helicopter, Goods). Used to gate which slots we render.
-export const DEVICE_EQUIP_TYPES = new Set([10, 14, 15, 17, 18]);
+import {
+  DEVICE_EQUIP_TYPES, LB_BONUS_TEXT, LIMIT_BREAK_NAMES, limitBreakSteps,
+} from '../ship-stat-table.js';
+import { escapeHtml } from '../utils.js';
+
+// Slots holding ONLY device types never show efficiency in-game; used to gate which
+// slots we render. Re-exported for this module's readers.
+export { DEVICE_EQUIP_TYPES };
 
 // Aircraft equip types — equiptype.lua AirDomainEquip. Slots holding these
 // report a 함재기 (plane) count rather than a 포좌 (mount) count.
 export const AIRCRAFT_EQUIP_TYPES = new Set([7, 8, 9, 12]);
-
-import { limitBreakSteps } from '../ship-stat-table.js';
 
 /** True if the slot accepts at least one non-device (weapon) equip type. */
 export function slotIsWeapon(typeIds) {
@@ -116,6 +118,7 @@ export function buildSlotViewModels(ship, getTypeName) {
       typeName: typeIds.map(id => getTypeName(id)).join('/'),
       eff: formatEfficiency(p, profBase[slotIndex] ?? null, retrofitDelta),
       mountText: formatMountProgression(ship, baseList, slotIndex, aircraft),
+      preload: (ship.preload_count || [])[slotIndex] || 0,
       retrofitTypeNote,
     });
   }
@@ -123,7 +126,43 @@ export function buildSlotViewModels(ship, getTypeName) {
 }
 
 /**
- * Build the "장비 효율" section HTML string. Returns '' when the ship has no
+ * The 한계돌파 ladder as cards in the slot grid's own format, one per rung.
+ *
+ * `limit_break` rungs come from the pipeline (limit_break.py): `t` is the game's text
+ * verbatim, `w` the indexes of phrases the stats contradict (셰필드 2단계 says 주포, the
+ * 어뢰 slot rises), `x` the changes the text leaves out (넵튠's 어뢰 포좌). The max-star
+ * bonus is never in that text except on 하얼빈, whose own phrase already states it.
+ * @param {object} ship ship_info_data entry
+ * @returns {string} '' for a ship with no ladder (부린) or data older than the field
+ */
+export function renderLimitBreakCards(ship) {
+  const rungs = ship.limit_break || [];
+  if (rungs.length === 0) return '';
+
+  const cards = rungs.map((rung, i) => {
+    const wrong = new Set(rung.w || []);
+    const items = rung.t.map((text, k) => wrong.has(k)
+      ? `<li class="lb-wrong"><s>${escapeHtml(text)}</s></li>`
+      : `<li>${escapeHtml(text)}</li>`)
+      .concat((rung.x || []).map(text => `<li class="lb-extra">${escapeHtml(text)} *</li>`));
+    const bonus = i === rungs.length - 1 && !rung.t.some(text => text.includes('살포'))
+      && LB_BONUS_TEXT[ship.lb_bonus];
+    if (bonus) items.push(`<li class="lb-bonus">${bonus}</li>`);
+    return `
+        <div class="equip-slot-card">
+          <div class="equip-slot-head">${LIMIT_BREAK_NAMES[i + 1]}</div>
+          <ul class="lb-effects">${items.join('')}</ul>
+        </div>`;
+  }).join('');
+
+  const note = rungs.some(r => r.x || r.w)
+    ? '<p class="lb-note">* 인게임 설명에 없거나 설명과 다른 실제 수치입니다. 취소선은 실제 수치와 맞지 않는 설명입니다.</p>'
+    : '';
+  return `<div class="equip-slot-grid">${cards}</div>${note}`;
+}
+
+/**
+ * Build the "장비 효율 · 한계돌파" section HTML string. Returns '' when the ship has no
  * weapon slots to show. No DOM — caller injects via innerHTML.
  * @param {object} ship ship_info_data entry
  * @param {(id:number)=>string} getTypeName equip-type id → Korean name
@@ -147,14 +186,16 @@ export function renderEquipSlotSection(ship, getTypeName) {
         <div class="equip-slot-card">
           <div class="equip-slot-head">슬롯 ${s.slotNo} · ${s.typeName}</div>
           <div class="equip-slot-eff">효율 ${effValue}${retroEff}</div>
-          <div class="equip-slot-mounts">${s.mountText}</div>
+          <div class="equip-slot-mounts">${s.mountText}${s.preload ? ` · 시작 시 장전 ${s.preload}` : ''}</div>
           ${retroTypeNote}
         </div>`;
   }).join('');
 
+  const ladder = renderLimitBreakCards(ship);
   return `
       <div class="equip-slot-section">
-        <h3 class="section-title">장비 효율</h3>
+        <h3 class="section-title">장비 효율${ladder ? ' · 한계돌파' : ''}</h3>
         <div class="equip-slot-grid">${cards}</div>
+        ${ladder}
       </div>`;
 }

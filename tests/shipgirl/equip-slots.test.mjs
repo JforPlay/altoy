@@ -9,6 +9,7 @@ import {
   formatMountProgression,
   buildSlotViewModels,
   renderEquipSlotSection,
+  renderLimitBreakCards,
 } from '../../public/js/shipgirl/shipgirl-info.equip-slots.js';
 
 // Stub type-name resolver (real one reads state.equipTypeData in the browser).
@@ -151,4 +152,24 @@ test('renderEquipSlotSection: single number when no base data', () => {
   const html = renderEquipSlotSection(ship, getTypeName);
   assert.match(html, /효율 120%/);
   assert.doesNotMatch(html, /→ 120%/);
+});
+
+test('renderLimitBreakCards: game text, omissions, contradicted phrases and the bonus', () => {
+  const ship = { lb_bonus: 'GNR', limit_break: [
+    { t: ['<b>스킬</b> 습득'] },
+    { t: ['주포 효율 +10%'], w: [0], x: ['슬롯 2 효율 +10%'] },
+    { t: ['특수 탄막 강화'] },
+  ] };
+  const html = renderLimitBreakCards(ship);
+  assert.equal(html.match(/class="equip-slot-card"/g).length, 3);
+  assert.match(html, /한계돌파 1[\s\S]*한계돌파 2[\s\S]*한계돌파 3/);
+  assert.match(html, /&lt;b&gt;스킬/);
+  assert.match(html, /<s>주포 효율 \+10%<\/s>/);
+  assert.match(html, /lb-extra">슬롯 2 효율 \+10% \*/);
+  assert.match(html, /사격 횟수 반감/);
+  assert.match(html, /lb-note/);
+  // 하얼빈's own text already states her TORP bonus; 부린 have no ladder at all.
+  assert.doesNotMatch(renderLimitBreakCards({ lb_bonus: 'TORP',
+    limit_break: [{ t: ['자신이 장비한 어뢰 살포 각도 감소'] }] }), /lb-bonus/);
+  assert.equal(renderLimitBreakCards({ limit_break: [] }), '');
 });

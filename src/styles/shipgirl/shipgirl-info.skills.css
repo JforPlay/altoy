@@ -65,49 +65,6 @@
   color: var(--text-secondary);
 }
 
-/* ===== Retrofit Bonus Section ===== */
-
-.retrofit-bonus-section {
-  margin-top: 0.75rem;
-  padding: 0.55rem 0.65rem;
-  background: var(--section-bg);
-  border-radius: 0.375rem;
-  border-left: 3px solid #4caf50;
-}
-
-.retrofit-bonus-title {
-  font-size: 0.9em;
-  color: #4caf50;
-  margin-bottom: 0.4rem;
-  font-weight: bold;
-}
-
-/* auto-fit + a small min track lets the (≤6) bonus stats sit in a single row on
-   desktop while still wrapping on narrow phones. */
-.retrofit-bonus-grid {
-  --grid-min: 5rem;
-  --grid-gap: var(--spacing-xs);
-}
-
-.retrofit-bonus-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.35rem;
-  padding: 0.22rem 0.45rem;
-  background: var(--item-bg);
-  border-radius: 0.25rem;
-}
-
-.bonus-stat {
-  color: var(--text-secondary);
-  font-size: 0.85em;
-}
-
-.bonus-value {
-  color: #4caf50;
-  font-weight: bold;
-}
-
 .skill-description {
   margin: 0.5rem 0;
   padding: 0.5rem;

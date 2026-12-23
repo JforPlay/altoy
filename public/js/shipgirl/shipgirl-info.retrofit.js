@@ -171,15 +171,16 @@ function renderNodeDetail(node) {
 /**
  * Render the retrofit map for `gid` into #retrofitMapSection.
  * Removes the section if the ship has no retrofit data.
+ * @returns {Promise<Object|null>} the entry, which the stat calculator reads its nodes from
  */
 export async function renderRetrofitMap(gid) {
     const container = document.getElementById('retrofitMapSection');
-    if (!container) return;
+    if (!container) return null;
     const map = await loadRetrofitMap();
     const entry = map[String(gid)];
     if (!entry || !entry.nodes || !entry.nodes.length) {
         container.remove();
-        return;
+        return null;
     }
     container.innerHTML = buildGrid(entry);
 
@@ -194,4 +195,5 @@ export async function renderRetrofitMap(gid) {
         btn.classList.add('retrofit-node--selected');
         detail.innerHTML = renderNodeDetail(node);
     });
+    return entry;
 }

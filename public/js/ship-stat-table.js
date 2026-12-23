@@ -15,6 +15,20 @@
 /** Own-ladder rungs, indexed by `key - sid` — never by array position. */
 export const LIMIT_BREAK_NAMES = ['기본', '한계돌파 1', '한계돌파 2', '한계돌파 3'];
 
+/** Device equip types — equiptype.lua DeviceEquipTypes (설비, 소나, 대잠 장비, 헬기, 화물). */
+export const DEVICE_EQUIP_TYPES = new Set([10, 14, 15, 17, 18]);
+
+/**
+ * The max-star bonus a hull carries (`ship.lb_bonus`), in the game's own words
+ * (gametip breakout_tip_ultimatebonus_*). Every 구축 except the 부린 has exactly one,
+ * plus 하얼빈; battleunitdatafunction.lua AttachUltimateBonus applies it at max stars only.
+ */
+export const LB_BONUS_TEXT = {
+    GNR: '전탄 발사/특수 탄막 발동에 필요한 주포 사격 횟수 반감',
+    TORP: '자신이 장비한 어뢰 살포각 축소',
+    AUX: '설비가 제공하는 기본 속성 30% 추가 상승',
+};
+
 /**
  * Pick the max-state table key for a ship.
  *

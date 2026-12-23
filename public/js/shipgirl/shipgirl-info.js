@@ -43,6 +43,10 @@ const state = {
     currentFavorability: 'love',
     /** @type {string} */
     currentEnhancement: 'complete',
+    /** @type {boolean} */
+    currentRetrofit: true,
+    /** 안샨-class only: the 후열 form instead of 전열. @type {boolean} */
+    currentRetrofitRear: false,
     /** @type {Object<string, string>} */
     nationalityData: {},
     /** @type {Object<string, string>} */

@@ -19,16 +19,15 @@
 }
 
 .control-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   gap: 0.9375rem;
-  align-items: center;
-  flex-wrap: wrap;
+  align-items: end;
   margin-bottom: 0.9375rem;
 }
 
 .control-group {
-  flex: 1;
-  min-width: 11.25rem;
+  min-width: 0;
 }
 
 .control-group label {
@@ -51,6 +50,82 @@
   cursor: pointer;
   transition: border-color 0.3s, background 0.3s, color 0.3s;
   box-shadow: 0 2px 4px var(--shadow-color);
+}
+
+/* 개조 switch: a field the size of the selects beside it. The checkbox itself covers the
+   whole box, so all of it is the click target and the native focus/keyboard stay. */
+.retrofit-switch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 2.375rem;
+  padding: 0 0.625rem;
+  border: 2px solid var(--input-border);
+  border-radius: 0.375rem;
+  background: var(--item-bg);
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  box-shadow: 0 2px 4px var(--shadow-color);
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.retrofit-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.retrofit-switch-track {
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 1.25rem;
+  padding: 0.125rem;
+  border-radius: 1rem;
+  background: var(--input-border);
+  transition: background 0.2s;
+}
+
+.retrofit-switch-track::before {
+  content: '';
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease-out;
+}
+
+.retrofit-switch:has(input:checked) {
+  color: var(--text-primary);
+}
+
+.retrofit-switch input:checked + .retrofit-switch-track {
+  background: var(--accent-blue);
+}
+
+.retrofit-switch input:checked + .retrofit-switch-track::before {
+  transform: translateX(1rem);
+}
+
+.retrofit-switch:has(input:focus-visible) {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.control-group select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.retrofit-note {
+  margin: 0.75rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
 }
 
 .level-slider-container {
@@ -184,11 +259,46 @@
   color: var(--text-secondary);
 }
 
+.stat-extras {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.4rem;
+  min-height: 1.5em;
+  font-weight: 600;
+}
+
 .stat-enhance {
   color: #4caf50;
-  font-weight: 600;
-  flex-basis: 100%;
-  text-align: center;
+}
+
+.stat-retrofit {
+  color: var(--accent-blue-text);
+}
+
+/* The 개조 switch marks the totals it moved. */
+.stat-item--moved .stat-calculated,
+.stat-item--moved .stat-retrofit {
+  animation: stat-moved 0.45s ease-out;
+}
+
+@keyframes stat-moved {
+  from {
+    color: var(--accent-blue-text);
+    opacity: 0.35;
+    transform: translateY(0.2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-item--moved .stat-calculated,
+  .stat-item--moved .stat-retrofit,
+  .retrofit-switch-track,
+  .retrofit-switch-track::before {
+    animation: none;
+    transition: none;
+  }
 }
 
 body.dark-mode .stat-enhance {
@@ -198,4 +308,11 @@ body.dark-mode .stat-enhance {
 .stat-separator {
   color: var(--text-secondary);
   opacity: 0.6;
+}
+
+/* Phones run the controls two across; an odd last one takes the full row. */
+@media (max-width: 30rem) {
+  .control-row .control-group:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }

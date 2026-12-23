@@ -206,6 +206,22 @@ test('함대 기술 card shows only for ships worth tech points', async ({ page 
     await expect(page.locator('.fleet-tech-section')).toHaveCount(0);
 });
 
+test('개조 switch adds and removes the retrofit stats in the calculator', async ({ page }) => {
+    const mogami = liteShips.find((s) => s.name === '모가미');
+    await page.goto(`${SHIPGIRL_INFO_PATH}?${new URLSearchParams({
+        ship: mogami.name, gid: String(mogami.gid),
+    })}`, { waitUntil: 'domcontentloaded' });
+
+    const health = page.locator('#statsGrid .stat-item').first();
+    await expect(page.locator('#limitBreakSelect option')).toHaveCount(4);
+    await expect(health.locator('.stat-retrofit')).toHaveText('개조 +280');
+    await page.locator('#retrofitToggle').click();
+    await expect(page.locator('#statsGrid .stat-retrofit')).toHaveCount(0);
+    await page.locator('#retrofitToggle').click();
+    await page.locator('#limitBreakSelect').selectOption({ index: 0 });
+    await expect(page.locator('#retrofitNote')).toContainText(/개조 노드 [1-9]\d*\/\d+ 적용/);
+});
+
 // R11 moved a 5.5 MB download onto the first detail click, so the spinner is the
 // only feedback there. It has to survive `.hidden { display: none !important }`,
 // which an inline style.display cannot override once init() hides the element.

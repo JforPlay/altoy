@@ -28,7 +28,8 @@ import { showMapsModal } from './shipgirl-info.maps.js';
 import { renderRetrofitMap } from './shipgirl-info.retrofit.js';
 import { renderEquipSlotSection } from './shipgirl-info.equip-slots.js';
 import { resolveShip } from './shipgirl-info.resolve.js';
-import { limitBreakSteps, statTableKey } from '../ship-stat-table.js';
+import { computeStats, resolveRetrofit } from './shipgirl-info.stats.js';
+import { LIMIT_BREAK_NAMES, limitBreakSteps, statTableKey } from '../ship-stat-table.js';
 
 'use strict';
 
@@ -48,8 +49,6 @@ const ARMOR_TYPES = {
     3: '중장갑'
 };
 
-const UNAFFECTED_STATS = ['speed', 'luck'];
-
 /**
  * Format a construction timer string ("HH:MM:SS") for display, always keeping
  * the full hour:minute:second form with zero-padded fields so every build reads
@@ -64,6 +63,12 @@ function formatBuildTime(timer) {
 
 // ===== State Reference =====
 let state;
+
+/** The current ship's retrofit_map nodes; null until loaded (or when absent). */
+let retrofitNodes = null;
+
+/** Totals on screen, so a 개조 switch can mark just the numbers it moved. */
+let shownTotals = {};
 
 export function setup(stateRef) {
     state = stateRef;
@@ -133,10 +138,13 @@ export async function showDetailView(shipName, gid) {
     state.currentFavorability = 'love';
     state.currentEnhancement = 'complete';
 
-    // The max state is the 改 table when there is one, else MLB — the same rule
-    // the stats page and fleet-sim resolve with. "Last key" put 안샨 on her
-    // 미구-후열 form and 카스미 on her MLB rather than her 改.
-    state.currentLimitBreak = statTableKey(ship, true);
+    // Opens at the max state: 한계돌파 3 with 개조 on. The dropdown is her own ladder
+    // only — the 改 table is reached through the switch (shipgirl-info.stats.js).
+    state.currentLimitBreak = statTableKey(ship, false);
+    state.currentRetrofit = true;
+    state.currentRetrofitRear = false;
+    retrofitNodes = null;
+    shownTotals = {};
 
     state.elements.mainView.style.display = 'none';
     state.elements.detailView.style.display = 'block';
@@ -153,7 +161,6 @@ export async function showDetailView(shipName, gid) {
 // ===== Detail View Rendering =====
 
 function renderDetailView(ship) {
-    const limitBreakOptions = limitBreakSteps(ship);
     const nationalityInfo = state.nationalityData[String(ship.nationality)] || {
         name: ship.nationality,
         code: '',
@@ -169,7 +176,7 @@ function renderDetailView(ship) {
             ${renderFleetTechSection(ship)}
         </div>
         ${renderGiftSection(ship)}
-        ${renderStatsSection(ship, limitBreakOptions)}
+        ${renderStatsSection(ship)}
         ${renderEquipSlotSection(ship, getEquipTypeName)}
         ${renderSkillSection(ship)}
         ${renderSpWeaponSection(ship)}
@@ -178,25 +185,20 @@ function renderDetailView(ship) {
 
     setupDetailEventListeners();
     updateStats();
-    if (hasRetrofit) renderRetrofitMap(ship.gid);
+    if (hasRetrofit) {
+        renderRetrofitMap(ship.gid).then((entry) => {
+            if (!entry || state.currentShip !== ship) return;
+            retrofitNodes = entry.nodes;
+            updateStats();
+        });
+    }
 }
 
 /**
  * Render the top info card: ship image, basic metadata, retrofit badge, and drop sources.
- * Equipment proficiency stats are excluded from the retrofit bonus display.
  */
 function renderDetailHeader(ship, nationalityInfo) {
     const hasRetrofit = ship.retrofit && ship.retrofit.id;
-
-    // Filter retrofit bonuses to exclude equipment proficiency
-    let retrofitBonuses = {};
-    if (hasRetrofit && ship.retrofit.bonus) {
-        retrofitBonuses = Object.fromEntries(
-            Object.entries(ship.retrofit.bonus).filter(([stat, value]) =>
-                !stat.includes('equipment_proficiency')
-            )
-        );
-    }
 
     // 진영 tile leads with the faction flag image when available; the other tiles
     // use Font Awesome glyphs (matching the main-page header's icon language).
@@ -271,19 +273,6 @@ function renderDetailHeader(ship, nationalityInfo) {
                 </div>
                 ${ship.description && ship.description.length > 0 ? `
                     <p class="detail-drop-info"><strong>획득 정보 (인게임 툴팁):</strong> <span class="drop-sources">${ship.description.join(', ')}</span></p>
-                ` : ''}
-                ${hasRetrofit && Object.keys(retrofitBonuses).length > 0 ? `
-                    <div class="retrofit-bonus-section">
-                        <h4 class="retrofit-bonus-title">개조 보너스</h4>
-                        <div class="retrofit-bonus-grid card-grid card-grid--fit">
-                            ${Object.entries(retrofitBonuses).map(([stat, value]) => `
-                                <div class="retrofit-bonus-item">
-                                    <span class="bonus-stat">${getAttrKoreanName(stat) || stat}:</span>
-                                    <span class="bonus-value">+${value}</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
                 ` : ''}
             </div>
         </div>
@@ -386,7 +375,28 @@ function renderGiftSection(ship) {
     `;
 }
 
-function renderStatsSection(ship, limitBreakOptions) {
+function renderStatsSection(ship) {
+    const steps = limitBreakSteps(ship);
+    const ladder = steps.filter(({ key }) => isOwnRung(ship, key));
+    // Only the 안샨-class has two 改 forms, 전열 and 후열.
+    const hasRear = steps.length - ladder.length === 2;
+    const retrofitControls = ship.retrofit?.id ? `
+                    <div class="control-group">
+                        <label for="retrofitToggle">개조</label>
+                        <div class="retrofit-switch">
+                            <input type="checkbox" role="switch" id="retrofitToggle" ${state.currentRetrofit ? 'checked' : ''}>
+                            <span class="retrofit-switch-track" aria-hidden="true"></span>
+                            <span class="retrofit-switch-text" aria-hidden="true"></span>
+                        </div>
+                    </div>
+                    ${hasRear ? `
+                    <div class="control-group">
+                        <label for="retrofitFormSelect">개조 형태</label>
+                        <select id="retrofitFormSelect">
+                            <option value="front">전열</option>
+                            <option value="rear">후열</option>
+                        </select>
+                    </div>` : ''}` : '';
     return `
         <div class="stats-section">
             <h3 class="section-title">
@@ -398,12 +408,13 @@ function renderStatsSection(ship, limitBreakOptions) {
             <div class="info-tooltip" id="statInfoTooltip">
                 <div class="tooltip-content">
                     <h4>능력치 계산 공식</h4>
-                    <p class="tooltip-formula">최종 능력치 = <strong>⌊(기본 + 성장 × (레벨-1) / 1000 + 강화) × 호감도 보너스⌋</strong></p>
+                    <p class="tooltip-formula">최종 능력치 = <strong>⌊(기본 + 성장 × (레벨-1) / 1000 + 강화) × 호감도 보너스 + 개조⌋</strong></p>
                     <div class="tooltip-details">
                         <p><strong>기본:</strong> 한계돌파에 따른 기본 능력치</p>
                         <p><strong>성장:</strong> 레벨업 시 증가하는 성장치</p>
                         <p><strong>강화:</strong> 강화 완료 시 추가되는 수치</p>
                         <p><strong>호감도:</strong> 호감도에 따른 배율 (속도, 행운 제외)</p>
+                        <p><strong>개조:</strong> 선택한 레벨과 한계돌파에서 가능한 개조 노드의 합 (호감도 배율 미적용)</p>
                     </div>
                     <p class="tooltip-note">※ ⌊ ⌋는 소수점 버림을 의미합니다</p>
                 </div>
@@ -414,7 +425,7 @@ function renderStatsSection(ship, limitBreakOptions) {
                     <div class="control-group">
                         <label for="limitBreakSelect">한계돌파</label>
                         <select id="limitBreakSelect">
-                            ${limitBreakOptions.map(({ key, label }) => `
+                            ${ladder.map(({ key, label }) => `
                                 <option value="${key}" ${key === state.currentLimitBreak ? 'selected' : ''}>
                                     ${label}
                                 </option>
@@ -439,11 +450,13 @@ function renderStatsSection(ship, limitBreakOptions) {
                             <option value="complete" selected>강화 완료</option>
                         </select>
                     </div>
+                    ${retrofitControls}
                 </div>
                 <div class="level-slider-container">
                     <label for="levelSlider">레벨: <span id="levelValue">${state.currentLevel}</span></label>
                     <input type="range" id="levelSlider" min="1" max="125" value="${state.currentLevel}">
                 </div>
+                ${ship.retrofit?.id ? '<p class="retrofit-note" id="retrofitNote"></p>' : ''}
             </div>
         </div>
     `;
@@ -717,6 +730,16 @@ export function setupDetailEventListeners() {
         updateStats();
     });
 
+    document.getElementById('retrofitToggle')?.addEventListener('change', (e) => {
+        state.currentRetrofit = e.target.checked;
+        updateStats({ mark: true });
+    });
+
+    document.getElementById('retrofitFormSelect')?.addEventListener('change', (e) => {
+        state.currentRetrofitRear = e.target.value === 'rear';
+        updateStats({ mark: true });
+    });
+
     // Reinitialize tooltip functionality for dynamically loaded content
     if (typeof setupTooltipToggles === 'function') {
         setupTooltipToggles();
@@ -767,54 +790,91 @@ function generateGiftIcons(dislikedGifts, type) {
     }).join('');
 }
 
+/** True for a key on the ship's own 한계돌파 ladder, false for a 改 table. */
+function isOwnRung(ship, key) {
+    const rung = Number(key) - ship.sid;
+    return rung >= 0 && rung < LIMIT_BREAK_NAMES.length;
+}
+
 /**
- * Recompute and re-render all stat cells from the current slider/select values.
- * Formula: floor((base + growth*(level-1)/1000 + enhance) * favorabilityBonus)
- * Speed and luck are unaffected by the affinity bonus.
+ * Recompute and re-render all stat cells from the current controls.
+ * The math and the 개조 node gating live in shipgirl-info.stats.js.
+ * @param {{mark?: boolean}} [opts] highlight the totals this change moved
  */
-function updateStats() {
-    if (!state.currentShip) return;
-
+function updateStats({ mark = false } = {}) {
+    const ship = state.currentShip;
     const statsGrid = document.getElementById('statsGrid');
-    if (!statsGrid) return;
+    if (!ship || !statsGrid) return;
 
-    const baseStats = state.currentShip.base[state.currentLimitBreak] || {};
-    const growthStats = state.currentShip.growth[state.currentLimitBreak] || {};
-    // Enhance is NOT organized by limit break - it's a flat object
-    const enhanceStats = state.currentShip.enhance || {};
-
-    const favorabilityBonus = FAVORABILITY_BONUSES[state.currentFavorability] || 1.06;
+    const reach = ship.retrofit?.id ? resolveRetrofit(ship, retrofitNodes, {
+        rung: Number(state.currentLimitBreak) - ship.sid,
+        level: state.currentLevel,
+        rear: state.currentRetrofitRear,
+    }) : null;
+    const stats = computeStats(ship, {
+        tableKey: state.currentLimitBreak,
+        level: state.currentLevel,
+        affinity: FAVORABILITY_BONUSES[state.currentFavorability] || 1.06,
+        enhanced: state.currentEnhancement === 'complete',
+        retrofit: state.currentRetrofit ? reach : null,
+    });
     const attrMapping = createAttrMapping();
 
-    statsGrid.innerHTML = Object.keys(baseStats).map(stat => {
-        const base = baseStats[stat] || 0;
-        const growth = growthStats[stat] || 0;
-        const enhanceValue = enhanceStats[stat] || 0;
-        const enhance = state.currentEnhancement === 'complete' ? enhanceValue : 0;
-
-        const bonus = UNAFFECTED_STATS.includes(stat.toLowerCase()) ? 1.0 : favorabilityBonus;
-        const calculated = Math.floor((base + (growth * (state.currentLevel - 1) / 1000) + enhance) * bonus);
-
+    statsGrid.innerHTML = Object.entries(stats).map(([stat, v]) => {
         const attrInfo = attrMapping[stat.toLowerCase()] || {};
         const koreanName = attrInfo.condition || stat;
         const icon = attrInfo.icon || '';
+        // The line stays in place for a stat 개조 can raise, so switching never moves a card.
+        const extras = v.enhance || ship.retrofit?.bonus?.[stat] ? `
+                        <span class="stat-extras">
+                            ${v.enhance ? `<span class="stat-enhance">강화 ${v.enhance}</span>` : ''}
+                            ${v.retrofit ? `<span class="stat-retrofit">개조 +${v.retrofit}</span>` : ''}
+                        </span>` : '';
+        const moved = mark && stat in shownTotals && shownTotals[stat] !== v.total;
 
         return `
-            <div class="stat-item">
+            <div class="stat-item${moved ? ' stat-item--moved' : ''}">
                 <div class="stat-name">
                     ${icon ? `<img src="${icon}" alt="${koreanName}" style="height: 20px; vertical-align: middle; margin-right: 5px;">` : ''}
                     ${koreanName}
                 </div>
                 <div class="stat-values">
-                    <span class="stat-calculated">${calculated}</span>
+                    <span class="stat-calculated">${v.total}</span>
                     <div class="stat-breakdown">
-                        <span class="stat-base">기본 ${base}</span>
+                        <span class="stat-base">기본 ${v.base}</span>
                         <span class="stat-separator">|</span>
-                        <span class="stat-growth">성장 ${growth}</span>
-                        ${enhance ? `<span class="stat-enhance">강화 ${enhance}</span>` : ''}
+                        <span class="stat-growth">성장 ${v.growth}</span>
+                        ${extras}
                     </div>
                 </div>
             </div>
         `;
     }).join('');
+    shownTotals = Object.fromEntries(Object.entries(stats).map(([stat, v]) => [stat, v.total]));
+
+    if (reach) renderRetrofitState(ship, reach);
+}
+
+/** The switch's own text, the 형태 select's lock, and the line saying what is applied. */
+function renderRetrofitState(ship, reach) {
+    const on = state.currentRetrofit;
+    document.querySelector('.retrofit-switch-text').textContent = on ? '적용' : '미적용';
+    const form = document.getElementById('retrofitFormSelect');
+    if (form) form.disabled = !on;
+
+    const parts = [];
+    if (!on) {
+        parts.push('개조 스탯 미적용');
+    } else if (reach.complete) {
+        parts.push('개조 완료 상태');
+        const names = [ship.type, ship.retrofit.type].map((id) => state.shipTypeData[String(id)]?.type_name);
+        if (!form && names[0] && names[1] && names[0] !== names[1]) parts.push(`함종 ${names[0]} → ${names[1]}`);
+        if (state.currentRetrofitRear && state.currentLevel < reach.rearLevel) {
+            parts.push(`후열 전환은 Lv ${reach.rearLevel}부터`);
+        }
+    } else {
+        parts.push(reach.total ? `현재 조건에서 개조 노드 ${reach.done}/${reach.total} 적용` : '개조 스탯 미적용');
+        parts.push(`개조 완료 조건: 한계돌파 3${reach.level ? `, Lv ${reach.level}` : ''}`);
+    }
+    document.getElementById('retrofitNote').textContent = parts.join(' · ');
 }

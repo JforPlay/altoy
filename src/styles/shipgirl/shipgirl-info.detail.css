@@ -519,3 +519,26 @@ body.dark-mode .back-button:hover:not(:disabled) {
   font-size: 0.85em;
 }
 
+/* 한계돌파 rungs: slot cards holding a list. */
+.lb-effects {
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.lb-effects .lb-wrong {
+  color: var(--text-muted);
+}
+
+.lb-effects .lb-extra,
+.lb-effects .lb-bonus {
+  color: var(--primary-color);
+  font-weight: bold;
+}
+
+.lb-note {
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
