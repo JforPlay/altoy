@@ -1,0 +1,1638 @@
+{
+    "windows": [
+        {
+            "id": 1,
+            "start": "2026-10-22T00:00",
+            "end": "2026-10-29T12:00"
+        },
+        {
+            "id": 2,
+            "start": "2026-12-17T00:00",
+            "end": "2026-12-24T12:00"
+        }
+    ],
+    "banners": [
+        {
+            "id": 2,
+            "name": "강철의 날개와 바람",
+            "added": "2026-10-08",
+            "firstWindow": 1,
+            "rewards": [
+                {
+                    "kind": "ship",
+                    "id": 10328,
+                    "name": "피츠버그",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 10515,
+                    "name": "인디애나",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 10233,
+                    "name": "파고",
+                    "source": "상점 교환 / 한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 10152,
+                    "name": "벨",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 10809,
+                    "name": "헤링",
+                    "source": "「강철의 날개와 바람」 이벤트 보상"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4021,
+                    "name": "금광석탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101111.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4022,
+                    "name": "통조림탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101112.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4023,
+                    "name": "위스키병탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101113.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4024,
+                    "name": "삽 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101121.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4025,
+                    "name": "서부식 장갑 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101122.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4026,
+                    "name": "다이너마이트 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101123.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4027,
+                    "name": "밧줄 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101114.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4028,
+                    "name": "등유 램프 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101115.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4029,
+                    "name": "수배장 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101116.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4030,
+                    "name": "광차 함재기 (공격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101131.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4031,
+                    "name": "광차 함재기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101131.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4032,
+                    "name": "광차 함재기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101131.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4033,
+                    "name": "캐러밴 함재기(공격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101132.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4034,
+                    "name": "캐러밴 함재기(전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101132.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4035,
+                    "name": "캐러밴 함재기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101132.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4036,
+                    "name": "카우 쥬쥬 함재기 (공격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101133.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4037,
+                    "name": "카우 쥬쥬 함재기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101133.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4038,
+                    "name": "카우 쥬쥬 함재기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101133.webp"
+                },
+                {
+                    "kind": "furniture",
+                    "id": 284,
+                    "name": "기념 「모래 폭풍 돌파」",
+                    "source": "한정 임무 클리어",
+                    "icon": "furnitureicon/chongpofengbaoxunzhangicon.webp"
+                },
+                {
+                    "kind": "frame",
+                    "id": 331,
+                    "name": "팽배한 마음",
+                    "source": "「작전 준비·태평양」 이벤트 보상",
+                    "icon": "iconframe/331.webp"
+                },
+                {
+                    "kind": "equip",
+                    "id": 150360,
+                    "name": "운송용 고속 드론",
+                    "source": "상점에서 교환",
+                    "rarity": "SSR",
+                    "icon": "equips/150360.webp"
+                }
+            ]
+        },
+        {
+            "id": 3,
+            "name": "깨워라, 창홍의 바람",
+            "added": "2026-10-08",
+            "firstWindow": 1,
+            "rewards": [
+                {
+                    "kind": "ship",
+                    "id": 30715,
+                    "name": "아마기(항공모함)",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 30225,
+                    "name": "와타라세",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 970405,
+                    "name": "히에이·META",
+                    "source": "상점 교환 / 한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 30191,
+                    "name": "스즈나미",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 30226,
+                    "name": "아야세",
+                    "source": "「깨워라, 창홍의 바람」 이벤트 보상"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3013,
+                    "name": "봉황 식신 (뇌격기)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99144.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3014,
+                    "name": "봉황 식신 (전투기)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99144.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3015,
+                    "name": "봉황 식신 (폭격기)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99144.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3016,
+                    "name": "염영의 진 (구체)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99145.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3017,
+                    "name": "염영의 진 (봉황)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99146.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4041,
+                    "name": "햄버거탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101134.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4042,
+                    "name": "막대사탕탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101135.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4043,
+                    "name": "아이스크림탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101136.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4044,
+                    "name": "애드벌룬 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101137.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4045,
+                    "name": "로켓 불꽃 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101138.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4046,
+                    "name": "풍차 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101139.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4047,
+                    "name": "마술 모자 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101140.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4048,
+                    "name": "범퍼카 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101141.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4049,
+                    "name": "외발자전거 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101142.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4050,
+                    "name": "회전목마 함재기 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101143.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4051,
+                    "name": "회전목마 함재기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101143.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4052,
+                    "name": "회전목마 함재기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101143.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4053,
+                    "name": "곤돌라 함재기 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101144.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4054,
+                    "name": "곤돌라 함재기(전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101144.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4055,
+                    "name": "곤돌라 함재기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101144.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4056,
+                    "name": "꼬마 기차 함재기 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101145.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4057,
+                    "name": "꼬마 기차 함재기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101145.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4058,
+                    "name": "꼬마 기차 함재기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101145.webp"
+                },
+                {
+                    "kind": "furniture",
+                    "id": 287,
+                    "name": "나락의 순간",
+                    "source": "한정 임무 클리어",
+                    "icon": "furnitureicon/fukongdaoxunzhangicon.webp"
+                },
+                {
+                    "kind": "frame",
+                    "id": 332,
+                    "name": "소생의 불꽃",
+                    "source": "「작전 준비·나락」 이벤트 보상",
+                    "icon": "iconframe/332.webp"
+                }
+            ]
+        },
+        {
+            "id": 4,
+            "name": "별빛 아래의 석양",
+            "added": "2026-10-08",
+            "firstWindow": 1,
+            "rewards": [
+                {
+                    "kind": "ship",
+                    "id": 40704,
+                    "name": "프리츠 루메이",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 40152,
+                    "name": "Z52",
+                    "source": "상점에서 교환"
+                },
+                {
+                    "kind": "ship",
+                    "id": 40211,
+                    "name": "뒤스부르크",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 970305,
+                    "name": "아드미랄 히퍼·META",
+                    "source": "상점 교환 / 한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 40111,
+                    "name": "Z11",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 40109,
+                    "name": "Z9",
+                    "source": "「별빛 아래의 석양」 이벤트 보상"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3030,
+                    "name": "영원한 별의 잔향",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99155.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3031,
+                    "name": "오니솝터 프테라 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99156.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3032,
+                    "name": "오니솝터 프테라 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99156.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3033,
+                    "name": "오니솝터 프테라 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99156.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4077,
+                    "name": "녹슨 벤치탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101158.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4078,
+                    "name": "도장 열화탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101159.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4079,
+                    "name": "화염병탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101160.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4080,
+                    "name": "배기관 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101161.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4081,
+                    "name": "밸브 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101162.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4082,
+                    "name": "트렁크 건 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101163.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4083,
+                    "name": "강철 주먹 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101164.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4084,
+                    "name": "폭주 롤러 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101165.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4085,
+                    "name": "고압 스틴 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101166.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4086,
+                    "name": "러프 헌터 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101167.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4087,
+                    "name": "러프 헌터 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101167.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4088,
+                    "name": "러프 헌터 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101167.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4089,
+                    "name": "러프 타일러 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101168.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4090,
+                    "name": "러프 타일러 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101168.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4091,
+                    "name": "러프 타일러 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101168.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4092,
+                    "name": "러프 모터 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101169.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4093,
+                    "name": "러프 모터 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101169.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4094,
+                    "name": "러프 모터 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101169.webp"
+                },
+                {
+                    "kind": "furniture",
+                    "id": 293,
+                    "name": "저항군 본부 건물",
+                    "source": "한정 임무 클리어",
+                    "icon": "furnitureicon/fulicixunzhangicon.webp"
+                },
+                {
+                    "kind": "frame",
+                    "id": 333,
+                    "name": "하늘 밖의 별빛",
+                    "source": "「작전 준비·???」 이벤트 보상",
+                    "icon": "iconframe/333.webp"
+                },
+                {
+                    "kind": "equip",
+                    "id": 45160,
+                    "name": "533mm 4연장 자기 어뢰改",
+                    "source": "상점에서 교환",
+                    "rarity": "SSR",
+                    "icon": "equips/45160.webp"
+                },
+                {
+                    "kind": "medal",
+                    "id": 65500,
+                    "name": "저항의 별 기념 훈장",
+                    "source": "「별빛 아래의 석양」의 한정 임무 클리어",
+                    "icon": "medal/9001.webp"
+                }
+            ]
+        },
+        {
+            "id": 5,
+            "name": "새장에 갇힌 신의 빛",
+            "added": "2026-10-08",
+            "firstWindow": 1,
+            "rewards": [
+                {
+                    "kind": "ship",
+                    "id": 60508,
+                    "name": "라파엘로",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 60803,
+                    "name": "마조레 바라카",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 970508,
+                    "name": "안드레아 도리아·META",
+                    "source": "상점 교환 / 한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 60111,
+                    "name": "조수에 카르두치",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 60203,
+                    "name": "바르톨로메오 콜레오니",
+                    "source": "「새장에 갇힌 신의 빛」 이벤트 보상"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4113,
+                    "name": "황금 고리탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101182.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4114,
+                    "name": "태양의 보석탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101183.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4115,
+                    "name": "황금 스캐럽탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101184.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4116,
+                    "name": "파라오 지팡이 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101185.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4117,
+                    "name": "태양신의 창 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101186.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4118,
+                    "name": "제사용 단도 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101187.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4119,
+                    "name": "영원한 피라미드 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101188.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4120,
+                    "name": "생명의 앙크 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101189.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4121,
+                    "name": "봉인 항아리탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101190.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4122,
+                    "name": "나일 여왕 만쥬 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101191.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4123,
+                    "name": "나일 여왕 만쥬 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101191.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4124,
+                    "name": "나일 여왕 만쥬 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101191.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4125,
+                    "name": "태양의 아이 만쥬 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101192.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4126,
+                    "name": "태양의 아이 만쥬 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101192.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4127,
+                    "name": "태양의 아이 만쥬 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101192.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4128,
+                    "name": "영생자 만쥬 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101193.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4129,
+                    "name": "영생자 만쥬 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101193.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4130,
+                    "name": "영생자 만쥬 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101193.webp"
+                },
+                {
+                    "kind": "furniture",
+                    "id": 295,
+                    "name": "영야의 왕관",
+                    "source": "한정 임무 클리어",
+                    "icon": "furnitureicon/lafeierxunzhangicon.webp"
+                },
+                {
+                    "kind": "frame",
+                    "id": 334,
+                    "name": "일필의 신광",
+                    "source": "「작전 준비·사르데냐 동맹」 이벤트 보상",
+                    "icon": "iconframe/334.webp"
+                },
+                {
+                    "kind": "equip",
+                    "id": 96240,
+                    "name": "시제형 406mm 3연장포 Model 1940改",
+                    "source": "상점에서 교환",
+                    "rarity": "UR",
+                    "icon": "equips/56240.webp"
+                },
+                {
+                    "kind": "medal",
+                    "id": 65540,
+                    "name": "신광의 날개 기념장",
+                    "source": "「새장에 갇힌 신의 빛」의 한정 임무 클리어",
+                    "icon": "medal/9021.webp"
+                }
+            ]
+        },
+        {
+            "id": 6,
+            "name": "높은 탑의 장미",
+            "added": "2026-10-08",
+            "firstWindow": 1,
+            "rewards": [
+                {
+                    "kind": "ship",
+                    "id": 20516,
+                    "name": "라이온",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 20138,
+                    "name": "트라팔가",
+                    "source": "상점에서 교환"
+                },
+                {
+                    "kind": "ship",
+                    "id": 20235,
+                    "name": "클레오파트라",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 970707,
+                    "name": "글로리어스·META",
+                    "source": "상점 교환 / 한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 20139,
+                    "name": "갤런트",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 20236,
+                    "name": "트리니다드",
+                    "source": "「높은 탑의 장미」 이벤트 보상"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4167,
+                    "name": "바다 쿠션탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101218.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4168,
+                    "name": "산호탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101219.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4169,
+                    "name": "바다 음료탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101220.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4170,
+                    "name": "바다 파라솔 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101221.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4171,
+                    "name": "바다 타월 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101222.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4172,
+                    "name": "조개 모빌 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101223.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4173,
+                    "name": "바다 브런치 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101224.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4174,
+                    "name": "휴대용 냉장고 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101225.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4175,
+                    "name": "모래성 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101226.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4176,
+                    "name": "시 바캉스 만쥬 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101227.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4177,
+                    "name": "시 바캉스 만쥬 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101227.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4178,
+                    "name": "시 바캉스 만쥬 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101227.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4179,
+                    "name": "세일링 만쥬 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101228.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4180,
+                    "name": "세일링 만쥬 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101228.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4181,
+                    "name": "세일링 만쥬 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101228.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4182,
+                    "name": "카약 만쥬 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101229.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4183,
+                    "name": "카약 만쥬 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101229.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4184,
+                    "name": "카약 만쥬 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101229.webp"
+                },
+                {
+                    "kind": "furniture",
+                    "id": 303,
+                    "name": "장미의 탑 미니어처",
+                    "source": "한정 임무 클리어",
+                    "icon": "furnitureicon/shixunzhangicon.webp"
+                },
+                {
+                    "kind": "frame",
+                    "id": 335,
+                    "name": "장미의 서약",
+                    "source": "「작전 준비·영주 제국」 이벤트 보상",
+                    "icon": "iconframe/335.webp"
+                },
+                {
+                    "kind": "equip",
+                    "id": 24400,
+                    "name": "시제형 406mm 3연장포 Mk.II",
+                    "source": "상점에서 교환",
+                    "rarity": "UR",
+                    "icon": "equips/24400.webp"
+                },
+                {
+                    "kind": "medal",
+                    "id": 65602,
+                    "name": "높은 탑의 장미 기념장",
+                    "source": "「높은 탑의 장미」의 한정 임무 클리어",
+                    "icon": "medal/9051.webp"
+                }
+            ]
+        },
+        {
+            "id": 7,
+            "name": "심연 아래의 비밀",
+            "added": "2026-10-08",
+            "firstWindow": 1,
+            "rewards": [
+                {
+                    "kind": "ship",
+                    "id": 80401,
+                    "name": "마세나",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 80601,
+                    "name": "부아 벨루",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 80105,
+                    "name": "르 아르디",
+                    "source": "상점 교환 / 한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 80303,
+                    "name": "뒤켄",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 80204,
+                    "name": "뒤게 트루앵",
+                    "source": "「심연 아래의 비밀」 이벤트 보상"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3050,
+                    "name": "아이스 스피어탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99171.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3051,
+                    "name": "아이시클 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99172.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3052,
+                    "name": "프로즌 윙",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99173.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 3053,
+                    "name": "프로즌 오라",
+                    "source": "상점에서 교환",
+                    "icon": "equips/99174.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4204,
+                    "name": "적청빛 나비탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101301.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4205,
+                    "name": "엘더 엘프의 화살탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101302.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4206,
+                    "name": "속사 마법탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101303.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4207,
+                    "name": "매직 브룸 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101304.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4208,
+                    "name": "엘더 엘프의 화살 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101305.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4209,
+                    "name": "엘프 완드 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101306.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4210,
+                    "name": "마술 모자 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101307.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4211,
+                    "name": "특제 마법주 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101308.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4212,
+                    "name": "마도서 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101309.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4213,
+                    "name": "질퍽질퍽한 슬라임 비행기 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101310.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4214,
+                    "name": "질퍽질퍽한 슬라임 비행기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101310.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4215,
+                    "name": "질퍽질퍽한 슬라임 비행기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101310.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4216,
+                    "name": "데몬 슬라임 비행기 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101311.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4217,
+                    "name": "데몬 슬라임 비행기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101311.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4218,
+                    "name": "데몬 슬라임 비행기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101311.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4219,
+                    "name": "가고일 슬라임 비행기 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101312.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4220,
+                    "name": "가고일 슬라임 비행기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101312.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4221,
+                    "name": "가고일 슬라임 비행기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101312.webp"
+                },
+                {
+                    "kind": "furniture",
+                    "id": 314,
+                    "name": "은택성의 미니어처",
+                    "source": "한정 임무 클리어",
+                    "icon": "furnitureicon/masainaxunzhangicon.webp"
+                },
+                {
+                    "kind": "medal",
+                    "id": 65665,
+                    "name": "심연 아래 기념 훈장",
+                    "source": "「심연 아래의 비밀」의 한정 임무 클리어",
+                    "icon": "medal/9081.webp"
+                }
+            ]
+        },
+        {
+            "id": 8,
+            "name": "아마하라에 바치는 춤",
+            "added": "2026-10-08",
+            "firstWindow": 1,
+            "rewards": [
+                {
+                    "kind": "ship",
+                    "id": 30716,
+                    "name": "하쿠호",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 31702,
+                    "name": "이404",
+                    "source": "상점에서 교환"
+                },
+                {
+                    "kind": "ship",
+                    "id": 30516,
+                    "name": "오미",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 30320,
+                    "name": "아사마",
+                    "source": "상점 교환 / 한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 30227,
+                    "name": "미나세",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 30192,
+                    "name": "타에카제",
+                    "source": "「아마하라에 바치는 춤」 이벤트 보상"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4222,
+                    "name": "도깨비불탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101401.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4223,
+                    "name": "봉황의 깃털탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101402.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4224,
+                    "name": "매듭탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101403.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4225,
+                    "name": "붉은 벚꽃 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101404.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4226,
+                    "name": "금목서 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101405.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4227,
+                    "name": "푸른 소나무 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101406.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4228,
+                    "name": "등롱 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101407.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4229,
+                    "name": "호리병 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101408.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4230,
+                    "name": "회전 낫 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101409.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4231,
+                    "name": "구름 속 벚꽃 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101410.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4232,
+                    "name": "구름 속 벚꽃 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101410.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4233,
+                    "name": "구름 속 벚꽃 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101410.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4234,
+                    "name": "구름 속 금목서 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101411.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4235,
+                    "name": "구름 속 금목서 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101411.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4236,
+                    "name": "구름 속 금목서 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101411.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4237,
+                    "name": "구름 속 푸른 소나무 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101412.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4238,
+                    "name": "구름 속 푸른 소나무 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101412.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4239,
+                    "name": "구름 속 푸른 소나무 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101412.webp"
+                },
+                {
+                    "kind": "furniture",
+                    "id": 316,
+                    "name": "아마하라 주전 미니어처",
+                    "source": "한정 임무 클리어",
+                    "icon": "furnitureicon/baifengxunzhangicon.webp"
+                },
+                {
+                    "kind": "frame",
+                    "id": 336,
+                    "name": "봉명 아마하라",
+                    "source": "「작전 준비·천역 아마하라」 이벤트 보상",
+                    "icon": "iconframe/336.webp"
+                },
+                {
+                    "kind": "equip",
+                    "id": 38260,
+                    "name": "류세이·改",
+                    "source": "상점에서 교환",
+                    "rarity": "SSR",
+                    "icon": "equips/38260.webp"
+                },
+                {
+                    "kind": "medal",
+                    "id": 65685,
+                    "name": "천역 아마하라 기념 훈장",
+                    "source": "「아마하라에 바치는 춤」의 한정 임무 클리어",
+                    "icon": "medal/9091.webp"
+                }
+            ]
+        },
+        {
+            "id": 9,
+            "name": "창공에 울리는 소리",
+            "added": "2026-12-03",
+            "firstWindow": 2,
+            "rewards": [
+                {
+                    "kind": "ship",
+                    "id": 10716,
+                    "name": "렉싱턴II",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 10110,
+                    "name": "윌리엄 D 포터",
+                    "source": "상점에서 교환"
+                },
+                {
+                    "kind": "ship",
+                    "id": 10725,
+                    "name": "카우펜스",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 970209,
+                    "name": "클리블랜드·META",
+                    "source": "상점 교환 / 한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 10235,
+                    "name": "패서디나",
+                    "source": "한정 건조"
+                },
+                {
+                    "kind": "ship",
+                    "id": 10155,
+                    "name": "클래런스 K 브론슨",
+                    "source": "「창공에 울리는 소리」 이벤트 보상"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4258,
+                    "name": "샴페인 잔탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101601.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4259,
+                    "name": "핑크 리본탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101602.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4260,
+                    "name": "컬러풀 마이크탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101603.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4261,
+                    "name": "하트 메뉴 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101604.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4262,
+                    "name": "메이드 샴페인 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101605.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4263,
+                    "name": "블랙 카드 어뢰",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101606.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4264,
+                    "name": "미러볼 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101607.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4265,
+                    "name": "다트판 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101608.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4266,
+                    "name": "토끼귀 포탄",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101609.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4267,
+                    "name": "케이크 만쥬 함재기 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101610.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4268,
+                    "name": "케이크 만쥬 함재기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101610.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4269,
+                    "name": "케이크 만쥬 함재기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101610.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4270,
+                    "name": "토끼귀 만쥬 함재기 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101611.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4271,
+                    "name": "토끼귀 만쥬 함재기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101611.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4272,
+                    "name": "토끼귀 만쥬 함재기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101611.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4273,
+                    "name": "흑집사 만쥬 함재기 (뇌격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101612.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4274,
+                    "name": "흑집사 만쥬 함재기 (전투)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101612.webp"
+                },
+                {
+                    "kind": "equipSkin",
+                    "id": 4275,
+                    "name": "흑집사 만쥬 함재기 (폭격)",
+                    "source": "상점에서 교환",
+                    "icon": "equips/101612.webp"
+                },
+                {
+                    "kind": "furniture",
+                    "id": 323,
+                    "name": "이사회 천문대 미니어처",
+                    "source": "한정 임무 클리어",
+                    "icon": "furnitureicon/tianwentaixunzhangicon.webp"
+                },
+                {
+                    "kind": "frame",
+                    "id": 337,
+                    "name": "다크 시 스펙터",
+                    "source": "「작전 준비·월계 실험」 이벤트 보상",
+                    "icon": "iconframe/337.webp"
+                },
+                {
+                    "kind": "equip",
+                    "id": 17280,
+                    "name": "F4U(VBF-94 중대)",
+                    "source": "상점에서 교환",
+                    "rarity": "SSR",
+                    "icon": "equips/17280.webp"
+                },
+                {
+                    "kind": "medal",
+                    "id": 65785,
+                    "name": "창공의 별 기념장",
+                    "source": "「창공에 울리는 소리」의 한정 임무 클리어",
+                    "icon": "medal/9111.webp"
+                }
+            ]
+        }
+    ]
+}

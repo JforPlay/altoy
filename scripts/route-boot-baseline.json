@@ -13,9 +13,9 @@
       "html": [
         {
           "path": "/altoy/simulators/fleet-sim/",
-          "raw": 38707,
-          "gzip": 8577,
-          "brotli": 7961
+          "raw": 38633,
+          "gzip": 8567,
+          "brotli": 7955
         }
       ],
       "js": [
@@ -123,9 +123,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/ship-stat-table.js",
@@ -207,9 +207,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -283,15 +283,15 @@
         },
         {
           "path": "/altoy/data/ship_group_data.json",
-          "raw": 627702,
-          "gzip": 37471,
-          "brotli": 29015
+          "raw": 627837,
+          "gzip": 37477,
+          "brotli": 29019
         },
         {
           "path": "/altoy/data/ship_info_data.json",
-          "raw": 6285384,
-          "gzip": 352694,
-          "brotli": 219906
+          "raw": 6287545,
+          "gzip": 353064,
+          "brotli": 220067
         },
         {
           "path": "/altoy/data/shipgirl/fleet_tech_template.json",
@@ -307,59 +307,59 @@
         },
         {
           "path": "/altoy/data/sim/barrage_template.json",
-          "raw": 7843182,
-          "gzip": 404882,
-          "brotli": 324765
+          "raw": 7845643,
+          "gzip": 405012,
+          "brotli": 324943
         },
         {
           "path": "/altoy/data/sim/bullet_template.json",
-          "raw": 12356526,
-          "gzip": 577098,
-          "brotli": 359427
+          "raw": 12359676,
+          "gzip": 577248,
+          "brotli": 359533
         },
         {
           "path": "/altoy/data/sim/fleet_sim_dots.json",
-          "raw": 5016,
-          "gzip": 847,
-          "brotli": 827
+          "raw": 5079,
+          "gzip": 854,
+          "brotli": 833
         },
         {
           "path": "/altoy/data/sim/fleet_sim_graph.json",
-          "raw": 1104363,
-          "gzip": 112171,
-          "brotli": 89000
+          "raw": 1107293,
+          "gzip": 112431,
+          "brotli": 89255
         },
         {
           "path": "/altoy/data/sim/fleet_sim_passive_skills.json",
-          "raw": 1508303,
-          "gzip": 109439,
-          "brotli": 81994
+          "raw": 1515349,
+          "gzip": 109877,
+          "brotli": 82262
         },
         {
           "path": "/altoy/data/sim/spweapon_data.json",
-          "raw": 126118,
-          "gzip": 22823,
-          "brotli": 17262
+          "raw": 128484,
+          "gzip": 23193,
+          "brotli": 17525
         },
         {
           "path": "/altoy/data/sim/weapon_property.json",
-          "raw": 14655297,
-          "gzip": 962498,
-          "brotli": 615052
+          "raw": 14659523,
+          "gzip": 963080,
+          "brotli": 615313
         }
       ],
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 38707,
-          "gzip": 8577,
-          "brotli": 7961
+          "raw": 38633,
+          "gzip": 8567,
+          "brotli": 7955
         },
         "js": {
           "count": 32,
-          "raw": 535205,
-          "gzip": 181733,
-          "brotli": 174010
+          "raw": 535350,
+          "gzip": 181834,
+          "brotli": 174113
         },
         "css": {
           "count": 3,
@@ -369,29 +369,29 @@
         },
         "json": {
           "count": 19,
-          "raw": 57831300,
-          "gzip": 3147817,
-          "brotli": 2039021
+          "raw": 57855838,
+          "gzip": 3150130,
+          "brotli": 2040523
         },
         "total": {
           "count": 55,
-          "raw": 58501282,
-          "gzip": 3357219,
-          "brotli": 2239400
+          "raw": 58525891,
+          "gzip": 3359623,
+          "brotli": 2240999
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 38707,
-          "gzip": 8577,
-          "brotli": 7961
+          "raw": 38633,
+          "gzip": 8567,
+          "brotli": 7955
         },
         "js": {
           "count": 32,
-          "raw": 535205,
-          "gzip": 181733,
-          "brotli": 174010
+          "raw": 535350,
+          "gzip": 181834,
+          "brotli": 174113
         },
         "css": {
           "count": 3,
@@ -401,15 +401,15 @@
         },
         "json": {
           "count": 19,
-          "raw": 57831300,
-          "gzip": 3147817,
-          "brotli": 2039021
+          "raw": 57855838,
+          "gzip": 3150130,
+          "brotli": 2040523
         },
         "total": {
           "count": 55,
-          "raw": 58501282,
-          "gzip": 3357219,
-          "brotli": 2239400
+          "raw": 58525891,
+          "gzip": 3359623,
+          "brotli": 2240999
         }
       },
       "problems": []
@@ -424,9 +424,9 @@
       "html": [
         {
           "path": "/altoy/shipgirl/shipgirl-info/",
-          "raw": 32946,
-          "gzip": 8287,
-          "brotli": 7736
+          "raw": 32872,
+          "gzip": 8286,
+          "brotli": 7734
         }
       ],
       "js": [
@@ -456,9 +456,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/ship-stat-table.js",
@@ -474,15 +474,15 @@
         },
         {
           "path": "/altoy/js/shipgirl/shipgirl-info.data.js",
-          "raw": 13132,
-          "gzip": 4315,
-          "brotli": 4073
+          "raw": 13677,
+          "gzip": 4502,
+          "brotli": 4260
         },
         {
           "path": "/altoy/js/shipgirl/shipgirl-info.detail.js",
-          "raw": 35490,
-          "gzip": 9951,
-          "brotli": 9465
+          "raw": 38157,
+          "gzip": 10764,
+          "brotli": 10284
         },
         {
           "path": "/altoy/js/shipgirl/shipgirl-info.equip-slots.js",
@@ -540,9 +540,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -553,10 +553,10 @@
           "brotli": 9129
         },
         {
-          "path": "/altoy/_assets/shipgirl-info.DV-oMxdn.css",
-          "raw": 46491,
-          "gzip": 8795,
-          "brotli": 8556
+          "path": "/altoy/_assets/shipgirl-info.CpMUpAkx.css",
+          "raw": 48281,
+          "gzip": 9103,
+          "brotli": 8868
         }
       ],
       "json": [
@@ -586,73 +586,73 @@
         },
         {
           "path": "/altoy/data/ship_info_lite.json",
-          "raw": 332450,
-          "gzip": 23904,
-          "brotli": 21109
+          "raw": 332447,
+          "gzip": 23911,
+          "brotli": 21120
         }
       ],
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 32946,
-          "gzip": 8287,
-          "brotli": 7736
+          "raw": 32872,
+          "gzip": 8286,
+          "brotli": 7734
         },
         "js": {
           "count": 19,
-          "raw": 303335,
-          "gzip": 97041,
-          "brotli": 92160
+          "raw": 306692,
+          "gzip": 98142,
+          "brotli": 93269
         },
         "css": {
           "count": 2,
-          "raw": 95567,
-          "gzip": 18209,
-          "brotli": 17685
+          "raw": 97357,
+          "gzip": 18517,
+          "brotli": 17997
         },
         "json": {
           "count": 5,
-          "raw": 350099,
-          "gzip": 26555,
-          "brotli": 23423
+          "raw": 350096,
+          "gzip": 26562,
+          "brotli": 23434
         },
         "total": {
           "count": 27,
-          "raw": 781947,
-          "gzip": 150092,
-          "brotli": 141004
+          "raw": 787017,
+          "gzip": 151507,
+          "brotli": 142434
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 32946,
-          "gzip": 8287,
-          "brotli": 7736
+          "raw": 32872,
+          "gzip": 8286,
+          "brotli": 7734
         },
         "js": {
           "count": 19,
-          "raw": 303335,
-          "gzip": 97041,
-          "brotli": 92160
+          "raw": 306692,
+          "gzip": 98142,
+          "brotli": 93269
         },
         "css": {
           "count": 2,
-          "raw": 95567,
-          "gzip": 18209,
-          "brotli": 17685
+          "raw": 97357,
+          "gzip": 18517,
+          "brotli": 17997
         },
         "json": {
           "count": 5,
-          "raw": 350099,
-          "gzip": 26555,
-          "brotli": 23423
+          "raw": 350096,
+          "gzip": 26562,
+          "brotli": 23434
         },
         "total": {
           "count": 27,
-          "raw": 781947,
-          "gzip": 150092,
-          "brotli": 141004
+          "raw": 787017,
+          "gzip": 151507,
+          "brotli": 142434
         }
       },
       "problems": []
@@ -667,9 +667,9 @@
       "html": [
         {
           "path": "/altoy/shipgirl/shipgirl-stats/",
-          "raw": 30739,
-          "gzip": 7437,
-          "brotli": 6993
+          "raw": 30665,
+          "gzip": 7434,
+          "brotli": 6989
         }
       ],
       "js": [
@@ -699,9 +699,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/ship-stat-table.js",
@@ -753,9 +753,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -793,9 +793,9 @@
         },
         {
           "path": "/altoy/data/ship_info_data.json",
-          "raw": 6285384,
-          "gzip": 352694,
-          "brotli": 219906
+          "raw": 6287545,
+          "gzip": 353064,
+          "brotli": 220067
         },
         {
           "path": "/altoy/data/shipgirl/fleet_tech_goal.json",
@@ -807,15 +807,15 @@
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 30739,
-          "gzip": 7437,
-          "brotli": 6993
+          "raw": 30665,
+          "gzip": 7434,
+          "brotli": 6989
         },
         "js": {
           "count": 14,
-          "raw": 234838,
-          "gzip": 71236,
-          "brotli": 67871
+          "raw": 234983,
+          "gzip": 71337,
+          "brotli": 67974
         },
         "css": {
           "count": 2,
@@ -825,29 +825,29 @@
         },
         "json": {
           "count": 5,
-          "raw": 6320370,
-          "gzip": 356119,
-          "brotli": 222942
+          "raw": 6322531,
+          "gzip": 356489,
+          "brotli": 223103
         },
         "total": {
           "count": 22,
-          "raw": 6652929,
-          "gzip": 447623,
-          "brotli": 310182
+          "raw": 6655161,
+          "gzip": 448091,
+          "brotli": 310442
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 30739,
-          "gzip": 7437,
-          "brotli": 6993
+          "raw": 30665,
+          "gzip": 7434,
+          "brotli": 6989
         },
         "js": {
           "count": 14,
-          "raw": 234838,
-          "gzip": 71236,
-          "brotli": 67871
+          "raw": 234983,
+          "gzip": 71337,
+          "brotli": 67974
         },
         "css": {
           "count": 2,
@@ -857,15 +857,15 @@
         },
         "json": {
           "count": 5,
-          "raw": 6320370,
-          "gzip": 356119,
-          "brotli": 222942
+          "raw": 6322531,
+          "gzip": 356489,
+          "brotli": 223103
         },
         "total": {
           "count": 22,
-          "raw": 6652929,
-          "gzip": 447623,
-          "brotli": 310182
+          "raw": 6655161,
+          "gzip": 448091,
+          "brotli": 310442
         }
       },
       "problems": []
@@ -880,9 +880,9 @@
       "html": [
         {
           "path": "/altoy/island/",
-          "raw": 28619,
-          "gzip": 6528,
-          "brotli": 6062
+          "raw": 28545,
+          "gzip": 6524,
+          "brotli": 6059
         }
       ],
       "js": [
@@ -936,9 +936,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/synced-storage.js",
@@ -948,9 +948,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -1008,15 +1008,15 @@
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 28619,
-          "gzip": 6528,
-          "brotli": 6062
+          "raw": 28545,
+          "gzip": 6524,
+          "brotli": 6059
         },
         "js": {
           "count": 11,
-          "raw": 207141,
-          "gzip": 62459,
-          "brotli": 59377
+          "raw": 207286,
+          "gzip": 62560,
+          "brotli": 59480
         },
         "css": {
           "count": 3,
@@ -1032,23 +1032,23 @@
         },
         "total": {
           "count": 20,
-          "raw": 859526,
-          "gzip": 134776,
-          "brotli": 122485
+          "raw": 859597,
+          "gzip": 134873,
+          "brotli": 122585
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 28619,
-          "gzip": 6528,
-          "brotli": 6062
+          "raw": 28545,
+          "gzip": 6524,
+          "brotli": 6059
         },
         "js": {
           "count": 11,
-          "raw": 207141,
-          "gzip": 62459,
-          "brotli": 59377
+          "raw": 207286,
+          "gzip": 62560,
+          "brotli": 59480
         },
         "css": {
           "count": 3,
@@ -1064,9 +1064,9 @@
         },
         "total": {
           "count": 20,
-          "raw": 859526,
-          "gzip": 134776,
-          "brotli": 122485
+          "raw": 859597,
+          "gzip": 134873,
+          "brotli": 122585
         }
       },
       "problems": []
@@ -1081,9 +1081,9 @@
       "html": [
         {
           "path": "/altoy/island/",
-          "raw": 28619,
-          "gzip": 6528,
-          "brotli": 6062
+          "raw": 28545,
+          "gzip": 6524,
+          "brotli": 6059
         }
       ],
       "js": [
@@ -1143,9 +1143,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/synced-storage.js",
@@ -1155,9 +1155,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -1215,15 +1215,15 @@
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 28619,
-          "gzip": 6528,
-          "brotli": 6062
+          "raw": 28545,
+          "gzip": 6524,
+          "brotli": 6059
         },
         "js": {
           "count": 12,
-          "raw": 217675,
-          "gzip": 66058,
-          "brotli": 62873
+          "raw": 217820,
+          "gzip": 66159,
+          "brotli": 62976
         },
         "css": {
           "count": 3,
@@ -1239,23 +1239,23 @@
         },
         "total": {
           "count": 21,
-          "raw": 1001012,
-          "gzip": 148381,
-          "brotli": 132160
+          "raw": 1001083,
+          "gzip": 148478,
+          "brotli": 132260
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 28619,
-          "gzip": 6528,
-          "brotli": 6062
+          "raw": 28545,
+          "gzip": 6524,
+          "brotli": 6059
         },
         "js": {
           "count": 12,
-          "raw": 217675,
-          "gzip": 66058,
-          "brotli": 62873
+          "raw": 217820,
+          "gzip": 66159,
+          "brotli": 62976
         },
         "css": {
           "count": 3,
@@ -1271,9 +1271,9 @@
         },
         "total": {
           "count": 21,
-          "raw": 1001012,
-          "gzip": 148381,
-          "brotli": 132160
+          "raw": 1001083,
+          "gzip": 148478,
+          "brotli": 132260
         }
       },
       "problems": []
@@ -1286,9 +1286,9 @@
       "html": [
         {
           "path": "/altoy/privacy/",
-          "raw": 23488,
-          "gzip": 6498,
-          "brotli": 5835
+          "raw": 23414,
+          "gzip": 6493,
+          "brotli": 5838
         }
       ],
       "js": [
@@ -1318,9 +1318,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/synced-storage.js",
@@ -1330,9 +1330,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -1347,9 +1347,9 @@
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 23488,
-          "gzip": 6498,
-          "brotli": 5835
+          "raw": 23414,
+          "gzip": 6493,
+          "brotli": 5838
         },
         "js": {
           "count": 0,
@@ -1371,23 +1371,23 @@
         },
         "total": {
           "count": 1,
-          "raw": 23488,
-          "gzip": 6498,
-          "brotli": 5835
+          "raw": 23414,
+          "gzip": 6493,
+          "brotli": 5838
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 23488,
-          "gzip": 6498,
-          "brotli": 5835
+          "raw": 23414,
+          "gzip": 6493,
+          "brotli": 5838
         },
         "js": {
           "count": 7,
-          "raw": 129424,
-          "gzip": 41309,
-          "brotli": 39286
+          "raw": 129569,
+          "gzip": 41410,
+          "brotli": 39389
         },
         "css": {
           "count": 1,
@@ -1403,9 +1403,9 @@
         },
         "total": {
           "count": 9,
-          "raw": 201988,
-          "gzip": 57221,
-          "brotli": 54250
+          "raw": 202059,
+          "gzip": 57317,
+          "brotli": 54356
         }
       },
       "problems": []
@@ -1421,9 +1421,9 @@
       "html": [
         {
           "path": "/altoy/story-viewer/event-story/",
-          "raw": 31568,
-          "gzip": 8450,
-          "brotli": 7605
+          "raw": 31494,
+          "gzip": 8448,
+          "brotli": 7885
         }
       ],
       "js": [
@@ -1471,9 +1471,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/story-viewer/event-story.filter.js",
@@ -1573,9 +1573,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -1595,29 +1595,29 @@
       "json": [
         {
           "path": "/altoy/data/story-viewer/event_story_index.json",
-          "raw": 74196,
-          "gzip": 11987,
-          "brotli": 10544
+          "raw": 74327,
+          "gzip": 11993,
+          "brotli": 10555
         },
         {
           "path": "/altoy/data/story-viewer/shipgirl_data.json",
-          "raw": 439758,
-          "gzip": 51349,
-          "brotli": 45012
+          "raw": 440086,
+          "gzip": 51389,
+          "brotli": 45028
         }
       ],
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 31568,
-          "gzip": 8450,
-          "brotli": 7605
+          "raw": 31494,
+          "gzip": 8448,
+          "brotli": 7885
         },
         "js": {
           "count": 25,
-          "raw": 332307,
-          "gzip": 104059,
-          "brotli": 98621
+          "raw": 332452,
+          "gzip": 104160,
+          "brotli": 98724
         },
         "css": {
           "count": 2,
@@ -1627,29 +1627,29 @@
         },
         "json": {
           "count": 2,
-          "raw": 513954,
-          "gzip": 63336,
-          "brotli": 55556
+          "raw": 514413,
+          "gzip": 63382,
+          "brotli": 55583
         },
         "total": {
           "count": 30,
-          "raw": 956355,
-          "gzip": 192322,
-          "brotli": 177668
+          "raw": 956885,
+          "gzip": 192467,
+          "brotli": 178078
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 31568,
-          "gzip": 8450,
-          "brotli": 7605
+          "raw": 31494,
+          "gzip": 8448,
+          "brotli": 7885
         },
         "js": {
           "count": 25,
-          "raw": 332307,
-          "gzip": 104059,
-          "brotli": 98621
+          "raw": 332452,
+          "gzip": 104160,
+          "brotli": 98724
         },
         "css": {
           "count": 2,
@@ -1659,15 +1659,15 @@
         },
         "json": {
           "count": 2,
-          "raw": 513954,
-          "gzip": 63336,
-          "brotli": 55556
+          "raw": 514413,
+          "gzip": 63382,
+          "brotli": 55583
         },
         "total": {
           "count": 30,
-          "raw": 956355,
-          "gzip": 192322,
-          "brotli": 177668
+          "raw": 956885,
+          "gzip": 192467,
+          "brotli": 178078
         }
       },
       "problems": []
@@ -1682,9 +1682,9 @@
       "html": [
         {
           "path": "/altoy/skin/skin-list-viewer/",
-          "raw": 24879,
-          "gzip": 6544,
-          "brotli": 6048
+          "raw": 24805,
+          "gzip": 6539,
+          "brotli": 6040
         }
       ],
       "js": [
@@ -1714,15 +1714,15 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/skin/skin.data.js",
-          "raw": 12384,
-          "gzip": 4187,
-          "brotli": 4019
+          "raw": 12758,
+          "gzip": 4259,
+          "brotli": 4090
         },
         {
           "path": "/altoy/js/skin/skin.dates.js",
@@ -1732,21 +1732,21 @@
         },
         {
           "path": "/altoy/js/skin/skin.gid.js",
-          "raw": 2647,
-          "gzip": 1253,
-          "brotli": 1167
+          "raw": 3218,
+          "gzip": 1511,
+          "brotli": 1410
         },
         {
           "path": "/altoy/js/skin/skin.list.cards.js",
-          "raw": 9260,
+          "raw": 9273,
           "gzip": 3654,
           "brotli": 3464
         },
         {
           "path": "/altoy/js/skin/skin.list.model.js",
-          "raw": 13512,
-          "gzip": 5303,
-          "brotli": 5097
+          "raw": 13518,
+          "gzip": 5298,
+          "brotli": 5093
         },
         {
           "path": "/altoy/js/skin/skin.list.quick.js",
@@ -1762,9 +1762,9 @@
         },
         {
           "path": "/altoy/js/skin/skin.list.viewer.js",
-          "raw": 15648,
-          "gzip": 5554,
-          "brotli": 5328
+          "raw": 16095,
+          "gzip": 5682,
+          "brotli": 5446
         },
         {
           "path": "/altoy/js/synced-storage.js",
@@ -1774,9 +1774,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -1808,29 +1808,29 @@
         },
         {
           "path": "/altoy/data/skin/skin_release_dates.json",
-          "raw": 76170,
-          "gzip": 10997,
-          "brotli": 8607
+          "raw": 76222,
+          "gzip": 11014,
+          "brotli": 8614
         },
         {
           "path": "/altoy/data/skin/skin_voiceline_data_subset.json",
-          "raw": 1018280,
-          "gzip": 73075,
-          "brotli": 63248
+          "raw": 1019225,
+          "gzip": 73111,
+          "brotli": 63296
         }
       ],
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 24879,
-          "gzip": 6544,
-          "brotli": 6048
+          "raw": 24805,
+          "gzip": 6539,
+          "brotli": 6040
         },
         "js": {
           "count": 15,
-          "raw": 196419,
-          "gzip": 66690,
-          "brotli": 63417
+          "raw": 197975,
+          "gzip": 67244,
+          "brotli": 63948
         },
         "css": {
           "count": 2,
@@ -1840,29 +1840,29 @@
         },
         "json": {
           "count": 4,
-          "raw": 1895103,
-          "gzip": 109743,
-          "brotli": 93937
+          "raw": 1896100,
+          "gzip": 109796,
+          "brotli": 93992
         },
         "total": {
           "count": 22,
-          "raw": 2195319,
-          "gzip": 198550,
-          "brotli": 178528
+          "raw": 2197798,
+          "gzip": 199152,
+          "brotli": 179106
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 24879,
-          "gzip": 6544,
-          "brotli": 6048
+          "raw": 24805,
+          "gzip": 6539,
+          "brotli": 6040
         },
         "js": {
           "count": 15,
-          "raw": 196419,
-          "gzip": 66690,
-          "brotli": 63417
+          "raw": 197975,
+          "gzip": 67244,
+          "brotli": 63948
         },
         "css": {
           "count": 2,
@@ -1872,15 +1872,15 @@
         },
         "json": {
           "count": 4,
-          "raw": 1895103,
-          "gzip": 109743,
-          "brotli": 93937
+          "raw": 1896100,
+          "gzip": 109796,
+          "brotli": 93992
         },
         "total": {
           "count": 22,
-          "raw": 2195319,
-          "gzip": 198550,
-          "brotli": 178528
+          "raw": 2197798,
+          "gzip": 199152,
+          "brotli": 179106
         }
       },
       "problems": []
@@ -1895,9 +1895,9 @@
       "html": [
         {
           "path": "/altoy/shipgirl/research-tracker/",
-          "raw": 21672,
-          "gzip": 5736,
-          "brotli": 5125
+          "raw": 21598,
+          "gzip": 5733,
+          "brotli": 5390
         }
       ],
       "js": [
@@ -1927,9 +1927,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/shipgirl/research-tracker.js",
@@ -1957,9 +1957,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -1991,15 +1991,15 @@
         },
         {
           "path": "/altoy/data/ship_group_data.json",
-          "raw": 627702,
-          "gzip": 37471,
-          "brotli": 29015
+          "raw": 627837,
+          "gzip": 37477,
+          "brotli": 29019
         },
         {
           "path": "/altoy/data/ship_info_lite.json",
-          "raw": 332450,
-          "gzip": 23904,
-          "brotli": 21109
+          "raw": 332447,
+          "gzip": 23911,
+          "brotli": 21120
         },
         {
           "path": "/altoy/data/shipgirl/archive_drop_index.json",
@@ -2017,15 +2017,15 @@
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 21672,
-          "gzip": 5736,
-          "brotli": 5125
+          "raw": 21598,
+          "gzip": 5733,
+          "brotli": 5390
         },
         "js": {
           "count": 10,
-          "raw": 188422,
-          "gzip": 58335,
-          "brotli": 55529
+          "raw": 188567,
+          "gzip": 58436,
+          "brotli": 55632
         },
         "css": {
           "count": 2,
@@ -2035,29 +2035,29 @@
         },
         "json": {
           "count": 6,
-          "raw": 995041,
-          "gzip": 65357,
-          "brotli": 53653
+          "raw": 995173,
+          "gzip": 65370,
+          "brotli": 53668
         },
         "total": {
           "count": 19,
-          "raw": 1269129,
-          "gzip": 141997,
-          "brotli": 126424
+          "raw": 1269332,
+          "gzip": 142108,
+          "brotli": 126807
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 21672,
-          "gzip": 5736,
-          "brotli": 5125
+          "raw": 21598,
+          "gzip": 5733,
+          "brotli": 5390
         },
         "js": {
           "count": 10,
-          "raw": 188422,
-          "gzip": 58335,
-          "brotli": 55529
+          "raw": 188567,
+          "gzip": 58436,
+          "brotli": 55632
         },
         "css": {
           "count": 2,
@@ -2067,15 +2067,15 @@
         },
         "json": {
           "count": 6,
-          "raw": 995041,
-          "gzip": 65357,
-          "brotli": 53653
+          "raw": 995173,
+          "gzip": 65370,
+          "brotli": 53668
         },
         "total": {
           "count": 19,
-          "raw": 1269129,
-          "gzip": 141997,
-          "brotli": 126424
+          "raw": 1269332,
+          "gzip": 142108,
+          "brotli": 126807
         }
       },
       "problems": []
@@ -2090,9 +2090,9 @@
       "html": [
         {
           "path": "/altoy/skin/equip-skin-viewer/",
-          "raw": 23430,
-          "gzip": 6379,
-          "brotli": 5708
+          "raw": 23356,
+          "gzip": 6369,
+          "brotli": 5703
         }
       ],
       "js": [
@@ -2122,9 +2122,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/simulators/physics/acc-table.js",
@@ -2284,9 +2284,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -2318,23 +2318,23 @@
         },
         {
           "path": "/altoy/data/equip/equip_skin_theme_template.json",
-          "raw": 12943,
-          "gzip": 6054,
-          "brotli": 4035
+          "raw": 12958,
+          "gzip": 6061,
+          "brotli": 4309
         }
       ],
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 23430,
-          "gzip": 6379,
-          "brotli": 5708
+          "raw": 23356,
+          "gzip": 6369,
+          "brotli": 5703
         },
         "js": {
           "count": 32,
-          "raw": 302643,
-          "gzip": 97285,
-          "brotli": 92501
+          "raw": 302788,
+          "gzip": 97386,
+          "brotli": 92604
         },
         "css": {
           "count": 3,
@@ -2344,29 +2344,29 @@
         },
         "json": {
           "count": 2,
-          "raw": 1240659,
-          "gzip": 103700,
-          "brotli": 77822
+          "raw": 1240674,
+          "gzip": 103707,
+          "brotli": 78096
         },
         "total": {
           "count": 38,
-          "raw": 1636158,
-          "gzip": 221874,
-          "brotli": 189896
+          "raw": 1636244,
+          "gzip": 221972,
+          "brotli": 190268
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 23430,
-          "gzip": 6379,
-          "brotli": 5708
+          "raw": 23356,
+          "gzip": 6369,
+          "brotli": 5703
         },
         "js": {
           "count": 32,
-          "raw": 302643,
-          "gzip": 97285,
-          "brotli": 92501
+          "raw": 302788,
+          "gzip": 97386,
+          "brotli": 92604
         },
         "css": {
           "count": 3,
@@ -2376,15 +2376,15 @@
         },
         "json": {
           "count": 2,
-          "raw": 1240659,
-          "gzip": 103700,
-          "brotli": 77822
+          "raw": 1240674,
+          "gzip": 103707,
+          "brotli": 78096
         },
         "total": {
           "count": 38,
-          "raw": 1636158,
-          "gzip": 221874,
-          "brotli": 189896
+          "raw": 1636244,
+          "gzip": 221972,
+          "brotli": 190268
         }
       },
       "problems": []
@@ -2399,9 +2399,9 @@
       "html": [
         {
           "path": "/altoy/map/map-viewer/",
-          "raw": 25140,
-          "gzip": 6390,
-          "brotli": 5967
+          "raw": 25066,
+          "gzip": 6383,
+          "brotli": 5964
         }
       ],
       "js": [
@@ -2461,9 +2461,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/synced-storage.js",
@@ -2473,9 +2473,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -2495,9 +2495,9 @@
       "json": [
         {
           "path": "/altoy/data/maps/map_data_lite.json",
-          "raw": 289749,
-          "gzip": 31615,
-          "brotli": 23669
+          "raw": 290642,
+          "gzip": 31762,
+          "brotli": 23782
         },
         {
           "path": "/altoy/data/maps/world_chapter_random.json",
@@ -2509,15 +2509,15 @@
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 25140,
-          "gzip": 6390,
-          "brotli": 5967
+          "raw": 25066,
+          "gzip": 6383,
+          "brotli": 5964
         },
         "js": {
           "count": 12,
-          "raw": 220746,
-          "gzip": 65542,
-          "brotli": 62470
+          "raw": 220891,
+          "gzip": 65643,
+          "brotli": 62573
         },
         "css": {
           "count": 2,
@@ -2527,29 +2527,29 @@
         },
         "json": {
           "count": 2,
-          "raw": 384967,
-          "gzip": 39043,
-          "brotli": 28811
+          "raw": 385860,
+          "gzip": 39190,
+          "brotli": 28924
         },
         "total": {
           "count": 17,
-          "raw": 702891,
-          "gzip": 124899,
-          "brotli": 110704
+          "raw": 703855,
+          "gzip": 125140,
+          "brotli": 110917
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 25140,
-          "gzip": 6390,
-          "brotli": 5967
+          "raw": 25066,
+          "gzip": 6383,
+          "brotli": 5964
         },
         "js": {
           "count": 12,
-          "raw": 220746,
-          "gzip": 65542,
-          "brotli": 62470
+          "raw": 220891,
+          "gzip": 65643,
+          "brotli": 62573
         },
         "css": {
           "count": 2,
@@ -2559,15 +2559,15 @@
         },
         "json": {
           "count": 2,
-          "raw": 384967,
-          "gzip": 39043,
-          "brotli": 28811
+          "raw": 385860,
+          "gzip": 39190,
+          "brotli": 28924
         },
         "total": {
           "count": 17,
-          "raw": 702891,
-          "gzip": 124899,
-          "brotli": 110704
+          "raw": 703855,
+          "gzip": 125140,
+          "brotli": 110917
         }
       },
       "problems": []
@@ -2582,9 +2582,9 @@
       "html": [
         {
           "path": "/altoy/skin/skin-detail-viewer/",
-          "raw": 32137,
-          "gzip": 8964,
-          "brotli": 8406
+          "raw": 34570,
+          "gzip": 9560,
+          "brotli": 8980
         }
       ],
       "js": [
@@ -2632,9 +2632,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/skin/skin.audio.js",
@@ -2644,9 +2644,9 @@
         },
         {
           "path": "/altoy/js/skin/skin.data.js",
-          "raw": 12384,
-          "gzip": 4187,
-          "brotli": 4019
+          "raw": 12758,
+          "gzip": 4259,
+          "brotli": 4090
         },
         {
           "path": "/altoy/js/skin/skin.dates.js",
@@ -2668,9 +2668,9 @@
         },
         {
           "path": "/altoy/js/skin/skin.detail.viewer.js",
-          "raw": 42917,
-          "gzip": 13670,
-          "brotli": 13261
+          "raw": 44163,
+          "gzip": 14069,
+          "brotli": 13624
         },
         {
           "path": "/altoy/js/skin/skin.expression.js",
@@ -2680,9 +2680,9 @@
         },
         {
           "path": "/altoy/js/skin/skin.gid.js",
-          "raw": 2647,
-          "gzip": 1253,
-          "brotli": 1167
+          "raw": 3218,
+          "gzip": 1511,
+          "brotli": 1410
         },
         {
           "path": "/altoy/js/skin/skin.voice-alt.js",
@@ -2698,9 +2698,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -2711,88 +2711,82 @@
           "brotli": 9129
         },
         {
-          "path": "/altoy/_assets/skin-detail-viewer.HYyQgMjk.css",
-          "raw": 31330,
-          "gzip": 6292,
-          "brotli": 6102
-        },
-        {
-          "path": "/altoy/_assets/skin.C4mmq2ti.css",
-          "raw": 5813,
-          "gzip": 1362,
-          "brotli": 1230
+          "path": "/altoy/_assets/skin-detail-viewer.BieYoTlY.css",
+          "raw": 31584,
+          "gzip": 6347,
+          "brotli": 6154
         }
       ],
       "json": [
         {
           "path": "/altoy/data/skin/skin_voiceline_index.json",
-          "raw": 333616,
-          "gzip": 57363,
-          "brotli": 50999
+          "raw": 334001,
+          "gzip": 57366,
+          "brotli": 51019
         }
       ],
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 32137,
-          "gzip": 8964,
-          "brotli": 8406
+          "raw": 34570,
+          "gzip": 9560,
+          "brotli": 8980
         },
         "js": {
           "count": 19,
-          "raw": 301018,
-          "gzip": 100069,
-          "brotli": 95568
+          "raw": 303354,
+          "gzip": 100899,
+          "brotli": 96348
         },
         "css": {
-          "count": 3,
-          "raw": 86219,
-          "gzip": 17068,
-          "brotli": 16461
+          "count": 2,
+          "raw": 80660,
+          "gzip": 15761,
+          "brotli": 15283
         },
         "json": {
           "count": 1,
-          "raw": 333616,
-          "gzip": 57363,
-          "brotli": 50999
+          "raw": 334001,
+          "gzip": 57366,
+          "brotli": 51019
         },
         "total": {
-          "count": 24,
-          "raw": 752990,
-          "gzip": 183464,
-          "brotli": 171434
+          "count": 23,
+          "raw": 752585,
+          "gzip": 183586,
+          "brotli": 171630
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 32137,
-          "gzip": 8964,
-          "brotli": 8406
+          "raw": 34570,
+          "gzip": 9560,
+          "brotli": 8980
         },
         "js": {
           "count": 19,
-          "raw": 301018,
-          "gzip": 100069,
-          "brotli": 95568
+          "raw": 303354,
+          "gzip": 100899,
+          "brotli": 96348
         },
         "css": {
-          "count": 3,
-          "raw": 86219,
-          "gzip": 17068,
-          "brotli": 16461
+          "count": 2,
+          "raw": 80660,
+          "gzip": 15761,
+          "brotli": 15283
         },
         "json": {
           "count": 1,
-          "raw": 333616,
-          "gzip": 57363,
-          "brotli": 50999
+          "raw": 334001,
+          "gzip": 57366,
+          "brotli": 51019
         },
         "total": {
-          "count": 24,
-          "raw": 752990,
-          "gzip": 183464,
-          "brotli": 171434
+          "count": 23,
+          "raw": 752585,
+          "gzip": 183586,
+          "brotli": 171630
         }
       },
       "problems": []
@@ -2807,9 +2801,9 @@
       "html": [
         {
           "path": "/altoy/simulators/cross-fleet-barrages/",
-          "raw": 24058,
-          "gzip": 6630,
-          "brotli": 6132
+          "raw": 23984,
+          "gzip": 6623,
+          "brotli": 6131
         }
       ],
       "js": [
@@ -2839,9 +2833,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/simulators/cross-fleet.main.js",
@@ -3013,9 +3007,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -3047,35 +3041,35 @@
         },
         {
           "path": "/altoy/data/sim/skill_data_template.json",
-          "raw": 2045478,
-          "gzip": 269274,
-          "brotli": 208607
+          "raw": 2050899,
+          "gzip": 270151,
+          "brotli": 209451
         },
         {
           "path": "/altoy/data/sim/skill_weapon_data.json",
-          "raw": 4199520,
-          "gzip": 121068,
-          "brotli": 80828
+          "raw": 4207356,
+          "gzip": 121275,
+          "brotli": 80991
         },
         {
           "path": "/altoy/data/sim/weapon_chunks/chunk_index.json",
-          "raw": 684795,
-          "gzip": 121192,
-          "brotli": 50160
+          "raw": 685315,
+          "gzip": 121142,
+          "brotli": 50216
         }
       ],
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 24058,
-          "gzip": 6630,
-          "brotli": 6132
+          "raw": 23984,
+          "gzip": 6623,
+          "brotli": 6131
         },
         "js": {
           "count": 34,
-          "raw": 327690,
-          "gzip": 106309,
-          "brotli": 101237
+          "raw": 327835,
+          "gzip": 106410,
+          "brotli": 101340
         },
         "css": {
           "count": 2,
@@ -3085,29 +3079,29 @@
         },
         "json": {
           "count": 5,
-          "raw": 9273161,
-          "gzip": 702170,
-          "brotli": 471153
+          "raw": 9286938,
+          "gzip": 703204,
+          "brotli": 472216
         },
         "total": {
           "count": 42,
-          "raw": 9689986,
-          "gzip": 828400,
-          "brotli": 591297
+          "raw": 9703834,
+          "gzip": 829528,
+          "brotli": 592462
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 24058,
-          "gzip": 6630,
-          "brotli": 6132
+          "raw": 23984,
+          "gzip": 6623,
+          "brotli": 6131
         },
         "js": {
           "count": 34,
-          "raw": 327690,
-          "gzip": 106309,
-          "brotli": 101237
+          "raw": 327835,
+          "gzip": 106410,
+          "brotli": 101340
         },
         "css": {
           "count": 2,
@@ -3117,15 +3111,15 @@
         },
         "json": {
           "count": 5,
-          "raw": 9273161,
-          "gzip": 702170,
-          "brotli": 471153
+          "raw": 9286938,
+          "gzip": 703204,
+          "brotli": 472216
         },
         "total": {
           "count": 42,
-          "raw": 9689986,
-          "gzip": 828400,
-          "brotli": 591297
+          "raw": 9703834,
+          "gzip": 829528,
+          "brotli": 592462
         }
       },
       "problems": []
@@ -3140,9 +3134,9 @@
       "html": [
         {
           "path": "/altoy/simulators/sim-aircraft/",
-          "raw": 22800,
-          "gzip": 6168,
-          "brotli": 5521
+          "raw": 22726,
+          "gzip": 6162,
+          "brotli": 5516
         }
       ],
       "js": [
@@ -3172,9 +3166,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/simulators/physics/acc-table.js",
@@ -3340,9 +3334,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -3380,23 +3374,23 @@
         },
         {
           "path": "/altoy/data/sim/weapon_chunks/chunk_index.json",
-          "raw": 684795,
-          "gzip": 121192,
-          "brotli": 50160
+          "raw": 685315,
+          "gzip": 121142,
+          "brotli": 50216
         }
       ],
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 22800,
-          "gzip": 6168,
-          "brotli": 5521
+          "raw": 22726,
+          "gzip": 6162,
+          "brotli": 5516
         },
         "js": {
           "count": 33,
-          "raw": 321788,
-          "gzip": 103483,
-          "brotli": 98534
+          "raw": 321933,
+          "gzip": 103584,
+          "brotli": 98637
         },
         "css": {
           "count": 2,
@@ -3406,29 +3400,29 @@
         },
         "json": {
           "count": 4,
-          "raw": 13914038,
-          "gzip": 677836,
-          "brotli": 342402
+          "raw": 13914558,
+          "gzip": 677786,
+          "brotli": 342458
         },
         "total": {
           "count": 40,
-          "raw": 14323703,
-          "gzip": 800778,
-          "brotli": 459232
+          "raw": 14324294,
+          "gzip": 800823,
+          "brotli": 459386
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 22800,
-          "gzip": 6168,
-          "brotli": 5521
+          "raw": 22726,
+          "gzip": 6162,
+          "brotli": 5516
         },
         "js": {
           "count": 33,
-          "raw": 321788,
-          "gzip": 103483,
-          "brotli": 98534
+          "raw": 321933,
+          "gzip": 103584,
+          "brotli": 98637
         },
         "css": {
           "count": 2,
@@ -3438,15 +3432,15 @@
         },
         "json": {
           "count": 4,
-          "raw": 13914038,
-          "gzip": 677836,
-          "brotli": 342402
+          "raw": 13914558,
+          "gzip": 677786,
+          "brotli": 342458
         },
         "total": {
           "count": 40,
-          "raw": 14323703,
-          "gzip": 800778,
-          "brotli": 459232
+          "raw": 14324294,
+          "gzip": 800823,
+          "brotli": 459386
         }
       },
       "problems": []
@@ -3462,9 +3456,9 @@
       "html": [
         {
           "path": "/altoy/shipgirl/shipgirl-tracker/",
-          "raw": 34007,
-          "gzip": 8988,
-          "brotli": 8400
+          "raw": 33933,
+          "gzip": 8986,
+          "brotli": 8398
         }
       ],
       "js": [
@@ -3500,9 +3494,9 @@
         },
         {
           "path": "/altoy/js/pages.catalog.js",
-          "raw": 14390,
-          "gzip": 4722,
-          "brotli": 4519
+          "raw": 14408,
+          "gzip": 4746,
+          "brotli": 4548
         },
         {
           "path": "/altoy/js/shipgirl/shipgirl-tracker-utils.js",
@@ -3548,9 +3542,9 @@
         },
         {
           "path": "/altoy/js/utils.js",
-          "raw": 64495,
-          "gzip": 20396,
-          "brotli": 19511
+          "raw": 64622,
+          "gzip": 20473,
+          "brotli": 19585
         }
       ],
       "css": [
@@ -3588,9 +3582,9 @@
         },
         {
           "path": "/altoy/data/ship_group_data.json",
-          "raw": 627702,
-          "gzip": 37471,
-          "brotli": 29015
+          "raw": 627837,
+          "gzip": 37477,
+          "brotli": 29019
         },
         {
           "path": "/altoy/data/shipgirl/fleet_tech_goal.json",
@@ -3608,15 +3602,15 @@
       "bytesAtReady": {
         "html": {
           "count": 1,
-          "raw": 34007,
-          "gzip": 8988,
-          "brotli": 8400
+          "raw": 33933,
+          "gzip": 8986,
+          "brotli": 8398
         },
         "js": {
           "count": 14,
-          "raw": 293476,
-          "gzip": 87970,
-          "brotli": 83225
+          "raw": 293621,
+          "gzip": 88071,
+          "brotli": 83328
         },
         "css": {
           "count": 2,
@@ -3626,29 +3620,29 @@
         },
         "json": {
           "count": 6,
-          "raw": 672832,
-          "gzip": 41968,
-          "brotli": 32941
+          "raw": 672967,
+          "gzip": 41974,
+          "brotli": 32945
         },
         "total": {
           "count": 23,
-          "raw": 1091386,
-          "gzip": 155840,
-          "brotli": 141079
+          "raw": 1091592,
+          "gzip": 155945,
+          "brotli": 141184
         }
       },
       "bytes": {
         "html": {
           "count": 1,
-          "raw": 34007,
-          "gzip": 8988,
-          "brotli": 8400
+          "raw": 33933,
+          "gzip": 8986,
+          "brotli": 8398
         },
         "js": {
           "count": 14,
-          "raw": 293476,
-          "gzip": 87970,
-          "brotli": 83225
+          "raw": 293621,
+          "gzip": 88071,
+          "brotli": 83328
         },
         "css": {
           "count": 2,
@@ -3658,15 +3652,15 @@
         },
         "json": {
           "count": 6,
-          "raw": 672832,
-          "gzip": 41968,
-          "brotli": 32941
+          "raw": 672967,
+          "gzip": 41974,
+          "brotli": 32945
         },
         "total": {
           "count": 23,
-          "raw": 1091386,
-          "gzip": 155840,
-          "brotli": 141079
+          "raw": 1091592,
+          "gzip": 155945,
+          "brotli": 141184
         }
       },
       "problems": []

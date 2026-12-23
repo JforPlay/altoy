@@ -21,14 +21,20 @@ import { buildMudakChart, toRelativeRows } from './event-timeline.chart.js';
 // ===== State =====
 let eventData = [];
 let shipgirlNameMap = new Map(); // Map for O(1) name lookups — see findShipgirlByName
+let shipgirlByGid = new Map();   // gid → shipgirl, for the 선택 복각 view's ship rows
+// 선택 복각: notes load at boot (their timelineRows put the link on the #510/#521
+// cards); banner data, 별명 and the view module load on first entry (ensureRemaster).
+let remasterNotes = null;
+let remasterRows = new Set();
+let remasterFeature = null;
 let filteredEvents = [];
 let controlsReady = false;
 let groups = new Map();   // group key → group (event-timeline.groups.js buildGroups)
 let groupOf = new Map();  // event row object → its group
 let selectedGroupKey = null; // 타임라인 view: group whose runs are highlighted
-// 'timeline' | 'groups' | 'mudak' — plain UI pref (getStorageItem, not synced)
+// 'timeline' | 'groups' | 'mudak' | 'remaster' — plain UI pref (getStorageItem, not synced)
 const storedView = getStorageItem('eventTimelineView', 'timeline');
-let currentView = ['timeline', 'groups', 'mudak'].includes(storedView) ? storedView : 'timeline';
+let currentView = ['timeline', 'groups', 'mudak', 'remaster'].includes(storedView) ? storedView : 'timeline';
 let mudakMode = 'absolute'; // 무딱 차트 sub-mode; not persisted, resets on view entry
 
 // ===== DOM References =====
@@ -44,6 +50,9 @@ const eventCount = document.getElementById('eventCount');
 const viewTimelineBtn = document.getElementById('viewTimelineBtn');
 const viewGroupsBtn = document.getElementById('viewGroupsBtn');
 const viewMudakBtn = document.getElementById('viewMudakBtn');
+const viewRemasterBtn = document.getElementById('viewRemasterBtn');
+// Only the search box applies to the 선택 복각 view; these are disabled there.
+const nonSearchFilters = [categoryFilter, factionFilter, mudakFilter, rerunStatusFilter, showJpDatesFilter];
 const filterControls = [
     searchInput,
     clearBtn,
@@ -54,7 +63,8 @@ const filterControls = [
     showJpDatesFilter,
     viewTimelineBtn,
     viewGroupsBtn,
-    viewMudakBtn
+    viewMudakBtn,
+    viewRemasterBtn
 ].filter(Boolean);
 
 // ===== Data Loading =====
@@ -62,7 +72,7 @@ const filterControls = [
 document.addEventListener('DOMContentLoaded', async () => {
     if (!searchInput || !clearBtn || !categoryFilter || !factionFilter || !mudakFilter ||
         !rerunStatusFilter || !showJpDatesFilter || !eventList || !eventCount ||
-        !viewTimelineBtn || !viewGroupsBtn || !viewMudakBtn) {
+        !viewTimelineBtn || !viewGroupsBtn || !viewMudakBtn || !viewRemasterBtn) {
         console.warn('[Event Timeline] Required elements not found');
         return;
     }
@@ -81,10 +91,14 @@ async function loadData() {
     eventList.setAttribute('aria-busy', 'true');
 
     try {
-        const [eventsData, shipgirlRawData] = await Promise.all([
+        const [eventsData, shipgirlRawData, notesData] = await Promise.all([
             fetchJSONWithCache('data/kr_event_timeline.json'),
-            fetchJSONWithCache('data/ship_group_data.json')
+            fetchJSONWithCache('data/ship_group_data.json'),
+            // Optional: losing it only drops the 선택 복각 card links and notes.
+            fetchJSONWithCache('data/remaster_banner_notes.json').catch(() => null)
         ]);
+        remasterNotes = notesData;
+        remasterRows = new Set((notesData?.timelineRows ?? []).map(String));
 
         if (!Array.isArray(eventsData)) {
             throw new Error('Event timeline data was not an array');
@@ -92,6 +106,7 @@ async function loadData() {
 
         eventData = eventsData;
         shipgirlNameMap = new Map();
+        shipgirlByGid = new Map();
 
         // ship_group_data can be an array (some scripts output it that way) or an object
         // keyed by group id. Capture that key as the stable gid so the shipgirl-info link
@@ -99,7 +114,9 @@ async function loadData() {
         const indexShipgirl = (shipgirl, key) => {
             if (!shipgirl?.name) return;
             const gid = shipgirl.gid ?? shipgirl.id ?? shipgirl.group_id ?? key;
-            shipgirlNameMap.set(normalizeRomanNumerals(shipgirl.name.trim()), { ...shipgirl, gid });
+            const entry = { ...shipgirl, gid };
+            shipgirlNameMap.set(normalizeRomanNumerals(shipgirl.name.trim()), entry);
+            if (gid != null) shipgirlByGid.set(String(gid), entry);
         };
         if (Array.isArray(shipgirlRawData)) {
             shipgirlRawData.forEach(shipgirl => indexShipgirl(shipgirl, undefined));
@@ -152,6 +169,7 @@ function setupEventListeners() {
     viewTimelineBtn.addEventListener('click', () => setView('timeline'));
     viewGroupsBtn.addEventListener('click', () => setView('groups'));
     viewMudakBtn.addEventListener('click', () => setView('mudak'));
+    viewRemasterBtn.addEventListener('click', () => setView('remaster'));
 
     // Group selection: delegate on the list; links/buttons keep their behavior
     eventList.addEventListener('click', e => {
@@ -177,6 +195,7 @@ function setControlsDisabled(disabled) {
     filterControls.forEach(control => {
         control.disabled = disabled;
     });
+    if (!disabled) syncViewButtons(); // keep the 선택 복각 view's filters off
 }
 
 function populateFilters() {
@@ -211,10 +230,14 @@ function handleSearch() {
     filterEvents();
 }
 
-function clearSearch() {
+function clearSearchBox() {
     searchInput.value = '';
     clearBtn.classList.remove('visible');
     clearBtn.setAttribute('aria-hidden', 'true');
+}
+
+function clearSearch() {
+    clearSearchBox();
     searchInput.focus();
     filterEvents();
 }
@@ -276,6 +299,7 @@ function displayEvents() {
     eventList.setAttribute('aria-busy', 'false');
     if (currentView === 'groups') renderGroupView();
     else if (currentView === 'mudak') renderMudakView();
+    else if (currentView === 'remaster') renderRemaster();
     else renderTimelineView();
 }
 
@@ -310,6 +334,12 @@ function syncViewButtons() {
     viewTimelineBtn.classList.toggle('is-active', currentView === 'timeline');
     viewGroupsBtn.classList.toggle('is-active', currentView === 'groups');
     viewMudakBtn.classList.toggle('is-active', currentView === 'mudak');
+    viewRemasterBtn.classList.toggle('is-active', currentView === 'remaster');
+    // Only the search box applies to 선택 복각. Skipped while the boot load has
+    // every control disabled (setControlsDisabled re-syncs on enable).
+    if (!searchInput.disabled) {
+        nonSearchFilters.forEach(control => { control.disabled = currentView === 'remaster'; });
+    }
     // 차트 gets the full viewport width; other views keep the 1000px column
     document.querySelector('main.container')?.classList.toggle('container--wide', currentView === 'mudak');
 }
@@ -540,6 +570,56 @@ function formatRunDate(run) {
         return `${run.date.getFullYear()}.${run.date.getMonth() + 1}.${run.date.getDate()}`;
     }
     return (run.event.날짜 || '').trim() || '날짜 미상';
+}
+
+// ===== 선택 복각 view =====
+// Banner showcase for 선택형 경량화 복각 (event-timeline.remaster.js). Module,
+// banner data and equip 별명 load on first entry, once; a failure clears the
+// cached promise so the next entry retries.
+
+function ensureRemaster() {
+    remasterFeature ??= Promise.all([
+        import('./event-timeline.remaster.js'),
+        fetchJSONWithCache('data/event-timeline/remaster_banners.json'),
+        // Optional: without it the gear rows just lose their 별명.
+        fetchJSONWithCache('data/equip/equip_hearing.json').catch(() => null)
+    ]).then(([mod, data, hearing]) => {
+        if (!Array.isArray(data?.banners)) throw new Error('remaster_banners.json has no banners array');
+        return { mod, data, aliases: mod.parseEquipAliases(hearing) };
+    }).catch(error => {
+        remasterFeature = null;
+        throw error;
+    });
+    return remasterFeature;
+}
+
+async function renderRemaster() {
+    renderStatus(eventList, '데이터를 불러오는 중...', 'loading');
+    let feature;
+    try {
+        feature = await ensureRemaster();
+    } catch (error) {
+        console.error('Error loading 선택 복각 data:', error);
+        if (currentView !== 'remaster') return;
+        eventCount.textContent = '선택 복각 배너 0개';
+        renderState('데이터를 불러올 수 없습니다', 'data/event-timeline/remaster_banners.json', 'error');
+        return;
+    }
+    if (currentView !== 'remaster') return; // switched away while loading
+    feature.mod.renderRemasterView({
+        container: eventList,
+        countEl: eventCount,
+        data: feature.data,
+        notesByBanner: remasterNotes?.banners ?? {},
+        aliases: feature.aliases,
+        events: eventData,
+        query: normalizeRomanNumerals(searchInput.value.trim()).toLowerCase(),
+        now: new Date(),
+        findShipgirlByGid: gid => shipgirlByGid.get(String(gid)) ?? null,
+        createShipgirlIconLink,
+        createBadge,
+        renderState
+    });
 }
 
 // ===== 무딱 차트 view =====
@@ -839,6 +919,22 @@ function createEventCard(event) {
     const shipgirlsSection = createShipgirlsSection(event.함순이);
     if (shipgirlsSection) card.appendChild(shipgirlsSection);
 
+    if (remasterRows.has(String(event.ID))) {
+        const link = document.createElement('button');
+        link.type = 'button';
+        link.className = 'btn btn-secondary btn-sm remaster-link';
+        link.textContent = '선택 복각 배너 보기';
+        link.addEventListener('click', () => {
+            // A query that found this card matched its name, never a banner —
+            // keeping it would open an empty view.
+            clearSearchBox();
+            setView('remaster');
+            filterEvents(); // re-sync the timeline's filtered set with the cleared box
+            viewRemasterBtn.scrollIntoView({ block: 'nearest' });
+        });
+        card.appendChild(link);
+    }
+
     return card;
 }
 
@@ -1013,6 +1109,7 @@ function renderState(title, detail, type = 'empty') {
 window.addEventListener('pagehide', () => {
     eventData = [];
     shipgirlNameMap = new Map();
+    shipgirlByGid = new Map();
     filteredEvents = [];
     groups = new Map();
     groupOf = new Map();

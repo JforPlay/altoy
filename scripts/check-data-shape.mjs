@@ -340,6 +340,12 @@ export const MANIFEST = [
         'version': 'number',
         'presets': 'array',
     } },
+    // 선택 복각 banners (remaster_banner_process.py). Container only; per-reward fields are
+    // gated by tests/event-timeline/remaster-notes.test.mjs.
+    { file: 'event-timeline/remaster_banners.json', kind: 'object', fields: {
+        'windows': 'array',
+        'banners': 'array',
+    } },
     // Two-level: 3 pool objects (소형/중형/특형) each keyed by ship id → only container shape guarded.
     { file: 'shipgirl/ship_build_sim_data.json', kind: 'dict', fields: {} },
 ];

@@ -1,0 +1,312 @@
+/* event-timeline.remaster.css — 선택 복각 view (public/js/event-timeline.remaster.js).
+   Banner cards for 선택형 경량화 복각; 함순이 / 장비 rows (icon + text, so notes fit) flow
+   into an auto-fit grid so a 6-ship lineup takes 2 lines, not 6. */
+
+.remaster-window {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: 0 0.3125rem 1.25rem var(--shadow-color);
+}
+
+.remaster-card {
+  background: var(--card-bg);
+  color: var(--text-primary);
+  line-height: 1.6;
+  padding: 1.5625rem;
+  border-radius: 0.9375rem;
+  box-shadow: 0 0.3125rem 1.25rem var(--shadow-color);
+  min-width: 0;
+  /* Korean wraps at spaces, not mid-word; an unbroken run still wraps if it must. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.remaster-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.remaster-card-title {
+  font-size: 1.5em;
+  font-weight: bold;
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.remaster-origin {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+/* Memos are plain text: the banner memo just under the header, item memos under
+   their source line. Each line is led by a small dot, no indent; long memos are
+   clamped (3 / 2 lines) with a 더보기 toggle the JS shows only when cut off. */
+.remaster-banner-memo {
+  margin: -0.25rem 0 0.875rem;
+}
+
+.remaster-notes {
+  --clamp-lines: 3;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.remaster-section {
+  margin-top: 0.9375rem;
+  padding-top: 0.9375rem;
+  border-top: 2px solid var(--border-color);
+}
+
+.remaster-section-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 0.625rem;
+}
+
+.remaster-rows {
+  display: grid;
+  /* auto-fit: a lone item (usually the one 장비) stretches to the full width */
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+/* icon | name + source; a memo'd row adds a second line: 한줄평 tag | memo. */
+.remaster-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.375rem 0.75rem;
+  align-items: start;
+  min-width: 0;
+}
+
+.remaster-row-icon {
+  flex: none;
+  --remaster-icon: 3.5rem;
+}
+
+/* The page's shipgirl icons are 4.375rem; this view runs them a size down. */
+.remaster-row-icon .shipgirl-icon img,
+.remaster-row-icon .shipgirl-icon-placeholder {
+  width: var(--remaster-icon);
+  height: var(--remaster-icon);
+}
+
+/* Gear icon on the equip viewer's rarity background (weaponframes/bg*.webp),
+   same stacking as equip.style.css .equip-icon-wrapper. */
+.remaster-equip-frame {
+  position: relative;
+  width: var(--remaster-icon);
+  height: var(--remaster-icon);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-elevated);
+}
+
+.remaster-equip-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.remaster-equip-icon {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  object-fit: contain;
+  display: block;
+}
+
+.remaster-row-body {
+  min-width: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.remaster-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+}
+
+.remaster-row-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+a.remaster-row-name {
+  text-decoration: none;
+}
+
+a.remaster-row-name:hover {
+  text-decoration: underline;
+}
+
+.remaster-source {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.remaster-alias {
+  cursor: default;
+}
+
+.remaster-item-memo {
+  align-self: baseline;
+  min-width: 0;
+}
+
+.remaster-item-notes {
+  --clamp-lines: 2;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.remaster-note-line::before {
+  content: '';
+  display: inline-block;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  margin: 0 0.375rem 0.15em 0;
+  border-radius: 50%;
+  background: var(--text-muted);
+  vertical-align: middle;
+}
+
+.remaster-clamp:not(.is-open) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--clamp-lines);
+  overflow: hidden;
+}
+
+.remaster-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--accent-blue-text);
+  cursor: pointer;
+}
+
+.remaster-more:hover {
+  text-decoration: underline;
+}
+
+/* Flags a memo'd row under its icon, on the memo's first line; neutral like the dots. */
+.remaster-note-tag {
+  align-self: baseline;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.remaster-others {
+  margin-top: 0.9375rem;
+  padding-top: 0.9375rem;
+  border-top: 2px solid var(--border-color);
+}
+
+.remaster-others > summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.remaster-other-group {
+  margin-top: 0.75rem;
+}
+
+.remaster-other-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0 0 0.375rem;
+}
+
+.remaster-other-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.remaster-other-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  max-width: 100%;
+}
+
+.remaster-other-item img {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+  flex: none;
+}
+
+.remaster-link {
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .remaster-card {
+    padding: 1rem;
+  }
+
+  .remaster-card-title {
+    font-size: 1.25em;
+  }
+
+  .remaster-rows {
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.625rem 0.5rem;
+  }
+
+  .remaster-row {
+    column-gap: 0.5rem;
+  }
+
+  .remaster-row-icon {
+    --remaster-icon: 3.125rem;
+  }
+
+  /* The root font is smaller on phones, so mobile text keeps its earlier size
+     (12.25px / 11.4px) — only the icons run smaller here. */
+  .remaster-row-name {
+    font-size: 0.875rem;
+  }
+
+  .remaster-source {
+    font-size: 0.8125rem;
+  }
+
+  .remaster-note-tag {
+    font-size: 0.75rem;
+  }
+}

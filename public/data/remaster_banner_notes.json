@@ -1,0 +1,103 @@
+{
+    "timelineRows": ["510", "521"],
+    "banners": {
+        "2": {
+            "name": "강철의 날개와 바람",
+            "lines": [],
+            "items": {
+                "ship:10328": { "name": "피츠버그", "lines": [] },
+                "ship:10515": { "name": "인디애나", "lines": [] },
+                "ship:10233": { "name": "파고", "lines": [] },
+                "ship:10152": { "name": "벨", "lines": [] },
+                "ship:10809": { "name": "헤링", "lines": [] },
+                "equip:150360": { "name": "운송용 고속 드론", "lines": [] }
+            }
+        },
+        "3": {
+            "name": "깨워라, 창홍의 바람",
+            "lines": [],
+            "items": {
+                "ship:30715": { "name": "아마기(항공모함)", "lines": [] },
+                "ship:30225": { "name": "와타라세", "lines": [] },
+                "ship:970405": { "name": "히에이·META", "lines": [] },
+                "ship:30191": { "name": "스즈나미", "lines": [] },
+                "ship:30226": { "name": "아야세", "lines": [] }
+            }
+        },
+        "4": {
+            "name": "별빛 아래의 석양",
+            "lines": [],
+            "items": {
+                "ship:40704": { "name": "프리츠 루메이", "lines": [] },
+                "ship:40152": { "name": "Z52", "lines": [] },
+                "ship:40211": { "name": "뒤스부르크", "lines": [] },
+                "ship:970305": { "name": "아드미랄 히퍼·META", "lines": [] },
+                "ship:40111": { "name": "Z11", "lines": [] },
+                "ship:40109": { "name": "Z9", "lines": [] },
+                "equip:45160": { "name": "533mm 4연장 자기 어뢰改", "lines": [] }
+            }
+        },
+        "5": {
+            "name": "새장에 갇힌 신의 빛",
+            "lines": [],
+            "items": {
+                "ship:60508": { "name": "라파엘로", "lines": [] },
+                "ship:60803": { "name": "마조레 바라카", "lines": [] },
+                "ship:970508": { "name": "안드레아 도리아·META", "lines": [] },
+                "ship:60111": { "name": "조수에 카르두치", "lines": [] },
+                "ship:60203": { "name": "바르톨로메오 콜레오니", "lines": [] },
+                "equip:96240": { "name": "시제형 406mm 3연장포 Model 1940改", "lines": [] }
+            }
+        },
+        "6": {
+            "name": "높은 탑의 장미",
+            "lines": [],
+            "items": {
+                "ship:20516": { "name": "라이온", "lines": [] },
+                "ship:20138": { "name": "트라팔가", "lines": [] },
+                "ship:20235": { "name": "클레오파트라", "lines": [] },
+                "ship:970707": { "name": "글로리어스·META", "lines": [] },
+                "ship:20139": { "name": "갤런트", "lines": [] },
+                "ship:20236": { "name": "트리니다드", "lines": [] },
+                "equip:24400": { "name": "시제형 406mm 3연장포 Mk.II", "lines": [] }
+            }
+        },
+        "7": {
+            "name": "심연 아래의 비밀",
+            "lines": [],
+            "items": {
+                "ship:80401": { "name": "마세나", "lines": [] },
+                "ship:80601": { "name": "부아 벨루", "lines": [] },
+                "ship:80105": { "name": "르 아르디", "lines": [] },
+                "ship:80303": { "name": "뒤켄", "lines": [] },
+                "ship:80204": { "name": "뒤게 트루앵", "lines": [] }
+            }
+        },
+        "8": {
+            "name": "아마하라에 바치는 춤",
+            "lines": [],
+            "items": {
+                "ship:30716": { "name": "하쿠호", "lines": [] },
+                "ship:31702": { "name": "이404", "lines": [] },
+                "ship:30516": { "name": "오미", "lines": [] },
+                "ship:30320": { "name": "아사마", "lines": [] },
+                "ship:30227": { "name": "미나세", "lines": [] },
+                "ship:30192": { "name": "타에카제", "lines": [] },
+                "equip:38260": { "name": "류세이·改", "lines": [] }
+            }
+        },
+        "9": {
+            "name": "창공에 울리는 소리",
+            "lines": [],
+            "items": {
+                "ship:10716": { "name": "렉싱턴II", "lines": [] },
+                "ship:10110": { "name": "윌리엄 D 포터", "lines": [] },
+                "ship:10725": { "name": "카우펜스", "lines": [] },
+                "ship:970209": { "name": "클리블랜드·META", "lines": [] },
+                "ship:10235": { "name": "패서디나", "lines": [] },
+                "ship:10155": { "name": "클래런스 K 브론슨", "lines": [] },
+                "equip:17280": { "name": "F4U(VBF-94 중대)", "lines": [] }
+            }
+        }
+    }
+}

@@ -32,6 +32,9 @@ const MAPPINGS = [
     // Root of public/data on purpose: public/data/sim/ and public/data/shipgirl/
     // are WSL-generated trees, and a hand-maintained file is safer outside them.
     { src: 'src/data/fleet_sim_presets.json',   dest: 'public/data/fleet_sim_presets.json' },
+    // 선택 복각 view notes (event timeline), keyed by banner / reward ID. Root of
+    // public/data for the same reason: event-timeline/ holds the WSL-generated banners.
+    { src: 'src/data/remaster_banner_notes.json', dest: 'public/data/remaster_banner_notes.json' },
     // 한해 돌아보기: frozen per-year snapshots (scripts/recap-snapshot.mjs). One line per year.
     { src: 'src/data/recap/recap_2026.json',    dest: 'public/data/recap/recap_2026.json' },
     // Final poll totals (scripts/recap-results.mjs) get a line here only once published, together with
