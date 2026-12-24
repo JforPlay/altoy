@@ -365,17 +365,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         const equipLite = aircraftSimData.equipList.find(e => String(e.id) === String(equipId));
         simEngine.logToScreen(`Launching: ${equipLite?.name || equipId} (+${currentLevelIndex})`);
 
+        let armed = false;
         for (const wid of weaponIds) {
             const aircraftData = aircraftSimData.getAircraftTemplate(wid);
             if (!aircraftData?.weapon_ID) continue;
 
-            launchPlanes(simEngine, {
+            armed = launchPlanes(simEngine, {
                 aircraftData,
                 launcher: aircraftSimData.getWeaponById(wid),
                 from: () => simEngine.getEntityGamePos('mainfleet'),
                 getWeapon: (id) => aircraftSimData.getWeaponById(id),
                 onLaunch: (plane) => activeAircraft.push(plane),
-            });
+            }) || armed;
         }
+        if (!armed) simEngine.logToScreen('대공 무장만 있는 함재기라 수상 목표에는 발사하지 않습니다.');
     }
 });

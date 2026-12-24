@@ -28,7 +28,7 @@ function launch(weaponId, { enemy = { x: 15, y: 72 }, emitter } = {}) {
         bulletEngine: { gameToScreen: (x, y) => ({ x: (x + 120) * 5, y }), schedule: (t, fn) => { at = t; fn(); } },
     };
     const aircraftData = engine.getAircraft(weaponId);
-    launchPlanes(engine, {
+    const armed = launchPlanes(engine, {
         aircraftData, launcher: engine.resolveWeapon(weaponId, weapons), emitter,
         from: () => SHIP, getWeapon: (id) => engine.resolveWeapon(id, weapons),
         onLaunch: (plane) => {
@@ -38,7 +38,7 @@ function launch(weaponId, { enemy = { x: 15, y: 72 }, emitter } = {}) {
             planes.push(log);
         },
     });
-    return { aircraftData, planes };
+    return { aircraftData, planes, armed };
 }
 
 test('the launcher pattern decides how many planes leave, all from the ship', () => {
@@ -83,4 +83,29 @@ test('weaponSees: a sector looks along its axis, a square between two distances;
     const bomb = { search_type: 2, range: 1, angle: 25, axis_angle: -10 };
     assert.ok(weaponSees(bomb, 24, 30));
     assert.ok(!weaponSees(bomb, 26, 0) && !weaponSees(bomb, 9, 0) && !weaponSees(bomb, -5, 0));
+});
+
+test('AA guns stay silent on a stage with no enemy planes; every other weapon still fires', () => {
+    const { resolveWeapon, getAircraft } = SimulationEngine.prototype;
+    const sim = { resolveWeapon, getAircraft, allAircraftData: read('sim/aircraft_template.json') };
+    const typeOf = (id) => sim.resolveWeapon(id, weapons)?.type;
+    // One plane per payload that player equipment carries: guns only, guns + ordnance.
+    const seen = { only: 0, mixed: 0 };
+    for (const equip of Object.values(read('equip/equip_data_full.json'))) {
+        for (const id of equip.levels?.at(-1)?.weapon_id || []) {
+            const plane = sim.getAircraft(id);
+            const types = (plane?.weapon_ID || []).map(typeOf).filter(Boolean);
+            if (!types.includes(4)) continue;
+            const kind = types.every((type) => type === 4) ? 'only' : 'mixed';
+            if (seen[kind]++ >= 5) continue;
+            const { planes, armed } = launch(id);
+            assert.ok(planes.length, `${equip.name} still flies`);
+            for (const { fired } of planes) {
+                assert.ok(fired.every((f) => typeOf(f.id) !== 4), equip.name);
+                assert.equal(fired.length > 0, kind === 'mixed', equip.name);
+            }
+            assert.equal(armed, kind === 'mixed', equip.name);
+        }
+    }
+    assert.ok(seen.only && seen.mixed);
 });

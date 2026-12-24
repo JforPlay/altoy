@@ -61,17 +61,23 @@ const LAUNCH_TIME = 1;
  * Capped so a plane at flying height (15 up) stays below the top of our stage (85).
  */
 const PLANE_ROWS = { min: 33.6, max: 66 };
+/**
+ * A plane's AA guns (weapon_property.type ANTI_AIR). battleantiairunit.lua FilterTarget only ever
+ * picks enemy aircraft, and our stage has none. ANTI_SEA (17) guns do strafe ships and still fire.
+ */
+const ANTI_AIR = 4;
 
 /**
  * Launch the planes of one launcher; its barrage pattern says how many and when. They all leave
  * from the ship itself (the game drops the pattern's offsets) and spread out by wandering.
  * battlehiveunit.lua SingleFire: the shotgun emitter unless the skill names another.
  * `onLaunch` gets each plane as it leaves, so the caller can clear it.
+ * @returns {boolean} whether the planes carry anything to fire at a ship
  */
 export function launchPlanes(simEngine, { aircraftData, launcher, from, getWeapon, onLaunch, emitter, delay = 0 }) {
     const weapons = (aircraftData.weapon_ID || [])
         .map((id) => ({ id, weapon: getWeapon(id) }))
-        .filter(({ weapon }) => weapon);
+        .filter(({ weapon }) => weapon && weapon.type !== ANTI_AIR);
     for (const barrageId of launcher?.barrage_ID || []) {
         const barrage = simEngine.allBarrageData[barrageId];
         if (!barrage) continue;
@@ -91,6 +97,7 @@ export function launchPlanes(simEngine, { aircraftData, launcher, from, getWeapo
             });
         }
     }
+    return weapons.length > 0;
 }
 
 /** A plane always has its target; aim_type only decides whether the pattern turns toward it. */
