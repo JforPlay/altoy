@@ -835,7 +835,11 @@ const BASELINE = {
   //   전용 장비   5 now fire (checked 103 -> 104, disclosed 41 -> 36), silent 212 ->
   //              213 (112291, 아일라's inner 3-stack counter: it only filled by re-adding
   //              itself with the 2 s delay ignored; her own 112290 is unchanged)
-  displayed: { checked: 988, disclosed: 148, silent: 78    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2; 2026-12-10: +4, +1 disclosed
+  //
+  // MOVED 2026-12-24 by the 르 테리블·META data update — corpus growth only: the graph gained
+  // her nodes and no existing node changed; disclosed/silent held, 전용 장비 held entirely.
+  //   displayed  checked 988 -> 991 (802440 고속 영창, 802471 / 802472 염추의 재·르 테리블Ⅰ/Ⅱ)
+  displayed: { checked: 991, disclosed: 148, silent: 78    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2; 2026-12-10: +4, +1 disclosed; 2026-12-24: +3
   },
   spweapon: { checked: 104, disclosed: 36, silent: 213 },    // 2026-10-22: +2; 2026-11-05: +2; 2026-11-19: +1 checked, +1 disclosed, +2 silent; 2026-11-26: +7 silent; 2026-12-17: +2 checked, +1 disclosed, +4 silent
 };

@@ -231355,6 +231355,307 @@
         ]
     },
     {
+        "id": 30068,
+        "gid": 970115,
+        "sid": 9701151,
+        "nationality": 97,
+        "type": 1,
+        "rarity": "SSR",
+        "skill": {
+            "802471": {
+                "id": 802471,
+                "parent": 802471,
+                "upgrade": 802472,
+                "downgrade": null,
+                "requirement": "Limit Break 1",
+                "weapon_true": true
+            },
+            "802472": {
+                "id": 802472,
+                "parent": 802471,
+                "upgrade": null,
+                "downgrade": 802471,
+                "requirement": "Limit Break 3",
+                "weapon_true": true
+            },
+            "802440": {
+                "id": 802440,
+                "parent": 802440,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": true,
+                "attached_weapon_skill_id": [
+                    {
+                        "id": 802444
+                    },
+                    {
+                        "id": 802443,
+                        "time": 10
+                    }
+                ]
+            },
+            "802450": {
+                "id": 802450,
+                "parent": 802450,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": false
+            },
+            "802460": {
+                "id": 802460,
+                "parent": 802460,
+                "upgrade": null,
+                "downgrade": null,
+                "requirement": "Default",
+                "weapon_true": false
+            }
+        },
+        "base": {
+            "9701151": {
+                "health": 380,
+                "firepower": 33,
+                "torpedo": 51,
+                "antiair": 26,
+                "aviation": 0,
+                "reload": 73,
+                "accuracy": 52,
+                "evasion": 83,
+                "speed": 54,
+                "luck": 75,
+                "asw": 48
+            },
+            "9701152": {
+                "health": 473,
+                "firepower": 41,
+                "torpedo": 64,
+                "antiair": 32,
+                "aviation": 0,
+                "reload": 73,
+                "accuracy": 52,
+                "evasion": 83,
+                "speed": 54,
+                "luck": 75,
+                "asw": 60
+            },
+            "9701153": {
+                "health": 658,
+                "firepower": 58,
+                "torpedo": 89,
+                "antiair": 45,
+                "aviation": 0,
+                "reload": 73,
+                "accuracy": 52,
+                "evasion": 83,
+                "speed": 54,
+                "luck": 75,
+                "asw": 84
+            },
+            "9701154": {
+                "health": 936,
+                "firepower": 83,
+                "torpedo": 126,
+                "antiair": 64,
+                "aviation": 0,
+                "reload": 73,
+                "accuracy": 52,
+                "evasion": 83,
+                "speed": 54,
+                "luck": 75,
+                "asw": 119
+            }
+        },
+        "growth": {
+            "9701151": {
+                "health": 7704,
+                "firepower": 419,
+                "torpedo": 690,
+                "antiair": 355,
+                "aviation": 0,
+                "reload": 507,
+                "accuracy": 706,
+                "evasion": 1096,
+                "speed": 0,
+                "luck": 0,
+                "asw": 641
+            },
+            "9701152": {
+                "health": 7704,
+                "firepower": 419,
+                "torpedo": 690,
+                "antiair": 355,
+                "aviation": 0,
+                "reload": 507,
+                "accuracy": 706,
+                "evasion": 1096,
+                "speed": 0,
+                "luck": 0,
+                "asw": 641
+            },
+            "9701153": {
+                "health": 7704,
+                "firepower": 419,
+                "torpedo": 690,
+                "antiair": 355,
+                "aviation": 0,
+                "reload": 507,
+                "accuracy": 706,
+                "evasion": 1096,
+                "speed": 0,
+                "luck": 0,
+                "asw": 641
+            },
+            "9701154": {
+                "health": 7704,
+                "firepower": 419,
+                "torpedo": 690,
+                "antiair": 355,
+                "aviation": 0,
+                "reload": 507,
+                "accuracy": 706,
+                "evasion": 1096,
+                "speed": 0,
+                "luck": 0,
+                "asw": 641
+            }
+        },
+        "enhance": {
+            "health": 371,
+            "antiair": 27,
+            "accuracy": 51,
+            "evasion": 81,
+            "torpedo": 50,
+            "reload": 55
+        },
+        "armor": 1,
+        "base_list": {
+            "9701151": [
+                1,
+                1,
+                1
+            ],
+            "9701152": [
+                1,
+                1,
+                1
+            ],
+            "9701153": [
+                1,
+                2,
+                1
+            ],
+            "9701154": [
+                1,
+                2,
+                1
+            ]
+        },
+        "mounts": {
+            "9701151": [
+                1,
+                1,
+                1
+            ],
+            "9701152": [
+                1,
+                1,
+                1
+            ],
+            "9701153": [
+                1,
+                2,
+                1
+            ],
+            "9701154": [
+                1,
+                2,
+                1
+            ]
+        },
+        "description": [
+            "이벤트: META 연구실 - 정보 동기화"
+        ],
+        "name": "르 테리블·META",
+        "gift_dislike": [
+            180002,
+            180008
+        ],
+        "skin_id": 9701150,
+        "class_name": "르 테리블·META",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/9701150.webp",
+        "equip_1": [
+            1
+        ],
+        "equip_2": [
+            5
+        ],
+        "equip_3": [
+            6
+        ],
+        "equip_4": [
+            10,
+            14
+        ],
+        "equip_5": [
+            10,
+            14
+        ],
+        "equipment_proficiency": [
+            1.6,
+            1.25,
+            1.2
+        ],
+        "equipment_proficiency_base": [
+            1.4,
+            1.2,
+            1.15
+        ],
+        "preload_count": [
+            0,
+            1,
+            0
+        ],
+        "default_equip_list": [
+            100,
+            106,
+            104
+        ],
+        "tag_list": [
+            "LeTerribleMETA"
+        ],
+        "limit_break": [
+            {
+                "t": [
+                    "[염추의 재 - 르 테리블] 습득",
+                    "주포 보정 +5%"
+                ]
+            },
+            {
+                "t": [
+                    "어뢰 장전 수 +1",
+                    "시작 시 어뢰 +1",
+                    "주포 보정 +10%"
+                ]
+            },
+            {
+                "t": [
+                    "[염추의 재 - 르 테리블] 강화",
+                    "무기 보정 +5%"
+                ]
+            }
+        ],
+        "lb_bonus": "GNR",
+        "timer": null,
+        "light": false,
+        "heavy": false,
+        "special": false,
+        "limited": false,
+        "acquire": [
+            13
+        ]
+    },
+    {
         "id": 30003,
         "gid": 970201,
         "sid": 9702011,
@@ -272780,7 +273081,10 @@
             "이벤트: 개막! 천사들의 벽람 무대"
         ],
         "name": "리리엘 천사 공정대/리리사",
-        "gift_dislike": "",
+        "gift_dislike": [
+            180006,
+            180008
+        ],
         "skin_id": 11800010,
         "sp_weapon": {
             "icon": "15960",
@@ -272838,13 +273142,13 @@
             15
         ],
         "equipment_proficiency": [
-            1.4,
-            1.4,
+            1.45,
+            1.45,
             0.8
         ],
         "equipment_proficiency_base": [
-            1.2,
-            1.3,
+            1.25,
+            1.35,
             0.8
         ],
         "preload_count": [
@@ -273085,7 +273389,10 @@
             "이벤트: 개막! 천사들의 벽람 무대"
         ],
         "name": "미리엘라 천사 공정대/미카리",
-        "gift_dislike": "",
+        "gift_dislike": [
+            180006,
+            180009
+        ],
         "skin_id": 11800020,
         "sp_weapon": {
             "icon": "15980",

@@ -3585,14 +3585,14 @@
         "0"
       ],
       "box": [
-        577,
-        413,
-        126,
-        121
+        1011,
+        679,
+        223,
+        227
       ],
       "size": [
-        1400,
-        1364
+        2450,
+        2386
       ],
       "default": "0",
       "recovered_default": true,
@@ -7331,6 +7331,39 @@
       "base_url": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/output_expressions/900392/painting_n.png",
       "face_url_template": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/output_expressions/900392/painting_n_face_{faceId}.png"
     }
+  },
+  {
+    "id": "900565",
+    "name": "클레망소·META",
+    "painting": {
+      "faces": [
+        "3",
+        "4",
+        "7",
+        "1",
+        "8",
+        "6",
+        "2",
+        "5",
+        "0"
+      ],
+      "box": [
+        1860,
+        979,
+        133,
+        138
+      ],
+      "size": [
+        3754,
+        3272
+      ],
+      "default": "0",
+      "recovered_default": true,
+      "thumbs": true,
+      "base_url": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/output_expressions/900565/painting.png",
+      "face_url_template": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/output_expressions/900565/painting_face_{faceId}.png"
+    },
+    "painting_n": null
   },
   {
     "id": "900188",

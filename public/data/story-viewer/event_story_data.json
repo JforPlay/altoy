@@ -764130,6 +764130,21 @@
             }
         ]
     },
+    "387": {
+        "id": 387,
+        "name": "상자 속의 서막",
+        "description": "「상자 속의 서막」 DAY1 오픈",
+        "icon": "memorystoryline/InterludeOne_5",
+        "subtype": 1,
+        "year": null,
+        "dateRange": "",
+        "faction": "",
+        "ships": [],
+        "route": "deeplink",
+        "memory_id": [],
+        "deeplinkPath": "story-viewer/main-story/",
+        "deeplinkEventId": 98
+    },
     "1000": {
         "id": 1000,
         "name": "TB 육성 계획",

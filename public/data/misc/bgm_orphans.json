@@ -2388,6 +2388,10 @@
                 "label": "몽광의 아스트라리움"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "map",
                 "label": "SP 「몽광의 아스트라리움」"
             },
@@ -2426,10 +2430,6 @@
             {
                 "kind": "opsi",
                 "label": "대형 항공함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "엘리트 함대"
             }
         ],
         "year": null
@@ -3440,16 +3440,16 @@
                 "label": "몽광의 아스트라리움"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "map",
                 "label": "TS2 문명의 잔향"
             },
             {
                 "kind": "map",
                 "label": "HTS2 문명의 잔향"
-            },
-            {
-                "kind": "map",
-                "label": "TS2 수녀의 비가"
             }
         ],
         "year": null
@@ -11038,6 +11038,10 @@
                 "label": "회점의 전조"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "map",
                 "label": "B1 영원한 제국"
             },
@@ -11048,10 +11052,6 @@
             {
                 "kind": "map",
                 "label": "B3 유회 공간"
-            },
-            {
-                "kind": "map",
-                "label": "D1 영원한 제국"
             }
         ],
         "year": null
@@ -11273,6 +11273,10 @@
             {
                 "kind": "main",
                 "label": "창공에 울리는 소리"
+            },
+            {
+                "kind": "main",
+                "label": "상자 속의 서막"
             },
             {
                 "kind": "event",
@@ -11892,6 +11896,10 @@
                 "label": "성인 전의 동맹"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "event",
                 "label": "EP1-3 용병의 정보"
             },
@@ -11906,6 +11914,10 @@
             {
                 "kind": "event",
                 "label": "EP7-5 내일을 위해"
+            },
+            {
+                "kind": "event",
+                "label": "EP-4 모노크롬 게임Ⅲ"
             },
             {
                 "kind": "scene",
@@ -11970,6 +11982,10 @@
                 "label": "성인 전의 동맹"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "map",
                 "label": "SP 별빛 아래의 석양"
             },
@@ -12000,10 +12016,6 @@
             {
                 "kind": "opsi",
                 "label": "소형 항공 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "중형 항공 함대"
             }
         ],
         "year": null
@@ -12027,6 +12039,10 @@
             {
                 "kind": "main",
                 "label": "별빛 아래의 석양"
+            },
+            {
+                "kind": "main",
+                "label": "상자 속의 서막"
             },
             {
                 "kind": "map",
@@ -12063,10 +12079,6 @@
             {
                 "kind": "opsi",
                 "label": "대형 정찰 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "소형 주력 함대"
             }
         ],
         "year": null
@@ -12836,6 +12848,10 @@
             {
                 "kind": "scene",
                 "label": "LinerLogBookLayer"
+            },
+            {
+                "kind": "scene",
+                "label": "WinterFestival2025PassPage"
             }
         ],
         "year": 2024
@@ -14757,8 +14773,16 @@
                 "label": "높은 탑의 장미"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "event",
                 "label": "EP3-2 장미의 탑의 생존자"
+            },
+            {
+                "kind": "event",
+                "label": "EP-5 작은 가시"
             },
             {
                 "kind": "scene",
@@ -15375,6 +15399,10 @@
                 "label": "몽광의 아스트라리움"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "event",
                 "label": "EP1-2 골목길의 이상 현상"
             }
@@ -15905,6 +15933,10 @@
                 "label": "창공에 울리는 소리"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "map",
                 "label": "B1 베일 속의 전투·상"
             },
@@ -15943,10 +15975,6 @@
             {
                 "kind": "opsi",
                 "label": "소형 주력함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "중형 주력함대"
             }
         ],
         "year": null
@@ -15971,6 +15999,10 @@
             {
                 "kind": "main",
                 "label": "몽광의 아스트라리움"
+            },
+            {
+                "kind": "main",
+                "label": "상자 속의 서막"
             },
             {
                 "kind": "map",
@@ -16007,10 +16039,6 @@
             {
                 "kind": "opsi",
                 "label": "대형 정찰함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "소형 주력함대"
             }
         ],
         "year": 2026
@@ -16038,6 +16066,10 @@
             {
                 "kind": "main",
                 "label": "몽광의 아스트라리움"
+            },
+            {
+                "kind": "main",
+                "label": "상자 속의 서막"
             },
             {
                 "kind": "map",
@@ -16070,10 +16102,6 @@
             {
                 "kind": "opsi",
                 "label": "중형 정찰함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "대형 정찰함대"
             }
         ],
         "year": null
@@ -16653,6 +16681,10 @@
                 "label": "창공에 울리는 소리"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "event",
                 "label": "EPS-1 새 시대의 안내자"
             },
@@ -16671,6 +16703,10 @@
             {
                 "kind": "event",
                 "label": "EP7-4 특별계획함"
+            },
+            {
+                "kind": "event",
+                "label": "EP-1 페드레리아의 목소리"
             }
         ],
         "year": null
@@ -17612,6 +17648,10 @@
                 "label": "높은 탑의 장미"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "map",
                 "label": "B1 믿음직스러운 컴파일러"
             },
@@ -17646,10 +17686,6 @@
             {
                 "kind": "opsi",
                 "label": "소형 주력함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "중형 주력함대"
             }
         ],
         "year": null
@@ -18088,6 +18124,10 @@
                 "label": "높은 탑의 장미"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "map",
                 "label": "A1 쾌거"
             },
@@ -18126,10 +18166,6 @@
             {
                 "kind": "opsi",
                 "label": "중형 주력함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "대형 주력함대"
             }
         ],
         "year": null
@@ -18327,6 +18363,29 @@
             }
         ],
         "year": 2024
+    },
+    "theme-maxiimmelmann-ironbloodmeta": {
+        "name": "theme-maxiimmelmann-ironbloodmeta",
+        "cues": [
+            "湮烬之核~铁龙~_shade"
+        ],
+        "tracks": [
+            {
+                "cue": "湮烬之核~铁龙~_shade",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/theme-maxiimmelmann-ironbloodmeta/%E6%B9%AE%E7%83%AC%E4%B9%8B%E6%A0%B8~%E9%93%81%E9%BE%99~_shade.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
+                "kind": "scene",
+                "label": "BlackSunOmenPage"
+            }
+        ],
+        "year": null
     },
     "theme-merkuriameta": {
         "name": "theme-merkuriameta",
@@ -18877,16 +18936,16 @@
                 "label": "몽광의 아스트라리움"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "map",
                 "label": "EXTRA 「판도라의 소원」"
             },
             {
                 "kind": "map",
                 "label": "A2 파멸의 노래"
-            },
-            {
-                "kind": "map",
-                "label": "C2 파멸의 노래"
             }
         ],
         "year": null
@@ -18906,6 +18965,10 @@
             {
                 "kind": "main",
                 "label": "몽광의 아스트라리움"
+            },
+            {
+                "kind": "main",
+                "label": "상자 속의 서막"
             },
             {
                 "kind": "event",
@@ -19380,6 +19443,10 @@
                 "label": "창공에 울리는 소리"
             },
             {
+                "kind": "main",
+                "label": "상자 속의 서막"
+            },
+            {
                 "kind": "map",
                 "label": "B1 또 다른 계획"
             },
@@ -19410,10 +19477,6 @@
             {
                 "kind": "opsi",
                 "label": "중형 정찰 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "대형 정찰 함대"
             }
         ],
         "year": null
@@ -20630,6 +20693,10 @@
             },
             {
                 "kind": "scene",
+                "label": "BlackFriday2026DiscountCNPage"
+            },
+            {
+                "kind": "scene",
                 "label": "BlackFridayGiftPageInCH"
             },
             {
@@ -20651,10 +20718,6 @@
             {
                 "kind": "scene",
                 "label": "HolidayVillaHotSpringScene"
-            },
-            {
-                "kind": "scene",
-                "label": "SkinGuide1Page"
             }
         ],
         "year": 2023

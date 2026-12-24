@@ -10871,6 +10871,10 @@
         "name": "？？？",
         "icon": null
     },
+    "900565": {
+        "name": "클레망소·META",
+        "icon": null
+    },
     "901010": {
         "name": "르 마르스 ",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/901010.webp"
@@ -11378,6 +11382,10 @@
     "9701140": {
         "name": "케르생·META",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/9701140.webp"
+    },
+    "9701150": {
+        "name": "르 테리블·META",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/9701150.webp"
     },
     "9702010": {
         "name": "헬레나·META",

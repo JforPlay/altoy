@@ -1811,14 +1811,34 @@
     },
     "98": {
         "id": 98,
-        "name": "기대해주세요",
-        "description": "기대해주세요",
+        "name": "상자 속의 서막",
+        "description": "「3―― 2―― 1―― 자~ 카운트다운 끝! 다들 준비가 됐든 안 됐든, 게임은 이미 시작됐어~」",
+        "summary": "",
+        "shipnation": [
+            97,
+            2,
+            1,
+            4
+        ],
+        "bgm": "story-whiterichard-chasing",
+        "link_event": [
+            99
+        ],
+        "chapter": 5,
+        "column": 62,
+        "row": 0,
+        "icon": "InterludeOne_5"
+    },
+    "99": {
+        "id": 99,
+        "name": "敬请期待",
+        "description": "敬请期待",
         "summary": "",
         "shipnation": 0,
         "bgm": "",
         "link_event": "",
         "chapter": 0,
-        "column": 62,
+        "column": 63,
         "row": 0,
         "icon": ""
     }

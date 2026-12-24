@@ -354693,6 +354693,185 @@
         "ex_chat_status":0
     },
     {
+        "클뜯 id":9701150,
+        "클뜯 함순이 id":970115,
+        "함순이 이름":"르 테리블·META",
+        "한글 함순이 + 스킨 이름":"르 테리블·META",
+        "전체 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/output_expressions\/9701150\/painting.png",
+        "확대 일러":null,
+        "sd 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_chibi\/9701150.webp",
+        "아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_icon\/9701150.webp",
+        "쥬스타 아이콘 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_qicon\/9701150.webp",
+        "깔끔한 일러":"https:\/\/raw.githubusercontent.com\/JforPlay\/data_for_toy\/main\/skin_shipyard\/9701150.webp",
+        "설명":"네, 지휘관님에 대해서는 잘 알고 있지요. 「META」 르 테리블, 여기서 기다리고 있었습니다. 놀라셨나요? 후후후, 지식을 향한 탐구심으로 가득 찬 지휘관님의 눈, 정말 아름답군요.",
+        "자기소개":{
+            "voiceline":"저는 「META」 르 테리블, 흑양 성좌의 사서지요. 관리하는 책의 총수는…… 무려 900만 666권에 달합니다. 자, 지휘관님. 마음속에 품은 의문을 질문으로 만들어 던져 보세요. 대답할지 말지는―― 제 기분에 달렸답니다♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/profile.opus"
+        },
+        "메인1":{
+            "voiceline":"여긴 꽤 좋은 곳이군요. 평화롭고 조용하고…… 이렇게 여유롭게 독서를 즐긴 것도 정말 오랜만이에요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/main_1.opus"
+        },
+        "메인2":{
+            "voiceline":"집무실의 차는 최상급이라고 할 수 있겠지만, 장서 쪽은…… 흠, 때로는 책을 조금 덜 읽는 것도 나쁘진 않겠군요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/main_2.opus"
+        },
+        "메인3":{
+            "voiceline":"흠……? 후후, 지휘관님은 또 이상한 일에 발목을 잡히셨군요. 마침 여기에 도움이 될 만한 책이 두 권쯤 있는데―― 한 권 골라 보시죠♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/main_3.opus"
+        },
+        "전투개시":{
+            "voiceline":"조금만 더 책 속 세상에 빠져 있고 싶었는데…",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/warcry.opus"
+        },
+        "상세확인":{
+            "voiceline":"하늘에 걸린 달이 속삭이고, 밤하늘을 수놓은 별들이 글자를 엮어―― 말들이 모여야 비로소 책이 태어나는 법…… 아무도 모르는 내일에, 당신은 과연 어떤 이야기를 남길까요?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/detail.opus"
+        },
+        "드랍 설명":{
+            "voiceline":"르 팡타스크급 구축함<color=#92fc63>(해당 META 캐릭터 보유 중일 시, 보상은 캐릭터 결정으로 전환되며, 「META 연구실」-「에너지 활성화」에서 사용)<\/color>",
+            "voicelink":null
+        },
+        "의뢰 완료":{
+            "voiceline":"의뢰팀이 돌아왔다는 건 제가 부탁한 책도 도착했다는 뜻이겠죠……가시죠, 지휘관님. 책을 받으러 말이죠♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/expedition.opus"
+        },
+        "실망":{
+            "voiceline":"……도서관 안에서는 정숙해 주시길 바랍니다. 지휘관님.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/feeling1.opus"
+        },
+        "낯섦":{
+            "voiceline":"책 속에 담긴 지식과 지혜, 무한한 비밀과 셀 수 없이 많은 삶―― 저는 독서를 좋아한답니다. 당신도 저와 같기를 바라요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/feeling2.opus"
+        },
+        "호감":{
+            "voiceline":"무척 신경 써 주시는 것 같군요. 하지만 안타깝게도 저희 도서관에서는 사서를 대여해 드리지 않는답니다. 조금만 더 기쁘게 해 주시면……예외를 두는 것도 고려해 볼 수 있지만요. 후후후♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/feeling3.opus"
+        },
+        "기쁨":{
+            "voiceline":"『사서와의 올바른 소통법』이라는 책을 발견했답니다. 이 책을 끝까지 읽고 이해하시면 셀 수 없이 많은 혜택을 누리실 수 있을 거예요. 그렇지 못한다면…… 무슨 일이 벌어질지 저조차도 알 수 없답니다. 후후후♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/feeling4.opus"
+        },
+        "사랑":{
+            "voiceline":"제가 관리하는 서고에는 금서 구역이라는 공간이 있어요. 그 안에는 비밀이 봉인되어 있는데, 열람할 수 있는 건 열쇠를 가진 사람뿐이죠. 후우. 지휘관님. 자, 열쇠를 받아 주세요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/feeling5.opus"
+        },
+        "선호 선물":{
+            "voiceline":"뇌물이라도 주시려는 건가요? 그래도 꽤 마음에 드는걸요. 후후후.",
+            "voicelink":null
+        },
+        "비선호 선물":null,
+        "터치3":{
+            "voiceline":"후후후. 이 왕관을 받을 각오는 되셨나요, 지휘관님?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/touch_head.opus"
+        },
+        "모항귀환":{
+            "voiceline":"출항하시느라 고생하셨습니다. 네, 심신 안정에 도움이 되는 책을 몇 권 골라 두었는데…… 후후후, 역시 이 책을 집어 드시는군요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/home.opus"
+        },
+        "hp 경고":{
+            "voiceline":"끝까지 읽게 해 주시면 안 될까요……",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/hp.opus"
+        },
+        "로그인":{
+            "voiceline":"어머, 여전히 성급하시네요…… 자, 오늘은 또 어떤 어리석은 질문을 하실 생각이신가요? 아니면…… 그저 이 「르 테리블」을 만나러 오신 건가요?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/login.opus"
+        },
+        "실패":{
+            "voiceline":"앗, 제 책이……! 정말… 화났어요! 다음엔 절대 용서하지 않겠어요!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/lose.opus"
+        },
+        "우편":{
+            "voiceline":"편지에 기록된 비밀을 찬찬히 조사해 보겠습니다.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/mail.opus"
+        },
+        "임무":{
+            "voiceline":"모든 임무를 순식간에 끝내 주는 마법의 책이 있는데, 어떠신가요? 후후후……그런 게 있을 턱이 없죠~ 계속 업무에 매진하세요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/task.opus"
+        },
+        "임무완료":{
+            "voiceline":"……독서에 빠져 임무 보상을 잊어버리셨나요? 괜찮습니다. 대신 제가 받아 가도록 하죠.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/mission_complete.opus"
+        },
+        "서약":{
+            "voiceline":"망설임 없이 문을 열어 놓고는 바다처럼 드넓은 장서에는 눈길조차 주지 않은 채 곧장 제게 오시다니…… 생각했던 것보다 빠르시네요. 뭐, 이렇게 솔직한 것도 싫지는 않답니다. 그래서 친애하는 지휘관님. 오늘은 어떤 책을 찾으시나요?",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/propose.opus"
+        },
+        "스킬":{
+            "voiceline":"검색 완료―― 이 책 한 권으로 상대해 드리죠!",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/skill.opus"
+        },
+        "터치1":{
+            "voiceline":"제게서 답을 찾아내셨나요? 후후후……그 답을 어떻게 활용하실지 기대되네요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/touch_1.opus"
+        },
+        "터치2":{
+            "voiceline":"이 약점을 어떻게 활용하면 좋을까…… 후후후♪",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/touch_2.opus"
+        },
+        "입수시":{
+            "voiceline":"네, 지휘관님에 대해서는 잘 알고 있지요. 「META」 르 테리블, 여기서 기다리고 있었습니다. 놀라셨나요? 후후후, 지식을 향한 탐구심으로 가득 찬 지휘관님의 눈, 정말 아름답군요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/get.opus"
+        },
+        "강화성공":{
+            "voiceline":"책을 계속 읽으면 힘이 강해진다니…… 저로선 꽤 기쁘네요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/upgrade.opus"
+        },
+        "vote":null,
+        "승리":{
+            "voiceline":"책에 적힌 그대로, 완벽한 승리군요.",
+            "voicelink":"https:\/\/raw.githubusercontent.com\/JforPlay\/audio_for_toy\/main\/voiceline\/970115\/mvp.opus"
+        },
+        "메인1_ex":null,
+        "메인4_ex":null,
+        "메인5_ex":null,
+        "메인6_ex":null,
+        "전투개시_ex":null,
+        "상세확인_ex":null,
+        "의뢰 완료_ex":null,
+        "사랑_ex":null,
+        "선호 선물_ex":null,
+        "비선호 선물_ex":null,
+        "터치3_ex":null,
+        "모항귀환_ex":null,
+        "hp 경고_ex":null,
+        "로그인_ex":null,
+        "실패_ex":null,
+        "우편_ex":null,
+        "임무_ex":null,
+        "임무완료_ex":null,
+        "스킬_ex":null,
+        "터치1_ex":null,
+        "터치2_ex":null,
+        "입수시_ex":null,
+        "강화성공_ex":null,
+        "승리_ex":null,
+        "함대 특수대사":null,
+        "메인4":null,
+        "메인7_ex":null,
+        "메인8_ex":null,
+        "메인5":null,
+        "메인6":null,
+        "메인2_ex":null,
+        "메인3_ex":null,
+        "메인9_ex":null,
+        "ASMR 일러":null,
+        "ASMR 음성":null,
+        "voice_alt_kind":null,
+        "메인10_ex":null,
+        "메인7":null,
+        "스킨 타입 - 한글":null,
+        "상점 id":0,
+        "상점 카테고리 id":0,
+        "스킨 태그":"X",
+        "입수 영상":"X",
+        "재화":null,
+        "기간":null,
+        "진영":"META",
+        "레어도":"SSR",
+        "ex_chat_status":0
+    },
+    {
         "클뜯 id":9702010,
         "클뜯 함순이 id":970201,
         "함순이 이름":"헬레나·META",
