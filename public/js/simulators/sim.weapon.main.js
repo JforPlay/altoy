@@ -434,7 +434,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // `damage` is a placeholder and must not be shown. Normal weapons pass through.
         const displayWeapons = [];
         for (const info of weaponInfoList) {
-            const aircraftData = simEngine.allAircraftData?.[info.weaponId];
+            const aircraftData = simEngine.getAircraft(info.weaponId);
             // Only expand when the plane actually carries payload sub-weapons. Some
             // launchers (e.g. 다이호 彩云 61016/recon) have an empty weapon_ID — their
             // attack is the launcher's own barrage, so fall through to its card.

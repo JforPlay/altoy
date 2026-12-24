@@ -194,37 +194,19 @@ export class SimulationEngine {
     }
 
     /**
-     * Resolve a weapon by merging it with its base weapon if one is specified.
-     * Upgrade-level weapons store only changed fields; non-null barrage_ID/bullet_ID override the base.
+     * One weapon (or plane) record, filled in from its `base` chain: upgrade levels store only
+     * the fields they change. The depth limit guards against the few circular chains.
      */
-    resolveWeapon(weaponId, weaponData) {
-        const weapon = weaponData[weaponId];
-        if (!weapon) return null;
+    resolveWeapon(weaponId, weaponData, depth = 0) {
+        const record = weaponData?.[weaponId];
+        if (!record) return null;
+        const base = record.base && depth < 10 ? this.resolveWeapon(record.base, weaponData, depth + 1) : null;
+        return base ? { ...base, ...record } : record;
+    }
 
-        if (weapon.base) {
-            const baseWeapon = weaponData[weapon.base];
-            if (!baseWeapon) return weapon;
-            
-            // Merge base weapon with current weapon
-            const resolvedWeapon = { ...baseWeapon, ...weapon };
-            
-            // Only override barrage_ID if it exists in the current weapon
-            if (weapon.barrage_ID !== undefined && weapon.barrage_ID !== null) {
-                resolvedWeapon.barrage_ID = weapon.barrage_ID;
-            }
-            
-            // Only override bullet_ID if it exists in the current weapon
-            if (weapon.bullet_ID !== undefined && weapon.bullet_ID !== null) {
-                resolvedWeapon.bullet_ID = weapon.bullet_ID;
-            }
-            
-            // Always preserve the weapon's own ID
-            resolvedWeapon.id = weapon.id;
-            
-            return resolvedWeapon;
-        }
-        
-        return weapon;
+    /** The plane a launcher weapon sends out (aircraft_template shares the weapon's id), or null. */
+    getAircraft(weaponId) {
+        return this.resolveWeapon(weaponId, this.allAircraftData);
     }
 
     clearBullets() {

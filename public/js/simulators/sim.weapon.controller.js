@@ -39,7 +39,7 @@ export function createWeaponSim({ container, entities, visualLog }) {
         const weaponInfoList = data.getWeaponIdsFromSkill(skillId, level);
         const aircraftSubWeaponLoads = [];
         for (const info of weaponInfoList) {
-            const aircraftData = simEngine.allAircraftData?.[info.weaponId];
+            const aircraftData = simEngine.getAircraft(info.weaponId);
             if (aircraftData?.weapon_ID) {
                 aircraftData.weapon_ID.forEach(subId => aircraftSubWeaponLoads.push(data.ensureWeaponLoaded(subId)));
             }
@@ -78,11 +78,12 @@ export function createWeaponSim({ container, entities, visualLog }) {
             }));
         }
 
-        const aircraftData = simEngine.allAircraftData?.[weaponInfo.weaponId];
+        const aircraftData = simEngine.getAircraft(weaponInfo.weaponId);
         if (aircraftData?.weapon_ID) {
-            simEngine.bulletEngine.schedule(weaponInfo.delay, () => activeAircraft.push(...launchPlanes(simEngine, {
-                aircraftData, launcher: weapon, spawnPos: from(), getWeapon: (id) => data.getWeaponById(id),
-            })));
+            launchPlanes(simEngine, {
+                aircraftData, launcher: weapon, from, getWeapon: (id) => data.getWeaponById(id),
+                onLaunch: (plane) => activeAircraft.push(plane), emitter: weaponInfo.emitter, delay: weaponInfo.delay,
+            });
             return;
         }
 

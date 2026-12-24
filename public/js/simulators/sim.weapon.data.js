@@ -154,7 +154,7 @@ export class WeaponSimData {
             // An aircraft launcher (weapon_id is an aircraft_template) carries its real
             // payload on sub-weapons; pull those chunks too so both the weapon cards and
             // the spawnAircraft firing path can resolve the bomb/torpedo data.
-            const aircraftData = this.simEngine.allAircraftData?.[info.weaponId];
+            const aircraftData = this.simEngine.getAircraft(info.weaponId);
             if (aircraftData?.weapon_ID) aircraftData.weapon_ID.forEach(addChunk);
         });
 

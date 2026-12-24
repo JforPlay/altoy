@@ -369,12 +369,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const aircraftData = aircraftSimData.getAircraftTemplate(wid);
             if (!aircraftData?.weapon_ID) continue;
 
-            activeAircraft.push(...launchPlanes(simEngine, {
+            launchPlanes(simEngine, {
                 aircraftData,
                 launcher: aircraftSimData.getWeaponById(wid),
-                spawnPos: simEngine.getEntityGamePos('mainfleet'),
+                from: () => simEngine.getEntityGamePos('mainfleet'),
                 getWeapon: (id) => aircraftSimData.getWeaponById(id),
-            }));
+                onLaunch: (plane) => activeAircraft.push(plane),
+            });
         }
     }
 });

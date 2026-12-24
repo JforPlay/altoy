@@ -54,29 +54,43 @@ export function fireWeaponShells(simEngine, weapon, {
     });
 }
 
+/** Seconds a plane takes to straighten out before it may fire (battlehiveunit.lua SingleFire). */
+const LAUNCH_TIME = 1;
 /**
- * Launch one plane per barrage of the launcher; each fires its own weapons once in range.
- * Returns the planes so the caller can clear them.
+ * battleaircraftunit.lua SetTargetZ on the usual stage (rows 20 to 88): the middle 60%, 33.6 to 74.4.
+ * Capped so a plane at flying height (15 up) stays below the top of our stage (85).
  */
-export function launchPlanes(simEngine, { aircraftData, launcher, spawnPos, getWeapon }) {
-    const enemy = simEngine.getEntityGameCoords('enemy');
-    const count = launcher?.barrage_ID?.length || 1;
-    const weaponIds = aircraftData.weapon_ID || [];
+const PLANE_ROWS = { min: 33.6, max: 66 };
 
-    return Array.from({ length: count }, (_, i) => {
-        const startY = spawnPos.y + (i - (count - 1) / 2) * 3;
-        const plane = new AircraftEntity({
-            engine: simEngine, aircraftData, weaponIds,
-            startX: spawnPos.x - 20, startY, targetX: enemy?.x || 50, targetY: enemy?.y || startY,
-            direction: 1, startDelay: i * 200,
-            weaponRanges: weaponIds.map((id) => getWeapon(id)?.range || 30),
+/**
+ * Launch the planes of one launcher; its barrage pattern says how many and when. They all leave
+ * from the ship itself (the game drops the pattern's offsets) and spread out by wandering.
+ * battlehiveunit.lua SingleFire: the shotgun emitter unless the skill names another.
+ * `onLaunch` gets each plane as it leaves, so the caller can clear it.
+ */
+export function launchPlanes(simEngine, { aircraftData, launcher, from, getWeapon, onLaunch, emitter, delay = 0 }) {
+    const weapons = (aircraftData.weapon_ID || [])
+        .map((id) => ({ id, weapon: getWeapon(id) }))
+        .filter(({ weapon }) => weapon);
+    for (const barrageId of launcher?.barrage_ID || []) {
+        const barrage = simEngine.allBarrageData[barrageId];
+        if (!barrage) continue;
+        const shots = emitterShots(barrage, {
+            shotgun: emitter !== 'BattleBulletEmitter', angleRange: launcher.angle || 0,
         });
-        plane.onFireWeapon = (x, y, id) => {
-            const weapon = getWeapon(id);
-            if (weapon) firePlaneWeapon(simEngine, weapon, () => ({ x: plane.x, y: plane.y }));
-        };
-        return plane;
-    });
+        for (const shot of shots) {
+            simEngine.bulletEngine.schedule(delay + shot.t, () => {
+                const { x: startX, y: startY } = from();
+                const enemy = simEngine.getEntityGameCoords('enemy');
+                const plane = new AircraftEntity({
+                    engine: simEngine, aircraftData, weapons, startX, startY, rows: PLANE_ROWS,
+                    targetX: enemy.x, targetY: enemy.y, launchAngle: shot.angle, launchTime: LAUNCH_TIME,
+                });
+                plane.onFireWeapon = (id) => firePlaneWeapon(simEngine, getWeapon(id), () => ({ x: plane.x, y: plane.y }));
+                onLaunch(plane);
+            });
+        }
+    }
 }
 
 /** A plane always has its target; aim_type only decides whether the pattern turns toward it. */

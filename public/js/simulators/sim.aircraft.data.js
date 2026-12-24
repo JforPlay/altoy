@@ -74,7 +74,7 @@ export class AircraftSimData {
     }
 
     getAircraftTemplate(weaponId) {
-        return this.simEngine.allAircraftData?.[String(weaponId)] || null;
+        return this.simEngine.getAircraft(weaponId);
     }
 
     getWeaponIdsForLevel(equipId, levelIndex) {
