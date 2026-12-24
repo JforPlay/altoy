@@ -17,8 +17,17 @@
   padding: 2px 0;
 }
 
+/* Hidden by size, not display: none, so it stays keyboard-reachable. */
 .retrofit-toggle input[type="checkbox"] {
-  display: none;
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+
+.retrofit-toggle input:focus-visible ~ .toggle-track {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .retrofit-toggle .toggle-track {
@@ -70,22 +79,6 @@
 
 /* ===== DRAG AND DROP (Task 6) ===== */
 
-.ship-card .drag-handle {
-  cursor: grab;
-  color: var(--text-dim);
-  font-size: 16px;
-  transition: color var(--transition-fast);
-  padding: 2px;
-}
-
-.ship-card .drag-handle:hover {
-  color: var(--text-secondary);
-}
-
-.ship-card .drag-handle:active {
-  cursor: grabbing;
-}
-
 .ship-card.dragging {
   opacity: 0.4;
   border-style: dashed;
@@ -128,4 +121,105 @@
   .ship-card:hover { transform: none; }
   .enhance-popover { animation: none; }
   .retrofit-toggle .toggle-track::after { transition: none; }
+}
+
+/* ===== CARD POPOVER (config chip, ⋯ menu, 일괄) — fleet-sim.card-menu.js ===== */
+
+/* Placed by JS in document coordinates; inset/margin undo the UA's centring. */
+.card-pop {
+  position: absolute;
+  inset: auto;
+  margin: 0;
+  width: 15rem;
+  padding: 0.75rem;
+  background: var(--popover-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xl);
+  line-height: 1.5;
+}
+
+.card-pop-title {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.ship-identity-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.ship-identity-controls :is(.level-stepper, .select-wrap, .config-select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2rem;
+}
+
+.ship-identity-controls .level-stepper {
+  align-items: stretch;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.ship-identity-controls .level-stepper .btn {
+  border-block: 0;
+}
+
+.ship-identity-controls .level-stepper :is(.stepper-value, .stepper-edit) {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+}
+
+.card-pop-toggles {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.6rem;
+}
+
+.card-pop .config-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.card-pop .retrofit-toggle {
+  font-size: 0.8rem;
+}
+
+.card-pop .btn-block {
+  margin-top: 0.75rem;
+}
+
+.card-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.card-pop-item:hover,
+.card-pop-item:focus-visible {
+  background: var(--primary-alpha-10);
+  outline: none;
+}
+
+.card-pop-item.is-danger {
+  color: var(--accent-red-text);
+}
+
+.card-pop-item .material-symbols-outlined {
+  font-size: 1.15rem;
 }

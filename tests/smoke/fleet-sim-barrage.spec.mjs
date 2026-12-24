@@ -105,6 +105,7 @@ test('a second recompute does not duplicate the unmodelled-barrage note', async 
   // adapt row is rebuilt only inside renderDamagePanel's async completion, so
   // waiting for the clicked button's is-active class confirms the SECOND
   // cycle has actually landed rather than racing the first.
+  await page.locator('.fs-rows summary', { hasText: '타겟 조건' }).click();
   const fullAdaptBtn = page.locator('.dmg-adapt-btn[data-adapt="full"]');
   await fullAdaptBtn.click();
   await expect(fullAdaptBtn).toHaveClass(/is-active/);

@@ -23,187 +23,142 @@ import '../../styles/simulators/fleet-sim.interactions.css';
 import '../../styles/simulators/fleet-sim.damage.css';
 import '../../styles/simulators/fleet-sim.tech.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-// 잠수함대 / 지원함대 card slots (layout: public/js/simulators/fleet-sim.saves.js slotRef).
-const SUB_SLOTS = [6, 7, 8];
-const SUPPORT_CARRIER_SLOTS = [9, 10, 11];
-const SUPPORT_SUB_SLOTS = [12, 13, 14];
+// Card slots by row (layout: public/js/simulators/fleet-sim.saves.js slotRef). One scope
+// is on screen at a time; the toolbar's scope tabs switch between them.
+const SCOPES = [
+    { scope: 'main', rows: [
+        { id: 'main-fleet-grid', title: '후열', slots: [0, 1, 2] },
+        { id: 'vanguard-fleet-grid', title: '전열', slots: [3, 4, 5] },
+    ] },
+    { scope: 'sub', tabs: true, rows: [
+        { id: 'sub-fleet-grid', title: '잠수함대', slots: [6, 7, 8], span: true },
+    ] },
+    { scope: 'support', rows: [
+        { id: 'support-carrier-grid', title: '지원 항모', slots: [9, 10, 11] },
+        { id: 'support-sub-grid', title: '지원 잠수 (16지역)', slots: [12, 13, 14] },
+    ] },
+];
 ---
 
 <Layout title="편성 시뮬레이터" theme="accent" {base}>
     <div class="sim-page fleet-sim-page">
-        <!-- Page Header -->
         <header class="sim-header">
             <div class="header-title-container page-header-title">
                 <span class="material-symbols-outlined header-icon">groups</span>
                 <h1>편성 시뮬레이터</h1>
             </div>
+
+            <!-- Fleet tabs are populated by fleet-sim.main.js _renderFleetTabs -->
+            <div class="fleet-scopes">
+                <div class="fleet-tabs" id="fleet-tabs"></div>
+                <button type="button" class="btn btn-ghost scope-tab" data-action="switch-scope" data-scope="sub" aria-pressed="false"><span>잠수<span class="fs-long">함대</span></span><span id="sub-count">0/3</span></button>
+                <button type="button" class="btn btn-ghost scope-tab" data-action="switch-scope" data-scope="support" aria-pressed="false"><span>지원<span class="fs-long">함대</span></span><span id="support-count">0/6</span></button>
+            </div>
+
+            <div class="btn-group view-switch" role="group" aria-label="보기 방식">
+                <button type="button" class="btn btn-secondary" data-action="set-view" data-view="compact" aria-pressed="false">간편</button>
+                <button type="button" class="btn btn-secondary" data-action="set-view" data-view="full" aria-pressed="false">자세히</button>
+            </div>
+
             <div class="header-actions">
-                <button id="view-toggle-btn" class="btn btn-secondary" title="보기 전환">
-                    <span class="material-symbols-outlined" id="view-toggle-icon">view_list</span>
-                    <span id="view-toggle-label">간략 보기</span>
+                <button type="button" class="btn btn-ghost" data-action="open-bulk" popovertarget="card-pop" title="레벨 · 호감도 일괄 설정" aria-label="레벨 · 호감도 일괄 설정">
+                    <span class="material-symbols-outlined">tune</span>
+                    <span class="fs-long">Lv·호감도 일괄</span>
                 </button>
                 <!-- Revealed by fleet-sim.main.js only when the curated preset
                      file actually carries a preset. -->
-                <button id="preset-btn" class="btn btn-secondary hidden" title="추천 편성">
+                <button id="preset-btn" class="btn btn-secondary hidden" title="추천 편성" aria-label="추천 편성">
                     <span class="material-symbols-outlined">recommend</span>
-                    추천 편성
+                    <span class="fs-long">추천 편성</span>
                 </button>
-                <button id="save-load-btn" class="btn btn-secondary" title="저장/불러오기">
+                <button id="save-load-btn" class="btn btn-secondary" title="저장/불러오기" aria-label="저장/불러오기">
                     <span class="material-symbols-outlined">save</span>
-                    저장/불러오기
+                    <span class="fs-long">저장/불러오기</span>
                 </button>
-                <button id="share-btn" class="btn btn-secondary" title="공유">
+                <button id="share-btn" class="btn btn-secondary" title="공유" aria-label="공유">
                     <span class="material-symbols-outlined">share</span>
-                    공유
+                    <span class="fs-long">공유</span>
                 </button>
             </div>
         </header>
 
-        <!-- Fleet tabs (populated by fleet-sim.main.js _renderFleetTabs) -->
-        <div class="fleet-tabs" id="fleet-tabs"></div>
-
-        <!-- Fleet Grid -->
-        <div class="fleet-grid" data-view="default">
-            <!-- Main Fleet (Back Row) -->
-            <section class="fleet-section">
-                <div class="fleet-section-header">
-                    <span class="material-symbols-outlined section-icon">shield</span>
-                    <h2>후열 (Main Fleet)</h2>
-                </div>
-                <div class="ship-card-grid" id="main-fleet-grid">
-                    <div class="ship-card ship-card--empty" data-slot="0">
-                        <button class="ship-card-add" aria-label="함순이 추가">
-                            <span class="material-symbols-outlined">add</span>
-                            <span class="add-label">함순이 추가</span>
-                        </button>
-                    </div>
-                    <div class="ship-card ship-card--empty" data-slot="1">
-                        <button class="ship-card-add" aria-label="함순이 추가">
-                            <span class="material-symbols-outlined">add</span>
-                            <span class="add-label">함순이 추가</span>
-                        </button>
-                    </div>
-                    <div class="ship-card ship-card--empty" data-slot="2">
-                        <button class="ship-card-add" aria-label="함순이 추가">
-                            <span class="material-symbols-outlined">add</span>
-                            <span class="add-label">함순이 추가</span>
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Vanguard (Front Row) -->
-            <section class="fleet-section">
-                <div class="fleet-section-header">
-                    <span class="material-symbols-outlined section-icon">swords</span>
-                    <h2>전열 (Vanguard)</h2>
-                </div>
-                <div class="ship-card-grid" id="vanguard-fleet-grid">
-                    <div class="ship-card ship-card--empty" data-slot="3">
-                        <button class="ship-card-add" aria-label="함순이 추가">
-                            <span class="material-symbols-outlined">add</span>
-                            <span class="add-label">함순이 추가</span>
-                        </button>
-                    </div>
-                    <div class="ship-card ship-card--empty" data-slot="4">
-                        <button class="ship-card-add" aria-label="함순이 추가">
-                            <span class="material-symbols-outlined">add</span>
-                            <span class="add-label">함순이 추가</span>
-                        </button>
-                    </div>
-                    <div class="ship-card ship-card--empty" data-slot="5">
-                        <button class="ship-card-add" aria-label="함순이 추가">
-                            <span class="material-symbols-outlined">add</span>
-                            <span class="add-label">함순이 추가</span>
-                        </button>
-                    </div>
-                </div>
-            </section>
-        </div>
-
-        <!-- 잠수함대 — composition + stats only; it does not feed the damage panel.
-             Tabs populated by fleet-sim.main.js _renderFleetTabs('sub'). -->
-        <div class="fleet-tabs fleet-tabs--section" id="sub-fleet-tabs"></div>
-        <div class="fleet-grid" data-view="default">
-            <section class="fleet-section fleet-section--span">
-                <div class="fleet-section-header">
-                    <span class="material-symbols-outlined section-icon">propane</span>
-                    <h2>잠수함대 (Submarine)</h2>
-                </div>
-                <div class="ship-card-grid ship-card-grid--flow" id="sub-fleet-grid">
-                    {SUB_SLOTS.map((slot) => (
-                        <div class="ship-card ship-card--empty" data-slot={slot}>
-                            <button class="ship-card-add" aria-label="함순이 추가">
-                                <span class="material-symbols-outlined">add</span>
-                                <span class="add-label">함순이 추가</span>
-                            </button>
+        <div class="fs-body">
+            <div class="fs-fleets">
+                {SCOPES.map(({ scope, tabs, rows }) => (
+                    <div data-scope-panel={scope} class:list={{ hidden: scope !== 'main' }}>
+                        {tabs && <div class="fleet-tabs" id="sub-fleet-tabs"></div>}
+                        <div class="fleet-grid" data-view="full">
+                            {rows.map(({ id, title, slots, span }) => (
+                                <section class:list={['fleet-section', { 'fleet-section--span': span }]}>
+                                    <h2 class="fleet-section-title">{title}</h2>
+                                    <div class:list={['ship-card-grid', { 'ship-card-grid--flow': span }]} id={id}>
+                                        {slots.map((slot) => (
+                                            <div class="ship-card ship-card--empty" data-slot={slot}>
+                                                <button class="ship-card-add" aria-label="함순이 추가">
+                                                    <span class="material-symbols-outlined">add</span>
+                                                    <span class="add-label">함순이 추가</span>
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </section>
+                            ))}
                         </div>
-                    ))}
-                </div>
-            </section>
-        </div>
-
-        <!-- 지원함대 — 15·16지역 opening battle: 지원 항모 3 + 지원 잠수함 3 (16지역). No tabs. -->
-        <div class="fleet-grid fleet-grid--section" data-view="default">
-            <section class="fleet-section">
-                <div class="fleet-section-header">
-                    <span class="material-symbols-outlined section-icon">flight</span>
-                    <h2>지원함대 · 항모</h2>
-                </div>
-                <div class="ship-card-grid" id="support-carrier-grid">
-                    {SUPPORT_CARRIER_SLOTS.map((slot) => (
-                        <div class="ship-card ship-card--empty" data-slot={slot}>
-                            <button class="ship-card-add" aria-label="함순이 추가">
-                                <span class="material-symbols-outlined">add</span>
-                                <span class="add-label">함순이 추가</span>
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            </section>
-            <section class="fleet-section">
-                <div class="fleet-section-header">
-                    <span class="material-symbols-outlined section-icon">propane</span>
-                    <h2>지원함대 · 잠수 (16지역)</h2>
-                </div>
-                <div class="ship-card-grid" id="support-sub-grid">
-                    {SUPPORT_SUB_SLOTS.map((slot) => (
-                        <div class="ship-card ship-card--empty" data-slot={slot}>
-                            <button class="ship-card-add" aria-label="함순이 추가">
-                                <span class="material-symbols-outlined">add</span>
-                                <span class="add-label">함순이 추가</span>
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            </section>
-        </div>
-
-        <!-- Damage Results (filled async by fleet-sim.ui.js renderDamagePanel) -->
-        <section id="damage-results" class="damage-results-section"></section>
-
-        <!-- Fleet Summary (hidden by default, shown when ships are populated) -->
-        <section id="fleet-summary" class="fleet-summary hidden">
-            <div class="fleet-summary-header">
-                <span class="material-symbols-outlined">analytics</span>
-                <h2>편성 요약</h2>
+                        {scope !== 'main' && <p class="fleet-scope-note">잠수함대와 지원함대는 편성과 스탯만 표시하며, 계산 결과에는 포함되지 않습니다.</p>}
+                    </div>
+                ))}
             </div>
-            <div class="fleet-summary-content">
-                <div id="fleet-tech-bonuses" class="summary-panel">
-                    <div class="summary-panel-head">
-                        <h3>함대 기술 보너스</h3>
-                        <button type="button" class="btn btn-outline btn-sm" data-action="open-tech">
-                            <span class="material-symbols-outlined">tune</span>함종 기술 설정
+
+            <!-- Result drawer: docked beside the cards from 1280px, a right-hand overlay
+                 below that, a bottom sheet on phones (fleet-sim.damage.css). -->
+            <aside id="result-drawer" class="fs-drawer" aria-label="계산 결과">
+                <button type="button" id="result-strip" class="fs-strip" data-action="toggle-drawer" aria-expanded="false" aria-controls="result-panel" title="계산 결과 열기">
+                    <span class="material-symbols-outlined fs-strip-chevron">keyboard_double_arrow_left</span>
+                    <span id="result-strip-body" class="fs-strip-body"></span>
+                </button>
+                <div id="result-panel" class="fs-panel scroll-styled">
+                    <div class="fs-panel-head">
+                        <h2>계산 결과</h2>
+                        <button type="button" id="result-close" class="btn btn-ghost btn-sm" data-action="toggle-drawer" aria-label="계산 결과 접기">
+                            접기<span class="material-symbols-outlined">keyboard_double_arrow_right</span>
                         </button>
                     </div>
-                    <div class="tech-bonus-list"></div>
+
+                    <!-- Filled async by fleet-sim.ui.js renderDamagePanel -->
+                    <section id="damage-results"></section>
+
+                    <!-- Shown when 1함대 has a ship. The <details> are static so an open row
+                         survives every recalculation. -->
+                    <div id="fleet-summary" class="fs-rows hidden">
+                        <details>
+                            <summary>타겟 조건<span id="sum-conditions" class="fs-row-sum"></span></summary>
+                            <div id="dmg-conditions" class="fs-row-body"></div>
+                        </details>
+                        <details id="fleet-tech-bonuses">
+                            <summary>함대 기술<span id="sum-tech" class="fs-row-sum"></span></summary>
+                            <div class="fs-row-body">
+                                <div class="tech-bonus-list"></div>
+                                <button type="button" class="btn btn-outline btn-sm" data-action="open-tech">
+                                    <span class="material-symbols-outlined">tune</span>함종 기술 설정
+                                </button>
+                            </div>
+                        </details>
+                        <details id="fleet-passive-skills">
+                            <summary>패시브 스킬<span id="sum-passive" class="fs-row-sum"></span></summary>
+                            <div class="fs-row-body"><div class="passive-skill-list"></div></div>
+                        </details>
+                        <details>
+                            <summary>계산에서 제외된 항목<span id="sum-excluded" class="fs-row-sum"></span></summary>
+                            <div class="fs-row-body"><ul id="dmg-excluded" class="dmg-excluded-list"></ul></div>
+                        </details>
+                    </div>
                 </div>
-                <div id="fleet-passive-skills" class="summary-panel">
-                    <h3>패시브 스킬</h3>
-                    <div class="passive-skill-list"></div>
-                </div>
-            </div>
-        </section>
+            </aside>
+        </div>
+
+        <div id="result-backdrop" class="drawer-backdrop" data-action="toggle-drawer"></div>
+        <!-- Card config / ⋯ menu / 일괄 panel (fleet-sim.card-menu.js) -->
+        <div id="card-pop" class="card-pop" popover></div>
     </div>
 
     <!-- Ship Picker Modal -->

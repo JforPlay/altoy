@@ -27,12 +27,10 @@ test('a burn renders as its own 지속 피해 row with no hit or crit', async ({
   // Ticks are a cadence, not a reload: the burn ticks every 3s for as long as it
   // is up, which for 라이온 (buff time 0) is the whole fight.
   await expect(burn.locator('td').nth(2)).toHaveText('3초마다');
-  // A DOT tick is direct damage — no armor, no hit roll, no crit roll — so those
-  // columns must say so rather than print a 100% that never happened.
-  await expect(burn.locator('td').nth(5)).toHaveText('—');
-  await expect(burn.locator('td').nth(6)).toHaveText('—');
-  // ...and it has to actually contribute, or the row is decoration.
+  // It has to actually contribute, or the row is decoration...
   await expect(burn.locator('td').nth(4)).not.toHaveText('0');
+  // ...and its share is drawn apart from 장비 and 탄막 on the card's DPS bar.
+  await expect(page.locator('.ship-card[data-slot="0"] .ship-dps-bar .dps-seg--dot')).toHaveCount(1);
 
   // Her burn also raises 받는 피해 for the WHOLE fleet, which is a different claim
   // from the boss's own always-on modifier and is labelled apart from it.

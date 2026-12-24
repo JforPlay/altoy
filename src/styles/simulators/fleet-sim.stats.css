@@ -1,40 +1,14 @@
 /* =============================================================================
-   fleet-sim.stats.css
-   Part of the fleet-sim style split (formerly fleet-sim.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
+   fleet-sim.stats.css — a card's 상세 (toggle + stat grid) and the drawer's
+   함대 기술 / 패시브 스킬 lists.
 ============================================================================= */
-/* ===== STATS TOGGLE ===== */
 
 .stats-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--spacing-xs) var(--spacing-md);
-  cursor: pointer;
-  user-select: none;
-  border-top: 1px solid var(--surface-border);
-  transition: background var(--transition-fast);
-}
-
-.stats-toggle:hover,
-.stats-toggle:focus-visible {
-  background: var(--primary-alpha-10);
-  outline: none;
-}
-
-.stats-toggle:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--primary-color);
-}
-
-.stats-toggle-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
+  --btn-pad-x: 0.3rem;
+  gap: 0.1rem;
 }
 
 .stats-toggle .material-symbols-outlined {
-  font-size: 18px;
-  color: var(--text-muted);
   transition: transform var(--transition-fast);
 }
 
@@ -44,39 +18,39 @@
 
 .ship-stats-collapsible {
   display: grid;
+  /* minmax(0, …): a long weapon name must wrap, not widen the card. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr;
   transition: grid-template-rows 0.2s ease;
 }
 
 .ship-stats-collapsible.collapsed {
   grid-template-rows: 0fr;
+  /* Swallows the card's flex gap, so a closed 상세 leaves no blank band. */
+  margin-top: -0.55rem;
+  visibility: hidden;
 }
 
 .ship-stats-collapsible-inner {
   overflow: hidden;
 }
 
-/* ===== STATS GRID (2×4) ===== */
+/* ===== STATS GRID ===== */
 
 .ship-stats-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  padding: var(--spacing-xs) var(--spacing-md);
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.35rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--surface-border);
 }
 
 .ship-stat-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  padding: 3px var(--spacing-xs);
-  border-radius: var(--radius-xs);
-}
-
-/* Alternating row stripes in 2-column grid: children 1-2 = row1, 3-4 = row2, etc. */
-.ship-stat-row:nth-child(4n+1),
-.ship-stat-row:nth-child(4n+2) {
-  background: var(--section-bg);
+  align-items: baseline;
+  align-content: flex-start;
 }
 
 .stat-label {
@@ -109,17 +83,13 @@
 
 /* ===== STAT BREAKDOWN ===== */
 
-.ship-stat-row.has-breakdown {
-  flex-wrap: wrap;
-}
-
 .stat-breakdown {
   width: 100%;
   display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 0.6rem;
-  line-height: 1;
+  flex-wrap: wrap;
+  gap: 0 3px;
+  font-size: 0.65rem;
+  line-height: 1.3;
   padding-top: 1px;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
@@ -136,12 +106,12 @@
 
 /* Equipment bonus — teal accent */
 .bd-equip {
-  color: var(--accent-green);
+  color: var(--accent-green-text);
 }
 
 /* Fleet tech bonus — blue accent */
 .bd-tech {
-  color: var(--accent-blue);
+  color: var(--accent-blue-text);
 }
 
 /* Passive skill buff — warm */
@@ -154,74 +124,7 @@
   opacity: 0.8;
 }
 
-/* ===== RELOAD ITEMS (used in .ship-vitals) ===== */
-
-.reload-item {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-  background: var(--overlay-lightest);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-}
-
-.reload-item .material-symbols-outlined {
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.reload-value {
-  font-weight: 600;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ===== FLEET SUMMARY ===== */
-
-.fleet-summary {
-  margin-top: var(--spacing-lg);
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--spacing-md) var(--spacing-lg);
-}
-
-.fleet-summary-header {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-md);
-  padding-bottom: var(--spacing-sm);
-  border-bottom: 1px solid var(--surface-border);
-}
-
-.fleet-summary-header .material-symbols-outlined {
-  font-size: 1.3rem;
-  color: var(--primary-color);
-}
-
-.fleet-summary-header h2 {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.fleet-summary-content {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--spacing-lg);
-}
-
-.summary-panel h3 {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  margin: 0 0 var(--spacing-sm);
-}
+/* ===== DRAWER LISTS ===== */
 
 .tech-bonus-list,
 .passive-skill-list {
@@ -261,7 +164,7 @@
    --card-bg in dark mode, under the 4.5:1 AA floor. The paired --accent-blue-text
    variant inverts per theme and clears 5:1 in both. Size matches the sibling
    .page-status-msg, which inherits 0.85rem from .page-status--compact. */
-.summary-panel .page-status-action {
+.fs-rows .page-status-action {
   font-size: 0.85rem;
   color: var(--accent-blue-text);
   text-decoration: underline;

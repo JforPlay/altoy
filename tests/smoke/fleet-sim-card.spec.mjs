@@ -1,46 +1,16 @@
 /**
- * Structural guards for the fleet-sim card rework. Each assertion locks a claim
- * the redesign makes by construction, so a regression is a real behaviour change
- * rather than a styling drift:
- *   - the vitals strip is never emitted empty (its predecessor drew a hollow band)
- *   - the slot-type label survives only where it answers a question (empty
- *     slots keep it, a filled slot drops it for the equip name instead)
- *   - rarity reads as a badge and NOT as a border on the card
- *   - the rarity chip rides the portrait's corner, freeing the meta line
- *   - the rarity badge stays a rectangular chip, not rarity.css's default pill
- *   - an empty fleet slot renders compact rather than reserving a populated
- *     card's full height
- *   - the card's action chrome and the config panel share the identity row's
- *     top edge (the portrait fills the row, so top IS the shared datum now)
- *   - 함종 · 진영 survives uncut on a 개장 ship at desktop width — the case the
- *     identity row's width budget was rebalanced for
- *   - the 장비 코드 button keeps a visible label at every width, since dropping
- *     the `code` glyph left the label as its only content
- *   - the level stepper and 호감도 select share one grid column, so their
- *     edges line up by construction rather than by two intrinsic widths
- *     happening to agree
- *   - the portrait wrap exposes data-level and the identity row data-rarity
- *     (both for the compact view to read), and the dead .ship-name-group
- *     wrapper is gone
- *   - every select-wrap select suppresses the native OS chevron, including
- *     the damage panel's .dmg-tier-select — not just the config selects the
- *     original rule was scoped to
- *   - a filled equip slot captions the equip's own name, and both badges
- *     live inside the icon box rather than the caption row
- *   - a 특수 장비 slot captions its weapon rather than leaving the caption empty
- *   - the efficiency badge is suppressed at exactly 100%, so a fully-fluent
- *     weapon slot doesn't print a redundant "100%"
- *   - equip slots grow fluidly with the card instead of holding a fixed 64px
- *   - a long equip name does not blow out its own grid column: all six equip
- *     slot columns stay equal width regardless of caption length
- *   - 간략 보기 (compact view) collapses a card to one row: portrait then 6
- *     equip squares, left to right
- *   - compact view hides the controls/captions/vitals but keeps the ship
- *     name and still prints the level, via the portrait wrap's data-level
- *   - the chosen view persists across a reload
- *   - at a 390px viewport in the default view, the identity row reflows onto
- *     two rows so the ship name column keeps a real, readable width instead
- *     of collapsing toward the zero end of its minmax(0, 1fr) track
+ * Structural guards for the fleet-sim ship cards. Each assertion locks a claim the
+ * card makes by construction, so a regression is a real behaviour change rather than
+ * a styling drift:
+ *   - headline stats are never emitted empty
+ *   - a slot-type label survives only on empty gear slots; a filled one names its equip
+ *   - rarity reads as a rectangular badge and NOT as a border on the card
+ *   - level / 호감도 / 개장 live behind the config chip, 장비 코드 / 변경 / 제거 behind ⋯,
+ *     in one panel that survives the re-render each edit causes
+ *   - the efficiency badge is suppressed at exactly 100%
+ *   - gear tiles are equal squares that grow with the card
+ *   - 간편 shows portrait, name, level, DPS and gear only; the choice persists; with
+ *     none stored a phone starts in 간편 and a desktop in 자세히
  */
 import { test, expect } from '@playwright/test';
 
@@ -56,15 +26,18 @@ async function addShip(page, slot = 0, nth = 3) {
     await expect(page.locator(`.ship-card[data-slot="${slot}"] .equip-slot`).first()).toBeVisible();
 }
 
+const card0 = (page) => page.locator('.ship-card[data-slot="0"]');
+const setView = (page, view) => page.locator(`[data-action="set-view"][data-view="${view}"]`).click();
+
 /** 유니콘 is picked by name because the roster order gives no stable index for a
- *  개장 ship, and the retrofit toggle is what squeezes the meta line. */
+ *  개장 ship. */
 async function addRetrofitShip(page, slot = 0) {
     await page.locator(`.ship-card[data-slot="${slot}"] .ship-card-add`).click();
     await expect(page.locator('#ship-picker-grid .picker-item').first()).toBeVisible();
     await page.locator('#ship-picker-search').fill('유니콘');
     await expect(page.locator('#ship-picker-grid .picker-item')).toHaveCount(1);
     await page.locator('#ship-picker-grid .picker-item').first().click();
-    await expect(page.locator(`.ship-card[data-slot="${slot}"] .retrofit-toggle`)).toBeVisible();
+    await expect(page.locator(`.ship-card[data-slot="${slot}"] .ship-config-btn`)).toContainText('개장');
 }
 
 test('vitals strip renders with content on a ship carrying no equipment', async ({ page }) => {
@@ -119,116 +92,73 @@ test('rarity badge stays rectangular, not a pill', async ({ page }) => {
     expect(parseFloat(radius)).toBeLessThanOrEqual(6);
 });
 
-test('portrait, config panel and chrome share the identity row top edge', async ({ page }) => {
-    await page.goto(PAGE);
-    await addShip(page);
-    // One evaluate, one layout snapshot: three separate boundingBox() round-trips
-    // read the page at three different moments, and the card is still settling
-    // by a pixel or so as the panels below it resolve.
-    const g = await page.locator('.ship-card[data-slot="0"]').evaluate((card) => {
-        const box = (sel) => { const b = card.querySelector(sel).getBoundingClientRect(); return { y: b.top, h: b.height }; };
-        return { portrait: box('.ship-portrait'), panel: box('.ship-identity-controls'), chrome: box('.ship-card-actions') };
-    });
-    const geom = JSON.stringify(g);
-    // The portrait fills the row's content height, so the row has a real top
-    // datum. Centring the chrome against a stretched panel put it 23px below
-    // both; three cells on one edge is what makes the row read as aligned.
-    expect(Math.abs(g.panel.y - g.portrait.y), geom).toBeLessThan(2);
-    expect(Math.abs(g.chrome.y - g.portrait.y), geom).toBeLessThan(2);
-    // The panel is stretched to the row, so it ends level with the portrait too.
-    expect(Math.abs((g.panel.y + g.panel.h) - (g.portrait.y + g.portrait.h)), geom).toBeLessThan(2);
-});
-
-test('the rarity chip rides the portrait, not the meta line', async ({ page }) => {
-    await page.goto(PAGE);
-    await addShip(page);
-    const card = page.locator('.ship-card[data-slot="0"]');
-    // Inside the portrait box: in the meta line the chip cost ~28px of the one
-    // row that also has to hold 함종 · 진영 and the 개장 toggle. Measured in one
-    // evaluate so both rects come from the same layout.
-    const inside = await card.evaluate((el) => {
-        const b = el.querySelector('.ship-rarity-badge').getBoundingClientRect();
-        const p = el.querySelector('.ship-portrait').getBoundingClientRect();
-        return b.left >= p.left - 1 && b.top >= p.top - 1
-            && b.right <= p.right + 1 && b.bottom <= p.bottom + 1;
-    });
-    expect(inside).toBe(true);
-    // And it is out of the meta line entirely, not merely repositioned.
-    await expect(card.locator('.ship-identity-bottom .ship-rarity-badge')).toHaveCount(0);
-});
-
-test('함종 · 진영 survives uncut beside the 개장 toggle', async ({ page }) => {
+test('the config chip opens a panel whose edits reach the card and keep the panel open', async ({ page }) => {
     await page.goto(PAGE);
     await addRetrofitShip(page);
-    const label = page.locator('.ship-card[data-slot="0"] .ship-type-nation');
-    // The worst case for the identity row's width budget: a 개장 ship spends
-    // ~55px of the meta line on the toggle. 경항모 · 로열 네이비 was clipped to
-    // "경항모 · 로..." before the row's gaps, panel and chrome were rebalanced.
-    const fits = await label.evaluate((el) => el.scrollWidth <= el.clientWidth);
-    expect(fits).toBe(true);
+    const chip = card0(page).locator('.ship-config-btn');
+    const pop = page.locator('#card-pop');
+    await expect(chip).toHaveText('Lv125 · 사랑 · 개장');
+    await expect(pop).toBeHidden();
+
+    await chip.click();
+    await expect(pop).toBeVisible();
+    // Every edit re-renders the card under the panel; it must stay open and current.
+    await pop.locator('[data-action="step-level"][data-dir="-1"]').click();
+    await pop.locator('[data-action="step-level"][data-dir="-1"]').click();
+    await expect(pop.locator('.stepper-value')).toHaveText('123');
+    await pop.locator('.config-select').selectOption('oath');
+    await pop.locator('.retrofit-toggle').click();
+    await expect(chip).toHaveText('Lv123 · 서약');
+    await expect(pop).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(pop).toBeHidden();
+    // The same chip closes it again, too.
+    await chip.click();
+    await expect(pop).toBeVisible();
+    await chip.click();
+    await expect(pop).toBeHidden();
 });
 
-test('the 장비 코드 button keeps a visible label at mobile width', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+test('the ⋯ menu carries 장비 코드, 변경 and 제거', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
-    const label = page.locator('.ship-card[data-slot="0"] .equip-code-btn-label');
-    // The `code` glyph is gone, so the label is the button's only content: the
-    // old mobile rule that hid it now renders an empty bordered box.
-    await expect(label).toBeVisible();
-    const box = await label.boundingBox();
-    expect(box.width).toBeGreaterThan(20);
+    const menu = card0(page).locator('.ship-menu-btn');
+    const item = (action) => page.locator(`#card-pop [data-action="${action}"]`);
+
+    await menu.click();
+    await item('equip-code').click();
+    await expect(page.locator('#equipCodeModal')).toBeVisible();
+    await page.locator('#equipCodeModal .modal-close').click();
+
+    await menu.click();
+    await item('change-ship').click();
+    await expect(page.locator('#shipPickerModal')).toBeVisible();
+    await page.locator('#shipPickerModal .modal-close').click();
+
+    await menu.click();
+    await item('remove-ship').click();
+    await expect(card0(page)).toHaveClass(/ship-card--empty/);
+    await expect(page.locator('#card-pop')).toBeHidden();
 });
 
-test('함종 · 진영 survives uncut at 390px too, and costs no card height', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(PAGE);
-    await addRetrofitShip(page);
-    const card = page.locator('.ship-card[data-slot="0"]');
-    const label = card.locator('.ship-type-nation');
-    // The meta line has ~104px here and the toggle takes 55 of it, so the toggle
-    // wraps to its own line instead of clipping the 진영.
-    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    // Three text lines still fit inside the portrait that sets the row height,
-    // so the wrap must not grow the card. One evaluate = one layout.
-    const fitsRow = await card.evaluate((el) =>
-        el.querySelector('.ship-identity-main').getBoundingClientRect().height
-        <= el.querySelector('.ship-portrait').getBoundingClientRect().height);
-    expect(fitsRow).toBe(true);
-});
-
-test('the level stepper and 호감도 select share one column', async ({ page }) => {
-    await page.goto(PAGE);
-    await addShip(page);
-    const card = page.locator('.ship-card[data-slot="0"]');
-    const stepper = await card.locator('.ship-identity-controls .level-stepper').boundingBox();
-    const select = await card.locator('.ship-identity-controls .select-wrap').boundingBox();
-    // Both are grid items in the same column at width:100%, so their edges match
-    // by construction rather than by two intrinsic widths happening to agree.
-    expect(Math.abs(stepper.x - select.x)).toBeLessThan(2);
-    expect(Math.abs((stepper.x + stepper.width) - (select.x + select.width))).toBeLessThan(2);
-});
-
-test('identity exposes the level for the compact view, and the dead name wrapper is gone', async ({ page }) => {
+test('identity exposes the level and grade for the compact view', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
     const card = page.locator('.ship-card[data-slot="0"]');
     await expect(card.locator('.ship-portrait-wrap')).toHaveAttribute('data-level', /^\d+$/);
-    // Compact view hides the rarity badge's row, so the grade also has to reach
+    // Compact view hides the rarity badge, so the grade also has to reach
     // the identity element for the portrait border to carry it there.
     await expect(card.locator('.ship-card-identity')).toHaveAttribute('data-rarity', /^(N|R|SR|SSR|UR)$/);
-    // .ship-name-group carried a flex:1 that went inert when its parent became a
-    // column; it is deleted rather than patched.
-    await expect(card.locator('.ship-name-group')).toHaveCount(0);
 });
 
 test('every select-wrap select suppresses its native chrome', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
-    // The affinity select is always on screen once a ship is added; assert on
-    // it directly (this alone would NOT have caught the .dmg-tier-select
+    // The affinity select (this alone would NOT have caught the .dmg-tier-select
     // regression below, since it already matched the old, narrower selector).
-    const selects = page.locator('.select-wrap select');
+    await card0(page).locator('.ship-config-btn').click();
+    const selects = page.locator('#card-pop .select-wrap select');
     await expect(selects.first()).toBeVisible();
     const appearances = await selects.evaluateAll((els) => els.map((el) => getComputedStyle(el).appearance));
     for (const appearance of appearances) {
@@ -330,14 +260,12 @@ test('the efficiency badge is suppressed at 100%', async ({ page }) => {
 test('equip slots grow with the card instead of holding a fixed 64px', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
-    const box = await page.locator('.ship-card[data-slot="0"] .equip-slot-icon-box').first().boundingBox();
-    // >64 alone doesn't discriminate: the box carries a 1px dashed border and
-    // this stylesheet never sets box-sizing: border-box, so a plain
-    // `width: 64px; height: 64px` (content-box, the old fixed rule) still
-    // measures 66px — clearing 64 without being the fluid layout under test.
-    // The fluid box (100% of a 6-column card at the default 1280px viewport)
-    // measures ~93px, so 80 sits well clear of both directions.
-    expect(box.width).toBeGreaterThan(80);
+    const tile = page.locator('.ship-card[data-slot="0"] .equip-slot-icon-box').first();
+    const docked = await tile.boundingBox();
+    // Closing the drawer widens the cards, and the tiles with them (~65 → 80px cap).
+    await page.locator('#result-close').click();
+    await expect.poll(async () => (await tile.boundingBox()).width).toBeGreaterThan(docked.width + 8);
+    const box = await tile.boundingBox();
     // Squares at every width.
     expect(Math.abs(box.width - box.height)).toBeLessThan(2);
 
@@ -369,46 +297,42 @@ test('equip slots grow with the card instead of holding a fixed 64px', async ({ 
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2);
 });
 
-test('간략 보기 collapses a card to one row of portrait + 6 equip squares', async ({ page }) => {
+test('간편 보기 puts the portrait and six gear tiles on one band', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
-    await page.locator('#view-toggle-btn').click();
-    await expect(page.locator('.fleet-grid').first()).toHaveAttribute('data-view', 'compact');
+    await setView(page, 'compact');
     // Main, 잠수함대 and 지원함대 grids switch together.
     await expect(page.locator('.fleet-grid:not([data-view="compact"])')).toHaveCount(0);
 
-    const card = page.locator('.ship-card[data-slot="0"]');
-    const portrait = await card.locator('.ship-portrait').boundingBox();
-    const boxes = card.locator('.equip-slot-icon-box');
-    await expect(boxes).toHaveCount(6);
-
-    // All 7 squares sit on one horizontal band, left to right.
-    const first = await boxes.first().boundingBox();
-    const last = await boxes.last().boundingBox();
-    expect(first.x).toBeGreaterThan(portrait.x + portrait.width - 2);
-    expect(last.x).toBeGreaterThan(first.x);
-    const band = (b) => b.y + b.height / 2;
-    expect(Math.abs(band(first) - band(portrait))).toBeLessThan(portrait.height);
-    expect(Math.abs(band(last) - band(first))).toBeLessThan(4);
+    // One evaluate, one layout snapshot.
+    const g = await card0(page).evaluate((el) => {
+        const r = (n) => { const b = n.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+        return { portrait: r(el.querySelector('.ship-portrait')), tiles: [...el.querySelectorAll('.equip-slot-icon-box')].map(r) };
+    });
+    expect(g.tiles).toHaveLength(6);
+    const mid = (b) => b.y + b.h / 2;
+    for (const [i, t] of g.tiles.entries()) {
+        expect(t.x).toBeGreaterThan(i ? g.tiles[i - 1].x : g.portrait.x + g.portrait.w - 2);
+        expect(Math.abs(mid(t) - mid(g.tiles[0]))).toBeLessThan(2);
+        expect(Math.abs(mid(t) - mid(g.portrait))).toBeLessThan(g.portrait.h / 2);
+    }
 });
 
-test('compact view hides the controls and captions but keeps the level', async ({ page }) => {
+test('간편 보기 hides the controls and captions but keeps name, level and DPS', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
-    await page.locator('#view-toggle-btn').click();
-    const card = page.locator('.ship-card[data-slot="0"]');
-
-    await expect(card.locator('.ship-identity-controls')).toBeHidden();
-    await expect(card.locator('.ship-card-actions')).toBeHidden();
-    await expect(card.locator('.ship-vitals')).toBeHidden();
-    await expect(card.locator('.stats-toggle')).toBeHidden();
+    await setView(page, 'compact');
+    const card = card0(page);
+    for (const sel of ['.ship-config-btn', '.ship-menu-btn', '.ship-vitals', '.stats-toggle', '.ship-reloads']) {
+        await expect(card.locator(sel)).toBeHidden();
+    }
     await expect(card.locator('.equip-slot-caption').first()).toBeHidden();
-    // The ship name must survive — a shared screenshot is unreadable without it.
+    // A shared screenshot is unreadable without these.
     await expect(card.locator('.ship-name')).toBeVisible();
+    await expect(card.locator('.ship-dps')).toBeVisible();
 
-    // The level lives in the hidden stepper, so compact prints it from the
-    // portrait wrap's data-level via content: attr(). ::after is not a DOM node,
-    // so read the computed style rather than locating it.
+    // The level is printed from data-level via content: attr(). ::after is not a DOM
+    // node, so read the computed style rather than locating it.
     const printed = await card.locator('.ship-portrait-wrap')
         .evaluate((el) => getComputedStyle(el, '::after').content);
     expect(printed).toMatch(/\d/);
@@ -416,53 +340,29 @@ test('compact view hides the controls and captions but keeps the level', async (
 
 test('the chosen view survives a reload', async ({ page }) => {
     await page.goto(PAGE);
-    await page.locator('#view-toggle-btn').click();
-    await expect(page.locator('.fleet-grid').first()).toHaveAttribute('data-view', 'compact');
+    const grid = page.locator('.fleet-grid').first();
+    await expect(page.locator('[data-action="set-view"][data-view="full"]')).toHaveClass(/is-active/);
+    await setView(page, 'compact');
     await page.reload();
-    await expect(page.locator('.fleet-grid').first()).toHaveAttribute('data-view', 'compact');
-    // And back again.
-    await page.locator('#view-toggle-btn').click();
-    await expect(page.locator('.fleet-grid').first()).toHaveAttribute('data-view', 'default');
+    await expect(page.locator('[data-action="set-view"][data-view="compact"]')).toHaveClass(/is-active/);
+    await expect(grid).toHaveAttribute('data-view', 'compact');
+    await setView(page, 'full');
+    await expect(grid).toHaveAttribute('data-view', 'full');
 });
 
-test.describe('mobile identity row (390px)', () => {
+test.describe('phone (390px)', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test('the ship name stays visible and readable when the identity row reflows at 390px', async ({ page }) => {
+    test('starts in 간편, and 자세히 keeps the name and 함종 · 진영 readable', async ({ page }) => {
         await page.goto(PAGE);
-        await addShip(page);
-        const name = page.locator('.ship-card[data-slot="0"] .ship-name');
-        await expect(name).toBeVisible();
-        const box = await name.boundingBox();
-        // Pre-fix, the 5-column identity grid (drag/portrait/identity/controls/
-        // chrome) leaves no room for minmax(0, 1fr) at this width: the other
-        // four columns are auto tracks sized to their own content and already
-        // exceed the card on their own, so the identity column collapses
-        // toward 0 and the name renders with zero to one visible characters.
-        // 80 sits well clear of that collapse and well under the real ~140px
-        // the reflowed column measures.
-        expect(box.width).toBeGreaterThan(80);
-    });
-
-    test('간략 보기 sizes the portrait tile like the equip tiles, and the name stays inside it', async ({ page }) => {
-        await page.goto(PAGE);
-        await addShip(page);
-        await page.locator('#view-toggle-btn').click();
-
-        // One evaluate, not three boundingBox() round-trips: a page still
-        // settling moves the target between separate layout snapshots.
-        const g = await page.locator('.ship-card[data-slot="0"]').evaluate((el) => {
-            const w = (n) => n.getBoundingClientRect().width;
-            return {
-                portrait: w(el.querySelector('.ship-portrait')),
-                equips: [...el.querySelectorAll('.equip-slot-icon-box')].map(w),
-                name: w(el.querySelector('.ship-name')),
-            };
+        await expect(page.locator('.fleet-grid').first()).toHaveAttribute('data-view', 'compact');
+        await addRetrofitShip(page);
+        await setView(page, 'full');
+        const g = await card0(page).evaluate((el) => {
+            const cut = (n) => n.scrollWidth > n.clientWidth;
+            return { name: cut(el.querySelector('.ship-name')), nation: cut(el.querySelector('.ship-type-nation')),
+                overflow: document.documentElement.scrollWidth - window.innerWidth };
         });
-        // Pre-fix the portrait was a fixed 64px against ~45px equip squares.
-        for (const e of g.equips) expect(Math.abs(e - g.portrait)).toBeLessThan(2);
-        // And the name, at width:auto inside a shrink-to-fit wrapper, kept its
-        // full intrinsic box and spilled across the equip tiles beside it.
-        expect(g.name).toBeLessThanOrEqual(g.portrait + 1);
+        expect(g).toEqual({ name: false, nation: false, overflow: 0 });
     });
 });

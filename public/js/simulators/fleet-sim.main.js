@@ -19,6 +19,7 @@ import {
     IMG_FALLBACKS,
     createImgElement,
     showElement,
+    toggleElement,
 } from '../utils.js';
 import {
     MAX_SAVE_SLOTS, MAX_FLEETS, MAX_SUB_FLEETS, SUB_FLEET_SIZE, SUPPORT_SIZE, SAVES_VERSION,
@@ -44,6 +45,7 @@ import { hasFateSimulation } from './fleet-sim.damage.js';
 import { TECH_OVERRIDE_VERSION, parseTechOverride, shipTypeTechFromProgress } from './fleet-sim.tech.js';
 import { setupTechUI, openTechModal } from './fleet-sim.tech-ui.js';
 import { setup as setupUI, renderFleet, toggleStats, clearDamageCache } from './fleet-sim.ui.js';
+import { setup as setupCardPop, toggleCardPop, closeCardPop, readBulk } from './fleet-sim.card-menu.js';
 import { setup as setupPicker, openShipPicker, openEquipPicker, openSPWeaponPicker, openBossPicker } from './fleet-sim.picker.js';
 import { setup as setupEquipCodeUI, openEquipCodeModal } from './fleet-sim.equip-code-ui.js';
 
@@ -99,6 +101,8 @@ const state = {
     subFleets: [emptySlots(SUB_FLEET_SIZE)],
     activeSubFleet: 0,
     support: emptySlots(SUPPORT_SIZE),
+    /** Which cards are on screen: 'main' | 'sub' | 'support'. View state, never saved. */
+    scope: 'main',
     /** A card's slot config by its `data-slot` (layout: fleet-sim.saves.js slotRef). */
     getSlot(slot) { const r = slotRef(this, slot); return r ? r[0][r[1]] : null; },
     setSlot(slot, v) { const r = slotRef(this, slot); if (r) r[0][r[1]] = v; },
@@ -172,32 +176,90 @@ function _applyDamageTarget(patch) {
 
 // ===== View Mode =====
 
-/** UI-only preference — plain storage, not a syncedStorage key.
- *  Shaped like shipgirl-tracker's VIEW_CYCLE: each entry belongs to the view you
- *  are IN and carries the affordance for what clicking DOES, so the button
- *  advertises the destination rather than the current state. */
+/** UI-only preferences — plain storage, not syncedStorage keys. */
 const VIEW_KEY = 'fleetSimView';
-const VIEW_TOGGLE = {
-    default: { next: 'compact', icon: 'view_list',   label: '간략 보기' },
-    compact: { next: 'default', icon: 'view_agenda', label: '기본 보기' },
-};
+const DRAWER_KEY = 'fleetSimDrawer';
 
+const PHONE = matchMedia('(max-width: 768px)');
+/** Wide enough for the drawer to sit beside the cards (matches fleet-sim.damage.css). */
+const DOCKED = matchMedia('(min-width: 1280px)');
+
+/** Every fleet grid switches together. An unstored view follows the screen: 간편 on a
+ *  phone, 자세히 elsewhere. ('default' is the pre-redesign value, which was written on
+ *  every boot and so never recorded a choice.) */
 function _applyView(view) {
-    const mode = VIEW_TOGGLE[view] ? view : 'default';
-    // Main, 잠수함대 and 지원함대 grids switch together.
+    const mode = ['compact', 'full'].includes(view) ? view : (PHONE.matches ? 'compact' : 'full');
     document.querySelectorAll('.fleet-grid').forEach((grid) => { grid.dataset.view = mode; });
+    document.querySelectorAll('[data-action="set-view"]').forEach((btn) => _markActive(btn, btn.dataset.view === mode));
+}
 
-    const icon = document.getElementById('view-toggle-icon');
-    const label = document.getElementById('view-toggle-label');
-    if (icon) icon.textContent = VIEW_TOGGLE[mode].icon;
-    if (label) label.textContent = VIEW_TOGGLE[mode].label;
-    // The button's label names the destination view (house convention — see
-    // shipgirl-tracker), so it needs no aria-pressed: an action-named button
-    // has no "pressed" state to report, and pairing one with a destination
-    // label would announce the wrong thing ("기본 보기, pressed" while in
-    // compact view).
+function _markActive(btn, on) {
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', String(on));
+}
 
-    setStorageItem(VIEW_KEY, mode);
+// ===== Result Drawer =====
+
+const _drawerOpen = () => document.getElementById('result-drawer').classList.contains('is-open');
+
+function _setDrawer(open) {
+    document.getElementById('result-drawer').classList.toggle('is-open', open);
+    document.getElementById('result-backdrop').classList.toggle('visible', open && !DOCKED.matches);
+    document.getElementById('result-strip').setAttribute('aria-expanded', String(open));
+}
+
+/** Docked, the drawer restores the last choice (open at first). As an overlay it always
+ *  starts closed — it would cover the cards — and leaves the stored choice alone. */
+const _restoreDrawer = () => _setDrawer(DOCKED.matches && getStorageItem(DRAWER_KEY, 'open') !== 'closed');
+
+function _toggleDrawer() {
+    const open = !_drawerOpen();
+    document.getElementById('result-drawer').classList.add('is-animated');
+    _setDrawer(open);
+    if (DOCKED.matches) setStorageItem(DRAWER_KEY, open ? 'open' : 'closed');
+    // Each state hides the control that was just pressed, so hand focus to its twin.
+    document.getElementById(open ? 'result-close' : 'result-strip').focus({ preventScroll: true });
+}
+
+// ===== Scopes =====
+
+/** Card slots per scope tab (layout: fleet-sim.saves.js slotRef). */
+const SCOPE_SLOTS = { main: [0, 6], sub: [6, 9], support: [9, 15] };
+
+/** Show one scope's cards. */
+function _setScope(scope) {
+    state.scope = SCOPE_SLOTS[scope] ? scope : 'main';
+    document.querySelectorAll('[data-scope-panel]').forEach((el) => toggleElement(el, el.dataset.scopePanel === state.scope));
+    document.querySelectorAll('[data-action="switch-scope"]').forEach((btn) => _markActive(btn, btn.dataset.scope === state.scope));
+    _renderAllFleetTabs();
+}
+
+/** The filled slot configs on screen, which is what the 일괄 panel edits. */
+function _scopeConfigs() {
+    const [from, to] = SCOPE_SLOTS[state.scope];
+    const out = [];
+    for (let slot = from; slot < to; slot++) {
+        const cfg = state.getSlot(slot);
+        if (cfg) out.push(cfg);
+    }
+    return out;
+}
+
+function _scopeTitle() {
+    if (state.scope === 'support') return '지원함대';
+    const g = FLEET_GROUPS[state.scope];
+    return g.name(state[g.active]);
+}
+
+function _applyBulk() {
+    const { level, affinity } = readBulk();
+    const lv = parseInt(level, 10);
+    if (!(lv >= 1 && lv <= 125)) { showToast('레벨은 1~125 사이로 입력하세요', 'error'); return; }
+    const configs = _scopeConfigs();
+    for (const cfg of configs) { cfg.level = lv; cfg.affinity = affinity; }
+    closeCardPop();
+    renderFleet();
+    showToast(`${_scopeTitle()} ${configs.length}척에 적용했습니다`, 'success');
 }
 
 // ===== Fleet Tabs =====
@@ -218,7 +280,7 @@ const FLEET_GROUPS = {
 };
 
 const _fleetChromeBtn = (action, icon, label, disabled, group) =>
-    `<button type="button" class="btn btn-secondary btn-sm btn-icon" data-action="${action}" data-group="${group}"`
+    `<button type="button" class="btn btn-secondary btn-icon" data-action="${action}" data-group="${group}"`
     + ` title="${label}" aria-label="${label}"${disabled ? ' disabled' : ''}>`
     + `<span class="material-symbols-outlined">${icon}</span></button>`;
 
@@ -230,8 +292,8 @@ function _renderFleetTabs(group = 'main') {
     if (!el) return;
     const fleets = state[g.list];
     const tabs = fleets.map((_, i) => {
-        const active = i === state[g.active];
-        return `<button type="button" class="btn btn-secondary btn-sm${active ? ' is-active' : ''}"`
+        const active = i === state[g.active] && state.scope === group;
+        return `<button type="button" class="btn btn-secondary${active ? ' is-active' : ''}"`
             + ` data-action="switch-fleet" data-group="${group}" data-fleet="${i}" aria-pressed="${active}">${g.name(i)}</button>`;
     }).join('');
     el.innerHTML = `<div class="btn-group">${tabs}</div>`
@@ -246,6 +308,7 @@ function _renderAllFleetTabs() {
 const _group = (el) => (FLEET_GROUPS[el.dataset.group] ? el.dataset.group : 'main');
 
 function _switchFleet(index, group = 'main') {
+    if (state.scope !== group) _setScope(group);
     const g = FLEET_GROUPS[group];
     if (!Number.isInteger(index) || index < 0 || index >= state[g.list].length) return;
     if (index === state[g.active]) return;
@@ -268,6 +331,7 @@ function _removeFleet(group = 'main') {
     const g = FLEET_GROUPS[group];
     const fleets = state[g.list];
     if (fleets.length <= 1) return;
+    if (state.scope !== group) _setScope(group);
     const index = state[g.active];
     if (fleets[index].some(Boolean) && !confirm(g.del(index))) return;
     fleets.splice(index, 1);
@@ -280,13 +344,26 @@ function _removeFleet(group = 'main') {
 // ===== Initialization =====
 
 async function init() {
-    // 0. Apply the stored view before first paint (no default-view flash)
-    _applyView(getStorageItem(VIEW_KEY, 'default'));
+    // 0. Apply the stored view and drawer before the data load (no flash)
+    _applyView(getStorageItem(VIEW_KEY, null));
+    _restoreDrawer();
+    DOCKED.addEventListener('change', _restoreDrawer);
+    // Animate the toggle only; a window resize must not slide the drawer around.
+    const drawer = document.getElementById('result-drawer');
+    drawer.addEventListener('transitionend', (e) => {
+        if (e.target === drawer || e.target.id === 'result-panel') drawer.classList.remove('is-animated');
+    });
+    // The navbar wraps to two lines at some widths; the drawer sits right under it.
+    const navbar = document.querySelector('.navbar');
+    if (navbar) {
+        new ResizeObserver(() => drawer.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`)).observe(navbar);
+    }
 
     // 1. Setup all modules with shared state
     setupData(state);
     setupCalc(state);
     setupUI(state);
+    setupCardPop(state);
     setupPicker(state, {
         onShipSelected: handleShipSelected,
         onEquipSelected: handleEquipSelected,
@@ -370,6 +447,35 @@ function setupEventListeners() {
         const slot = _getSlot(actionEl);
 
         switch (action) {
+            case 'set-view': {
+                _applyView(actionEl.dataset.view);
+                setStorageItem(VIEW_KEY, actionEl.dataset.view);
+                break;
+            }
+            case 'toggle-drawer': {
+                _toggleDrawer();
+                break;
+            }
+            case 'switch-scope': {
+                _setScope(actionEl.dataset.scope);
+                break;
+            }
+            case 'open-config': {
+                toggleCardPop(e, actionEl, 'config', slot);
+                break;
+            }
+            case 'open-menu': {
+                toggleCardPop(e, actionEl, 'menu', slot);
+                break;
+            }
+            case 'open-bulk': {
+                toggleCardPop(e, actionEl, 'bulk', null, { title: _scopeTitle(), count: _scopeConfigs().length });
+                break;
+            }
+            case 'apply-bulk': {
+                _applyBulk();
+                break;
+            }
             case 'open-tech': {
                 openTechModal();
                 break;
@@ -454,6 +560,8 @@ function setupEventListeners() {
     });
 
     page.addEventListener('keydown', (e) => {
+        // Overlay drawer only: docked, it covers nothing worth escaping from.
+        if (e.key === 'Escape' && !DOCKED.matches && _drawerOpen()) { _toggleDrawer(); return; }
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const target = e.target;
         if (target instanceof HTMLButtonElement || target instanceof HTMLSelectElement || target instanceof HTMLInputElement) return;
@@ -597,14 +705,6 @@ function setupEventListeners() {
     }
 
     // --- Header buttons ---
-    const viewToggle = document.getElementById('view-toggle-btn');
-    if (viewToggle) {
-        viewToggle.addEventListener('click', () => {
-            const current = document.querySelector('.fleet-grid')?.dataset.view;
-            _applyView((VIEW_TOGGLE[current] || VIEW_TOGGLE.default).next);
-        });
-    }
-
     const presetBtn = document.getElementById('preset-btn');
     if (presetBtn) {
         presetBtn.addEventListener('click', handleOpenPresets);
@@ -943,7 +1043,7 @@ function _handleLoad(saveIndex) {
     _applySections(deserializeSections(save));
     clearDamageCache();
     closeModal('saveLoadModal');
-    _renderAllFleetTabs();
+    _setScope('main');
     renderFleet();
     showToast('불러오기 완료', 'success');
 }
@@ -1313,7 +1413,7 @@ function _handlePresetLoad(index) {
     clearDamageCache();
     restoreFromUrl(presetCode(preset.code));
     closeModal('presetModal');
-    _renderAllFleetTabs();
+    _setScope('main');
     renderFleet();
     showToast('불러오기 완료', 'success');
 }

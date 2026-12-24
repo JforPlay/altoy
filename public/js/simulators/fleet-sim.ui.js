@@ -5,6 +5,10 @@
  */
 
 import { showElement, hideElement, IMG_FALLBACKS, resolveUrl, escapeHtml, renderStatus } from '../utils.js';
+import {
+    fmt, kindBarHTML, maxDpsOf, buildPanelHTML, buildStripHTML, buildConditionsHTML, conditionsSummary, excludedItems,
+} from './fleet-sim.result.js';
+import { configLabel, refreshCardPop, keepFocus } from './fleet-sim.card-menu.js';
 import { getShipByGid, getShipForSlot, getEquipById, getEquipIconUrl, getRarityBgUrl, getShipPortraitUrl, getSlotName, getSPWeaponIconUrl, getMetaBoss } from './fleet-sim.data.js';
 import {
     DISPLAY_STATS,
@@ -16,8 +20,8 @@ import {
     SHIPTYPE_TECH_KEY,
     spRandomRolls,
 } from './fleet-sim.calc.js';
-import { simulateFleetDamage, effectiveProficiency, hasFateSimulation } from './fleet-sim.damage.js';
-import { ARMOR_PRESETS, BATTLE_START_DELAY } from '../engine/damage/index.js';
+import { simulateFleetDamage, effectiveProficiency } from './fleet-sim.damage.js';
+import { ARMOR_PRESETS } from '../engine/damage/index.js';
 import { SLOT_COUNT } from './fleet-sim.saves.js';
 
 // ===== State =====
@@ -38,16 +42,6 @@ const statsCollapsed = new Set(Array.from({ length: SLOT_COUNT }, (_, i) => i));
 let _lastDamageResult = null;
 
 // ===== Constants =====
-
-/** Affinity option labels (value → Korean display) */
-const AFFINITY_OPTIONS = [
-    { value: 'other',    label: '기타' },
-    { value: 'friendly', label: '호감' },
-    { value: 'crush',    label: '기쁨' },
-    { value: 'love',     label: '사랑' },
-    { value: 'oath',     label: '서약' },
-    { value: 'oath200',  label: '서약200' },
-];
 
 /** Map equip numeric rarity → CSS attribute value */
 const EQUIP_RARITY_MAP = {
@@ -130,6 +124,9 @@ export function renderFleet() {
     // 6. Render fleet summary
     _renderFleetSummary(techBonuses, fleetShips);
 
+    _renderScopeCounts();
+    refreshCardPop();
+
     // 7. Hide loading overlay
     if (loadingOverlay) {
         hideElement(loadingOverlay);
@@ -143,9 +140,19 @@ export function renderFleet() {
                 console.warn('[fleet-sim] damage panel error:', err);
             });
         } else {
-            damageResultsEl.innerHTML = '';
+            clearDamageCache();   // an in-flight result must not land on an empty fleet
+            _renderEmptyResult();
         }
     }
+}
+
+/** n/3 and n/6 on the scope tabs — the only sign of a filled 잠수/지원 slot from 1함대. */
+function _renderScopeCounts() {
+    const filled = (slots) => slots.filter(Boolean).length;
+    const sub = document.getElementById('sub-count');
+    const support = document.getElementById('support-count');
+    if (sub) sub.textContent = `${state.subFleets.reduce((n, f) => n + filled(f), 0)}/${state.subFleets.length * 3}`;
+    if (support) support.textContent = `${filled(state.support)}/6`;
 }
 
 // ===== Card Rendering =====
@@ -228,10 +235,9 @@ function _renderPopulatedCard(card, slotIndex, ship, slotConfig, calcResult, hig
     // Build all sections as HTML string for efficiency
     const isCollapsed = statsCollapsed.has(slotIndex);
     const html = [
-        _buildIdentityHTML(slotIndex, ship, slotConfig),
-        _buildVitalsHTML(calcResult),
+        _buildIdentityHTML(slotIndex, ship, slotConfig, calcResult),
         _buildEquipSlotsHTML(slotIndex, ship, slotConfig),
-        _buildStatsToggleHTML(slotIndex, isCollapsed),
+        _buildFootHTML(slotIndex, calcResult, isCollapsed, shipDmgResult),
         `<div class="ship-stats-collapsible${isCollapsed ? ' collapsed' : ''}"><div class="ship-stats-collapsible-inner">`,
         _buildStatsHTML(slotIndex, calcResult, highlights),
         _buildWeaponBreakdownHTML(shipDmgResult),
@@ -255,104 +261,43 @@ function _renderPopulatedCard(card, slotIndex, ship, slotConfig, calcResult, hig
 // ===== Section Builders =====
 
 /**
- * Build identity section: portrait + name + type/nation + remove button.
+ * Build identity section: portrait, name, headline stats, and the two triggers
+ * (config chip, ⋯ menu) whose panel lives in fleet-sim.card-menu.js.
  */
-function _buildIdentityHTML(slotIndex, ship, slotConfig) {
-    const portraitUrl = getShipPortraitUrl(ship.skin_id);
-    const shipType = _getShipTypeName(ship.type);
-    const shipNation = _getNationalityName(ship.nationality);
-    const typeNation = [shipType, shipNation].filter(Boolean).join(' · ');
+function _buildIdentityHTML(slotIndex, ship, slotConfig, calcResult) {
+    const typeNation = [_getShipTypeName(ship.type), _getNationalityName(ship.nationality)].filter(Boolean).join(' · ');
     const safeShipName = escapeHtml(ship.name || '');
     const safeTypeNation = escapeHtml(typeNation);
     // ship.rarity is already the rarity.css palette-class suffix (N/R/SR/SSR/UR).
-    const rarityGrade = String(ship.rarity || '').toUpperCase();
-    const rarityBadge = rarityGrade
-        ? `<span class="rarity-badge rarity-${escapeHtml(rarityGrade)} ship-rarity-badge">${escapeHtml(rarityGrade)}</span>`
-        : '';
-    const level = slotConfig.level || 125;
-    const affinity = slotConfig.affinity || 'love';
-
-    // Retrofit toggle
-    let retrofitHTML = '';
-    if (ship.retrofit) {
-        const isRetrofit = slotConfig.retrofit !== false;
-        // Only the 개조 form deploys in the 주력 row, so there is nothing to switch off.
-        const locked = isRetrofit && ship.type === ship.retrofit.rear?.type;
-        retrofitHTML = `
-            <label class="retrofit-toggle" title="${locked ? '주력 배치는 개장 후에만 가능합니다.' : '개장 적용'}">
-                <input type="checkbox" data-action="toggle-retrofit" data-slot="${slotIndex}" ${isRetrofit ? 'checked' : ''} ${locked ? 'disabled' : ''} />
-                <span class="toggle-track"></span>
-                <span class="toggle-label">개장</span>
-            </label>`;
-    }
-
-    // 운명 시뮬레이션 — none vs. all five steps. Only the 33 research ships that have
-    // one show it; its whole stat payload is 행운, the rest is the skill upgrades.
-    let fateHTML = '';
-    if (hasFateSimulation(ship)) {
-        const isFate = slotConfig.fate !== false;
-        fateHTML = `
-            <label class="retrofit-toggle" title="운명 시뮬레이션 5단계(용골 max) 적용">
-                <input type="checkbox" data-action="toggle-fate" data-slot="${slotIndex}" ${isFate ? 'checked' : ''} />
-                <span class="toggle-track"></span>
-                <span class="toggle-label">용골 max</span>
-            </label>`;
-    }
-
-    const affinityOptions = AFFINITY_OPTIONS.map(opt =>
-        `<option value="${opt.value}"${opt.value === affinity ? ' selected' : ''}>${opt.label}</option>`
-    ).join('');
+    const rarityGrade = escapeHtml(String(ship.rarity || '').toUpperCase());
 
     return `
-        <div class="ship-card-identity" data-rarity="${escapeHtml(rarityGrade)}">
-            <span class="material-symbols-outlined drag-handle" title="드래그하여 이동">drag_indicator</span>
-            <div class="ship-portrait-wrap" data-level="${escapeHtml(String(level))}">
+        <div class="ship-card-identity" data-rarity="${rarityGrade}">
+            <div class="ship-portrait-wrap" data-level="${escapeHtml(String(slotConfig.level || 125))}">
                 <img class="ship-portrait"
-                     src="${portraitUrl}"
+                     src="${getShipPortraitUrl(ship.skin_id)}"
                      alt="${safeShipName}"
+                     title="함순이 변경"
                      role="button"
                      tabindex="0"
                      data-action="change-ship"
                      data-slot="${slotIndex}"
+                     draggable="false"
                      loading="lazy" />
-                ${rarityBadge}
             </div>
             <div class="ship-identity-main">
-                <div class="ship-name" title="${safeShipName}">${safeShipName}</div>
-                <div class="ship-identity-bottom">
-                    <div class="ship-type-nation" title="${safeTypeNation}">${safeTypeNation}</div>
-                    ${retrofitHTML}
-                    ${fateHTML}
+                <div class="ship-name-row">
+                    ${rarityGrade ? `<span class="rarity-badge rarity-${rarityGrade} ship-rarity-badge">${rarityGrade}</span>` : ''}
+                    <div class="ship-name" title="${safeShipName}">${safeShipName}</div>
+                    <button type="button" class="btn btn-secondary btn-sm ship-config-btn" popovertarget="card-pop"
+                            data-action="open-config" data-slot="${slotIndex}" title="레벨 · 호감도 · 개장 설정">${escapeHtml(configLabel(ship, slotConfig))}</button>
+                    <button type="button" class="btn btn-close btn-sm ship-menu-btn" popovertarget="card-pop"
+                            data-action="open-menu" data-slot="${slotIndex}" title="장비 코드 · 변경 · 제거" aria-label="${safeShipName} 메뉴">
+                        <span class="material-symbols-outlined">more_horiz</span>
+                    </button>
                 </div>
-            </div>
-            <div class="ship-identity-controls">
-                <div class="config-group">
-                    <span class="config-label">Lv.</span>
-                    <div class="level-stepper btn-group">
-                        <button class="btn btn-icon btn-sm stepper-btn" data-action="step-level" data-slot="${slotIndex}" data-dir="-1">−</button>
-                        <span class="stepper-value" data-action="edit-level" data-slot="${slotIndex}">${level}</span>
-                        <button class="btn btn-icon btn-sm stepper-btn" data-action="step-level" data-slot="${slotIndex}" data-dir="1">+</button>
-                    </div>
-                </div>
-                <div class="config-group">
-                    <span class="config-label">호감도</span>
-                    <span class="select-wrap">
-                        <select class="config-select"
-                                data-action="change-affinity"
-                                data-slot="${slotIndex}">
-                            ${affinityOptions}
-                        </select>
-                    </span>
-                </div>
-            </div>
-            <div class="ship-card-actions">
-                <button class="btn btn-ghost btn-sm equip-code-btn" data-action="equip-code" data-slot="${slotIndex}"
-                        title="이 함순이의 장비 코드 만들기 / 불러오기" aria-label="장비 코드">
-                    <span class="equip-code-btn-label">장비 코드</span>
-                </button>
-                <button class="btn btn-close btn-sm" data-action="remove-ship" data-slot="${slotIndex}" title="제거" aria-label="제거">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
+                <div class="ship-type-nation" title="${safeTypeNation}">${safeTypeNation}</div>
+                ${_buildVitalsHTML(calcResult)}
             </div>
         </div>
     `;
@@ -512,13 +457,21 @@ function _getSPWeaponDataById(id) {
 }
 
 /**
- * Build stats toggle button.
+ * Build the card foot: DPS bar, reload times, DPS and the 상세 toggle. Only the main
+ * fleet has damage figures — the sim never sees 잠수/지원.
  */
-function _buildStatsToggleHTML(slotIndex, isCollapsed) {
+function _buildFootHTML(slotIndex, calcResult, isCollapsed, shipResult) {
+    const reloads = ((calcResult && calcResult.reloads) || []).map(({ label, seconds }) =>
+        `<span class="reload-item">${escapeHtml(String(label))} <span class="reload-value">${seconds.toFixed(2)}s</span></span>`).join('');
+    const isMain = slotIndex < 6;
     return `
-        <div class="stats-toggle${isCollapsed ? ' collapsed' : ''}" role="button" tabindex="0" aria-expanded="${String(!isCollapsed)}" data-action="toggle-stats" data-slot="${slotIndex}">
-            <span class="stats-toggle-label">스탯 전체</span>
-            <span class="material-symbols-outlined">expand_less</span>
+        ${isMain ? `<div class="ship-dps-bar">${kindBarHTML(shipResult, maxDpsOf(_lastDamageResult))}</div>` : ''}
+        <div class="ship-card-foot">
+            <span class="ship-reloads">${reloads}</span>
+            ${isMain ? `<span class="ship-dps"><strong>${shipResult ? fmt(shipResult.dps) : '–'}</strong> DPS</span>` : ''}
+            <button type="button" class="btn btn-ghost btn-sm stats-toggle${isCollapsed ? ' collapsed' : ''}" aria-expanded="${String(!isCollapsed)}" data-action="toggle-stats" data-slot="${slotIndex}">
+                상세<span class="material-symbols-outlined">expand_less</span>
+            </button>
         </div>
     `;
 }
@@ -585,32 +538,18 @@ function _buildBreakdownHTML(bd) {
 }
 
 /**
- * Build the always-on vitals strip: offensive headline stats, then reload times.
- *
- * Returns '' rather than an empty wrapper when there is nothing to show — the
- * predecessor (.ship-reload-bar) emitted a childless div with a min-height and a
- * background, which drew a hollow tinted band on every equip-less ship.
+ * Build the headline-stat strip. Returns '' rather than an empty wrapper when there is
+ * nothing to show. 대공 stays in 상세: it never feeds the boss DPS this page is about.
  */
 function _buildVitalsHTML(calcResult) {
-    const vitals = pickVitalStats(calcResult ? calcResult.stats : null);
-    const statItems = vitals.map(({ label, value }) => `
+    const items = pickVitalStats(calcResult ? calcResult.stats : null)
+        .filter(({ key }) => key !== 'antiair')
+        .map(({ label, value }) => `
         <span class="vital-stat">
             <span class="vital-label">${escapeHtml(label)}</span>
             <span class="vital-value">${value}</span>
         </span>`).join('');
-
-    const reloads = (calcResult && calcResult.reloads) || [];
-    const reloadItems = reloads.map(({ label, seconds }) => `
-        <span class="reload-item">
-            <span class="material-symbols-outlined">timer</span>
-            <span>${escapeHtml(String(label))}</span>
-            <span class="reload-value">${seconds.toFixed(2)}s</span>
-        </span>`).join('');
-
-    if (!statItems && !reloadItems) return '';
-
-    const sep = (statItems && reloadItems) ? '<span class="vital-sep" aria-hidden="true"></span>' : '';
-    return `<div class="ship-vitals">${statItems}${sep}${reloadItems}</div>`;
+    return items ? `<div class="ship-vitals">${items}</div>` : '';
 }
 
 // ===== Fleet Summary =====
@@ -637,6 +576,7 @@ function _renderFleetSummary(techBonuses, fleetShips) {
  */
 function _renderTechBonuses(techBonuses) {
     if (!techBonusList) return;
+    _setText('sum-tech', techBonuses ? `${Object.keys(techBonuses).length}개 적용` : '기록 없음');
 
     if (!techBonuses) {
         const basePath = resolveUrl('shipgirl/shipgirl-tracker');
@@ -705,6 +645,7 @@ function _renderPassiveSkills(fleetShips) {
         }
     }
 
+    _setText('sum-passive', `${skillEntries.length}개`);
     if (skillEntries.length === 0) {
         passiveSkillList.innerHTML = `
             <div class="page-status page-status-empty page-status--compact">
@@ -735,6 +676,11 @@ function _renderPassiveSkills(fleetShips) {
 }
 
 // ===== Internal Helpers =====
+
+function _setText(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+}
 
 /**
  * Cache DOM element references for re-use.
@@ -786,9 +732,6 @@ function _getNationalityName(natId) {
 
 // ===== Damage Panel =====
 
-/** Format number with thousands separators, rounded to nearest integer. */
-const _fmt = (n) => Math.round(n).toLocaleString('en-US');
-
 /**
  * How one salvo is composed: 함재기/포좌 count x shots each.
  *
@@ -825,12 +768,10 @@ function _buildWeaponBreakdownHTML(shipResult) {
     const rows = shipResult.perWeapon.map((w) => `
         <tr class="${w.cadence ? 'dmg-row-barrage' : ''}${w.excluded ? ' dmg-row-excluded' : ''}">
             <td>${escapeHtml(w.label || '')}${_volleyLabel(w)}${w.excluded ? ' · 사거리 밖' : ''}</td>
-            <td>${_fmt(w.oneSalvoExpected)}</td>
+            <td>${fmt(w.oneSalvoExpected)}</td>
             <td>${w.cadence ? escapeHtml(w.cadence) : `${w.reloadInterval.toFixed(2)}s`}</td>
             <td>${w.salvoCount % 1 ? w.salvoCount.toFixed(1) : w.salvoCount}</td>
-            <td>${w.excluded ? `<s>${_fmt(w.dps)}</s>` : _fmt(w.dps)}</td>
-            <td>${w.hitRate == null ? '—' : `${Math.round(w.hitRate * 100)}%`}</td>
-            <td>${w.critRate == null ? '—' : `${Math.round(w.critRate * 100)}%`}</td>
+            <td>${w.excluded ? `<s>${fmt(w.dps)}</s>` : fmt(w.dps)}</td>
         </tr>`).join('');
     // A barrage's activation count can be fractional (proc chance is an expected
     // value over the window), so it's formatted above rather than printed raw.
@@ -854,12 +795,17 @@ function _buildWeaponBreakdownHTML(shipResult) {
         + (shipResult.perWeapon.some((w) => w.excluded)
         ? '<p class="dmg-unmodeled-note">주력함대의 부포는 사거리가 짧아 보스에게 닿지 않으므로 합계에서 제외되었습니다.</p>'
         : '');
+    // Hit and crit come from the ship's stats, not the weapon, so one figure covers the
+    // table (a 지속 피해 row has neither).
+    const rated = shipResult.perWeapon.find((w) => w.hitRate != null);
+    const line = [`일격 ${fmt(shipResult.oneShotExpected)}`, `${winLabel}초 누적 ${fmt(shipResult.total)}`,
+        ...(rated ? [`명중 ${Math.round(rated.hitRate * 100)}%`, `치명 ${Math.round(rated.critRate * 100)}%`] : [])].join(' · ');
     return `<table class="dmg-weapon-table">
         <thead><tr>
-            <th>무기</th><th>일격</th><th>장전</th><th title="${escapeHtml(winLabel)}초 동안의 발사(살보) 횟수">발사/${escapeHtml(winLabel)}초</th><th>DPS</th><th>명중</th><th>치명</th>
+            <th>무기</th><th>일격</th><th>주기</th><th title="${escapeHtml(winLabel)}초 동안의 발사(살보) 횟수">횟수</th><th>DPS</th>
         </tr></thead>
         <tbody>${rows}</tbody>
-    </table>${unmodeled}`;
+    </table><p class="dmg-weapon-line">${escapeHtml(line)}</p>${unmodeled}`;
 }
 
 /**
@@ -872,16 +818,15 @@ let _renderToken = 0;   // serializes async damage renders — only the latest c
 export async function renderDamagePanel(container) {
     if (!state.damageTarget) return;
     const hasAnyShip = (state.ships || []).some(Boolean);
-    if (!hasAnyShip) {
-        container.innerHTML = '';
-        return;
-    }
+    if (!hasAnyShip) { _renderEmptyResult(); return; }
 
     const tgt = state.damageTarget;
     const myToken = ++_renderToken;   // a newer render will supersede this one
 
-    // Show brief loading state
-    renderStatus(container, '계산 중...', 'loading', { compact: true });
+    // The drawer sits beside the cards being edited, so a recalculation dims the old
+    // figures instead of blanking them.
+    if (container.querySelector('.dmg-panel')) container.setAttribute('aria-busy', 'true');
+    else renderStatus(container, '계산 중...', 'loading', { compact: true });
 
     // Resolve active preset result + L/M/H compare strip in parallel
     let result, compareResults;
@@ -900,7 +845,9 @@ export async function renderDamagePanel(container) {
         ]);
     } catch (err) {
         console.warn('[fleet-sim] damage panel calc failed:', err);
-        container.innerHTML = '';
+        if (myToken !== _renderToken) return;
+        container.removeAttribute('aria-busy');
+        renderStatus(container, '피해를 계산하지 못했습니다.', 'error', { compact: true });
         return;
     }
 
@@ -910,166 +857,50 @@ export async function renderDamagePanel(container) {
     // Store for next renderFleet card pass (per-weapon breakdown)
     _lastDamageResult = result;
 
-    // Target selector: current target name + 변경 button, and (META only) a tier <select>.
     const isMeta = tgt.kind === 'meta';
-    const targetName = result.target?.name
-        || (isMeta ? '' : (ARMOR_PRESETS[tgt.presetKey]?.name || ''));
-    let tierSelect = '';
-    if (isMeta && tgt.bossId != null) {
-        const boss = getMetaBoss(tgt.bossId);
-        if (boss && Array.isArray(boss.tiers) && boss.tiers.length > 1) {
-            const activeTier = result.target?.tier ?? tgt.tier;
-            const opts = boss.tiers.map((t) =>
-                `<option value="${t.tier}"${t.tier === activeTier ? ' selected' : ''}>Tier ${t.tier}</option>`
-            ).join('');
-            tierSelect = `<span class="select-wrap"><select class="dmg-tier-select" data-action="dmg-tier" aria-label="난이도 티어">${opts}</select></span>`;
-        }
-    }
-    // A META boss's own always-on 받는 피해 skill is already inside every number
-    // below, so it is named here rather than left as an invisible multiplier —
-    // 요크타운's -60% otherwise reads as the fleet being bad.
-    // The burn debuff half is split back out: it is already inside target.injureRatio
-    // (every number below includes it) but it is the FLEET's doing, not the boss's,
-    // and labelling it 보스 스킬 would say the opposite.
-    const injureFromDots = result.target ? (result.target.injureFromDots || 0) : 0;
-    const injure = (result.target ? (result.target.injureRatio || 0) : 0) - injureFromDots;
-    const injureChip = (injure
-        ? `<span class="dmg-target-injure${injure < 0 ? ' is-resist' : ''}">보스 스킬 · 받는 피해 ${injure > 0 ? '+' : ''}${Math.round(injure * 100)}%</span>`
-        : '')
-        + (injureFromDots
-        ? `<span class="dmg-target-injure">지속 피해 · 받는 피해 +${Math.round(injureFromDots * 100)}%</span>`
-        : '');
-    // 장갑 종류 is the one target stat the panel never showed, yet every number in
-    // it goes through that weapon armor-mod (damageType[armorType-1]) — it decides
-    // which weapons are worth bringing more than 회피/대공 do.
-    const armorLabel = ['경장', '중형', '중장'][(result.target?.armorType || 0) - 1] || '';
-    const armorChip = armorLabel ? `<span class="badge badge--neutral">${armorLabel}</span>` : '';
-    const targetSelectRow =
-        `<div class="dmg-target-select">
-            <span class="dmg-target-name">${escapeHtml(targetName)}</span>
-            ${armorChip}
-            ${tierSelect}
-            <button class="btn btn-sm btn-outline" data-action="dmg-open-picker">변경</button>
-            ${injureChip}
-        </div>`;
+    const boss = isMeta && tgt.bossId != null ? getMetaBoss(tgt.bossId) : null;
+    // A META bossId IS the playable ship's gid.
+    const bossShip = boss ? getShipByGid(tgt.bossId) : null;
+    const view = {
+        result,
+        compare: ['light', 'medium', 'heavy'].map((k, i) => [k, compareResults[i]]),
+        limit: tgt.window,
+        bossName: result.target?.name || (isMeta ? '' : (ARMOR_PRESETS[tgt.presetKey]?.name || '')),
+        bossPortrait: bossShip?.skin_id ? getShipPortraitUrl(bossShip.skin_id) : '',
+        tiers: boss && Array.isArray(boss.tiers) ? boss.tiers : [],
+        activeTier: result.target?.tier ?? tgt.tier,
+        shipInfo: (ref) => {
+            const ship = getShipByGid(ref);
+            return { name: ship ? ship.name : String(ref), portrait: ship ? getShipPortraitUrl(ship.skin_id) : IMG_FALLBACKS.DEFAULT };
+        },
+    };
+    keepFocus(container, () => { container.innerHTML = buildPanelHTML(view); });
+    container.removeAttribute('aria-busy');
 
-    const missingNote = result.target && result.target.bossMissing
-        ? `<div class="dmg-missing-note">저장된 보스 데이터를 찾을 수 없어 기본 타겟으로 계산했습니다.</div>`
-        : '';
+    const conditions = document.getElementById('dmg-conditions');
+    keepFocus(conditions, () => { conditions.innerHTML = buildConditionsHTML(tgt, result.target); });
+    _setText('sum-conditions', conditionsSummary(tgt, result.target));
 
-    // Same contract as the per-card 미구현 탄막 note: disclose what the sim skipped
-    // instead of letting the total read as complete. These are the boss's
-    // phase/stack/timer buffs — their trigger is precisely what is not modelled.
-    const unmodeledBuffs = result.target ? (result.target.unmodeledBuffs || 0) : 0;
-    const bossSkillNote = unmodeledBuffs
-        ? `<div class="dmg-missing-note">조건부로 발동하는 보스 스킬 ${unmodeledBuffs}개는 계산에 반영되지 않았습니다.</div>`
-        : '';
+    const excluded = excludedItems(result, (ref) => view.shipInfo(ref).name);
+    _setText('sum-excluded', excluded.length ? `${excluded.length}건` : '없음');
+    document.getElementById('dmg-excluded').innerHTML =
+        excluded.map((line) => `<li>${escapeHtml(line)}</li>`).join('') || '<li>제외된 항목이 없습니다.</li>';
 
-    const windowField =
-        `<label class="dmg-edit-label">제한 시간
-            <input class="dmg-edit-input" type="number" min="10" max="600" step="10"
-                   data-action="dmg-window" aria-label="제한 시간(초)"
-                   value="${escapeHtml(String(tgt.window))}" />
-        </label>`;
-
-    // Clear-check row (uses the boss/preset HP the engine carried on the result).
-    const cc = result.clearCheck;
-    // What the fleet actually got to fire for: the limit minus the ~2s opening,
-    // cut short at the kill when the boss dies first. Every 누적/DPS below is over
-    // exactly this, which is the point — damage past the kill is not DPS.
-    const simWindow = (result.window ?? tgt.window).toFixed(1).replace(/\.0$/, '');
-    let clearCheckRow = '';
-    // Shown for the Arbiter presets as well as META bosses (user request): their
-    // HP is large but not out of reach — a 90s window against The Hermit IX's
-    // 1.9M sits right on the boundary, so the verdict is a real check, not noise.
-    if (cc) {
-        const ttk = Number.isFinite(cc.ttkSeconds) ? `${cc.ttkSeconds.toFixed(1)}초` : '—';
-        const verdict = cc.clears
-            ? `<span class="dmg-clear-ok">${escapeHtml(String(tgt.window))}초 내 클리어 ✓</span>`
-            : `<span class="dmg-clear-no">시간 내 미클리어 ✗ · 잔여 ${_fmt(cc.hpRemaining)}</span>`;
-        clearCheckRow = `<div class="dmg-clearcheck"><span class="dmg-clear-ttk">격파 예상 ${ttk}</span>${verdict}</div>`;
-    }
-
-    // 난이도 + 적응 buttons — presets only (a META boss has neither; its tier select
-    // above is the equivalent). Only 내구 and 회피 differ between 일반 and 하드.
-    const diffLabels = { hard: '하드', normal: '일반' };
-    const diffBtns = isMeta ? '' : ['hard', 'normal'].map((d) =>
-        `<button class="btn btn-secondary btn-sm dmg-adapt-btn${d === (tgt.difficulty || 'hard') ? ' is-active' : ''}" data-action="dmg-difficulty" data-difficulty="${d}">${diffLabels[d]}</button>`
-    ).join('');
-    const adaptLabels = { base: '기본', noAdapt: '무적응', full: '완전적응' };
-    const adaptBtns = isMeta ? '' : ['base', 'noAdapt', 'full'].map((a) =>
-        `<button class="btn btn-secondary btn-sm dmg-adapt-btn${a === tgt.adapt ? ' is-active' : ''}" data-action="dmg-adapt" data-adapt="${a}">${adaptLabels[a] || a}</button>`
-    ).join('');
-    const adaptRow = isMeta ? ''
-        : `<div class="dmg-adapt-row"><div class="btn-group">${diffBtns}</div><div class="btn-group">${adaptBtns}</div></div>`;
-
-    // Editable enemy overrides
-    const ov = tgt.overrides || {};
-    // The placeholder carries the value actually in use when the field is blank —
-    // a bare "기본" left the target's own 내구/레벨/회피/대공 unreadable, which is the
-    // one thing a boss panel has to show. result.target already resolved every
-    // default (preset adapt tier or META tier), so it IS what the sim just used.
-    const editFields = [
-        ['hp', '내구'],
-        ['level', '레벨'],
-        ['evasion', '회피'],
-        ['antiAir', '대공'],
-        ['armorReduce', '경감'],
-    ];
-    const editRow = windowField + editFields.map(([k, lab]) => {
-        const shown = result.target && result.target[k] != null ? _fmt(result.target[k]) : '기본';
-        return `<label class="dmg-edit-label">${escapeHtml(lab)}<input class="dmg-edit-input" type="number" data-action="dmg-edit" data-field="${k}" value="${escapeHtml(String(ov[k] != null ? ov[k] : ''))}" placeholder="${escapeHtml(shown)}" /></label>`;
-    }).join('');
-
-    // Per-ship rows
-    const perShipRows = result.perShip.map((s) => {
-        const ship = getShipByGid(s.ref);
-        const name = ship ? escapeHtml(ship.name) : escapeHtml(String(s.ref));
-        // Label and value are separate elements so the shared grid can pin one to
-        // each edge of its column — a 5-digit 일격 otherwise shifts every number after it.
-        return `<div class="dmg-ship-row">
-            <span class="dmg-ship-name">${name}</span>
-            <span class="dmg-stat dmg-oneshot"><em>일격</em>${_fmt(s.oneShotExpected)}</span>
-            <span class="dmg-stat dmg-cumulative"><em>누적</em>${_fmt(s.total)}</span>
-            <span class="dmg-stat dmg-dps"><em>DPS</em>${_fmt(s.dps)}</span>
-        </div>`;
-    }).join('');
-
-    // L/M/H compare strip
-    const compareStrip = ['light', 'medium', 'heavy'].map((k, i) => {
-        const r = compareResults[i];
-        const preset = ARMOR_PRESETS[k];
-        if (!r) return '';
-        return `<span class="dmg-cmp-cell"><em>${escapeHtml(preset.shipClass)}</em>${_fmt(r.dps)}</span>`;
-    }).join('');
-    const compareRow = compareStrip
-        ? `<div class="dmg-compare"><span class="dmg-cmp-key">장갑별 DPS</span>${compareStrip}</div>`
-        : '';
-
-    container.innerHTML = `
-        <div class="dmg-panel">
-            <div class="dmg-panel-header">
-                <span class="dmg-panel-title">피해 계산 (${escapeHtml(String(tgt.window))}초)</span>
-            </div>
-            ${targetSelectRow}
-            ${missingNote}
-            ${bossSkillNote}
-            ${adaptRow}
-            <div class="dmg-edit-row">${editRow}</div>
-            <div class="dmg-ship-list">${perShipRows}</div>
-            <div class="dmg-fleet-total">
-                <span class="dmg-total-label" title="제한 시간에서 전투 시작 ${BATTLE_START_DELAY}초를 뺀 시간, 보스 격파 시 격파 시점까지">함대 ${escapeHtml(simWindow)}초 누적</span>
-                <strong class="dmg-total-val">${_fmt(result.total)}</strong>
-                <span class="dmg-total-label">함대 DPS</span>
-                <strong class="dmg-total-val">${_fmt(result.dps)}</strong>
-            </div>
-            ${clearCheckRow}
-            ${compareRow}
-        </div>`;
+    const strip = document.getElementById('result-strip-body');
+    strip.innerHTML = buildStripHTML(view);
+    _setupImageFallbacks(strip);
+    _setupImageFallbacks(container);
 
     // After updating the panel DOM, re-render the per-weapon breakdown in ship cards
     // (without triggering a full re-render — just update the breakdown tables in-place)
     _updateCardBreakdowns(result);
+}
+
+/** Drawer and strip with nothing to calculate. */
+function _renderEmptyResult() {
+    damageResultsEl.removeAttribute('aria-busy');
+    renderStatus(damageResultsEl, '1함대에 함순이를 추가하면 계산 결과가 표시됩니다.', 'empty', { compact: true });
+    document.getElementById('result-strip-body').innerHTML = '<span class="fs-strip-sub is-empty">계산 결과</span>';
 }
 
 /**
@@ -1078,6 +909,7 @@ export async function renderDamagePanel(container) {
  * without a full re-render (which would reset the expanded/collapsed toggle).
  */
 function _updateCardBreakdowns(damageResult) {
+    const max = maxDpsOf(damageResult);
     for (let i = 0; i < 6; i++) {
         const slotConfig = state.ships[i];
         if (!slotConfig || !slotConfig.gid) continue;
@@ -1096,11 +928,14 @@ function _updateCardBreakdowns(damageResult) {
         // recompute.
         const existing = collapsibleInner.querySelector('.dmg-weapon-table');
         if (existing) existing.remove();
-        collapsibleInner.querySelectorAll('.dmg-unmodeled-note').forEach((n) => n.remove());
+        collapsibleInner.querySelectorAll('.dmg-unmodeled-note, .dmg-weapon-line').forEach((n) => n.remove());
 
         const shipResult = damageResult
             ? (damageResult.perShip.find(s => s.ref === slotConfig.gid) || null)
             : null;
+
+        card.querySelector('.ship-dps strong').textContent = shipResult ? fmt(shipResult.dps) : '–';
+        card.querySelector('.ship-dps-bar').innerHTML = kindBarHTML(shipResult, max);
 
         const html = _buildWeaponBreakdownHTML(shipResult);
         if (html) {

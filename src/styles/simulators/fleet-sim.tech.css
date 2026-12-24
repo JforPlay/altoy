@@ -1,25 +1,8 @@
 /**
- * 함종 기술 override modal + the summary panel header that opens it.
+ * 함종 기술 override modal (opened from the drawer's 함대 기술 row).
  * Shell/scroll styling comes from Modal.astro + .scroll-styled; this file only
  * owns the grid and the "this cell is hand-set" affordance.
  */
-
-.summary-panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-}
-
-.summary-panel-head h3 {
-    margin: 0;
-}
-
-.summary-panel-head .btn .material-symbols-outlined {
-    font-size: 1.05rem;
-    margin-right: 0.25rem;
-}
 
 /* Pinned hint + footer with the grid scrolling between them; the dialog itself
    stays at Modal.astro's max-height. */

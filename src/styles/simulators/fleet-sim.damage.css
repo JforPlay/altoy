@@ -1,96 +1,700 @@
-/* =================================================================
-   FLEET BUILD SIMULATOR — Damage Panel
-   Styles for the #damage-results section: target chips, adapt
-   buttons, editable enemy fields, per-ship rows, fleet totals,
-   L/M/H compare strip, and per-weapon breakdown table.
+/* =============================================================================
+   fleet-sim.damage.css — the result drawer, its content, and the per-weapon table
+   inside a card's 상세.
 
-   Token mapping (from theme.css, no hardcoded rgba):
-     spacing  → --spacing-xs / --spacing-sm / --spacing-md
-     surface  → --section-bg / --surface-card / --bg-secondary
-     border   → --border-color / --overlay-medium / --overlay-light
-     primary  → --accent-blue / --primary-alpha-20
-     radius   → --radius-sm / --radius-md
-     text     → --text-primary / --text-secondary / --text-muted
-   ================================================================= */
+   One aside, three layouts:
+     ≥1280px   docked beside the cards: 348px open, 84px strip closed
+     769-1279  84px strip in the page; open, the panel slides over the cards
+     ≤768px    strip = fixed bottom bar; the panel slides up as a sheet
+   fleet-sim.main.js mirrors the 1280 / 768 breakpoints (DOCKED, PHONE).
+============================================================================= */
 
-/* ===== Section wrapper ===== */
-
-.damage-results-section {
-  margin-top: var(--spacing-md);
+.fs-drawer {
+  --drawer-w: 21.75rem;
+  --strip-w: 5.25rem;
+  /* page column gap under the sticky navbar */
+  --drawer-y: calc(var(--navbar-height, 64px) + var(--spacing-sm));
+  position: sticky;
+  top: var(--drawer-y);
+  flex: none;
+  width: var(--strip-w);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
-/* ===== Panel container ===== */
+/* ===== CLOSED STRIP ===== */
+
+.fs-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 27rem;
+  padding: 0.75rem 0.25rem;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-strip:hover {
+  background: var(--primary-alpha-10);
+}
+
+.fs-strip:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.fs-strip-chevron {
+  font-size: 1.25rem;
+  color: var(--text-muted);
+}
+
+.fs-strip-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.fs-strip-boss {
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.fs-strip-boss--none,
+.dmg-target-portrait--none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--section-bg);
+  color: var(--text-muted);
+  font-size: 1.75rem;
+}
+
+.fs-strip-verdict {
+  font-size: 0.8rem;
+}
+
+.fs-strip-verdict .fs-short {
+  display: inline;
+}
+
+.fs-strip-verdict .fs-long {
+  display: none;
+}
+
+.is-clear {
+  color: var(--accent-green-text);
+}
+
+.is-fail {
+  color: var(--accent-red-text);
+}
+
+.fs-strip-bar {
+  position: relative;
+  width: 0.9rem;
+  height: 9.5rem;
+  border-radius: var(--radius-md);
+  background: var(--overlay-medium);
+  overflow: hidden;
+}
+
+.fs-strip-bar i {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--pct);
+  background: var(--accent-blue);
+}
+
+.fs-strip-pct {
+  font-size: 0.8rem;
+}
+
+.fs-strip-dps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.fs-strip-dps span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.fs-strip-sub {
+  display: none;
+}
+
+.fs-strip-sub.is-empty {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ===== PANEL ===== */
+
+.fs-panel {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--card-bg);
+}
+
+.fs-panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.6rem 0.4rem 1rem;
+  background: var(--card-bg);
+}
+
+.fs-panel-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+@media (min-width: 1280px) {
+  .fs-drawer {
+    overflow: hidden;
+  }
+
+  .fs-drawer.is-open {
+    width: var(--drawer-w);
+  }
+
+  .fs-panel {
+    width: calc(var(--drawer-w) - 2px);
+    max-height: calc(100dvh - var(--drawer-y) - var(--spacing-sm));
+  }
+
+  /* Out of flow while closed, so the drawer is only as tall as its strip. */
+  .fs-drawer:not(.is-open) .fs-panel {
+    position: absolute;
+    inset: 0 auto 0 0;
+    max-height: none;
+    transform: translateX(100%);
+    visibility: hidden;
+  }
+
+  .fs-drawer.is-open .fs-strip {
+    display: none;
+  }
+
+  .fs-drawer.is-animated {
+    transition: width 0.26s ease;
+  }
+}
+
+@media (max-width: 1279px) {
+  .fs-panel {
+    position: fixed;
+    z-index: var(--z-drawer);
+    visibility: hidden;
+    box-shadow: var(--shadow-xl);
+  }
+
+  .is-animated .fs-panel {
+    transition: transform 0.26s ease, visibility 0s 0.26s;
+  }
+
+  /* Sticky makes the aside its own stacking context, so the panel can only rise
+     above the backdrop if the aside does. */
+  .fs-drawer.is-open {
+    z-index: var(--z-drawer);
+  }
+
+  .fs-drawer.is-open .fs-panel {
+    transform: none;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1279px) {
+  .fs-panel {
+    top: var(--navbar-height, 64px);
+    right: 0;
+    bottom: 0;
+    width: 22.5rem;
+    border-left: 1px solid var(--border-color);
+    transform: translateX(100%);
+  }
+}
+
+@media (max-width: 768px) {
+  .fs-drawer {
+    position: static;
+    width: 0;
+    border: 0;
+  }
+
+  .fs-body {
+    gap: 0;
+  }
+
+  .fs-strip {
+    position: fixed;
+    z-index: var(--z-sticky);
+    inset: auto 0 0;
+    flex-direction: row-reverse;
+    gap: 0.5rem;
+    min-height: 4.5rem;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    background: var(--card-bg);
+    border-top: 1px solid var(--border-color);
+    border-radius: 0;
+    box-shadow: var(--shadow-xl);
+  }
+
+  .fs-strip:hover {
+    background: var(--card-bg);
+  }
+
+  .fs-strip-chevron {
+    rotate: 90deg;
+  }
+
+  .fs-strip-body {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.6rem;
+    row-gap: 0.2rem;
+    text-align: left;
+  }
+
+  .fs-strip-boss {
+    grid-row: 1 / 4;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .fs-strip-verdict {
+    grid-column: 2;
+    justify-self: start;
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+
+  .fs-strip-verdict .fs-short {
+    display: none;
+  }
+
+  .fs-strip-verdict .fs-long {
+    display: inline;
+  }
+
+  .fs-strip-dps {
+    grid-column: 3;
+    grid-row: 1;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.25rem;
+  }
+
+  .fs-strip-bar {
+    grid-column: 2 / 4;
+    grid-row: 2;
+    width: 100%;
+    height: 0.5rem;
+  }
+
+  .fs-strip-bar i {
+    inset: 0 auto 0 0;
+    width: var(--pct);
+    height: auto;
+  }
+
+  .fs-strip-pct {
+    display: none;
+  }
+
+  .fs-strip-sub {
+    display: block;
+    grid-column: 2 / 4;
+    grid-row: 3;
+    justify-self: start;
+    max-width: 100%;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fs-panel {
+    inset: auto 0 0;
+    max-height: min(85dvh, 46rem);
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border-color);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    transform: translateY(100%);
+  }
+
+  .fs-panel .btn,
+  .fs-rows summary {
+    min-height: 2.75rem;
+  }
+
+  .fs-panel-head .material-symbols-outlined {
+    rotate: 90deg;
+  }
+
+  /* The bar owns this corner; the floating scroll-to-top button would cover it. */
+  body:has(.fleet-sim-page) .scroll-to-top {
+    bottom: 5.5rem;
+  }
+}
+
+/* ===== PANEL CONTENT ===== */
+
+#damage-results {
+  transition: opacity var(--transition-fast);
+}
+
+#damage-results[aria-busy="true"] {
+  opacity: 0.55;
+}
 
 .dmg-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-sm);
-  padding: var(--spacing-md);
-  background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  gap: 0.9rem;
+  padding: 0.25rem 1rem 1rem;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ===== Panel header ===== */
-
-.dmg-panel-header {
+.dmg-target {
   display: flex;
   align-items: center;
-  gap: var(--spacing-xs);
+  gap: 0.75rem;
 }
 
-.dmg-panel-title {
-  font-weight: 600;
-  font-size: 1rem;
+.dmg-target-portrait {
+  flex: none;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.dmg-target-main {
+  min-width: 0;
+}
+
+.dmg-target-name {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.dmg-target-select {
+  display: flex;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+}
+
+.dmg-tier-select {
+  height: 100%;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-elevated);
   color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
-/* ===== Armor preset chips — use canonical .chip (chip.css) ===== */
+.dmg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
 
-/* .dmg-armor-chip removed; emitter now uses .chip (canonical active = --accent-blue fill). */
+/* The boss's own 받는 피해 skill, already folded into every number below.
+   Green = we hit harder, red = the boss resists — accent *-text variants, since
+   the plain accent tokens are fills and drop under 3:1 as text on a light card. */
+.dmg-target-injure {
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent-green-text);
+  background: color-mix(in srgb, var(--accent-green) 14%, transparent);
+}
 
-/* ===== Adapt buttons → canonical .btn-group + .is-active (button.css) ===== */
-/* Two segmented groups (난이도, 적응) share the row; .btn-group owns the segment
-   joins inside each, so this only has to space and wrap them. */
+.dmg-target-injure.is-resist {
+  color: var(--accent-red-text);
+  background: color-mix(in srgb, var(--danger-color) 14%, transparent);
+}
+
+.dmg-verdict-text {
+  display: block;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+
+.dmg-hpbar {
+  display: block;
+  height: 0.85rem;
+  margin: 0.4rem 0;
+  border-radius: var(--radius-md);
+  background: var(--overlay-medium);
+  overflow: hidden;
+}
+
+.dmg-hpbar i {
+  display: block;
+  height: 100%;
+  background: var(--accent-blue);
+}
+
+.dmg-verdict-sub {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dmg-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-sm);
+}
+
+.dmg-fig-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.dmg-fig-value {
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+
+.dmg-fig-value.is-need {
+  color: var(--text-muted);
+}
+
+.dmg-ship-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.dmg-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dmg-list-head h3 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.dmg-ship-row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) minmax(3rem, auto);
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.dmg-ship-portrait {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.dmg-ship-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.dmg-ship-name {
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dmg-dps {
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.dmg-compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.dmg-cmp-cell {
+  display: flex;
+  flex-direction: column;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--section-bg);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.dmg-cmp-cell em {
+  font-style: normal;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* --warning-color is a FILL and measures 2.19:1 as text on --card-bg; amber cannot
+   reach the 4.5:1 floor on white at any tuning, so this uses the paired red. */
+.dmg-missing-note {
+  font-size: 0.78rem;
+  color: var(--accent-red-text);
+}
+
+/* ===== STACKED DPS BAR ===== */
+
+.dps-bar {
+  display: flex;
+  height: 0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--overlay-medium);
+  overflow: hidden;
+}
+
+.dps-seg--equip { background: var(--accent-blue); }
+.dps-seg--barrage { background: var(--accent-amber); }
+.dps-seg--dot { background: var(--accent-teal); }
+
+.dps-legend {
+  display: flex;
+  gap: 0.6rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.dps-legend i {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.25rem;
+  border-radius: var(--radius-xs);
+}
+
+/* ===== COLLAPSIBLE ROWS ===== */
+
+.fs-rows details {
+  border-top: 1px solid var(--surface-border);
+}
+
+.fs-rows summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.4rem;
+  padding: 0 1rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.fs-rows summary::-webkit-details-marker {
+  display: none;
+}
+
+.fs-rows summary::after {
+  content: '\e5cf'; /* Material Symbols "expand_more" */
+  font-family: 'Material Symbols Outlined';
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.fs-rows details[open] summary::after {
+  content: '\e5ce'; /* expand_less */
+}
+
+.fs-rows summary:hover {
+  background: var(--primary-alpha-10);
+}
+
+.fs-rows summary:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.fs-row-sum {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-row-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-xs);
+  padding: 0.25rem 1rem 0.9rem;
+}
+
 .dmg-adapt-row {
   display: flex;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-xs);
   flex-wrap: wrap;
-  align-items: center;
 }
 
-/* ===== Editable enemy-profile fields ===== */
-
 .dmg-edit-row {
-  display: flex;
-  gap: var(--spacing-sm);
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem var(--spacing-sm);
 }
 
 .dmg-edit-label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 0.4rem;
   font-size: 0.8rem;
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .dmg-edit-input {
-  width: 5rem;
-  padding: 2px var(--spacing-xs);
+  width: 5.25rem;
+  min-width: 0;
+  padding: 0.2rem 0.4rem;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   background: var(--input-bg);
   color: var(--text-primary);
+  font: inherit;
   font-size: 0.8rem;
   text-align: right;
-}
-
-/* 내구 runs to seven digits on an Arbiter preset — 5rem clips the placeholder. */
-.dmg-edit-input[data-field="hp"] {
-  width: 6.5rem;
+  -moz-appearance: textfield;
 }
 
 .dmg-edit-input:focus {
@@ -98,142 +702,49 @@
   border-color: var(--accent-blue);
 }
 
-/* ===== Per-ship result rows ===== */
-
-/* ONE grid for the whole list (rows are display:contents) so the three number
-   columns are sized once and every row lands on the same edges. max-content, not
-   a fixed width: the columns then cost exactly what the digits need and the name
-   still gets the rest on a phone. */
-.dmg-ship-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(3, max-content);
-  column-gap: var(--spacing-sm);
-  row-gap: 2px;
-  font-size: 0.875rem;
+/* Half-hidden native spinners read as broken rather than as suppressed. */
+.dmg-edit-input::-webkit-inner-spin-button,
+.dmg-edit-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
-.dmg-ship-row {
-  display: contents;
-}
-
-.dmg-ship-row > * {
-  padding: 3px 0;
-}
-
-/* The row generates no box, so the hover band is painted per cell; the outer two
-   carry the row's horizontal padding and its rounded ends. */
-.dmg-ship-row:hover > * {
-  background: var(--section-bg);
-}
-
-.dmg-ship-row > :first-child {
-  padding-left: var(--spacing-xs);
-  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-}
-
-.dmg-ship-row > :last-child {
-  padding-right: var(--spacing-xs);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-
-.dmg-ship-name {
-  font-weight: 500;
-  color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Grid stretches the cell to the column, space-between then pins the label to the
-   left edge and the figure to the right — both align down the column. */
-.dmg-stat {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--spacing-xs);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.dmg-stat em {
-  font-style: normal;
-  color: var(--text-muted);
-}
-
-.dmg-oneshot,
-.dmg-cumulative {
+.dmg-excluded-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
 }
 
-.dmg-dps {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-/* ===== Fleet totals ===== */
-
-.dmg-fleet-total {
-  display: flex;
-  align-items: baseline;
-  gap: var(--spacing-sm);
-  flex-wrap: wrap;
-  padding-top: var(--spacing-sm);
-  border-top: 1px solid var(--border-color);
-  font-size: 0.9rem;
-}
-
-.dmg-total-label {
-  color: var(--text-secondary);
-}
-
-.dmg-total-val {
-  color: var(--text-primary);
-  font-size: 1.05em;
-}
-
-/* ===== L/M/H compare strip ===== */
-
-.dmg-compare {
-  display: flex;
-  gap: var(--spacing-md);
-  flex-wrap: wrap;
-  padding-top: var(--spacing-xs);
-}
-
-.dmg-cmp-cell {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.dmg-cmp-cell em {
-  font-style: normal;
-  font-weight: 600;
-  color: var(--text-muted);
-  font-variant: small-caps;
-}
-
-/* ===== Per-weapon breakdown table (inside ship card stats collapsible) ===== */
+/* ===== PER-WEAPON TABLE (a card's 상세) ===== */
 
 .dmg-weapon-table {
   width: 100%;
-  font-size: 0.82em;
+  font-size: 0.75rem;
   border-collapse: collapse;
-  margin-top: var(--spacing-sm);
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .dmg-weapon-table th,
 .dmg-weapon-table td {
   text-align: right;
-  padding: 2px var(--spacing-xs);
+  padding: 0.25rem;
   border-bottom: 1px solid var(--overlay-light);
 }
 
 .dmg-weapon-table th:first-child,
 .dmg-weapon-table td:first-child {
   text-align: start;
+}
+
+.dmg-weapon-table td:nth-child(3) {
+  white-space: nowrap;
+}
+
+.dmg-weapon-table td:last-child {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .dmg-weapon-table thead th {
@@ -246,134 +757,49 @@
   border-bottom: none;
 }
 
-/* A barrage (탄막) row reports a skill cadence in place of a reload time —
-   tint its weapon name so it reads as a distinct row kind at a glance.
-   --accent-blue is a FILL token and fails AA as text on --card-bg in dark
-   mode (~4.3:1, under 4.5:1); --accent-blue-text is the paired variant that
-   inverts per theme and clears 5:1 in both (see fleet-sim.stats.css:259-262
-   for the same trap hit earlier on the fleet-summary page-status-action). */
+/* A skill row reports a cadence in place of a reload time. --accent-blue is a FILL
+   token and fails AA as text on --card-bg in dark mode; -text is its paired variant. */
 .dmg-weapon-table .dmg-row-barrage td:first-child {
   color: var(--accent-blue-text);
 }
 
-/* Volley composition (함재기·포좌 수 × 1기당 발수) beside the weapon name. Muted and
-   smaller: it is reference detail already folded into 일격, and it must not compete
-   with the barrage row's own --accent-blue-text name above. */
+/* Volley composition (함재기·포좌 수 × 1기당 발수): reference detail already in 일격. */
 .dmg-weapon-table .dmg-volley {
   color: var(--text-muted);
-  font-size: 0.85em;
+  font-size: 0.9em;
   white-space: nowrap;
 }
 
-/* A 주력함대 부포 is resolved and shown but held out of the total (it cannot reach
-   the boss — see SECONDARY_REACH_SKILLS in fleet-sim.damage.js). Muted rather than
-   hidden so the build still reads, with the DPS struck through by the <s> above. */
+/* A 주력함대 부포 cannot reach the boss, so it is shown but held out of the total. */
 .dmg-weapon-table .dmg-row-excluded td {
   color: var(--text-muted);
 }
 
-/* Barrage skills the extractor couldn't resolve are silently dropped from the
-   breakdown rather than guessed at (R5 design D3) — this note says so instead
-   of the ship quietly under-reporting its damage. Muted, not warning-colored:
-   --warning-color measures ~2.0:1 as prose on --card-bg.
-   A card can carry TWO of these (unreadable trigger + zero activations for this
-   loadout), so the rule has to stack cleanly. */
+.dmg-weapon-line,
 .dmg-unmodeled-note {
-  margin: 6px 0 0;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-/* ===== Dark mode overrides ===== */
-/* (tokens already handle most of it; only override where tokens don't flip) */
-
-/* Equipment efficiency badge (slots 0-2): layout now owned by .equip-slot-caption
-   in fleet-sim.ship-card.css. .equip-eff-badge stays on the element as a hook. */
-
-/* ===== META boss target select + clear-check (2026-07 Phase 1) ===== */
-.dmg-target-select {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.5rem;
-}
-.dmg-target-name {
-    font-weight: 600;
-    color: var(--text-primary);
-}
-
-/* The boss's own 받는 피해 skill, already folded into every number below.
-   Green = we hit harder, red = the boss resists — accent *-text variants, since
-   the plain accent tokens are fills and drop under 3:1 as text on a light card. */
-.dmg-target-injure {
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 1px 6px;
-    border-radius: var(--radius-sm);
-    color: var(--accent-green-text);
-    background: color-mix(in srgb, var(--accent-green) 14%, transparent);
-}
-
-.dmg-target-injure.is-resist {
-    color: var(--accent-red-text);
-    background: color-mix(in srgb, var(--danger-color) 14%, transparent);
-}
-
-.dmg-tier-select {
-    padding: 0.15rem 0.4rem;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border-color);
-    background: var(--card-bg);
-    color: var(--text-primary);
-    font-size: 0.85rem;
-}
-.boss-picker-item {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.15rem;
-}
-.boss-picker-sub {
-    font-size: 0.7rem;
-    color: var(--text-secondary);
-}
-.dmg-clearcheck {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    margin-top: 0.35rem;
-    font-size: 0.9rem;
-}
-.dmg-clear-ttk { color: var(--text-secondary); }
-.dmg-clear-ok { color: var(--success-color); font-weight: 600; }
-.dmg-clear-no { color: var(--danger-color); font-weight: 600; }
-
-/* Compare strip was three bare numbers with no key saying what they measure. */
-.dmg-cmp-key {
+  margin: 0.4rem 0 0;
   font-size: 0.75rem;
-  font-weight: 600;
   color: var(--text-muted);
-  align-self: baseline;
+  font-variant-numeric: tabular-nums;
 }
 
-/* --warning-color is a FILL and measures 2.19:1 as text on --card-bg in this
-   page's accent theme. Amber cannot reach the 4.5:1 floor on white at any
-   tuning, so this uses the paired red text token — the message is a failure
-   notice, not an advisory. */
-.dmg-missing-note {
-  font-size: 0.78rem;
-  color: var(--accent-red-text);
+/* ===== BOSS PICKER ITEMS ===== */
+
+.boss-picker-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
 }
 
-/* The spinners were half-hidden at opacity .4, which read as broken rather than
-   as suppressed. */
-.dmg-edit-input[type="number"]::-webkit-inner-spin-button,
-.dmg-edit-input[type="number"]::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+.boss-picker-sub {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
 }
 
-.dmg-edit-input[type="number"] {
-  -moz-appearance: textfield;
+@media (prefers-reduced-motion: reduce) {
+  .fs-drawer.is-animated,
+  .is-animated .fs-panel,
+  #damage-results {
+    transition: none;
+  }
 }

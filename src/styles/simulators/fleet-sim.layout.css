@@ -1,87 +1,119 @@
 /* =============================================================================
-   fleet-sim.layout.css
-   Part of the fleet-sim style split (formerly fleet-sim.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
+   fleet-sim.layout.css — toolbar, scope tabs, page body, card columns.
+   Design record: dev/active/2026-12-23-fleet-sim-glance-redesign.md
 ============================================================================= */
-/* =================================================================
-   FLEET BUILD SIMULATOR — fleet-sim.css
-   Dashboard layout for 6-ship fleet composition with equipment,
-   stats, and reload timings.
 
-   Imports: common.css (design tokens), sim.common.* siblings (shared layout)
-   ================================================================= */
+.fleet-sim-page {
+  max-width: 88rem;
+  color: var(--text-primary);
+  line-height: 1.6;
+}
 
-/* ===== HEADER LAYOUT ===== */
+/* ===== TOOLBAR ===== */
 
+/* A plain row, not the shared .sim-header card: the cards below are the content. */
 .fleet-sim-page .sim-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-xs) var(--spacing-md);
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.fleet-sim-page .sim-header h1 {
+  font-size: 1.3rem;
+  white-space: nowrap;
+}
+
+.fleet-sim-page .sim-header .btn {
+  min-height: 2.25rem;
+}
+
+.fleet-scopes,
+.fleet-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.fleet-scopes {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The main fleet's own strip, set apart from the 잠수/지원 scopes beside it. */
+#fleet-tabs {
+  padding-right: 0.5rem;
+  margin-right: 0.25rem;
+  border-right: 1px solid var(--border-color);
+}
+
+/* One fleet has nothing to remove, so the button would be a dead control. */
+.fleet-tabs [data-action="remove-fleet"]:disabled {
+  display: none;
+}
+
+.scope-tab span:last-child {
+  font-variant-numeric: tabular-nums;
 }
 
 .fleet-sim-page .header-actions {
   display: flex;
-  gap: var(--spacing-sm);
+  gap: 0.375rem;
 }
 
-/* ===== FLEET TABS ===== */
+.fs-short {
+  display: none;
+}
 
-/* Segments are plain .btn-group members (.is-active paints the current one);
-   only the strip's own layout lives here. */
-.fleet-tabs {
+/* ===== BODY ===== */
+
+.fs-body {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--spacing-xs);
-  margin-top: var(--spacing-md);
+  align-items: flex-start;
+  gap: var(--spacing-md);
 }
 
-/* ===== FLEET GRID ===== */
+/* A container, so the two card columns answer to the width the drawer leaves
+   rather than to the viewport. */
+.fs-fleets {
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+#sub-fleet-tabs {
+  margin-bottom: var(--spacing-sm);
+}
 
 .fleet-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--spacing-lg);
-  margin-top: var(--spacing-md);
-}
-
-.fleet-section-header {
-  display: flex;
-  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-md);
+  align-items: start;
 }
 
-.fleet-section-header h2 {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0;
+.fleet-section {
+  min-width: 0;
 }
 
-.fleet-section-header .section-icon {
-  font-size: 1.3rem;
-  color: var(--primary-color);
+.fleet-section-title {
+  margin: 0 0 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
 .ship-card-grid {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
 }
 
-/* 잠수함대 / 지원함대 — the sections below the main grid. A wider top gap so each
-   group reads as its own block; same cards, same two-column track. */
-.fleet-tabs--section,
-.fleet-grid--section {
-  margin-top: var(--spacing-xl);
-}
-
-/* The 3-card 잠수함대 spans both columns and flows its cards across them, so the
-   cards keep the main fleet's width instead of leaving the right column empty.
-   minmax(0, 1fr): a grid track otherwise sizes to its widest card's content. */
+/* The 3-card 잠수함대 spans both columns and flows its cards across them. */
 .fleet-section--span {
   grid-column: 1 / -1;
 }
@@ -91,3 +123,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.fleet-scope-note {
+  margin: var(--spacing-sm) 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@container (max-width: 760px) {
+  .fleet-grid,
+  .ship-card-grid--flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

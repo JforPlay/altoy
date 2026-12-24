@@ -1,171 +1,112 @@
 /* =============================================================================
-   fleet-sim.responsive.css
-   Part of the fleet-sim style split (formerly fleet-sim.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
+   fleet-sim.responsive.css — toolbar and card changes on narrower screens.
+   The drawer's own breakpoints live in fleet-sim.damage.css.
 ============================================================================= */
-/* ===== RESPONSIVE ===== */
 
-/* Tablet: stack fleet columns */
-@media (max-width: 1024px) {
-  .fleet-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .ship-card-grid--flow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .fleet-summary-content {
-    grid-template-columns: 1fr;
+/* Icon-only actions once the one-row toolbar no longer fits its labels. */
+@media (max-width: 1279px) {
+  .header-actions .fs-long {
+    display: none;
   }
 }
 
-/* Mobile: full-screen modals */
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .fleet-sim-page {
+    padding-inline: var(--spacing-sm);
+    /* Clears the fixed result bar. */
+    padding-bottom: 7rem;
+  }
+
+  .fleet-sim-page .header-title-container {
+    flex: 1;
+  }
+
   .fleet-sim-page .sim-header {
-    flex-direction: column;
-    align-items: flex-start;
+    margin-block: var(--spacing-sm);
+  }
+
+  .fleet-sim-page .sim-header .header-icon,
+  .scope-tab .fs-long {
+    display: none;
+  }
+
+  /* Touch targets. */
+  .fleet-sim-page .sim-header .btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-inline: 0.6rem;
   }
 
   .fleet-sim-page .header-actions {
-    width: 100%;
-    /* Three flex:1 buttons (간략 보기 view toggle + 저장/불러오기 + 공유) overflow a
-       358px row at this width (measured 376px) now that the view-toggle button
-       joined the group — wrap instead of clipping the third button off-screen. */
-    flex-wrap: wrap;
+    order: 1;
+    gap: 0;
   }
 
-  /* Two buttons per row. A bare flex:1 packed three onto row 1 and orphaned the
-     fourth; a 50% basis pairs them off, and the 추천 편성 button being hidden
-     (3 buttons) just leaves the last one full-width on row 2. */
   .fleet-sim-page .header-actions .btn {
-    flex: 1 1 calc(50% - var(--spacing-sm) / 2);
-    justify-content: center;
+    border-color: transparent;
+    background: none;
   }
 
-  /* At this width the 5-column identity grid (drag/portrait/identity/controls/
-     chrome) has no room left for the flexible identity column: drag, portrait,
-     controls and chrome are all auto tracks sized to their own content, and
-     together they already exceed the card width, so minmax(0, 1fr) collapses
-     toward zero — the ship name renders invisible and the retrofit toggle
-     riding inside it bleeds into the controls column. Drop to 4 columns and
-     move the controls onto a row of their own so the identity column gets the
-     freed width. The chrome pair needs an explicit position: left to
-     auto-placement it would land in a new row 3 behind the now-spanning
-     controls row, since the placement cursor never backtracks to row 1. */
-  /* .ship-card-identity / .ship-identity-controls / .ship-card-actions below are
-     unscoped, so they also match inside 간략 보기 (compact view) markup at this
-     width — but they're inert there: compact's own
-     .fleet-grid[data-view="compact"] .ship-card-identity (etc.) rules carry
-     specificity (0,3,0) against these plain-class rules' (0,1,0), so compact's
-     display:flex/none always wins the cascade. Verified, not re-scoped on
-     purpose — re-scoping would touch a working cascade for a cosmetic-only
-     concern. */
-  .ship-card-identity {
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  .fleet-sim-page .fleet-scopes {
+    order: 2;
+    flex-basis: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
-  /* Full card width, laid out as one flex row rather than the desktop
-     label/control grid: indented at column 3 the panel left a dead L-shaped void
-     under the drag handle and portrait, and its two stacked rows made the card
-     taller than the portrait needed. Restoring .config-group to flex undoes the
-     `display: contents` hoist, so each label stays welded to its own control. */
-  .ship-identity-controls {
-    grid-row: 2;
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-sm);
+  .fleet-scopes > *,
+  .fleet-scopes .btn {
+    flex-shrink: 0;
   }
 
-  .ship-identity-controls .config-group { display: flex; }
-
-  .ship-identity-controls .level-stepper,
-  .ship-identity-controls .select-wrap,
-  .ship-identity-controls .config-select {
-    width: auto;
+  .fleet-sim-page .view-switch {
+    order: 3;
+    flex-basis: 100%;
   }
 
-  .ship-card-actions {
-    grid-row: 1;
-    grid-column: 4;
+  .view-switch .btn {
+    flex: 1;
   }
 
-  /* No .equip-code-btn-label { display: none } here any more: the label is the
-     button's only content now that the `code` glyph is gone, so hiding it drew
-     an empty bordered box. It fits at this width because the controls moved to
-     their own row above.
-     .btn-sm is fine under a mouse — hold the chrome at the 32px minimum touch
-     target. */
-  .ship-card-actions .btn {
-    min-width: 32px;
-    min-height: 32px;
+  .ship-card {
+    --card-pad: 0.5rem;
   }
 
-  /* At 390px the meta line has ~104px, and 경항모 · 로열 네이비 alone wants 110
-     before the 개장 toggle's 55 — so on a 개장 ship the 진영 was cut. Wrapping the
-     toggle onto its own line costs no card height: three text lines still come
-     in under the 72px portrait that sets the row height. */
-  .ship-identity-bottom {
+  /* The chip drops under the name, which otherwise keeps ~60px of the row. */
+  .ship-name-row {
     flex-wrap: wrap;
   }
 
-  .equip-slot {
-    max-width: 52px;
+  .ship-config-btn {
+    order: 1;
+    min-height: 2.25rem;
   }
 
-  /* 간략 보기: one 7-column grid over the whole card, so the portrait tile is
-     exactly the size of the six equip tiles beside it. The equip grid's own
-     inner gaps match the outer ones, so its six 1fr columns land on the outer
-     tracks rather than merely inside them. */
-  .fleet-grid[data-view="compact"] .ship-card:not(.ship-card--empty) {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    align-items: start;
-    gap: 2px;
+  .ship-menu-btn {
+    min-width: 2.75rem;
+    min-height: 2.25rem;
   }
 
-  /* min-width: 0 — the ship name is nowrap, so without it the identity track's
-     automatic minimum size is the full name width and track 1 outgrows the six
-     equip tracks it is supposed to match. */
-  .fleet-grid[data-view="compact"] .ship-card-identity {
-    width: auto;
-    min-width: 0;
+  .stats-toggle {
+    min-height: 2.75rem;
   }
 
-  .fleet-grid[data-view="compact"] .ship-portrait-wrap {
-    width: 100%;
+  .fleet-grid[data-view="compact"] .ship-card {
+    --portrait: 4.5rem;
   }
 
-  .fleet-grid[data-view="compact"] .ship-portrait {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1;
+  .fleet-grid .equip-slots-grid {
+    gap: 0.25rem;
   }
 
-  /* The name's percentage width has to resolve against the tile, so the wrapper
-     between it and the identity column needs stretching first — left at its
-     shrink-to-fit width the name kept its full intrinsic box and spilled over
-     the equip tiles beside it. Desktop compact gets away with a flat
-     max-width: 64px, which needs no containing block. */
-  .fleet-grid[data-view="compact"] .ship-identity-main {
-    width: 100%;
+  .card-pop .btn,
+  .card-pop .config-select,
+  .card-pop .card-pop-item {
+    min-height: 2.75rem;
   }
 
-  .fleet-grid[data-view="compact"] .ship-name {
-    width: 100%;
-    max-width: 100%;
-    text-align: center;
-  }
-
-  .fleet-grid[data-view="compact"] .equip-slots-grid {
-    grid-column: 2 / -1;
-  }
-
-  .fleet-grid[data-view="compact"] .equip-slot {
-    max-width: none;
+  .card-pop .level-stepper .btn {
+    min-width: 2.75rem;
   }
 
   /* Full-screen picker modals on mobile */
@@ -206,4 +147,3 @@
     display: none;
   }
 }
-
