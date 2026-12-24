@@ -51,5 +51,6 @@ test('pre-rework skin-list-viewer links still filter', async ({ page }) => {
     await page.goto(`skin/skin-list-viewer/?rarities=UR&period=${encodeURIComponent('한정')}`);
     await expect.poll(() => shownCount(page), { timeout: 15000 }).toBeLessThan(unfiltered);
     await expect(page.locator('[data-facet="rarity"][data-value="UR"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('[data-facet="sale"][data-value="판매중"]')).toHaveAttribute('aria-pressed', 'true');
+    // 한정 maps to 판매중 + 지난 한정. Assert the latter: 판매중 has no row between sales.
+    await expect(page.locator('[data-facet="sale"][data-value="지난 한정"]')).toHaveAttribute('aria-pressed', 'true');
 });
