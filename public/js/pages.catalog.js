@@ -43,6 +43,7 @@ export const PAGE_CATALOG = [
 
     // ===== Equipment =====
     { key: 'EQUIP_VIEWER',  path: 'equip/equip-viewer/',  name: '장비 DB',  description: '장비 검색·상세·비교·한줄평(청문회)', icon: 'settings', category: '장비' },
+    { key: 'EQUIP_GUIDE',   path: 'equip/equip-guide/',   name: '뉴비 장비 가이드', description: '장비 종류별로 먼저 챙길 장비 추천', icon: 'checklist', category: '장비' },
     { key: 'EQUIP_UPGRADE', path: 'equip/equip-upgrade/', name: '장비 연구', description: '장비 개발 연구 트리',         icon: 'science',  category: '장비' },
 
     // ===== Tools / Map / Island =====
@@ -125,7 +126,7 @@ export const NAV_STRUCTURE = [
         columns: [
             { title: '각종 계산기/도구', keys: ['MAP_VIEWER', 'BOSS_VIEWER', 'ISLAND', 'EVENT_TIMELINE'] },
             { title: '각종 시뮬레이터들', keys: ['FLEET_SIM', 'SIM_WEAPON', 'CROSS_FLEET_BARRAGES', 'SIM_AIRCRAFT'] },
-            { title: '장비 관련', keys: ['EQUIP_VIEWER', 'EQUIP_UPGRADE', 'SKIN_SD', 'EQUIP_SKIN'] },
+            { title: '장비 관련', keys: ['EQUIP_VIEWER', 'EQUIP_GUIDE', 'EQUIP_UPGRADE', 'SKIN_SD', 'EQUIP_SKIN'] },
         ],
     },
     {

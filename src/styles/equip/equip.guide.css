@@ -1,0 +1,239 @@
+/* equip.guide.css — 뉴비 장비 가이드 (equip-guide.astro) */
+
+.eg-page {
+  /* Navbar + sticky bar height; sections use it as their anchor offset. */
+  --eg-anchor: 12rem;
+  max-width: 87.5rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+  box-sizing: border-box;
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+.eg-page *,
+.eg-page *::before { box-sizing: border-box; }
+.eg-page [hidden] { display: none; }
+.eg-page .page-header { --page-header-mb: 1rem; }
+.eg-page .page-header-title .material-symbols-outlined { font-size: 1.75rem; }
+.eg-page h1 { font-size: 1.5rem; }
+.eg-page .page-header-title { flex-wrap: wrap; row-gap: 0.35rem; }
+.eg-notice {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--primary-alpha-30);
+  background: var(--primary-alpha-10);
+  color: var(--accent-blue-text);
+  font-size: 0.8rem;
+}
+
+/* Tag colours. One hook (--eg-tag) feeds the chip, the badge and the card border.
+   Text on the fill is paired per tag, because gold needs dark text. */
+.eg-tag--easy,
+.eg-pick--easy { --eg-tag: var(--accent-green-text); --eg-tag-text: var(--card-bg); }
+.eg-tag--lucky,
+.eg-pick--lucky { --eg-tag: var(--rarity-ssr-fg); --eg-tag-text: #2a2a2a; }
+
+/* ===== Tips ===== */
+.eg-tips {
+  margin-bottom: 1rem;
+  background: var(--primary-alpha-10);
+  border: 1px solid var(--primary-alpha-30);
+  border-radius: var(--radius-md);
+}
+.eg-tips summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.eg-tips summary::-webkit-details-marker { display: none; }
+.eg-tips summary .material-symbols-outlined { font-size: 1.25rem; color: var(--accent-blue-text); }
+.eg-tips summary .eg-tips-chevron { margin-left: auto; transition: transform var(--transition-fast); }
+.eg-tips[open] .eg-tips-chevron { transform: rotate(180deg); }
+.eg-tips dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  gap: 0.75rem 2rem;
+  margin: 0;
+  padding: 0.1rem 0.9rem 0.9rem;
+  font-size: 0.9rem;
+}
+.eg-tips dt { font-weight: 700; }
+.eg-tips dd { margin: 0; color: var(--text-secondary); white-space: pre-line; }
+
+/* ===== Filter bar ===== */
+.eg-bar {
+  position: sticky;
+  top: var(--navbar-height, 64px);
+  z-index: var(--z-dropdown);
+  margin-bottom: 1.5rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+.eg-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem 0.9rem;
+}
+.eg-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.eg-tag-chip {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.7rem;
+  border-color: var(--border-color);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  --chip-accent: var(--eg-tag);
+  --chip-accent-text: var(--eg-tag-text);
+}
+.eg-tag-hint { font-size: 0.75rem; font-weight: 400; color: var(--text-secondary); }
+.eg-tag-chip.active .eg-tag-hint { color: inherit; }
+.eg-swatch {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--eg-tag);
+  border-radius: var(--radius-xs);
+}
+.eg-tag-chip.active .eg-swatch { border-color: currentColor; background: currentColor; }
+.eg-source {
+  min-height: 2.25rem;
+  max-width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-md);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+}
+.eg-source.is-set { border-color: var(--accent-blue); box-shadow: inset 0 0 0 1px var(--accent-blue); }
+.eg-source:focus-visible,
+.eg-page a:focus-visible,
+.eg-page .chip:focus-visible,
+.eg-tips summary:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.eg-result {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.eg-nav {
+  position: relative;   /* offsetParent for the active chip (equip.guide.js) */
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 0.55rem 0.9rem;
+  border-top: 1px solid var(--border-color);
+}
+.eg-nav .chip { flex: none; min-height: 2rem; text-decoration: none; }
+
+/* ===== Categories ===== */
+.eg-category { margin-bottom: 2.25rem; scroll-margin-top: var(--eg-anchor); }
+.eg-category .section-title { margin-top: 0; font-size: 1.2rem; }
+.eg-note {
+  max-width: 85ch;
+  margin: -0.35rem 0 0.75rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  white-space: pre-line;
+}
+.eg-note a { display: block; width: fit-content; color: var(--accent-blue-text); }
+
+.eg-group {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 0.75rem 0;
+}
+/* First group sits right under the title / note. */
+.section-title + .eg-group,
+.eg-note + .eg-group { padding-top: 0; }
+.eg-group + .eg-group { border-top: 1px solid var(--border-color); }
+.eg-group-label h3 { margin: 0; font-size: 0.95rem; line-height: 1.4; }
+.eg-group-label span { color: var(--text-secondary); font-size: 0.8rem; }
+.eg-picks { --grid-min: min(19rem, 100%); --grid-gap: 0.65rem; }
+
+.eg-pick {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  transition: box-shadow var(--transition-fast);
+}
+.eg-pick--easy,
+.eg-pick--lucky { border: 2px solid var(--eg-tag); }
+.eg-pick:hover { box-shadow: var(--shadow-md); }
+.eg-pick-body { min-width: 0; font-size: 0.88rem; }
+.eg-pick-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; line-height: 1.35; }
+.eg-pick-link { color: inherit; font-size: 1rem; font-weight: 700; text-decoration: none; }
+.eg-pick-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }   /* whole card clickable */
+.eg-pick:hover .eg-pick-link { text-decoration: underline; }
+.eg-pick .badge { border: 1px solid var(--eg-tag); background: var(--eg-tag); color: var(--eg-tag-text); }
+.eg-pick-name { color: var(--text-secondary); font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere; }
+.eg-pick-source { margin-top: 0.2rem; color: var(--accent-blue-text); font-size: 0.8rem; font-weight: 700; }
+.eg-pick-notes { margin: 0.3rem 0 0; padding: 0; list-style: none; line-height: 1.5; }
+.eg-pick-notes li + li { margin-top: 0.25rem; }
+
+.eg-icon { position: relative; flex: none; width: 56px; height: 56px; border-radius: var(--radius-sm); overflow: hidden; }
+.eg-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.eg-upgrade {
+  position: relative;   /* above the card's stretched link */
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+.eg-upgrade:hover strong { text-decoration: underline; }
+.eg-upgrade strong { color: var(--text-primary); }
+.eg-upgrade .material-symbols-outlined { font-size: 1rem; }
+.eg-upgrade .eg-icon { width: 28px; height: 28px; }
+.eg-empty { padding: 3rem 1rem; text-align: center; color: var(--text-secondary); }
+
+/* ===== Phones / tablets: only the category strip stays pinned ===== */
+@media (max-width: 1024px) {
+  .eg-page { --eg-anchor: 9.25rem; padding: 1rem; }
+  .eg-bar { display: contents; }
+  .eg-filters {
+    margin-bottom: 0.6rem;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+  }
+  .eg-nav {
+    position: sticky;
+    top: var(--navbar-height, 64px);
+    z-index: var(--z-dropdown);
+    margin: 0 -1rem 1.25rem;
+    padding: 0.55rem 1rem;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+  }
+  .eg-nav .chip { min-height: 2.4rem; padding-inline: 0.8rem; }
+}
+@media (max-width: 640px) {
+  .eg-ships { display: flex; width: 100%; }
+  .eg-ships .btn { flex: 1; --btn-pad-y: 0.75rem; --btn-pad-x: 0.5rem; }
+  .eg-tags { width: 100%; }
+  .eg-tag-chip { flex: 1; justify-content: center; min-height: 2.6rem; }
+  .eg-tag-hint { display: none; }
+  .eg-source { flex: 1; min-width: 0; min-height: 2.6rem; }
+  .eg-group { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .eg-group-label { display: flex; align-items: baseline; gap: 0.5rem; }
+}

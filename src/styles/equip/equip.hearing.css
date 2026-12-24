@@ -51,6 +51,7 @@
 .hearing-note-text { display: flex; flex-direction: column; gap: 0.3rem; }
 .hearing-note-text p { margin: 0; overflow-wrap: anywhere; }
 .hearing-note-text strong { color: var(--accent-blue); font-weight: 700; }
+.hearing-note-text a { color: var(--accent-blue-text); font-weight: 700; }
 /* rarity slang accents (흰딱/파딱/보딱 = N/R/SR). Reference the global
    --rarity-*-fg tokens directly — this page doesn't opt into rarity.css, and the
    -fg variants are tuned to read on a card surface in both light & dark. */

@@ -1,0 +1,172 @@
+---
+/**
+ * 뉴비 장비 가이드 — which equipment to pick first, per gear category.
+ * Rendered entirely at build time from src/data/equip_guide.json; names, rarities
+ * and icons are joined from equip_data_lite.json by id. equip.guide.js only filters.
+ */
+import Layout from '../../layouts/Layout.astro';
+import guide from '../../data/equip_guide.json';
+import lite from '../../../public/data/equip/equip_data_lite.json';
+import { DATA_FOR_TOY_BASE } from '../../../public/js/utils.js';
+import { GROUPS, SHIPS, TAGS, SOURCES, sourceKeys, tagKeys } from '../../../public/js/equip/equip.guide.model.js';
+import '../../styles/rarity.css';
+import '../../styles/equip/equip.guide.css';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const equipById = new Map(lite.map(e => [e.id, e]));
+function getEquip(id) {
+    const equip = equipById.get(id);
+    if (!equip) throw new Error(`equip_guide.json: equip ${id} is not in equip_data_lite.json`);
+    return {
+        name: equip.name,
+        rarity: equip.rarity_name,
+        icon: `${DATA_FOR_TOY_BASE}/equips/${equip.icon}.webp`,
+        frame: `${DATA_FOR_TOY_BASE}/weaponframes/bg${equip.rarity - 1}.webp`,
+        href: `${base}/equip/equip-viewer/?equip=${id}`,
+    };
+}
+
+const categories = guide.categories.map(category => ({
+    ...category,
+    groups: GROUPS.map(group => ({
+        ...group,
+        picks: category.picks.filter(p => p.group === group.key).map(p => ({
+            ...p,
+            equip: getEquip(p.id),
+            upgradeEquip: p.upgrade && getEquip(p.upgrade.id),
+            tags: tagKeys(p),
+            sources: sourceKeys(p.source),
+        })),
+    })).filter(group => group.picks.length),
+}));
+const total = guide.categories.reduce((sum, c) => sum + c.picks.length, 0);
+---
+
+<Layout title="뉴비 장비 가이드" {base}>
+    <div class="eg-page">
+        <header class="page-header">
+            <div class="page-header-title">
+                <span class="material-symbols-outlined">checklist</span>
+                <h1>뉴비 장비 가이드</h1>
+                <span class="badge eg-notice">{guide.notice}</span>
+            </div>
+            <p class="page-header-subtitle">뉴비가 초반에 상자깡 / 연구로 쉽게 얻을 수 있는 장비들 중 쓸만한것들 위주로 가볍게 모아봤습니다. 장비를 누르면 장비 DB에서 자세히 볼 수 있습니다.</p>
+        </header>
+
+        <details class="eg-tips">
+            <summary>
+                <span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>
+                <span>처음이라면 먼저 읽기</span>
+                <span class="material-symbols-outlined eg-tips-chevron" aria-hidden="true">expand_more</span>
+            </summary>
+            <dl>
+                {guide.tips.map(([question, answer]) => (
+                    <div>
+                        <dt>{question}</dt>
+                        <dd>{answer}</dd>
+                    </div>
+                ))}
+            </dl>
+        </details>
+
+        <div class="eg-bar">
+            <div class="eg-filters">
+                <div class="btn-group eg-ships" id="egShips" role="group" aria-label="함종">
+                    <button class="btn btn-secondary is-active" type="button" data-ship="" aria-pressed="true">전체</button>
+                    {SHIPS.map(ship => (
+                        <button class="btn btn-secondary" type="button" data-ship={ship.key} aria-pressed="false">{ship.name}</button>
+                    ))}
+                </div>
+                <div class="eg-tags" id="egTags" role="group" aria-label="태그">
+                    {TAGS.map(tag => (
+                        <button class={`chip eg-tag-chip eg-tag--${tag.key}`} type="button" data-tag={tag.key} aria-pressed="false">
+                            <span class="eg-swatch" aria-hidden="true"></span>
+                            {tag.name}
+                            <span class="eg-tag-hint">{tag.hint}</span>
+                        </button>
+                    ))}
+                </div>
+                <select class="eg-source" id="egSource" aria-label="획득처">
+                    <option value="">모든 획득처</option>
+                    {SOURCES.map(source => <option value={source.key}>{source.name}</option>)}
+                </select>
+                <div class="eg-result">
+                    <span id="egCount" role="status">{total}개</span>
+                    <button class="btn btn-ghost btn-sm" id="egReset" type="button" hidden>
+                        <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                        초기화
+                    </button>
+                </div>
+            </div>
+            <nav class="eg-nav scroll-styled" id="egNav" aria-label="장비 종류">
+                {categories.map(category => <a class="chip" href={`#${category.key}`}>{category.name}</a>)}
+            </nav>
+        </div>
+
+        <main id="egList">
+            {categories.map(category => (
+                <section class="eg-category" id={category.key} data-ships={category.ships.join(' ')}>
+                    <h2 class="section-title">{category.name}</h2>
+                    {(category.note || category.link) && (
+                        <p class="eg-note">
+                            {category.note}
+                            {category.link && (
+                                <a href={category.link.url} target="_blank" rel="noopener noreferrer">{category.link.label} ↗</a>
+                            )}
+                        </p>
+                    )}
+                    {category.groups.map(group => (
+                        <div class={`eg-group eg-group--${group.key}`}>
+                            <div class="eg-group-label">
+                                <h3>{group.name}</h3>
+                                <span>{group.hint}</span>
+                            </div>
+                            <div class="card-grid eg-picks">
+                                {group.picks.map(pick => (
+                                    <article
+                                        class:list={['eg-pick', pick.tags.map(t => `eg-pick--${t}`)]}
+                                        data-tags={pick.tags.join(' ')}
+                                        data-sources={pick.sources.join(' ')}
+                                    >
+                                        <span class="eg-icon">
+                                            <img src={pick.equip.frame} alt="" width="56" height="56" loading="lazy" />
+                                            <img src={pick.equip.icon} alt="" width="56" height="56" loading="lazy" />
+                                        </span>
+                                        <div class="eg-pick-body">
+                                            <div class="eg-pick-title">
+                                                <a class="eg-pick-link" href={pick.equip.href}>{pick.alias}</a>
+                                                <span class={`rarity-badge rarity-${pick.equip.rarity}`}>{pick.equip.rarity}</span>
+                                                {TAGS.filter(t => pick.tags.includes(t.key)).map(t => (
+                                                    <span class={`badge eg-tag--${t.key}`}>{t.name}</span>
+                                                ))}
+                                            </div>
+                                            {pick.equip.name !== pick.alias && <div class="eg-pick-name">{pick.equip.name}</div>}
+                                            <div class="eg-pick-source">{pick.source}</div>
+                                            <ul class="eg-pick-notes">
+                                                {pick.notes.map(note => <li>{note}</li>)}
+                                            </ul>
+                                            {pick.upgrade && (
+                                                <a class="eg-upgrade" href={pick.upgradeEquip.href}>
+                                                    개발하면
+                                                    <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                                                    <span class="eg-icon">
+                                                        <img src={pick.upgradeEquip.frame} alt="" width="28" height="28" loading="lazy" />
+                                                        <img src={pick.upgradeEquip.icon} alt="" width="28" height="28" loading="lazy" />
+                                                    </span>
+                                                    <strong>{pick.upgrade.alias}</strong>
+                                                </a>
+                                            )}
+                                        </div>
+                                    </article>
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </section>
+            ))}
+        </main>
+        <p class="eg-empty" id="egEmpty" hidden>조건에 맞는 장비가 없습니다. 필터를 하나 풀어보세요.</p>
+    </div>
+
+    <script is:inline type="module" src={`${base}/js/equip/equip.guide.js`}></script>
+</Layout>
