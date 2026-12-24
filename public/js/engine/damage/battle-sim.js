@@ -33,6 +33,8 @@ const RAISED = new Set([
   'onFire', 'onChargeWeaponFire', 'onTorpedoWeaponFire', 'onWeaponSteday',
   'onChargeWeaponReady', 'onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady',
   'onManualMissileFire',
+  // The unit's own post, raised once after onStartGame (ctx.unit.formation).
+  'onFlagShip', 'onUpperConsort', 'onLowerConsort', 'onLeader', 'onCenter', 'onRear',
 ]);
 
 const FIRE_TYPES = new Set(['BattleSkillFire', 'BattleSkillFireSupport']);
@@ -51,6 +53,7 @@ class Sim {
     this.now = 0;
     this.buffs = [];            // live BuffInstance[]
     this.restores = new Map();  // tick index -> [{ edge, mass }] due at that tick
+    this.adds = new Map();      // tick index -> [addBuff args] a skill's `delay` put off
     this.rows = new Map();      // `${root}|${weaponId}|${trigger}` -> row
     this.blocked = new Set();
     this.counters = new Map();  // countType -> count
@@ -91,7 +94,13 @@ class Sim {
       // Stack() raises the level, capped at the node's own `s`. This is READ by an
       // onStack BattleBuffCount rather than being bookkeeping — see fire().
       present.stacks = Math.min(present.stacks + 1, node.s || 1);
+      // THIS stack happened with probability `weight`, not the holder's: run its effects at
+      // that mass. 마세나 151400 re-rolls herself through onStack, and at the holder's full
+      // weight the chain never decays (24 casts against 4.9 with real dice).
+      const held = present.weight;
+      present.weight = weight;
       this.trigger('onStack', present, ev, cascade + 1);
+      present.weight = Math.max(present.weight, held);
       return;
     }
     const inst = {
@@ -240,7 +249,12 @@ class Sim {
     if (gate === false) return;
     if (edge.quota <= 0) return;
 
-    const p = (a.rant != null ? a.rant : RANT_FULL) / RANT_FULL;
+    // A SHARE gate (distance to the boss). onUpdate asks again every tick, so the cast goes
+    // off once the boss is in range at all; splitting it instead starves the re-arm loop,
+    // because a cleanse removes its holder outright at any mass (괴츠 152337 read 1 cast
+    // against 6). Every other trigger asks once, so there the share scales the cast.
+    const share = gate === true || trigger === 'onUpdate' ? 1 : gate;
+    const p = (a.rant != null ? a.rant : RANT_FULL) / RANT_FULL * share;
     // enterCoolDown is a no-op when _time == 0, so such an edge is never in CD and
     // its avail must stay at 1 — that is what makes rant a plain multiply on an
     // onAttach cast and a period-widener on a cooldown-gated one.
@@ -403,7 +417,15 @@ class Sim {
       if (FIRE_TYPES.has(e.ty)) {
         this.record(buff, e.a, mass, trigger, ev, stated, statedAlt);
       } else if (e.ty === 'BattleSkillAddBuff' && e.a.buff_id) {
-        this.addBuff(e.a.buff_id, buff.root, mass, cascade + 1, ev);
+        // battleskilleffect.lua DataEffect: `delay` runs the effect on a battle timer. For
+        // 와타라세 150432 that delay IS the cooldown; ignored, her loop fires every tick.
+        if (e.a.delay > 0) {
+          const tick = Math.round((this.now + e.a.delay) / TICK);
+          if (!this.adds.has(tick)) this.adds.set(tick, []);
+          this.adds.get(tick).push([e.a.buff_id, buff.root, mass, 0, ev]);
+        } else {
+          this.addBuff(e.a.buff_id, buff.root, mass, cascade + 1, ev);
+        }
       }
     }
   }
@@ -590,6 +612,8 @@ class Sim {
       if (this._hasUnraisedWeaponPath(id)) this.blocked.add(String(id));
     }
     this.trigger('onStartGame', null, null);
+    // battledataproxy.lua TirggerBattleStartBuffs raises exactly one, straight after.
+    if (this.ctx.unit.formation) this.trigger(this.ctx.unit.formation, null, null);
 
     const events = (this.ctx.events || []).slice().sort((x, y) => x.t - y.t);
     let ei = 0;
@@ -613,6 +637,7 @@ class Sim {
         this.buffs = this.buffs.filter((b) => !dead(b));
         for (const b of expired) this.trigger('onRemove', b, null);
       }
+      for (const args of this.adds.get(i) || []) this.addBuff(...args);
       while (ei < events.length && events[ei].t <= this.now) {
         const ev = events[ei++];
         const names = (ev.names || []).filter((n) => RAISED.has(n));

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { evalGate, KNOWN_GATE_KEYS } from '../../public/js/engine/damage/battle-sim.gates.js';
+import { runBattleSim } from '../../public/js/engine/damage/battle-sim.js';
 
 const unit = (o = {}) => ({
   equipTypes: [1, 3, 11], nationality: 3, shipType: 4, spEquipped: false, allyCount: 6, ...o,
@@ -130,8 +131,10 @@ test('the out-of-interval test is the Lua formula, not the negation of the in-te
 });
 
 test('a battlefield-state gate is unknown, not a pass and not a fail', () => {
-  for (const a of [{ fleetAttr: 'Judgement=12' }, { stack_require: 3 }, { streakRange: [1, 3] },
-                   { effectAttachData: {} }, { killer: 1 }, { dungeonTypeList: [2] }]) {
+  for (const a of [{ fleetAttr: 'Judgement=12' }, { stack_require: 3 },
+                   { effectAttachData: ['BattleBuffRecordShield<=0'] }, { killer: 1 }, { dungeonTypeList: [2] },
+                   { check_target: 'TargetHarmNearest', minTargetNumber: 1 },
+                   { check_target: ['TargetAllHarm', 'TargetShipTag'], ship_tag_list: ['ignited'], minTargetNumber: 1 }]) {
     assert.equal(evalGate(a, unit(), new Set()), 'unknown', JSON.stringify(a));
   }
 });
@@ -140,7 +143,39 @@ test('a battlefield-state gate is unknown, not a pass and not a fail', () => {
 // An unresolvable target token is unknown rather than a guess.
 test('check_target counts the ally fleet when it names no tag', () => {
   assert.equal(evalGate({ check_target: ['TargetAllHelp'], minTargetNumber: 1 }, unit(), new Set()), true);
-  assert.equal(evalGate({ check_target: ['TargetAllHarm'], minTargetNumber: 1 }, unit(), new Set()), 'unknown');
+});
+
+// One boss, fought first, never landing a hit on the ship: 젠커 151322's 2+/1- fork,
+// 마그데부르크 14990's 0-2 / 2-4 / 4+ ladder, 모가미 1090171's two shield arms.
+test('the enemy head-count, win streak and shield gates read a first boss fight', () => {
+  const ok = (a) => evalGate(a, unit(), new Set());
+  assert.equal(ok({ check_target: ['TargetAllHarm'], minTargetNumber: 2 }), false);
+  assert.equal(ok({ check_target: 'TargetAllHarm', maxTargetNumber: 1 }), true);
+  assert.deepEqual([[0, 2], [2, 4], [4, 100]].map((streakRange) => ok({ streakRange })), [true, false, false]);
+  assert.equal(ok({ effectAttachData: ['BattleBuffShield>0'] }), true);
+  assert.equal(ok({ effectAttachData: ['BattleBuffShield<=0'] }), false);
+});
+
+// 괴츠 152336 (range 100) from 후열; the 엘빙 15560 fork's two arms must sum to one cast.
+test('a nearest-enemy range gate answers with the share of boss distances in range', () => {
+  const at = (enemyDistances, a) => evalGate({ check_target: 'TargetHarmNearest', ...a }, unit({ enemyDistances }), new Set());
+  const main = [90, 95, 100, 105];
+  assert.equal(at(main, { range: 100, minTargetNumber: 1 }), 0.5, 'the Lua test is strict: 100 is out');
+  assert.equal(at(main, { range: 85, minTargetNumber: 1 }), false);
+  assert.equal(at(main, { range: 65, maxTargetNumber: 0 }), true);
+  assert.equal(at([25, 30, 35, 40], { range: 30, minTargetNumber: 1 })
+    + at([25, 30, 35, 40], { range: 30, maxTargetNumber: 0 }), 1);
+  assert.equal(at(main, { minTargetNumber: 1 }), 'unknown', 'a graph without range still discloses');
+});
+
+test('armor_type reads the target, and weapon_group the base equip id', () => {
+  const armor = { check_target: ['TargetSelf', 'TargetShipArmor'], minTargetNumber: 1, armor_type: 3 };
+  assert.equal(evalGate(armor, unit({ targetArmor: 3 }), new Set()), true);
+  assert.equal(evalGate(armor, unit({ targetArmor: 1 }), new Set()), false);
+  assert.equal(evalGate(armor, unit(), new Set()), 'unknown', 'no target supplied');
+  const hellcat = { check_weapon: true, minWeaponNumber: 1, weapon_group: [17300, 17320] };
+  assert.equal(evalGate(hellcat, unit({ equipIds: [17320, 0, 0] }), new Set()), true);
+  assert.equal(evalGate(hellcat, unit({ equipIds: [17000, 0, 0] }), new Set()), false);
 });
 
 // A gate key the pruner emits that evalGate names in NEITHER list silently PASSES —
@@ -168,4 +203,17 @@ test('every gate key in the published graph is one evalGate knows about', () => 
   }
   const unknown = [...seen].filter((k) => !KNOWN_GATE_KEYS.has(k));
   assert.deepEqual(unknown, [], `gate keys evalGate ignores: ${unknown.join(', ')}`);
+});
+
+// End to end on the published graph: a range-gated barrage re-arms on its own cooldown.
+// 괴츠 reads 1 if a share is split on onUpdate; 와타라세 reads 2,341 without the skill `delay`.
+test('a range-gated barrage keeps its cooldown for the whole fight', () => {
+  const graph = JSON.parse(readFileSync(new URL('../../public/data/sim/fleet_sim_graph.json', import.meta.url)));
+  const casts = (root, enemyDistances) => {
+    const { fired, blocked } = runBattleSim([root], { window: 78, events: [], unit: unit({ enemyDistances }) }, graph);
+    assert.deepEqual(blocked, []);
+    return Math.round(fired[0].activations);
+  };
+  assert.equal(casts('152330', [90, 95, 100, 105]), 6, '괴츠: every 15 s');
+  assert.equal(casts('150430', [25, 30, 35, 40]), 8, '와타라세: every 10 s');
 });

@@ -341,6 +341,24 @@ function _removeFleet(group = 'main') {
     renderFleet();
 }
 
+/**
+ * Docked, the panel is exactly as tall as the part of its column on screen, so its own
+ * scroll always reaches the last row: it starts below the toolbar, sticks under the
+ * navbar, and gives way to the page footer. The column keeps a screenful of height of its
+ * own, or shrinking the panel would shrink the page it is measured from.
+ */
+function _fitDrawer() {
+    const drawer = document.getElementById('result-drawer');
+    const column = drawer.parentElement;
+    if (!DOCKED.matches) { column.style.minHeight = ''; return; }
+    const stick = parseFloat(getComputedStyle(drawer).top);
+    const floor = window.innerHeight - (stick - document.querySelector('.navbar').offsetHeight);
+    const { top } = column.getBoundingClientRect();
+    column.style.minHeight = `${floor - top - window.scrollY}px`;
+    const bottom = Math.min(floor, column.getBoundingClientRect().bottom);
+    drawer.style.setProperty('--panel-max', `${bottom - Math.max(top, stick)}px`);
+}
+
 // ===== Initialization =====
 
 async function init() {
@@ -355,9 +373,13 @@ async function init() {
     });
     // The navbar wraps to two lines at some widths; the drawer sits right under it.
     const navbar = document.querySelector('.navbar');
-    if (navbar) {
-        new ResizeObserver(() => drawer.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`)).observe(navbar);
-    }
+    const layout = new ResizeObserver(() => {
+        drawer.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);
+        _fitDrawer();
+    });
+    for (const el of [navbar, document.body]) layout.observe(el);
+    window.addEventListener('scroll', _fitDrawer, { passive: true });
+    window.addEventListener('resize', _fitDrawer);
 
     // 1. Setup all modules with shared state
     setupData(state);
@@ -1314,6 +1336,31 @@ function handleOpenPresets() {
     openModal('presetModal');
 }
 
+/** One fleet of a preset as portraits, 후열 then 전열. `label` is '' for a lone fleet. */
+function _presetFleet(label, slots) {
+    const fleet = document.createElement('span');
+    fleet.className = 'preset-fleet';
+    if (label) {
+        const caption = document.createElement('span');
+        caption.className = 'preset-fleet-label';
+        caption.textContent = label;
+        fleet.appendChild(caption);
+    }
+    for (const row of [slots.slice(0, 3), slots.slice(3)]) {
+        const rowEl = document.createElement('span');
+        rowEl.className = 'preset-fleet-row';
+        for (const cfg of row) {
+            const ship = cfg && getShipByGid(cfg.gid);
+            if (!ship) continue;
+            const img = createImgElement(getShipPortraitUrl(ship.skin_id), ship.name, { fallback: IMG_FALLBACKS.DEFAULT });
+            img.title = ship.name;
+            rowEl.appendChild(img);
+        }
+        if (rowEl.childElementCount) fleet.appendChild(rowEl);
+    }
+    return fleet;
+}
+
 /**
  * Render the curated preset rows. A preset is a fleet you load, so it reuses the
  * save row's shape minus the destructive actions. Names and notes come from a
@@ -1344,7 +1391,6 @@ function _renderPresetList() {
         info.className = 'save-slot-info';
         info.type = 'button';
         info.dataset.presetIndex = String(i);
-        info.title = '불러오기';
 
         const name = document.createElement('div');
         name.className = 'save-slot-name';
@@ -1356,15 +1402,20 @@ function _renderPresetList() {
             ? `${shipCount}척 · ${fleets.length}함대`
             : `${shipCount}척`;
 
-        info.append(name, meta);
+        const head = document.createElement('div');
+        head.className = 'preset-head';
+        head.append(name, meta);
 
-        const shipNames = _getSaveShipNames(fleets[0]);
-        if (shipNames) {
-            const ships = document.createElement('div');
-            ships.className = 'save-slot-ships';
-            ships.textContent = shipNames;
-            info.appendChild(ships);
-        }
+        const groups = [
+            ...fleets.map((f, n) => [`${n + 1}함대`, f]),
+            ...config.subFleets.map((f) => ['잠수함대', f]),
+            ['지원함대', config.support],
+        ].filter(([, f]) => f.some(Boolean));
+        const lineup = document.createElement('div');
+        lineup.className = 'preset-lineup';
+        lineup.append(...groups.map(([label, f]) => _presetFleet(groups.length > 1 ? label : '', f)));
+
+        info.append(head, lineup);
         if (preset.note) {
             const note = document.createElement('div');
             note.className = 'preset-note';
@@ -1374,9 +1425,9 @@ function _renderPresetList() {
 
         const actions = document.createElement('div');
         actions.className = 'save-slot-actions';
-        actions.appendChild(
-            _rowActionButton('preset-load', i, 'download', '불러오기', 'btn-primary', 'presetIndex')
-        );
+        const load = _rowActionButton('preset-load', i, 'download', '불러오기', 'btn-primary', 'presetIndex');
+        load.textContent = '불러오기';
+        actions.appendChild(load);
 
         const bossBadge = _bossBadge(preset);
         if (bossBadge) item.append(info, bossBadge, actions);

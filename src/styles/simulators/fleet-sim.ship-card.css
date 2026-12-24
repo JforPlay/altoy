@@ -512,22 +512,23 @@
 }
 
 /* ===== 간편 보기 =====
-   The identity and foot boxes dissolve (display: contents) so the portrait, name, DPS
-   and gear land on one card grid. */
+   The identity and foot boxes dissolve (display: contents) so the portrait, name row,
+   gear, DPS bar and DPS figure land on one card grid. */
 
 .fleet-grid[data-view="compact"] .ship-card:not(.ship-card--empty) {
   --portrait: 5.75rem;
   display: grid;
-  grid-template-columns: var(--portrait) minmax(0, 1fr) auto;
+  /* The DPS column is fixed so every bar has the same length to compare on. */
+  grid-template-columns: var(--portrait) minmax(0, 1fr) 4.5rem;
   align-items: center;
-  gap: 0.35rem 0.75rem;
+  gap: 0.35rem 0.6rem;
 }
 
-.fleet-grid[data-view="compact"] :is(.ship-card-identity, .ship-identity-main, .ship-name-row, .ship-card-foot) {
+.fleet-grid[data-view="compact"] :is(.ship-card-identity, .ship-identity-main, .ship-card-foot) {
   display: contents;
 }
 
-.fleet-grid[data-view="compact"] :is(.ship-rarity-badge, .ship-config-btn, .ship-menu-btn, .ship-type-nation,
+.fleet-grid[data-view="compact"] :is(.ship-rarity-badge, .ship-menu-btn, .ship-type-nation,
   .ship-vitals, .ship-reloads, .stats-toggle, .ship-stats-collapsible, .equip-slot-caption, .equip-eff-badge) {
   display: none;
 }
@@ -536,25 +537,41 @@
   grid-row: 1 / 3;
 }
 
-.fleet-grid[data-view="compact"] .ship-name {
-  grid-column: 2;
+.fleet-grid[data-view="compact"] .ship-name-row {
+  grid-column: 2 / 4;
   grid-row: 1;
+}
+
+.fleet-grid[data-view="compact"] .ship-name {
+  font-size: 0.9rem;
+}
+
+.fleet-grid[data-view="compact"] .ship-config-btn {
+  --btn-pad-y: 0.1rem;
+  --btn-font-size: 0.75rem;
 }
 
 .fleet-grid[data-view="compact"] .ship-dps {
   grid-column: 3;
-  grid-row: 1;
-  font-size: 0.75rem;
+  grid-row: 3;
+  justify-self: end;
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.fleet-grid[data-view="compact"] .ship-dps strong {
+  font-size: 0.95rem;
 }
 
 .fleet-grid[data-view="compact"] .equip-slots-grid {
   grid-column: 2 / 4;
   grid-row: 2;
-  grid-template-columns: repeat(6, minmax(0, 4.5rem));
+  grid-template-columns: repeat(6, minmax(0, 5rem));
+  gap: 0.25rem;
 }
 
 .fleet-grid[data-view="compact"] .ship-dps-bar {
-  grid-column: 1 / -1;
+  grid-column: 1 / 3;
   grid-row: 3;
 }
 
@@ -564,24 +581,6 @@
 .fleet-grid[data-view="compact"] .ship-card-identity[data-rarity="SR"]  .ship-portrait { border-color: var(--rarity-sr); }
 .fleet-grid[data-view="compact"] .ship-card-identity[data-rarity="R"]   .ship-portrait { border-color: var(--rarity-r); }
 .fleet-grid[data-view="compact"] .ship-card-identity[data-rarity="N"]   .ship-portrait { border-color: var(--rarity-n); }
-
-/* The config chip is hidden too, so the level is printed from data-level (a clamped
-   integer). A shared screenshot is unreadable without it. */
-.fleet-grid[data-view="compact"] .ship-portrait-wrap::after {
-  content: 'Lv.' attr(data-level);
-  position: absolute;
-  bottom: 3px;
-  left: 3px;
-  padding: 0 4px;
-  border-radius: var(--radius-sm);
-  font-size: 0.65rem;
-  font-weight: 700;
-  line-height: 1.5;
-  color: #fff;
-  background: var(--overlay-intense);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
 
 .fleet-grid[data-view="compact"] .ship-card--empty,
 .fleet-grid[data-view="compact"] .ship-card-add {

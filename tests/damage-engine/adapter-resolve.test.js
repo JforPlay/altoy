@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { barrageHitShare, hitsPerBullet, splitShellHits } from '../../public/js/engine/damage/bullet-hits.js';
 import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, mergeWeaponWithBase, effectiveProficiency,
-  weaponEvents, activeBarrageSkillIds, hasFateSimulation, cadenceLabel, resolveBarrageDescriptors, attachedSPBarrageIds }
+  weaponEvents, activeBarrageSkillIds, hasFateSimulation, cadenceLabel, resolveBarrageDescriptors, attachedSPBarrageIds, formationTrigger }
   from '../../public/js/simulators/fleet-sim.damage.js';
 
 const approxArr = (a, b, eps = 1e-9) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < eps);
@@ -530,4 +530,37 @@ test('skill barrages land what crosses the boss; checked against in-game footage
   const wide = { ...one, getBarrage: () => ({ primal_repeat: 0, senior_repeat: 0, offset_z: 20 }) };
   assert.equal(barrageHitShare({ ...shell }, 1, false, wide), 0.1);
   assert.equal(barrageHitShare({ ...shell, extra_param: { gravity: -0.05 } }, 1, false, wide), 1);
+});
+
+test('attachedSPBarrageIds drops a step an own skill already runs', () => {
+  // 1013100 casts skill 1013101 and adds buff 1010251; 14171 stands alone.
+  const graph = {
+    b: { 1013100: { e: [{ a: { skill_id: 1013101 } }, { a: { buff_id: 1010251 } }] }, 1010251: { e: [] }, 14171: { e: [] } },
+    s: { 1013101: { e: [] } },
+  };
+  const ship = { skill: {}, sp_weapon: { attached_weapon_skill_id: [{ id: 1013101 }, { id: 1010251 }, { id: 14171 }] } };
+  assert.deepEqual(attachedSPBarrageIds(ship, ['1013100'], graph), ['14171']);
+});
+
+// 심즈: her maxed 전용 장비 turns the passive 1001 into 1090070, which fires.
+test('activeBarrageSkillIds installs a barrage a maxed 전용 장비 grows out of a passive', () => {
+  const ship = { skill: { 1001: { weapon_true: false }, 1002: { weapon_true: false }, 3: { weapon_true: true } } };
+  const graph = {
+    b: { 1090070: { e: [{ a: { skill_id: 9 } }] }, 1090080: { e: [] } },
+    s: { 9: { e: [{ ty: 'BattleSkillFire', a: { weapon_id: 77 } }] } },
+  };
+  const pairs = [[1001, 1090070], [1002, 1090080]];
+  assert.deepEqual(activeBarrageSkillIds(ship, false, true, pairs, graph), ['3', '1090070'],
+    'an upgrade that reaches no weapon stays a passive');
+  assert.deepEqual(activeBarrageSkillIds(ship, false), ['3']);
+});
+
+test('formationTrigger counts occupied slots within the row', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => formationTrigger([1, 1, 1, 1, 1, 1], i)),
+    ['onFlagShip', 'onUpperConsort', 'onLowerConsort', 'onLeader', 'onCenter', 'onRear']);
+  const gaps = [0, 1, 0, 1, 0, 1];
+  assert.equal(formationTrigger(gaps, 1), 'onFlagShip');
+  assert.equal(formationTrigger(gaps, 5), 'onRear');
+  assert.equal(formationTrigger([0, 0, 0, 0, 1, 0], 4), 'onLeader', 'a lone vanguard ship leads, never trails');
+  assert.equal(formationTrigger(gaps, 0), null);
 });

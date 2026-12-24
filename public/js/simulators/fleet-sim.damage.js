@@ -21,7 +21,7 @@
  */
 import { ATTR_TO_KEY, PERCENT, BASE_ARP, HULL_LOCKED_WEAPONS } from '../engine/damage/constants.js';
 import { weaponSalvoDuration } from '../engine/damage/salvo-timing.js';
-import { barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits } from '../engine/damage/bullet-hits.js';
+import { barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
 import { runBattleSim } from '../engine/damage/battle-sim.js';
 import { dotSchedule } from '../engine/damage/dot.js';
 import { defaultWindow } from './fleet-sim.saves.js';
@@ -302,9 +302,10 @@ export function weaponEvents(descriptors, reloadStat, window, airstrikeInterval)
  * Every weapon id one root buff can reach in the graph — what it COULD fire, as
  * opposed to what a given loadout made it fire.
  *
- * Two callers: `expandBarrageSkillIds` (does this root have a barrage of its own, or
- * does its barrage live on an attached id?) and the zero-row note in
- * `resolveBarrageDescriptors` (did a sibling root already fire this root's barrage?).
+ * Callers: the 전용 장비 swap in `resolveShipWeapons` (does the upgraded rung fire
+ * anything?) and the zero-row notes in `resolveBarrageDescriptors` (did a sibling root
+ * already fire this root's barrage?). `attachedSPBarrageIds` reads the NODES walked
+ * instead, through the optional `seenB` / `seenS`.
  * Cheap — the walk covers one root's own subgraph — and only run for the handful of
  * ids that ask.
  *
@@ -313,11 +314,9 @@ export function weaponEvents(descriptors, reloadStat, window, airstrikeInterval)
  * includes not descending a REMOVAL edge's payload — a cleanse's `buff_id_list` is
  * what it strips, not what it reaches.
  */
-export function reachableWeapons(graph, rootId) {
+export function reachableWeapons(graph, rootId, seenB = new Set(), seenS = new Set()) {
     const weapons = new Set();
     if (!graph || !graph.b) return weapons;
-    const seenB = new Set();
-    const seenS = new Set();
     const stack = [['b', String(rootId)]];
     while (stack.length) {
         const [kind, id] = stack.pop();
@@ -452,11 +451,9 @@ export function resolveBarrageDescriptors(skillIds, deps) {
             // A root the graph has no node for installs NOTHING — `addBuff` returns
             // early, so it can neither fire nor be blocked, and no condition was ever
             // read. That is 미구현, not 「이 편성에서 발동하지 않는」, which asserts the
-            // condition WAS read and came out false. 76 ships reach here (9 of them
-            // with no equipment at all, e.g. 알렌 M. 섬너 14280, 유미 110110): a root
-            // `expandBarrageSkillIds` returned unexpanded, or an attached 전용 장비 id
-            // that never had a node. Checked BEFORE the sibling test, which reads the
-            // same absent node and would call it inactive too.
+            // condition WAS read and came out false (알렌 M. 섬너 14280, 유미 110110:
+            // their weapon hangs off BattleBuffNewWeapon, which the pruner drops).
+            // Checked BEFORE the sibling test, which reads the same absent node.
             if (!deps.graph.b[sid]) unmodeled++;
             else if (!blockedSet.has(sid) && !_movedToSibling(sid, deps.graph, firedWeapons)) inactive++;
             continue;
@@ -1009,6 +1006,8 @@ export function _applyWeaponModifiers(weapons, mods, equipLabels = [], unit = nu
  *   vanguard so a caller that doesn't know the row never silently drops damage.
  * @param {number} [hitRate]     The (ship, target) hit rate — only the DOT lane reads it,
  *   to size how often a burn actually attaches.
+ * @param {object} [battle]      { formation, targetArmor } — see `formationTrigger`; both
+ *   only answer barrage gates, and an absent one leaves its barrages out.
  * @returns {{weapons: object[], unmodeled: number, inactive: number, unmodeledDots: number,
  *   dotInjure: object}} WeaponDescriptor[], the count of barrage skills that produced no
  *   descriptor (unreadable cadence, missing weapon data), the count whose trigger read fine
@@ -1016,7 +1015,7 @@ export function _applyWeaponModifiers(weapons, mods, equipLabels = [], unit = nu
  *   trigger), the count of burns needing something the sim doesn't track, and the 받는 피해
  *   each burn keeps up, keyed by buff id for the caller to land on the target.
  */
-export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageBuffs = null, fleetSlot = MAIN_SLOTS, hitRate = 1) {
+export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageBuffs = null, fleetSlot = MAIN_SLOTS, hitRate = 1, battle = {}) {
     if (!_data) return { weapons: [], unmodeled: 0, inactive: 0, unmodeledDots: 0, dotInjure: {} };   // needs _ensureImports() first — route external callers through simulateFleetDamage
     const useRetrofit = slotConfig.retrofit !== false && !!ship.retrofit;
     const shipType = _data.getEffectiveShipType(ship, useRetrofit);
@@ -1040,6 +1039,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     // ONE unit ctx for both gate readers: the 숙련도 install gates here and the barrage
     // sim's own check_* gates below.
     const unit = {
+        equipIds: equipRecords.map((e) => Number(e?.id ?? 0)),
         equipTypes: equipRecords.map((e) => e?.type ?? 0),
         equipLabels,
         nationality: ship.nationality,
@@ -1048,6 +1048,8 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         // battleconst.lua UltimateBonus.GunnerCountMod, on a max-star GNR hull.
         barrageCounterMod: ship.lb_bonus === 'GNR' ? 2 : 1,
         allyCount: 6,
+        ...battle,
+        enemyDistances: TRACE_DISTANCES[fleetSlot < MAIN_SLOTS ? 'main' : 'vanguard'],
         // Static tags only. The runtime half — BattleBuffAddTag stamps — is
         // the sim's own multiset, which this seeds rather than replaces.
         // A gate naming a tag that is neither static nor stamped by any graph
@@ -1069,13 +1071,10 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     // A maxed 전용 장비 REPLACES one of the ship's skills with an upgraded rung, so
     // the swap happens before supersession is expanded — 드레이크 fires 1019300
     // 단죄의 불꽃·改, not the 19300 her card lists.
-    const liveBarrageIds = applySPSkillUpgrade(
-        activeBarrageSkillIds(ship, useRetrofit, slotConfig.fate !== false),
-        spSkillUpgradePairs(slotConfig.spWeapon, _data.getSPWeaponById),
-        inGraph,
-    );
-    const skillIds = expandBarrageSkillIds(ship, liveBarrageIds, inGraph)
-        .concat(spEquipped ? attachedSPBarrageIds(ship) : []);
+    const liveBarrageIds = activeBarrageSkillIds(ship, useRetrofit, slotConfig.fate !== false,
+        spSkillUpgradePairs(slotConfig.spWeapon, _data.getSPWeaponById), graph);
+    const ownIds = expandBarrageSkillIds(ship, liveBarrageIds, inGraph);
+    const skillIds = ownIds.concat(spEquipped ? attachedSPBarrageIds(ship, ownIds, graph) : []);
     const airInterval = airReloadMax > 0
         ? _engine.calculateReloadTime(airReloadMax, stats.reload) : 0;
     const { descriptors, unmodeled, inactive, unmodeledDots, dotInjure } = resolveBarrageDescriptors(skillIds, {
@@ -1231,6 +1230,22 @@ export function applySPSkillUpgrade(ids, pairs, hasRecord) {
 }
 
 /**
+ * The trigger battledataproxy.lua TirggerBattleStartBuffs raises on the ship in `slot`
+ * (진형 position), or null. Both rows count OCCUPIED slots, so a gap moves everyone up:
+ * 주력 1/2/3 = 기함 / 상단 / 하단 요함; 선봉 first = 리더, last of 2+ = 후미, middle of 3.
+ * @param {Array} fleet positional, 6 slots, falsy = empty
+ */
+export function formationTrigger(fleet, slot) {
+    const main = slot < MAIN_SLOTS;
+    const row = [0, 1, 2].map((i) => (main ? i : i + MAIN_SLOTS)).filter((i) => fleet[i]);
+    const at = row.indexOf(slot);
+    if (at < 0) return null;
+    if (main) return ['onFlagShip', 'onUpperConsort', 'onLowerConsort'][at];
+    if (at === 0) return 'onLeader';
+    return at === row.length - 1 ? 'onRear' : 'onCenter';
+}
+
+/**
  * Does a live skill give this ship's 부포 boss reach? Rides the same liveness walk
  * as the barrages (retrofit / fate gates, supersession), so a rung that is not in
  * play cannot grant it. See SECONDARY_REACH_SKILLS for the roster and the sweep.
@@ -1239,10 +1254,22 @@ export function hasSecondaryReach(ship, useRetrofit, useFate = true) {
     return liveSkillIds(ship, useRetrofit, useFate).some((sid) => SECONDARY_REACH_SKILLS.has(sid));
 }
 
-/** The subset that actually fires a barrage. */
-export function activeBarrageSkillIds(ship, useRetrofit, useFate = true) {
+/**
+ * The subset that actually fires a barrage, on the rung a maxed 전용 장비 leaves live.
+ *
+ * The swap runs over EVERY live skill, not just the barrage ones: some 40 ships' weapon
+ * turns a passive into a skill that fires (심즈 1001 → 1090070), and filtering on
+ * `weapon_true` first dropped that barrage with no note. A swapped-in rung counts when
+ * it can reach a weapon; the rest stay passives.
+ * @param {Array} [pairs] from spSkillUpgradePairs
+ * @param {object} [graph] the control-flow graph; no swap without it
+ */
+export function activeBarrageSkillIds(ship, useRetrofit, useFate = true, pairs = [], graph = null) {
     const skills = ship?.skill || {};
-    return liveSkillIds(ship, useRetrofit, useFate).filter((sid) => skills[sid].weapon_true);
+    const live = liveSkillIds(ship, useRetrofit, useFate);
+    return applySPSkillUpgrade(live, pairs, (id) => !!graph?.b?.[id])
+        .filter((id, i) => skills[live[i]].weapon_true
+            || (id !== live[i] && reachableWeapons(graph, id).size > 0));
 }
 
 /**
@@ -1256,18 +1283,25 @@ export function activeBarrageSkillIds(ship, useRetrofit, useFate = true) {
  *    naively one barrage counts up to 26 times.
  *  - it RE-LISTS skills the ship already has (70204's 14170, 1100001's 110010),
  *    which activeBarrageSkillIds has counted already.
+ *  - most of the rest are INTERNAL STEPS of a skill the ship already runs: 브레머튼's
+ *    1013101 is a cast inside her own 1013100, 재블린's 1010251 a buff her 1010250
+ *    adds. Installing one again fires it twice (a buff) or notes it as 미구현 while its
+ *    rows sit in the table (a skill), so an id an own root reaches is dropped.
  *
  * ponytail: the 17 ships listing several distinct ids are taken at face value —
  * each id's cadence comes from the simulator, not from this field — which over-counts
  * if any such pair is really alternative rungs rather than a simultaneous set.
  * Needs a KR-text pass to split; ids with no record fall to the 미구현 note as usual.
  */
-export function attachedSPBarrageIds(ship) {
+export function attachedSPBarrageIds(ship, ownIds = [], graph = null) {
     const own = ship?.skill || {};
+    const seenB = new Set();
+    const seenS = new Set();
+    for (const id of ownIds) reachableWeapons(graph, id, seenB, seenS);
     const ids = new Set();
     for (const a of ship?.sp_weapon?.attached_weapon_skill_id || []) {
         const id = String(a?.id ?? '');
-        if (id && !own[id]) ids.add(id);
+        if (id && !own[id] && !seenB.has(id) && !seenS.has(id)) ids.add(id);
     }
     return [...ids];
 }
@@ -1387,7 +1421,8 @@ export async function simulateFleetDamage(ships, targetOpts) {
         // it resolves here and the DOT lane sizes its attach chance with it.
         const { hitRate } = _engine.computeAccuracy(profile, target);
         const { weapons, unmodeled, inactive, unmodeledDots, dotInjure: injure } =
-            resolveShipWeapons(slot, ship, stats, window, damageBuffs, i, hitRate);
+            resolveShipWeapons(slot, ship, stats, window, damageBuffs, i, hitRate,
+                { formation: formationTrigger(fleetShips, i), targetArmor: target.armorType });
         barrageGapsByRef.set(slot.gid, { unmodeled, inactive, unmodeledDots });
         for (const [buffId, value] of Object.entries(injure || {})) {
             dotInjure.set(buffId, Math.max(dotInjure.get(buffId) || 0, value));

@@ -34,8 +34,8 @@ const SCOPES = [
         { id: 'sub-fleet-grid', title: '잠수함대', slots: [6, 7, 8], span: true },
     ] },
     { scope: 'support', rows: [
-        { id: 'support-carrier-grid', title: '지원 항모', slots: [9, 10, 11] },
-        { id: 'support-sub-grid', title: '지원 잠수 (16지역)', slots: [12, 13, 14] },
+        { id: 'support-carrier-grid', title: '지원항모 (15/16지)', slots: [9, 10, 11] },
+        { id: 'support-sub-grid', title: '지원잠수 (16지)', slots: [12, 13, 14] },
     ] },
 ];
 ---
@@ -51,8 +51,11 @@ const SCOPES = [
             <!-- Fleet tabs are populated by fleet-sim.main.js _renderFleetTabs -->
             <div class="fleet-scopes">
                 <div class="fleet-tabs" id="fleet-tabs"></div>
-                <button type="button" class="btn btn-ghost scope-tab" data-action="switch-scope" data-scope="sub" aria-pressed="false"><span>잠수<span class="fs-long">함대</span></span><span id="sub-count">0/3</span></button>
-                <button type="button" class="btn btn-ghost scope-tab" data-action="switch-scope" data-scope="support" aria-pressed="false"><span>지원<span class="fs-long">함대</span></span><span id="support-count">0/6</span></button>
+                <div class="scope-tabs">
+                    <button type="button" class="btn btn-ghost scope-tab is-active" data-action="switch-scope" data-scope="main" aria-pressed="true"><span>수상<span class="fs-long">함대</span></span><span id="main-count">0/6</span></button>
+                    <button type="button" class="btn btn-ghost scope-tab" data-action="switch-scope" data-scope="sub" aria-pressed="false"><span>잠수<span class="fs-long">함대</span></span><span id="sub-count">0/3</span></button>
+                    <button type="button" class="btn btn-ghost scope-tab" data-action="switch-scope" data-scope="support" aria-pressed="false"><span>지원<span class="fs-long">함대</span></span><span id="support-count">0/6</span></button>
+                </div>
             </div>
 
             <div class="btn-group view-switch" role="group" aria-label="보기 방식">

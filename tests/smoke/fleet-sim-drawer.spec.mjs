@@ -6,7 +6,7 @@
  *     (sticky makes the aside a stacking context, which once buried it)
  *   - on a phone it is a bottom bar that slides up
  *   - an edit inside it keeps the caret, and an emptied fleet leaves no stale figures
- *   - 잠수/지원 are scopes: one on screen at a time, counted on their tabs
+ *   - 수상/잠수/지원 are scopes: one on screen at a time, counted on their tabs
  *   - 일괄 edits every ship in the scope on screen
  */
 import { test, expect } from '@playwright/test';
@@ -51,6 +51,19 @@ test('docked: open by default, closing is remembered, and the strip keeps the ve
     await expect(panel(page)).toBeHidden();
 });
 
+test('docked: the whole panel is reachable at every page scroll position', async ({ page }) => {
+    await open(page);
+    await addShip(page, 0);
+    for (const row of await page.locator('.fs-rows summary').all()) await row.click();
+    for (const at of [0, 0.5, 1]) {
+        await page.evaluate((f) => scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)), at);
+        await expect.poll(() => panel(page).evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return r.top >= document.querySelector('.navbar').getBoundingClientRect().bottom && r.bottom <= innerHeight;
+        }), `page scrolled to ${at}`).toBe(true);
+    }
+});
+
 test('editing 제한 시간 recalculates without losing the caret', async ({ page }) => {
     await open(page);
     await addShip(page, 0);
@@ -73,7 +86,7 @@ test('removing the last ship clears the figures', async ({ page }) => {
     await expect(page.locator('#fleet-summary')).toBeHidden();
 });
 
-test('잠수/지원 are scopes with counts, and 일괄 edits only the scope on screen', async ({ page }) => {
+test('수상/잠수/지원 are scopes with counts, and 일괄 edits only the scope on screen', async ({ page }) => {
     await open(page);
     await addShip(page, 0);
     await expect(card(page, 9)).toBeHidden();
@@ -91,9 +104,31 @@ test('잠수/지원 are scopes with counts, and 일괄 edits only the scope on s
     await page.locator('[data-action="apply-bulk"]').click();
     await expect(card(page, 9).locator('.ship-config-btn')).toContainText('Lv100 · 서약');
 
-    await page.locator('#fleet-tabs [data-action="switch-fleet"]').first().click();
+    await page.locator('[data-action="switch-scope"][data-scope="main"]').click();
+    await expect(page.locator('#main-count')).toHaveText('1/6');
     await expect(card(page, 0).locator('.ship-config-btn')).toContainText('Lv125 · 사랑');
 });
+
+// Two fleets at 1280 used to slide 지원함대 under the view switch, unclickable.
+for (const width of [390, 1024, 1280, 1440]) {
+    test(`toolbar controls never overlap with four fleets (${width}px)`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await open(page);
+        for (let i = 0; i < 3; i++) await page.locator('#fleet-tabs [data-action="add-fleet"]').click();
+        const { hits, overflow } = await page.evaluate(() => {
+            const boxes = [...document.querySelectorAll('.sim-header h1, .sim-header .btn')]
+                .map((n) => n.getBoundingClientRect()).filter((b) => b.width);
+            // 1px of slack: joined .btn-group segments share a border.
+            const hit = (a, b) => a.left < b.right - 1.5 && b.left < a.right - 1.5 && a.top < b.bottom - 1.5 && b.top < a.bottom - 1.5;
+            return {
+                hits: boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => hit(a, b))).length,
+                overflow: document.documentElement.scrollWidth - window.innerWidth,
+            };
+        });
+        expect(hits).toBe(0);
+        expect(overflow).toBeLessThanOrEqual(0);
+    });
+}
 
 test.describe('overlay (1024px)', () => {
     test.use({ viewport: { width: 1024, height: 768 } });

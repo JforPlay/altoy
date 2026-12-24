@@ -66,13 +66,14 @@ test('presets render from their code, not from what the author typed', async ({ 
     const first = rows(page).nth(0);
     await expect(first.locator('.save-slot-name')).toHaveText('브리스톨 T3 · 전함');
     // Neither of these is in the JSON — both come out of decoding the code.
-    await expect(first.locator('.save-slot-ships')).toHaveText('애리조나');
+    await expect(first.locator('.preset-fleet img')).toHaveAttribute('alt', '애리조나');
     await expect(first.locator('.save-slot-meta')).toHaveText('1척');
     await expect(first.locator('.preset-note')).toHaveText('테스트용 메모');
     await expect(first.locator('.save-slot-boss-tier')).toHaveText('T3');
 
     // The count is across every fleet the preset carries, not just the first.
     await expect(rows(page).nth(1).locator('.save-slot-meta')).toHaveText('2척 · 2함대');
+    await expect(rows(page).nth(1).locator('.preset-fleet-label')).toHaveText(['1함대', '2함대']);
 });
 
 test('loading a preset brings the authored damage target with it', async ({ page }) => {

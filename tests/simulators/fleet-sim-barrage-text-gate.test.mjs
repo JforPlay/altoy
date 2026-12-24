@@ -216,9 +216,9 @@ function rowCadence(row) {
  * is an honest 「현재 편성에서 발동하지 않는」 — the probe is one build, not a union.
  */
 const EQUIPS = [
-  { type: 1, label: ['IJN', 'DD', 'MG', 'HE'] },
-  { type: 6, label: ['IJN', 'ST', 'AA'] },
-  { type: 8, label: ['IJN', 'CV', 'TB'] },
+  { id: 31080, type: 1, label: ['IJN', 'DD', 'MG', 'HE'] },
+  { id: 36360, type: 6, label: ['IJN', 'ST', 'AA'] },
+  { id: 38240, type: 8, label: ['IJN', 'CV', 'TB'] },
 ];
 
 function ctx() {
@@ -236,6 +236,8 @@ function ctx() {
   }
   return { window, events,
     unit: {
+      // One post and one target, like the rest of the probe: 기함 against 중장갑.
+      formation: 'onFlagShip', targetArmor: 3, enemyDistances: [90, 95, 100, 105], equipIds: EQUIPS.map((e) => e.id),
       equipTypes: EQUIPS.map((e) => e.type), equipLabels: EQUIPS.map((e) => e.label),
       nationality: 3, shipType: 4, spEquipped: true, allyCount: 6, tags: [],
     } };
@@ -587,7 +589,13 @@ const _COUNT_CONFIG = 'config counter vs description: countTarget paired by coun
 // probe's 20 s missile interval instead of a count of 1.
 const _MISSILE_SALVO = 'one cast per missile salvo; the row states the salvo interval in seconds';
 
+const _SECOND_TICKS = '유미아: the prose says 「전투 중 N초마다」 and the config counts N ticks of a buff re-added '
+  + 'every 1 s (112091 / 112111 / 112131) — the same cadence, reported as a count';
 const TEXT_CORRECTIONS = {
+  // The stated opening dates the SHIELD; the barrage fires when it lapses 10 s later.
+  '1090170|d': '모가미 철갑 방어: 「전투 시작 10초 후, 그 후 20초마다 … 실드를 10초간 생성 … 실드가 파괴되거나 '
+    + '지속 시간이 경과된 경우, 특수 탄막」 — buff 1090171 lives 10 s and fires on its onRemove, so the '
+    + 'first barrage lands at 20',
   // The stated opening belongs to a clause the LOADOUT rejects — the 인디애나 150290
   // class, now reachable because `label` is evaluated instead of disclosed.
   '18620|d': '펠릭스 슐츠 약한 자에게는 고통뿐+: the text states one cadence and then a '
@@ -611,6 +619,9 @@ const TEXT_CORRECTIONS = {
   '30701|cadence': _COUNT_CONFIG,   // 아마츠카제 15 vs 12 (data update 2026-09-10)
   '30702|cadence': _COUNT_CONFIG,   // 아마츠카제 10 vs 8
   // The config states the threshold in a different UNIT from the prose.
+  '112090|cadence': _SECOND_TICKS,
+  '112110|cadence': _SECOND_TICKS,
+  '112130|cadence': _SECOND_TICKS,
   '29802|cadence': _MISSILE_SALVO,
   '29812|cadence': _MISSILE_SALVO,
   '30192|cadence': _MISSILE_SALVO,
@@ -806,9 +817,27 @@ const BASELINE = {
   // MOVED 2026-12-23 by onManualMissileFire joining RAISED: the four 미구-후열 전탄 발사
   // (29802, 29812, 30192, 30412) left `disclosed` and now fire once per missile salvo.
   // Three are scored; the fourth's wording is one the parser declines.
-  displayed: { checked: 977, disclosed: 177, silent: 67    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2; 2026-12-10: +4, +1 disclosed
+  //
+  // MOVED 2026-12-23 by reading more gates (one enemy, no win yet, unbroken shield, target
+  // armor, gear family) and raising the 진형 posts, with the probe now a 기함 facing 중장갑.
+  // Diffed per root: every move leaves `disclosed`, no root that fired stopped firing.
+  //   displayed  12 disclosed roots now fire (6 scored: checked 977 -> 983, disclosed 177 ->
+  //              158); 7 read as not met by this probe (silent 67 -> 74: 12500 F6F, 12150
+  //              4연장 356mm, 16390 화물, 802150 Fl-282, 19300 / 19320 리더, 15720 요함)
+  //   전용 장비   9 now fire (checked 100 -> 103, disclosed 53 -> 41); 3 not met (silent 209 ->
+  //              212: 1012500 F6F, 1090480 / 1012670 선봉 자리)
+  //
+  // MOVED 2026-12-23 again, by the graph shipping TargetHarmNearest's `range` and
+  // BattleSkillAddBuff's `delay`. The probe stands in 후열 (90-105).
+  //   displayed  6 disclosed roots now fire (5 scored: checked 983 -> 988, disclosed 158 ->
+  //              148); 4 need an enemy closer than 후열 ever is (silent 74 -> 78: 150430
+  //              151150 19430 152010)
+  //   전용 장비   5 now fire (checked 103 -> 104, disclosed 41 -> 36), silent 212 ->
+  //              213 (112291, 아일라's inner 3-stack counter: it only filled by re-adding
+  //              itself with the 2 s delay ignored; her own 112290 is unchanged)
+  displayed: { checked: 988, disclosed: 148, silent: 78    // 2026-09-10: +3 아마츠카제; 2026-09-17: +1; 2026-09-24: +7; 2026-09-30: +4; 2026-11-05: +7; 2026-11-19: +1 silent; 2026-11-26: +2; 2026-12-03: +2; 2026-12-10: +4, +1 disclosed
   },
-  spweapon: { checked: 100, disclosed: 53, silent: 209 },    // 2026-10-22: +2; 2026-11-05: +2; 2026-11-19: +1 checked, +1 disclosed, +2 silent; 2026-11-26: +7 silent; 2026-12-17: +2 checked, +1 disclosed, +4 silent
+  spweapon: { checked: 104, disclosed: 36, silent: 213 },    // 2026-10-22: +2; 2026-11-05: +2; 2026-11-19: +1 checked, +1 disclosed, +2 silent; 2026-11-26: +7 silent; 2026-12-17: +2 checked, +1 disclosed, +4 silent
 };
 
 function assertCoverage(which, got) {

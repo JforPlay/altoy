@@ -17,6 +17,16 @@
  * four two-armed forks (800380 피의 희생, 13750, 17780, 150990) exactly, and the
  * one-armed "when hurt" casts it drops were mostly unreachable anyway (12 of the 15
  * hang off onHPRatioUpdate, which this sim never raises).
+ *
+ * THE FIGHT IS ONE BOSS, FOUGHT FIRST. Three more answers follow from that, the same
+ * way: the field holds exactly one enemy (TargetAllHarm counts 1), no battle has been
+ * won yet (streakRange reads DefeatCount 0), and a shield nobody hits expires unbroken.
+ *
+ * A FOURTH ANSWER: A SHARE. 「적이 일정 범위 내」 depends on where the boss stands, which the
+ * game data does not fix, so a TargetHarmNearest gate returns the share (0-1, exclusive) of
+ * `unit.enemyDistances` that satisfy it. The caller treats any share as met on onUpdate,
+ * which retries every tick (괴츠 152336, seen firing on bosses in game), and scales the cast
+ * by it elsewhere, so a two-armed onAttach fork splits between its arms.
  */
 
 /**
@@ -35,7 +45,8 @@ export const KNOWN_GATE_KEYS = new Set([
   // and a key missing from here silently PASSES.
   'minWeaponNumber', 'maxWeaponNumber', 'type', 'index', 'label', 'ship_tag_list', 'ship_type_list',
   'nationality', 'hpUpperBound', 'hpLowerBound', 'hpOutInterval', 'hpSigned',
-  'check_spweapon', 'exceptCaster',
+  'check_spweapon', 'exceptCaster', 'streakRange', 'effectAttachData', 'armor_type',
+  'weapon_group',
   // Carried but not a condition on the caster at all — see the doc comment below.
   'group', 'bulletTrigger',
   // ...plus every entry of UNKNOWN_KEYS below, appended after its declaration.
@@ -65,18 +76,9 @@ export const KNOWN_GATE_KEYS = new Set([
 
 /** Gate keys keyed on battlefield state the sim does not model. */
 const UNKNOWN_KEYS = [
-  'fleetAttr', 'fleetAttrConsume', 'fleetAttrDelta', 'stack_require', 'streakRange',
-  'effectAttachData', 'killer', 'damageReason', 'deathCause', 'dungeonTypeList',
+  'fleetAttr', 'fleetAttrConsume', 'fleetAttrDelta', 'stack_require', 'killer', 'damageReason', 'deathCause', 'dungeonTypeList',
   'attrCompare', 'attrInterval', 'attrLowerBound', 'attrUpperBound', 'targetMaxHPRatio',
-  'be_hit_condition', 'cloak', 'check_target_gap', 'armor_type', 'weaponType',
-  // The one check_weapon sub-filter still unanswerable (19 edges, 100% co-occurring
-  // with check_weapon): `weapon_group` requires the item's equip-TEMPLATE `group` id
-  // — a weapon-family id finer than `type`, e.g. one gun lineage — to be in the list.
-  // `equip_data_lite` does not carry it, and its `compare_group` is a DIFFERENT field
-  // that agrees on 0 of 1006 base records, so it cannot substitute. Emitting `group`
-  // into the lite file is the fix if the 19 edges ever matter. (Its sibling `label`
-  // moved into the evaluated set — see the check_weapon loop.)
-  'weapon_group',
+  'be_hit_condition', 'cloak', 'check_target_gap', 'weaponType',
   // onFoeAircraftDying's sibling of `killer` (battlebuffeffect.lua
   // onFoeAircraftDying): the shot-down aircraft must be inside the fleet's AA
   // weapon's effective range (`not GetFleetAntiAirWeapon():IsOutOfRange(unit)`) —
@@ -84,13 +86,17 @@ const UNKNOWN_KEYS = [
   'inside',
   // TargetFleetIndex's slot selector (battletargetchoise.lua TargetFleetIndex):
   // picks the ONE ship at a named formation slot (flagship / scout leader / center
-  // / rear / consort). UnitCtx has no formation-slot model at all, for this unit or
-  // any other in the fleet.
+  // / rear / consort), usually ANOTHER ship. UnitCtx knows only this unit's own post
+  // (`formation`), never who holds the others.
   'fleetPos',
 ];
 for (const k of UNKNOWN_KEYS) KNOWN_GATE_KEYS.add(k);
 
-/** Target tokens that name the ENEMY side, whose composition the sim does not model. */
+/**
+ * Target tokens that name the ENEMY side. Only a bare TargetAllHarm head-count
+ * and a bare TargetHarmNearest distance test are answerable (one boss, known distances); a
+ * TargetShipTag beside either asks for a debuff on the enemy, which the sim does not track.
+ */
 const ENEMY_TOKENS = new Set([
   'TargetAllHarm', 'TargetHarm', 'TargetHarmRandom', 'TargetHarmNearest',
   'TargetLowestHP', 'TargetHighestHP', 'TargetHighestHPRatio', 'TargetHPCompare',
@@ -110,6 +116,7 @@ function _matchCount(a, unit, tags) {
   if (arr(a.nationality).length) {
     return arr(a.nationality).includes(unit.nationality) ? 1 : 0;
   }
+  if (a.armor_type != null) return a.armor_type === unit.targetArmor ? 1 : 0;
   // No discriminator: a plain fleet-size test. `exceptCaster` drops self.
   return Math.max(0, (unit.allyCount || 1) - (a.exceptCaster ? 1 : 0));
 }
@@ -119,6 +126,17 @@ export function evalGate(a, unit, tags) {
   for (const k of UNKNOWN_KEYS) if (a[k] != null) return 'unknown';
 
   if (a.check_spweapon && !unit.spEquipped) return false;
+
+  // battlebuffcastskill.lua GetWinningStreak: `lo <= DefeatCount < hi`.
+  if (a.streakRange && !(a.streakRange[0] <= 0 && 0 < a.streakRange[1])) return false;
+
+  // What is left of the holder's shield as it is removed. Unhit, so "> 0" — and where
+  // both arms cast the same thing (이카루가 110062, 모가미 1090171) that is exact anyway.
+  // BattleBuffRecordShield counts absorbed damage, a different question: unknown.
+  for (const c of arr(a.effectAttachData)) {
+    if (c === 'BattleBuffShield<=0') return false;
+    if (c !== 'BattleBuffShield>0') return 'unknown';
+  }
 
   // HP interval, pinned at 1.0.
   if (a.hpUpperBound != null || a.hpLowerBound != null) {
@@ -142,6 +160,7 @@ export function evalGate(a, unit, tags) {
   if (a.check_weapon) {
     const types = arr(a.type);
     const slots = arr(a.index);
+    const groups = arr(a.weapon_group);
     const labels = arr(a.label).map(String);
     const equipLabels = unit.equipLabels || [];
     let n = 0;
@@ -152,6 +171,9 @@ export function evalGate(a, unit, tags) {
       // passes on an unequipped ship; no published edge has that shape today, but
       // that is a property of the current data, not of the rule.
       if (!unit.equipTypes[i]) continue;
+      // equip_data_template's `group` IS the base equip id (896 of 897 base records; the
+      // exception, 46440, is in no list).
+      if (groups.length && !groups.includes((unit.equipIds || [])[i])) continue;
       if (slots.length && !slots.includes(i + 1)) continue;
       if (types.length && !types.includes(unit.equipTypes[i])) continue;
       if (labels.length && !labels.every((t) => (equipLabels[i] || []).includes(t))) continue;
@@ -162,12 +184,31 @@ export function evalGate(a, unit, tags) {
   }
 
   if (a.check_target) {
-    if (arr(a.check_target).some((t) => ENEMY_TOKENS.has(t))) return 'unknown';
-    const n = _matchCount(a, unit, tags);
+    const tokens = arr(a.check_target);
+    // battletargetchoise.lua TargetHarmNearest: `GetDistance < range`, strict.
+    if (tokens.length === 1 && tokens[0] === 'TargetHarmNearest' && a.range != null
+        && unit.enemyDistances?.length && !arr(a.ship_tag_list).length) {
+      const met = unit.enemyDistances.filter((d) => {
+        const n = d < a.range ? 1 : 0;
+        return n >= (a.minTargetNumber || 0) && n <= (a.maxTargetNumber ?? Infinity);
+      }).length / unit.enemyDistances.length;
+      return met === 1 ? true : met === 0 ? false : met;
+    }
+    const headCount = tokens.length === 1 && tokens[0] === 'TargetAllHarm'
+      && !arr(a.ship_tag_list).length;
+    // TargetSelf + TargetShipArmor reads the armor of the buff's HOLDER, and every
+    // published one is a buff cast ON THE ENEMY (금빛 어둠 111113 「해당 적의 장갑 타입에
+    // 따라」) — so it is the target's armor, not this ship's.
+    const armor = tokens.includes('TargetShipArmor') && tokens.includes('TargetSelf')
+      && a.armor_type != null && unit.targetArmor != null;
+    if (!headCount && !armor && tokens.some((t) => ENEMY_TOKENS.has(t))) return 'unknown';
+    const n = headCount ? 1 : _matchCount(a, unit, tags);
     if (n < (a.minTargetNumber || 0)) return false;
     if (a.maxTargetNumber != null && n > a.maxTargetNumber) return false;
     return true;
   }
+
+  if (a.armor_type != null) return 'unknown';
 
   // WITHOUT check_target these keys do NOT gate the cast. castSkill skips the whole
   // check_target block when it is absent and casts anyway; the keys then ride `target`

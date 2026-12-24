@@ -3,11 +3,16 @@
    The drawer's own breakpoints live in fleet-sim.damage.css.
 ============================================================================= */
 
-/* Icon-only actions once the one-row toolbar no longer fits its labels. */
-@media (max-width: 1279px) {
+/* Icon-only actions once the one-row toolbar no longer fits its labels: a narrower
+   window, or a second fleet (its remove button is live) widening the fleet strip. */
+@media (max-width: 1439px) {
   .header-actions .fs-long {
     display: none;
   }
+}
+
+.sim-header:has(#fleet-tabs [data-action="remove-fleet"]:not(:disabled)) .header-actions .fs-long {
+  display: none;
 }
 
 @media (max-width: 768px) {
@@ -47,21 +52,30 @@
     background: none;
   }
 
+  /* The fleet strip shares its row with the view switch; the scope tabs take the next. */
   .fleet-sim-page .fleet-scopes {
-    order: 2;
-    flex-basis: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
+    display: contents;
   }
 
-  .fleet-scopes > *,
-  .fleet-scopes .btn {
-    flex-shrink: 0;
+  #fleet-tabs {
+    order: 2;
+    padding: 0;
+    margin: 0;
+    border: 0;
   }
 
   .fleet-sim-page .view-switch {
     order: 3;
-    flex-basis: 100%;
+    flex: 1 0 auto;
+  }
+
+  .scope-tabs {
+    order: 4;
+    flex: 1 0 100%;
+  }
+
+  .scope-tabs .btn {
+    flex: 1;
   }
 
   .view-switch .btn {
@@ -80,6 +94,10 @@
   .ship-config-btn {
     order: 1;
     min-height: 2.25rem;
+  }
+
+  .fleet-grid[data-view="compact"] .ship-name-row {
+    flex-wrap: nowrap;
   }
 
   .ship-menu-btn {
@@ -130,6 +148,20 @@
     max-width: 100%;
     height: auto;
     max-height: 90vh;
+  }
+
+  .preset-head {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .preset-head .save-slot-name {
+    white-space: normal;
+  }
+
+  /* Stacked, so six portraits still fit on one line beside it. */
+  #preset-list .save-slot-boss {
+    flex-direction: column;
   }
 
   /* Filter chips scroll horizontally on mobile */

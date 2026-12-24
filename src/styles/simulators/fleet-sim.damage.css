@@ -178,7 +178,10 @@
 
   .fs-panel {
     width: calc(var(--drawer-w) - 2px);
-    max-height: calc(100dvh - var(--drawer-y) - var(--spacing-sm));
+    /* --panel-max: _fitDrawer in fleet-sim.main.js. The wheel passes on to the page
+       at either end, unlike the overlay layouts. */
+    max-height: calc(var(--panel-max, 100dvh - var(--drawer-y) - var(--spacing-sm)) - 2px);
+    overscroll-behavior: auto;
   }
 
   /* Out of flow while closed, so the drawer is only as tall as its strip. */

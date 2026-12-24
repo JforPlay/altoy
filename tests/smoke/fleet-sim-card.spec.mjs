@@ -142,11 +142,10 @@ test('the ⋯ menu carries 장비 코드, 변경 and 제거', async ({ page }) =
     await expect(page.locator('#card-pop')).toBeHidden();
 });
 
-test('identity exposes the level and grade for the compact view', async ({ page }) => {
+test('identity exposes the grade for the compact view', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
     const card = page.locator('.ship-card[data-slot="0"]');
-    await expect(card.locator('.ship-portrait-wrap')).toHaveAttribute('data-level', /^\d+$/);
     // Compact view hides the rarity badge, so the grade also has to reach
     // the identity element for the portrait border to carry it there.
     await expect(card.locator('.ship-card-identity')).toHaveAttribute('data-rarity', /^(N|R|SR|SSR|UR)$/);
@@ -318,24 +317,23 @@ test('간편 보기 puts the portrait and six gear tiles on one band', async ({ 
     }
 });
 
-test('간편 보기 hides the controls and captions but keeps name, level and DPS', async ({ page }) => {
+test('간편 보기 hides the details but keeps name, 레벨 · 호감도 and DPS', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
     await setView(page, 'compact');
     const card = card0(page);
-    for (const sel of ['.ship-config-btn', '.ship-menu-btn', '.ship-vitals', '.stats-toggle', '.ship-reloads']) {
+    for (const sel of ['.ship-menu-btn', '.ship-vitals', '.stats-toggle', '.ship-reloads']) {
         await expect(card.locator(sel)).toBeHidden();
     }
     await expect(card.locator('.equip-slot-caption').first()).toBeHidden();
     // A shared screenshot is unreadable without these.
     await expect(card.locator('.ship-name')).toBeVisible();
-    await expect(card.locator('.ship-dps')).toBeVisible();
+    await expect(card.locator('.ship-config-btn')).toContainText('Lv125 · 사랑');
 
-    // The level is printed from data-level via content: attr(). ::after is not a DOM
-    // node, so read the computed style rather than locating it.
-    const printed = await card.locator('.ship-portrait-wrap')
-        .evaluate((el) => getComputedStyle(el, '::after').content);
-    expect(printed).toMatch(/\d/);
+    // The DPS figure sits beside its bar, not up in the name row.
+    const [bar, dps] = await Promise.all(['.ship-dps-bar', '.ship-dps'].map((s) => card.locator(s).boundingBox()));
+    expect(dps.x).toBeGreaterThanOrEqual(bar.x + bar.width);
+    expect(Math.abs((dps.y + dps.height / 2) - (bar.y + bar.height / 2))).toBeLessThan(4);
 });
 
 test('the chosen view survives a reload', async ({ page }) => {

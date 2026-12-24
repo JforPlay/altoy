@@ -146,11 +146,13 @@ export function renderFleet() {
     }
 }
 
-/** n/3 and n/6 on the scope tabs — the only sign of a filled 잠수/지원 slot from 1함대. */
+/** Filled slots on the scope tabs: the selected 수상함대, every 잠수함대, both 지원 rows. */
 function _renderScopeCounts() {
     const filled = (slots) => slots.filter(Boolean).length;
+    const main = document.getElementById('main-count');
     const sub = document.getElementById('sub-count');
     const support = document.getElementById('support-count');
+    if (main) main.textContent = `${filled(state.ships)}/6`;
     if (sub) sub.textContent = `${state.subFleets.reduce((n, f) => n + filled(f), 0)}/${state.subFleets.length * 3}`;
     if (support) support.textContent = `${filled(state.support)}/6`;
 }
@@ -273,7 +275,7 @@ function _buildIdentityHTML(slotIndex, ship, slotConfig, calcResult) {
 
     return `
         <div class="ship-card-identity" data-rarity="${rarityGrade}">
-            <div class="ship-portrait-wrap" data-level="${escapeHtml(String(slotConfig.level || 125))}">
+            <div class="ship-portrait-wrap">
                 <img class="ship-portrait"
                      src="${getShipPortraitUrl(ship.skin_id)}"
                      alt="${safeShipName}"
