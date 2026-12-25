@@ -21,6 +21,7 @@ const {
 
 // Import global styles (split by concern from the former global.style.css monolith;
 // keep this source order — Astro bundles them in import order to preserve the cascade)
+import '../styles/icons.fa.css';
 import '../styles/global.base.css';
 import '../styles/global.navbar.css';
 import '../styles/global.footer.css';
@@ -51,6 +52,7 @@ import '../styles/components/filter-bar.css';
 // Canonical slide-in drawer + backdrop (.drawer/.drawer-backdrop, --drawer-* hooks, --z-drawer).
 import '../styles/components/drawer.css';
 import { NAV_STRUCTURE, PAGE_BY_KEY } from '../../public/js/pages.catalog.js';
+import MATERIAL_ICONS from '../data/material_icons.json';
 
 // CSP — Astro dev server injects inline HMR/toolbar scripts, so we loosen
 // script-src with 'unsafe-inline' only in dev. Production stays strict.
@@ -61,7 +63,7 @@ const scriptSrc = isDev
 // worker-src is declared explicitly: without it, Worker/ServiceWorker fall back
 // to script-src, which has no blob: source — blocking libraries that spawn a
 // blob worker. Keep 'self' so the /altoy/sw.js service worker still registers.
-const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' https://raw.githubusercontent.com https://github.com; connect-src 'self' https://api.github.com https://www.googleapis.com https://content.googleapis.com https://raw.githubusercontent.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://www.gstatic.com; frame-src https://accounts.google.com;`;
+const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' https://raw.githubusercontent.com https://github.com; connect-src 'self' https://api.github.com https://www.googleapis.com https://content.googleapis.com https://raw.githubusercontent.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://www.gstatic.com; frame-src https://accounts.google.com;`;
 ---
 
 <!DOCTYPE html>
@@ -81,7 +83,6 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 
     <!-- Modulepreload: every page loads these 7 modules; without hints the
          nested imports (cache.db, synced-storage, pages.catalog) are only
@@ -95,8 +96,8 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
     <link rel="modulepreload" href={`${base}/js/global.init.js`}>
 
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    {/* Only the icons in use: 25 KB instead of 325 KB. Refresh the list with `npm run data:icons`. */}
+    <link href={`https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&icon_names=${MATERIAL_ICONS.join(',')}`} rel="stylesheet">
 
     <!-- Cloudflare Web Analytics -->
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a34273493b4d4973a33713a7b1273213"}'></script>
