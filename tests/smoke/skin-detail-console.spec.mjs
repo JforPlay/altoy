@@ -259,3 +259,17 @@ test('함순이 DB links point at the base gid and sit on top', async ({ page })
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
+
+test('the 함종 filter keeps a skin whose id is not in its 함순이 id block', async ({ page }) => {
+    // 엔터프라이즈's alt-block skin 137061: floor(/10) is no 함순이.
+    await seedFuse(page);
+    await page.goto(SKIN_DETAIL_PATH);
+    await page.locator('#skin-browse-btn').click();
+    const cards = page.locator('#sf-results .sdv-card');
+    await expect(cards.first()).toBeVisible();
+    await page.locator('#sf-name').fill('스카이스케이프 다이버');
+    await expect(cards).toHaveCount(1);
+    await page.locator('#sf-shiptype').selectOption('항모');
+    await expect(page.locator('#sf-count')).toBeVisible();
+    await expect(cards).toHaveCount(1);
+});

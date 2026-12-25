@@ -10,7 +10,7 @@ import {
     fitCamera, zoomAt, toScreen, toWorld, hitNode, pointInHull, rectsOverlap, rectHitsCircle, pinLabel,
     CLASS_LABEL_ZOOM,
 } from './shipgirl-relations.camera.js';
-import { dataForToyUrl, onThemeChange } from '../utils.js';
+import { dataForToyUrl, hideElement, onThemeChange, showElement } from '../utils.js';
 
 const ICON_MIN_PX = 7;     // node radius on screen before its icon loads
 const LABEL_MIN_PX = 13;   // …before its name shows
@@ -365,12 +365,12 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         return nations.find((c) => pointInHull(c.hull, x, y))?.nat ?? null;
     }
     function showTip(n, p) {
-        if (!n) { tip.classList.add('hidden'); return; }
+        if (!n) { hideElement(tip); return; }
         const count = n.adj.filter((l) => l.vis).length;
         tip.textContent = `${n.name} · ${nationOf.get(n.nat)?.name ?? ''} · 연결 ${count}명`;
         tip.style.left = `${p[0] + 14}px`;
         tip.style.top = `${p[1] + 10}px`;
-        tip.classList.remove('hidden');
+        showElement(tip);
     }
 
     canvas.addEventListener('pointerdown', (e) => {

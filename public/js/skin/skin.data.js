@@ -241,6 +241,7 @@ function getSkinFilterData() {
     const nations = new Set();
 
     for (const [charName, entry] of Object.entries(state.skinIndex.characters)) {
+        const gid = baseGid(entry.skins.map(s => s.clientId));
         entry.skins.forEach(skin => {
             const tagList = skin.tag
                 ? skin.tag.split(',').map(t => t.trim()).filter(t => t && t !== 'X' && !/^\d+$/.test(t))
@@ -253,6 +254,7 @@ function getSkinFilterData() {
                 // need it, and the search modal used to re-fetch and re-parse the
                 // whole 317 KB index just to rebuild a name → clientId map.
                 clientId: skin.clientId ?? null,
+                gid,
                 rarity: skin.rarity || '',
                 type: skin.type || '',
                 tag: skin.tag || '',

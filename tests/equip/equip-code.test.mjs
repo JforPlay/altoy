@@ -129,6 +129,13 @@ test('sp: unknown sp tier id degrades to error, equips still apply', () => {
     assert.ok(decoded.errors.some(e => e.kind === 'unknown-sp'));
 });
 
+test('invalid characters in one equip slot report that slot and leave the rest', () => {
+    const decoded = decodeEquipCode(btoa(`${(500).toString(32)}/zz!/0/0/0\\0`.toUpperCase()), maps);
+    assert.deepEqual(decoded.errors, [{ kind: 'token', slot: 1 }]);
+    assert.deepEqual(decoded.equips[0], { baseId: 500, level: 0 });
+    assert.equal(decoded.equips[1], null);
+});
+
 test('sp: invalid characters in the sp token produce a token error on slot sp', () => {
     // 'z' is outside base-32 digits [0-9a-v]
     const payload = `${(500).toString(32)}/0/0/0/0\\zz!`.toUpperCase();

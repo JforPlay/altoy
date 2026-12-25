@@ -42,7 +42,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 const write = (name, data) => {
     const json = JSON.stringify(data);
     fs.writeFileSync(`${OUT_DIR}/${name}`, json);
-    return `${name} ${(json.length / 1024).toFixed(0)} KB`;
+    return `${name} ${(Buffer.byteLength(json) / 1024).toFixed(0)} KB`;
 };
 const sizes = [write('relmap_graph.json', graph), write('relmap_evidence.json', evidence)];
 const isolated = graph.nodes.filter((n) => n[6] === 0).length;

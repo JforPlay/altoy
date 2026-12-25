@@ -75,7 +75,6 @@ const state = {
 };
 
 // ===== DOM Elements =====
-const mainView = document.getElementById('mainView');
 const equipGrid = document.getElementById('equipGrid');
 const searchInput = document.getElementById('searchInput');
 const typeFilter = document.getElementById('typeFilter');
@@ -805,7 +804,6 @@ function handleRoute() {
         closeModal('compareModal');
     }
 
-    mainView.style.display = 'block';
     renderCurrentView();
     updateFilterStats();
 }

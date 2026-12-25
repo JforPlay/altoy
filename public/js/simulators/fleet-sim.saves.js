@@ -277,7 +277,7 @@ function _decodeTarget(t) {
         }
     }
     const w = Number(t.w);
-    patch.window = Number.isFinite(w) ? w : defaultWindow(patch.kind);
+    patch.window = Number.isFinite(w) ? Math.min(600, Math.max(10, Math.round(w))) : defaultWindow(patch.kind);
     return patch;
 }
 

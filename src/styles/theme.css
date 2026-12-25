@@ -82,7 +82,6 @@
   --highlight-strong:  rgba(255, 255, 255, 0.3);
 
   /* Numeric highlight stops (CSS unify Phase 4a) — white-alpha, :root-only. */
-  --highlight-02: rgba(255, 255, 255, 0.02);
   --highlight-60: rgba(255, 255, 255, 0.6);
   --highlight-70: rgba(255, 255, 255, 0.7);
   --highlight-85: rgba(255, 255, 255, 0.85);
@@ -190,9 +189,7 @@
      fully theme-stable (identical light/dark/accent), so a single :root literal
      ladder is value-preserving everywhere - unlike --primary-alpha-NN/--danger-alpha-NN
      which flip by mode and are intentionally NOT mirrored here. */
-  --success-alpha-05: rgba(39, 174, 96, 0.05);
   --success-alpha-10: rgba(39, 174, 96, 0.1);
-  --success-alpha-20: rgba(39, 174, 96, 0.2);
   --info-alpha-40:    rgba(52, 152, 219, 0.4);
 
   /* Island semantic colors */

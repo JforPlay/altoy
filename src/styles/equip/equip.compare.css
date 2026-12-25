@@ -383,13 +383,6 @@
     color: var(--text-secondary);
 }
 
-.stat-icon {
-    width: 16px;
-    height: 16px;
-    vertical-align: middle;
-    margin-right: 0.25rem;
-}
-
 /* ===== Responsive ===== */
 @media (max-width: 768px) {
     .compare-mode-bar {

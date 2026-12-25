@@ -214,6 +214,14 @@ test('the damage target round-trips, with untrusted overrides coerced', () => {
     assert.deepEqual(target.overrides, { armor: 5 });
 });
 
+test('a share link cannot carry a battle time outside the input range', () => {
+    const windowOf = (window) => decodeFleetConfig(encodeFleetConfig({
+        fleets: [fleetOf(1)], activeFleet: 0, damageTarget: { kind: 'preset', presetKey: 'heavy', window },
+    })).target.window;
+    assert.equal(windowOf(999999), 600);
+    assert.equal(windowOf(-5), 10);
+});
+
 test('preset difficulty round-trips; a payload older than the field reads 하드', () => {
     const encoded = encodeFleetConfig({
         fleets: [[]],

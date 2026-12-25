@@ -174,8 +174,8 @@ const SLOT_LABELS = {
     3:  ['주포', '부포', '대공'],    // CA
     4:  ['주포', '부포', '대공'],    // BC
     5:  ['주포', '부포', '대공'],    // BB
-    6:  null,                        // CV — combined airstrike
-    7:  null,                        // CVL — combined airstrike
+    6:  null,                        // CVL — combined airstrike
+    7:  null,                        // CV — combined airstrike
     8:  ['어뢰', '어뢰', '주포'],    // SS
     10: ['주포', '항공', '대공'],    // BBV (후소/야마시로/이세/휴가 retrofit)
     20: ['주포', '어뢰', '대공'],    // DD (variant)

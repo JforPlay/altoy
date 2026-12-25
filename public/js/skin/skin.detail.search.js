@@ -99,12 +99,7 @@ async function buildPool() {
         // Precomputed once: the name box filters on every keystroke over ~2,400
         // rows, and normalizing both names per row per keystroke is the whole cost.
         row.search = normalizeRomanNumerals(`${row.charName} ${row.skinName}`).toLowerCase();
-        // clientId encodes shipGroup*10 + skinIndex, so floor(/10) is the ship-group id
-        // ship_info_lite is keyed by. The ~25 collab/NPC rows that miss simply carry no
-        // 함종 and drop out when one is selected.
-        row.shipType = (shipTypes && row.clientId !== null)
-            ? (shipTypes.get(Math.floor(row.clientId / 10)) || '')
-            : '';
+        row.shipType = shipTypes?.get(row.gid) || '';
         if (row.shipType) typeNames.add(row.shipType);
     }
 

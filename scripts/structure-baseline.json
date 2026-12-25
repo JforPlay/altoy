@@ -1,7 +1,13 @@
 {
   "schemaVersion": 3,
   "modernizedRoutes": [
-    "src/pages/shipgirl/shipgirl-info.astro"
+    "src/pages/shipgirl/shipgirl-info.astro",
+    "src/pages/shipgirl/shipgirl-stats.astro",
+    "src/pages/simulators/cross-fleet-barrages.astro",
+    "src/pages/simulators/fleet-sim.astro",
+    "src/pages/simulators/sim-aircraft.astro",
+    "src/pages/simulators/sim-weapon.astro",
+    "src/pages/skin/skin-detail-viewer.astro"
   ],
   "findings": {
     "multiModuleRoutes": [

@@ -592,6 +592,22 @@ test('Back leaves a story for its chapter list, Forward reopens it', async ({ pa
     await expect(page.locator('#story-viewer-view')).toBeVisible();
 });
 
+test('a story opened after leaving with the UI hidden and the settings open starts clean', async ({ page }) => {
+    await page.goto(`${EVENT_STORY}?eventid=${PORTRAIT.eventId}`, { waitUntil: 'domcontentloaded' });
+    await page.locator(`#memory-grid .grid-card[data-id="${PORTRAIT.memoryId}"]`).click();
+    const view = page.locator('#story-viewer-view');
+    await expect(view).toBeVisible();
+    await page.evaluate(() => { window.StoryViewer.settingsPanel.open(); window.StoryViewer.setUiHidden(true); });
+    await expect(view).toHaveAttribute('data-ui', 'hidden');
+
+    await page.goBack();
+    await expect(page.locator('#memory-selection-view')).toBeVisible();
+    await page.goForward();
+    await expect(view).toBeVisible();
+    await expect(view).toHaveAttribute('data-ui', 'shown');
+    expect(await page.evaluate(() => window.StoryViewer.settingsPanel.isOpen())).toBe(false);
+});
+
 test('Escape closes the BGM pop-up and returns focus to its button', async ({ page }) => {
     await openLine(page, PORTRAIT);
     await page.evaluate(() => window.StoryViewer.setBgmPopOpen(true));

@@ -212,7 +212,7 @@ function buildMasterIngredientList() {
             );
 
             if (tree) {
-                aggregateIngredients(tree, allIngredients, true); // true = dry run
+                aggregateIngredients(tree, allIngredients);
             }
         });
     });

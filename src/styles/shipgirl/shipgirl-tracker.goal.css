@@ -357,6 +357,8 @@ body.dark-mode .goal-select-dropdown optgroup {
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--text-primary);
+  letter-spacing: 0.5px;
+  text-align: center;
   margin-bottom: 1rem;
   padding-bottom: 0.5rem;
   border-bottom: 2px solid var(--primary-color);

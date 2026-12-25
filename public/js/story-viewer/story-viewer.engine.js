@@ -52,9 +52,6 @@ document.addEventListener('DOMContentLoaded', () => {
         activeOptionFlag: null,     // currently selected option flag (null when not in a branch)
         lastOptionIndex: -1,        // index of the last line that presented options (decision point)
 
-        // Navigation cache for fast lookups (precomputed on story start)
-        scriptNavCache: null,
-
         // Transcript cache for the full-script modal (per-story AND group
         // views share it; key = 'story:<memoryId>' / 'group:<eventId>')
         cachedTranscript: null,
@@ -788,6 +785,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // non-fatal and is retried by a later story activation.
             const [, frames] = await Promise.all([this.ensureExpressionManifest(), ensurePaintingFrames()]);
             this.paintingFrames = frames;
+            this.setUiHidden(false);
+            if (this.settingsPanel?.isOpen()) this.settingsPanel.close();
             this.cancelFlashTransition();
             this.cancelAutoAdvance();
             this.currentStoryScript = scripts;

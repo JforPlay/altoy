@@ -518,7 +518,7 @@ function getMenuIngredientPreview(formulaId) {
 
     const ingredients = {};
     if (tree) {
-        aggregateIngredients(tree, ingredients, true);
+        aggregateIngredients(tree, ingredients);
     }
 
     return Object.values(ingredients).map(ing => ({

@@ -5,7 +5,7 @@
  * and URL-persisted view/date state.
  */
 
-import { fetchJSON, shipgirlInfoUrl, getStorageItem, setStorageItem, createSearchIndex, ensureFuse, getUrlParam, setUrlParams, debounce, createImgElement, createMaterialIcon, sanitizeClassToken, renderStatus } from '../utils.js';
+import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, getUrlParam, setUrlParams, debounce, createImgElement, createMaterialIcon, sanitizeClassToken, renderStatus } from '../utils.js';
 
 (() => {
     /**
@@ -19,9 +19,6 @@ import { fetchJSON, shipgirlInfoUrl, getStorageItem, setStorageItem, createSearc
         searchQuery: '',
         fuse: null
     };
-    const CACHE_KEY = 'altoy_birthday_data';
-    const CACHE_TIMESTAMP_KEY = 'altoy_birthday_data_timestamp';
-    const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
     const PLACEHOLDER_32 = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"%3E%3Crect width="32" height="32" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="10" fill="%23999"%3E?%3C/text%3E%3C/svg%3E';
     const PLACEHOLDER_48 = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"%3E%3Crect width="48" height="48" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="12" fill="%23999"%3E?%3C/text%3E%3C/svg%3E';
     const PLACEHOLDER_56 = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"%3E%3Crect width="56" height="56" fill="%23ddd"/%3E%3Ctext x="50%25" y="50%25" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="14" fill="%23999"%3E?%3C/text%3E%3C/svg%3E';
@@ -99,32 +96,11 @@ import { fetchJSON, shipgirlInfoUrl, getStorageItem, setStorageItem, createSearc
 
     // ===== Data Loading =====
 
-    /** Read event data from localStorage if the 24-hour cache is still valid. */
-    function getCachedData() {
-        try {
-            const timestamp = getStorageItem(CACHE_TIMESTAMP_KEY, null);
-            if (timestamp && Date.now() - parseInt(timestamp) < CACHE_DURATION) {
-                const cached = getStorageItem(CACHE_KEY, null);
-                return cached ? JSON.parse(cached) : null;
-            }
-        } catch (e) { console.warn('캐시 읽기 실패:', e); }
-        return null;
-    }
-    function cacheData(data) {
-        try {
-            setStorageItem(CACHE_KEY, JSON.stringify(data));
-            setStorageItem(CACHE_TIMESTAMP_KEY, Date.now().toString());
-        } catch (e) { console.warn('캐시 저장 실패:', e); }
-    }
-
     function loadData() {
         renderStatus(calendarContainer, '생일 데이터를 불러오는 중...', 'loading');
         renderStatus(upcomingList, '불러오는 중...', 'loading', { compact: true });
-        const cached = getCachedData();
-        if (cached) { processData(cached); return; }
-
-        fetchJSON('data/shipgirl/shipgirl_birthday_data.json')
-            .then(data => { cacheData(data); processData(data); })
+        fetchJSONWithCache('data/shipgirl/shipgirl_birthday_data.json')
+            .then(processData)
             .catch(err => {
                 console.error('데이터 로드 실패:', err);
                 renderLoadError(err);
