@@ -84,6 +84,14 @@ export function isWithinAnyWindow(timeArr, nowMs) {
     return false;
 }
 
+/** 'always', 'stop', or `[[date, time], [date, time]]` → readable text. */
+export function formatUnlockTime(time) {
+    if (time === 'always') return '상시';
+    if (time === 'stop') return '비활성';
+    if (!Array.isArray(time)) return String(time);
+    return time.map(([[y, m, d]]) => `${y}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')}`).join(' ~ ');
+}
+
 /**
  * Walk `seasonsData` (the parsed island_season.json) and return the id of the
  * season whose time window contains `nowMs`, or null if none does.
@@ -208,15 +216,6 @@ export function renderSeasonBadge(itemId) {
 }
 
 /**
- * Returns the current season id (or null if between seasons). Exposed so
- * other modules can replace bespoke "latest season" heuristics with the
- * canonical time-window answer.
- */
-export function getCurrentSeasonId() {
-    return _state?.currentSeasonId ?? null;
-}
-
-/**
  * Returns the thematic name for a given season id (e.g. "여름 특산품 경영"
  * for S3) or null if the season's theme is not registered. Callers should
  * fall back to the data's generic `name` field when this returns null.
@@ -229,17 +228,4 @@ export function getSeasonThematicName(seasonId) {
 // it from app code would re-trigger the orphan scan and reset memoization.
 export function _resetForTests() {
     _state = null;
-}
-
-// Browser-side global exposure for non-module callers (matches the pattern
-// used by other island.*.js modules via window.IslandEngine etc.). Safe in
-// node tests because `typeof window === 'undefined'` short-circuits.
-if (typeof window !== 'undefined') {
-    window.IslandSeasonMap = {
-        initSeasonMap,
-        getItemSeason,
-        renderSeasonBadge,
-        getCurrentSeasonId,
-        getSeasonThematicName,
-    };
 }

@@ -13,14 +13,12 @@ import {
 import {
     CONSTANTS,
     setup as setupTree,
-    findRecipeById, findRecipeCategoryById,
-    clearTreeCache, buildUpstreamTree, buildDownstreamTree,
-    calculateTreeStats, calculateCumulativeTime
+    findRecipeById, findRecipeCategoryById
 } from './island.resource.tree.js';
 import {
     categoryNames,
     setup as setupRender,
-    renderCategoryFilter, renderRecipeList, renderRecipeDetail,
+    autoFigures, renderCategoryFilter, renderRecipeList, renderRecipeDetail,
     renderEmptyDetail, renderEmptyChain, itemImg,
     renderForestTree
 } from './island.resource.render.js';
@@ -51,7 +49,7 @@ const state = {
     selectedCategory: '1',
     searchQuery: '',
     linksPosition: 'inline', // 관련있는 조합식 panel placement — see STORAGE_KEY_LINKS_POSITION
-    treeCache: {}          // Cache for dependency trees
+    menuRecipeIds: new Set() // Recipe ids sold in a restaurant
 };
 
 // Initialize sub-modules with shared state reference
@@ -65,57 +63,55 @@ setupRender(state);
  * Reuses sharedData.items from island.engine.js to avoid re-fetching the item template.
  */
 async function init(sharedData) {
-    try {
-        // Use shared item data instead of loading again
-        if (sharedData && sharedData.items) {
-            state.items = sharedData.items;
-        }
-
-        // Load module-specific data
-        const [recipesData, shopData] = await Promise.all([
-            fetchJSON('data/island/recipes.json'),
-            fetchJSON('data/island/island_shop_goods.json')
-        ]);
-
-        // normalizeArrayFields() repairs recipe array fields (commission_cost,
-        // cost, drop_display, …) the Lua→JSON pipeline emits as `{}` for empty
-        // values, which would crash buildDependencyGraph and the cost renderers.
-        state.recipes = window.IslandEngine.normalizeArrayFields(recipesData);
-
-        // Process shop data using shared function
-        state.shopPurchaseData = window.IslandEngine.buildShopDataIndex(shopData);
-
-        // Build recipe and category indices using shared function
-        const { recipeIndex, recipeCategoryIndex } = window.IslandEngine.buildRecipeIndices(state.recipes);
-        state.recipeIndex = recipeIndex;
-        state.recipeCategoryIndex = recipeCategoryIndex;
-
-        // Build dependency graph using shared function
-        state.dependencyGraph = window.IslandEngine.buildDependencyGraph(state.recipes);
-
-        state.linksPosition = loadLinksPosition();
-        applyLinksPosition();
-
-        // Build seasonal items category (must be after dependency graph)
-        buildSeasonalItemsCategory();
-
-        // Rebuild recipe indices to include seasonal items
-        const updatedIndices = window.IslandEngine.buildRecipeIndices(state.recipes);
-        state.recipeIndex = updatedIndices.recipeIndex;
-        state.recipeCategoryIndex = updatedIndices.recipeCategoryIndex;
-
-        // Render UI
-        renderCategoryFilter();
-        renderRecipeList();
-        renderEmptyDetail();
-        renderEmptyChain();
-
-        // Setup event listeners
-        setupEventListeners();
-    } catch (error) {
-        console.error('[Resource] Initialization failed:', error);
-        window.IslandEngine.showError('Failed to load resource data');
+    // Use shared item data instead of loading again
+    if (sharedData && sharedData.items) {
+        state.items = sharedData.items;
     }
+
+    // Load module-specific data
+    const [recipesData, shopData, restaurantData] = await Promise.all([
+        fetchJSON('data/island/recipes.json'),
+        fetchJSON('data/island/island_shop_goods.json'),
+        fetchJSON('data/island/island_manage_restaurant.json')
+    ]);
+    state.menuRecipeIds = new Set(Object.values(restaurantData)
+        .flatMap(r => (r.item_id || []).map(([, formulaId]) => String(formulaId))));
+
+    // normalizeArrayFields() repairs recipe array fields (commission_cost,
+    // cost, drop_display, …) the Lua→JSON pipeline emits as `{}` for empty
+    // values, which would crash buildDependencyGraph and the cost renderers.
+    state.recipes = window.IslandEngine.normalizeArrayFields(recipesData);
+
+    // Process shop data using shared function
+    state.shopPurchaseData = window.IslandEngine.buildShopDataIndex(shopData);
+
+    // Build recipe and category indices using shared function
+    const { recipeIndex, recipeCategoryIndex } = window.IslandEngine.buildRecipeIndices(state.recipes);
+    state.recipeIndex = recipeIndex;
+    state.recipeCategoryIndex = recipeCategoryIndex;
+
+    // Build dependency graph using shared function
+    state.dependencyGraph = window.IslandEngine.buildDependencyGraph(state.recipes);
+
+    state.linksPosition = loadLinksPosition();
+    applyLinksPosition();
+
+    // Build seasonal items category (must be after dependency graph)
+    buildSeasonalItemsCategory();
+
+    // Index the synthetic 시즌템 entries too. Real recipes listed there keep their own category.
+    const seasonal = window.IslandEngine.buildRecipeIndices({ '시즌템': state.recipes['시즌템'] });
+    state.recipeIndex = { ...seasonal.recipeIndex, ...recipeIndex };
+    state.recipeCategoryIndex = { ...seasonal.recipeCategoryIndex, ...recipeCategoryIndex };
+
+    // Render UI
+    renderCategoryFilter();
+    renderRecipeList();
+    renderEmptyDetail();
+    renderEmptyChain();
+
+    // Setup event listeners
+    setupEventListeners();
 }
 
 // ===== 관련있는 조합식 위치 preference =====
@@ -228,7 +224,6 @@ function setupEventListeners() {
     categorySelect?.addEventListener('change', (e) => {
         state.selectedCategory = e.target.value;
         state.selectedRecipe = null;
-        clearTreeCache();  // Clear cache when switching categories
         renderRecipeList();
         renderEmptyDetail();
     });
@@ -552,10 +547,7 @@ window.ResourceModule = {
     closeModal: closeDependencyModal,
     selectRecipeFromModal,
     // Exposed for Season Calculator
-    getRecipeById: findRecipeById,
-    getRecipeCategoryById: findRecipeCategoryById,
-    buildUpstreamTree,
-    calculateCumulativeTime,
+    autoFigures,
     getDependencyGraph: () => state.dependencyGraph,
     getRecipes: () => state.recipes,
     getRecipeIndex: () => state.recipeIndex
@@ -570,8 +562,5 @@ export {
     showDownstream,
     closeDependencyModal as closeModal,
     selectRecipeFromModal,
-    findRecipeById as getRecipeById,
-    findRecipeCategoryById as getRecipeCategoryById,
-    buildUpstreamTree,
-    calculateCumulativeTime,
+    autoFigures
 };

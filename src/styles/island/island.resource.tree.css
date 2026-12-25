@@ -172,23 +172,6 @@ body.dark-mode .dependency-chain {
     background: var(--island-hair);
 }
 
-.chain-more {
-    appearance: none;
-    background: transparent;
-    border: 0;
-    padding: 0.5rem 0.5rem 0.125rem;
-    font: inherit;
-    font-size: var(--island-text-xs);
-    font-weight: 600;
-    color: var(--island-text-tertiary);
-    text-align: left;
-    cursor: pointer;
-}
-
-.chain-more:hover {
-    color: var(--island-text-primary);
-}
-
 .chain-empty {
     padding: 0.5rem;
     font-size: var(--island-text-sm);

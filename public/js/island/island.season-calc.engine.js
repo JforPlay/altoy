@@ -2,7 +2,7 @@
  * island.season-calc.engine.js
  * Season calculator sub-engine for the island module. Displays season pass reward tiers,
  * lets users enter item quantities to tally points, and computes per-item net pt gain
- * and pt-per-minute using the resource module's dependency trees. Registers as window.SeasonCalcModule.
+ * and pt-per-minute from the resource module's figures. Registers as window.SeasonCalcModule.
  */
 
 import { fetchJSON, getStorageItem, setStorageItem, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
@@ -30,36 +30,31 @@ const state = {
  * Ensures the resource module is loaded first so recipe indices are available for gain calculations.
  */
 async function init(sharedData) {
-    try {
-        if (sharedData && sharedData.items) {
-            state.items = sharedData.items;
-        }
-
-        // loadModule resolves only after ResourceModule.init() completes, so
-        // getRecipeIndex() is guaranteed populated here. No fallback needed.
-        await window.IslandEngine.loadModule('resources');
-        state.recipeIndex = window.ResourceModule.getRecipeIndex();
-
-        state.ptItems = Object.values(state.items)
-            .filter(item => item.pt_num > 0)
-            .sort((a, b) => b.pt_num - a.pt_num);
-
-        await loadSeasonData();
-
-        loadUserQuantities();
-        loadOwnedPoints();
-        loadSeasonPassCollapseState();
-
-        renderControls();
-        renderSeasonPass();
-        renderItemGrid();
-        renderTotalDisplay();
-
-        setupEventListeners();
-    } catch (error) {
-        console.error('[SeasonCalc] Initialization failed:', error);
-        window.IslandEngine.showError('Failed to load season calculator data');
+    if (sharedData && sharedData.items) {
+        state.items = sharedData.items;
     }
+
+    // loadModule resolves only after ResourceModule.init() completes, so
+    // getRecipeIndex() is guaranteed populated here. No fallback needed.
+    await window.IslandEngine.loadModule('resources');
+    state.recipeIndex = window.ResourceModule.getRecipeIndex();
+
+    state.ptItems = Object.values(state.items)
+        .filter(item => item.pt_num > 0)
+        .sort((a, b) => b.pt_num - a.pt_num);
+
+    await loadSeasonData();
+
+    loadUserQuantities();
+    loadOwnedPoints();
+    loadSeasonPassCollapseState();
+
+    renderControls();
+    renderSeasonPass();
+    renderItemGrid();
+    renderTotalDisplay();
+
+    setupEventListeners();
 }
 
 // ===== Data Management =====
@@ -176,6 +171,7 @@ function updateQuantity(itemId, quantity) {
     }
     saveUserQuantities();
     renderTotalDisplay();
+    renderSeasonPass();
 }
 
 function clearAllQuantities() {
@@ -184,6 +180,7 @@ function clearAllQuantities() {
         saveUserQuantities();
         renderItemGrid();
         renderTotalDisplay();
+        renderSeasonPass();
     }
 }
 
@@ -215,12 +212,9 @@ function calculateItemPoints(itemId) {
     return item && item.pt_num > 0 ? item.pt_num * quantity : 0;
 }
 
-function hasRecipeForItem(itemId) {
-    // Check if this item has a recipe that produces it
-    if (!window.ResourceModule) return false;
-    const dependencyGraph = window.ResourceModule.getDependencyGraph();
-    const producerRecipeIds = dependencyGraph.producedBy[itemId] || [];
-    return producerRecipeIds.length > 0;
+function itemTotalHtml(itemId) {
+    const points = calculateItemPoints(itemId);
+    return points > 0 ? `<strong>${points.toLocaleString()}</strong> pt` : '0 pt';
 }
 
 // ===== Rendering =====
@@ -400,60 +394,23 @@ function renderSeasonPass() {
 
 /**
  * Render the item grid sorted by the current sort order.
- * Pre-calculates net pt gain and pt/min for each item using the resource
- * module's dependency trees. state.recipeIndex is populated during init().
+ * state.recipeIndex is populated during init().
  */
 function renderItemGrid() {
     const container = document.getElementById('season-calc-grid');
     if (!container) return;
 
-    // Pre-calculate net gains for all items to enable sorting
+    // Net gains come from the 자원 tab's own figures, so the two tabs always agree.
+    const { producedBy } = window.ResourceModule.getDependencyGraph();
     const itemsWithGains = state.ptItems.map(item => {
-        let netPtGain = 0;
-        let netPtGainPerMin = 0;
-        let hasRecipe = false;
-
-        // Check if we have all required data
-        if (window.ResourceModule && state.recipeIndex) {
-            try {
-                const dependencyGraph = window.ResourceModule.getDependencyGraph();
-                if (!dependencyGraph || !dependencyGraph.producedBy) {
-                    return { ...item, _netPtGain: 0, _netPtGainPerMin: 0, _hasRecipe: false };
-                }
-
-                const producerRecipeIds = dependencyGraph.producedBy[item.id] || [];
-
-                if (producerRecipeIds.length > 0) {
-                    hasRecipe = true;
-                    const recipeId = producerRecipeIds[0];
-                    const upstreamTree = window.ResourceModule.buildUpstreamTree(recipeId, { useManualMode: false });
-                    const recipe = state.recipeIndex[recipeId];
-
-                    if (upstreamTree && recipe) {
-                        const outputQuantity = (recipe.commission_product && recipe.commission_product.length > 0)
-                            ? recipe.commission_product[0][1]
-                            : 1;
-
-                        // Calculate net gain per item
-                        const accumulatedGain = window.IslandEngine.calculateTreeNetGain(upstreamTree, 'dependencies');
-                        const ingredientPtCost = window.IslandEngine.calculateTreePoints(upstreamTree, 'dependencies');
-                        const currentGain = item.pt_num * outputQuantity - ingredientPtCost;
-                        const totalGain = accumulatedGain + currentGain;
-                        netPtGain = totalGain / outputQuantity;
-
-                        // Calculate net gain per minute
-                        const cumulativeTime = window.ResourceModule.calculateCumulativeTime(recipeId, upstreamTree);
-                        const cumulativeTimeInMinutes = cumulativeTime / 600; // DECISECONDS_PER_MINUTE = 600
-                        netPtGainPerMin = cumulativeTimeInMinutes > 0 ? totalGain / cumulativeTimeInMinutes : 0;
-                    }
-                }
-            } catch (error) {
-                // Silent fail for pre-calculation
-                console.warn(`[SeasonCalc] Error calculating gains for item ${item.id}:`, error);
-            }
-        }
-
-        return { ...item, _netPtGain: netPtGain, _netPtGainPerMin: netPtGainPerMin, _hasRecipe: hasRecipe };
+        const recipe = state.recipeIndex[producedBy[item.id]?.[0]];
+        const figures = recipe && window.ResourceModule.autoFigures(recipe).auto;
+        return {
+            ...item,
+            _netPtGain: figures?.netGain ?? 0,
+            _netPtGainPerMin: figures?.netGainPerMin ?? 0,
+            _hasRecipe: Boolean(recipe)
+        };
     });
 
     // Sort items based on current sort order
@@ -482,7 +439,6 @@ function renderItemGrid() {
 
     const itemCards = sortedItems.map(item => {
         const quantity = state.userQuantities[item.id] || 0;
-        const points = calculateItemPoints(item.id);
 
         // Reuse pre-calculated values
         const netPtGain = item._netPtGain || 0;
@@ -543,7 +499,7 @@ function renderItemGrid() {
                            min="0"
                            data-item-id="${item.id}">
                     <div class="calc-item-total">
-                        ${points > 0 ? `<strong>${points.toLocaleString()}</strong> pt` : '0 pt'}
+                        ${itemTotalHtml(item.id)}
                     </div>
                 </div>
             </div>
@@ -594,10 +550,11 @@ function setupEventListeners() {
     container.addEventListener('input', (e) => {
         if (e.target.classList.contains('calc-quantity-input')) {
             const itemId = e.target.dataset.itemId;
-            const quantity = e.target.value;
-            updateQuantity(itemId, quantity);
-            // Re-render the grid to update expanded sections
-            renderItemGrid();
+            updateQuantity(itemId, e.target.value);
+            // Only this card changes; rebuilding the grid would drop the focused input mid-number.
+            const card = e.target.closest('.calc-item-card');
+            card.classList.toggle('has-quantity', itemId in state.userQuantities);
+            card.querySelector('.calc-item-total').innerHTML = itemTotalHtml(itemId);
         } else if (e.target.id === 'calc-owned-points') {
             updateOwnedPoints(e.target.value);
         }

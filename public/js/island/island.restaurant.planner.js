@@ -90,7 +90,6 @@ function createDefaultPlannerPresets() {
 export function loadPlannerState() {
     state.plannerPlan = createDefaultPlannerPlan();
     state.plannerPresets = createDefaultPlannerPresets();
-    state.plannerDirty = true;
     state.lastPlannerResults = null;
     state.ui = { presetSelections: {} };
 
@@ -159,26 +158,11 @@ let confirmResolve = null;
 let plannerUiReady = false;
 
 /**
- * Wire up planner modal open/close buttons and the custom confirm modal.
+ * Wire up the custom confirm modal.
  * Called once during restaurant module initialization.
  */
 export function setupPlannerUI() {
     if (plannerUiReady) return;
-
-    const openBtn = document.getElementById('planner-open-btn');
-    const closeBtn = document.getElementById('planner-modal-close');
-    const modal = document.getElementById('planner-modal');
-
-    if (openBtn) openBtn.addEventListener('click', openPlannerModal);
-    if (closeBtn) closeBtn.addEventListener('click', closePlannerModal);
-
-    if (modal) {
-        modal.addEventListener('click', (e) => {
-            if (e.target === modal || e.target.classList.contains('modal-overlay')) {
-                closePlannerModal();
-            }
-        });
-    }
 
     setupConfirmModal();
     plannerUiReady = true;
@@ -209,49 +193,6 @@ function setupConfirmModal() {
             }
         });
     }
-}
-
-function openPlannerModal() {
-    renderPlannerModal();
-    showElement('planner-modal');
-}
-
-function renderPlannerModal() {
-    const content = document.getElementById('planner-modal-content');
-    if (!content) return;
-
-    const builderHTML = renderPlannerBuilder();
-    const resultsHTML = renderPlannerResultsContent();
-
-    content.innerHTML = `
-        <div class="planner-modal-body">
-            <div class="planner-builder" id="planner-builder">
-                ${builderHTML}
-            </div>
-            <div class="planner-results" id="planner-results">
-                ${resultsHTML}
-            </div>
-        </div>
-        <div class="planner-modal-actions">
-            <button id="planner-reset-btn" class="btn btn-secondary">
-                <span class="material-symbols-outlined">restart_alt</span>
-                초기화
-            </button>
-            <div class="planner-actions-spacer"></div>
-            <button id="planner-calc-btn" class="btn btn-primary">
-                <span class="material-symbols-outlined">calculate</span>
-                재료 계산
-            </button>
-        </div>
-    `;
-
-    bindPlannerBuilderEvents();
-
-    const resetBtn = document.getElementById('planner-reset-btn');
-    const calcBtn = document.getElementById('planner-calc-btn');
-
-    resetBtn?.addEventListener('click', resetPlanner);
-    calcBtn?.addEventListener('click', calculateDailyPlan);
 }
 
 /**
@@ -290,7 +231,7 @@ export function renderPlannerMainView() {
     document.getElementById('planner-reset-btn')?.addEventListener('click', resetPlanner);
 
     // Initial auto-calculation
-    calculateDailyPlan(false);
+    calculateDailyPlan();
 }
 
 function refreshPlannerBuilder() {
@@ -507,7 +448,7 @@ export function openMenuSelectionModal(restaurantId, initialSlotIndex = 0) {
                                         ${ingredients.length > 0 ? `
                                             <div class="menu-option-ingredients">
                                                 ${ingredients.slice(0, 6).map(ing => `
-                                                    <img src="${DATA_FOR_TOY_BASE}/island/islandprops/${ing.icon}" alt="${ing.name}" data-name="${ing.name}">
+                                                    <img src="${DATA_FOR_TOY_BASE}/island/islandprops/${ing.icon}" alt="${ing.name}" title="${ing.name}">
                                                 `).join('')}
                                                 ${ingredients.length > 6 ? `<span class="more-count">+${ingredients.length - 6}</span>` : ''}
                                             </div>
@@ -616,14 +557,9 @@ export function selectMenusFromModal(restaurantId, formulaId) {
         entry.slots[slot].formulaId = formulaId;
     }
 
-    state.plannerDirty = true;
-    savePlannerPlan();
-
     // Just refresh the modal content without closing
     refreshModalSlots(restaurantId);
-
-    updatePlannerUI();
-    calculateDailyPlan(false);
+    commitPlan();
 }
 
 function refreshModalSlots(restaurantId) {
@@ -680,10 +616,7 @@ export function adjustGlobalQty(restaurantId, delta) {
     const input = document.querySelector(`.planner-global-input[data-restaurant-id="${restaurantId}"]`);
     if (input) input.value = newValue;
 
-    state.plannerDirty = true;
-    savePlannerPlan();
-    updatePlannerUI();
-    calculateDailyPlan(false);
+    commitPlan();
 }
 
 function bindPlannerBuilderEvents() {
@@ -695,10 +628,7 @@ function bindPlannerBuilderEvents() {
             const value = Math.max(0, parseInt(e.target.value, 10) || 0);
             const entry = getPlannerEntry(restaurantId);
             entry.globalCount = value;
-            state.plannerDirty = true;
-            savePlannerPlan();
-            updatePlannerUI();
-            calculateDailyPlan(false); // Real-time calculation (silent)
+            commitPlan();
         });
     });
 
@@ -739,26 +669,6 @@ function bindPlannerBuilderEvents() {
     });
 }
 
-function handleSlotSelection(restaurantId, slotIndex, formulaId) {
-    const entry = getPlannerEntry(restaurantId);
-    const slot = entry.slots[slotIndex] || { formulaId: '' };
-    slot.formulaId = formulaId;
-    entry.slots[slotIndex] = slot;
-    state.plannerDirty = true;
-    savePlannerPlan();
-    updatePlannerUI();
-    refreshPlannerBuilder(); // Re-render to show selection
-    calculateDailyPlan(false); // Real-time calculation (silent)
-}
-
-function handleSlotCountChange(restaurantId, slotIndex, qty) {
-    // Deprecated/Removed functionality but kept signature if needed or just remove
-}
-
-function applyGlobalCount(restaurantId) {
-    // Deprecated/Removed functionality
-}
-
 async function handlePresetAction(action, restaurantId, presetIndex) {
     const entry = getPlannerEntry(restaurantId);
     if (!state.plannerPresets[restaurantId]) {
@@ -777,10 +687,8 @@ async function handlePresetAction(action, restaurantId, presetIndex) {
             return;
         }
         state.plannerPlan[restaurantId] = clonePlannerEntry(preset);
-        state.plannerDirty = true;
-        savePlannerPlan();
         refreshPlannerBuilder();
-        renderPlannerResultsSection();
+        commitPlan();
         window.IslandEngine.showToast(`프리셋 ${presetIndex}을(를) 불러왔습니다.`, 'success');
     } else if (action === 'clear') {
         const confirmed = await showConfirm(`프리셋 ${presetIndex}을(를) 비울까요? 저장된 내용이 삭제됩니다.`);
@@ -793,8 +701,6 @@ async function handlePresetAction(action, restaurantId, presetIndex) {
     } else if (action === 'copy') {
         openCopyPresetModal(restaurantId, presetIndex);
     }
-
-    updatePlannerUI();
 }
 
 /**
@@ -908,8 +814,7 @@ function clonePlannerEntry(entry) {
     return {
         globalCount: entry.globalCount,
         slots: entry.slots.map(slot => ({
-            formulaId: slot.formulaId || '',
-            count: slot.count || 0
+            formulaId: slot.formulaId || ''
         }))
     };
 }
@@ -919,56 +824,20 @@ async function resetPlanner() {
     if (!confirmed) return;
 
     state.plannerPlan = createDefaultPlannerPlan();
-    state.lastPlannerResults = null;
-    state.plannerDirty = true;
-    savePlannerPlan();
-
-    updatePlannerUI();
-    renderPlannerResultsSection();
-    const modal = document.getElementById('planner-modal');
-    if (modal && !modal.classList.contains('hidden')) {
-        renderPlannerModal();
-    }
-
+    refreshPlannerBuilder();
+    commitPlan();
     window.IslandEngine.showToast('플래너가 초기화되었습니다.', 'info');
 }
 
-/** Update the planner summary bar (filled slots count) and re-render the modal if it's open. */
-export function updatePlannerUI() {
-    const summaryEl = document.getElementById('planner-selection-summary');
-    if (!summaryEl) return;
-
-    let filledSlots = 0;
-    let totalQty = 0;
-
-    Object.values(state.plannerPlan).forEach(entry => {
-        entry.slots.forEach(slot => {
-            if (slot.formulaId) {
-                filledSlots += 1;
-                totalQty += Number(slot.count) || 0;
-            }
-        });
-    });
-
-    if (filledSlots === 0) {
-        summaryEl.textContent = '선택된 메뉴 없음';
-    } else {
-        summaryEl.textContent = `${filledSlots}개 메뉴 선택됨, 총 ${totalQty.toLocaleString()}개 생산`;
-    }
+/** Save the changed plan and refresh the ingredient totals. */
+function commitPlan() {
+    savePlannerPlan();
+    calculateDailyPlan();
 }
 
-/**
- * Recalculate required ingredients for the current plan across all restaurants.
- * Pass false as arg for a silent (no toast) recalculation used during background updates.
- */
-export function calculateDailyPlan(arg) {
-    const silent = arg === false;
+/** Recalculate required ingredients for the current plan across all restaurants. */
+function calculateDailyPlan() {
     const selections = getPlannerSelections();
-    if (selections.length === 0) {
-        if (!silent) window.IslandEngine.showToast('선택된 메뉴가 없습니다.', 'info');
-        return;
-    }
-
     const ingredients = {}; // { itemId: { name, icon, quantity, location } }
 
     selections.forEach(selection => {
@@ -997,17 +866,8 @@ export function calculateDailyPlan(arg) {
         }
     });
 
-    const selectionSummary = buildSelectionSummary(selections);
-    const groupedIngredients = groupIngredientsByLocation(ingredients);
-
-    state.lastPlannerResults = {
-        groupedIngredients,
-        selectionSummary
-    };
-    state.plannerDirty = false;
-
+    state.lastPlannerResults = { groupedIngredients: groupIngredientsByLocation(ingredients) };
     renderPlannerResultsSection();
-    if (!silent) window.IslandEngine.showToast('원자재 계산을 완료했습니다.', 'success');
 }
 
 function getPlannerSelections() {
@@ -1026,35 +886,6 @@ function getPlannerSelections() {
         });
     });
     return selections;
-}
-
-function buildSelectionSummary(selections) {
-    const summary = {};
-    selections.forEach(sel => {
-        const recipe = state.recipeIndex[sel.formulaId];
-        let itemId = null;
-        let itemName = `Formula ${sel.formulaId}`;
-        let rarity = 1;
-
-        if (recipe && recipe.commission_product && recipe.commission_product.length > 0) {
-            itemId = recipe.commission_product[0][0];
-            const item = state.items[itemId];
-            if (item) {
-                itemName = item.name;
-                rarity = item.rarity;
-            }
-        }
-
-        if (!summary[sel.restaurantId]) summary[sel.restaurantId] = [];
-        summary[sel.restaurantId].push({
-            formulaId: sel.formulaId,
-            qty: sel.qty,
-            itemId,
-            itemName,
-            rarity
-        });
-    });
-    return summary;
 }
 
 function renderPlannerResultsSection() {
@@ -1116,43 +947,6 @@ function renderPlannerResultsContent() {
         <h4 class="planner-section-title section-title">필요 원자재</h4>
         ${groupHtml}
     `;
-}
-
-function renderSelectionSummary(selectionSummary) {
-    const restaurantIds = Object.keys(selectionSummary);
-    if (restaurantIds.length === 0) {
-        return '<div class="page-status page-status-empty"><span class="material-symbols-outlined page-status-icon">inbox</span><p class="page-status-msg">선택된 메뉴가 없습니다.</p></div>';
-    }
-
-    return `
-        <div class="planner-meal-summary">
-            <h4>선택한 메뉴</h4>
-            <div class="planner-meal-list card-grid">
-                ${restaurantIds.map(restaurantId => {
-        const restaurantName = state.restaurants[restaurantId]?.name || `Restaurant ${restaurantId}`;
-        const menus = selectionSummary[restaurantId];
-        const itemsHtml = menus.map(menu => `
-                        <li class="planner-meal-item">
-                            <span class="planner-meal-qty">${menu.qty}x</span>
-                            <span class="planner-meal-name rarity-${menu.rarity}">${menu.itemName}</span>
-                        </li>
-                    `).join('');
-        return `
-                        <div class="planner-restaurant-group">
-                            <div class="planner-restaurant-name">${restaurantName}</div>
-                            <ul class="planner-meal-items">
-                                ${itemsHtml}
-                            </ul>
-                        </div>
-                    `;
-    }).join('')}
-            </div>
-        </div>
-    `;
-}
-
-export function closePlannerModal() {
-    hideElement('planner-modal');
 }
 
 function showConfirm(message) {

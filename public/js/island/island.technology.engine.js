@@ -6,14 +6,13 @@
  * Registers as window.TechnologyModule.
  */
 
-import { fetchJSON, formatTime, getStorageItem, setStorageItem, ensureFuse, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
+import { fetchJSON, formatTime, getStorageItem, setStorageItem, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
 
 // ===== State =====
 const state = {
     technologies: {},
     selectedTechId: null,
     activeCategory: 'all', // 'all' or 1-6
-    fuseInstance: null,
     completedTechs: {}, // { techId: true/false }
     resourceData: {}, // Resource names from island_item_data_template.json
     showCheckedTotals: false // false = unchecked (unfinished) techs, true = checked techs
@@ -41,39 +40,29 @@ const UNLOCK_TYPES = {
  * Initialize the technology module by loading data
  */
 async function init(sharedData) {
-    try {
-        // Use shared item data instead of loading again
-        if (sharedData && sharedData.items) {
-            state.resourceData = sharedData.items;
-        }
-
-        // Load module-specific data. normalizeArrayFields() repairs array fields
-        // the Lua→JSON pipeline emits as `{}` (e.g. sys_unlock for a tech with no
-        // dependencies), which would otherwise crash canCompleteTech and the
-        // requirement/connection renderers.
-        const techData = await fetchJSON('data/island/technology.json');
-        state.technologies = window.IslandEngine.normalizeArrayFields(techData);
-
-        // Load completion state from localStorage
-        loadCompletionState();
-
-        // Initialize search — await Fuse so the index is built with the real
-        // constructor instead of falling through to the substring fallback.
-        await initializeSearch();
-
-        // Render initial view
-        renderCategoryFilter();
-        renderTechnologyTree();
-
-        // Setup event delegation (once)
-        setupEventDelegation();
-
-        return true;
-    } catch (error) {
-        console.error('[Island Technology] Failed to initialize:', error);
-        window.IslandEngine.showError('기술 데이터를 불러오는데 실패했습니다. 페이지를 새로고침해주세요.');
-        throw error;
+    // Use shared item data instead of loading again
+    if (sharedData && sharedData.items) {
+        state.resourceData = sharedData.items;
     }
+
+    // Load module-specific data. normalizeArrayFields() repairs array fields
+    // the Lua→JSON pipeline emits as `{}` (e.g. sys_unlock for a tech with no
+    // dependencies), which would otherwise crash canCompleteTech and the
+    // requirement/connection renderers.
+    const techData = await fetchJSON('data/island/technology.json');
+    state.technologies = window.IslandEngine.normalizeArrayFields(techData);
+
+    // Load completion state from localStorage
+    loadCompletionState();
+
+    // Render initial view
+    renderCategoryFilter();
+    renderTechnologyTree();
+
+    // Setup event delegation (once)
+    setupEventDelegation();
+
+    return true;
 }
 
 // ===== Event Delegation =====
@@ -185,46 +174,6 @@ function setupEventDelegation() {
             }
         });
     }
-}
-
-// ===== Search =====
-
-/**
- * Initialize Fuse.js search
- */
-async function initializeSearch() {
-    const searchableData = Object.values(state.technologies).map(tech => ({
-        id: tech.id,
-        name: tech.tech_name,
-        desc: tech.tech_desc
-    }));
-
-    await ensureFuse();
-    state.fuseInstance = window.IslandEngine.createSearchIndex(searchableData, {
-        keys: ['name', 'desc'],
-        threshold: 0.3,
-        includeScore: true
-    });
-}
-
-/**
- * Search technologies by query
- */
-function searchTechnologies(query) {
-    if (!query || query.trim() === '') {
-        return Object.values(state.technologies);
-    }
-
-    if (!state.fuseInstance) {
-        const normalizedQuery = query.trim().toLowerCase();
-        return Object.values(state.technologies).filter(tech => {
-            const searchText = `${tech.tech_name || ''} ${tech.tech_desc || ''}`.toLowerCase();
-            return searchText.includes(normalizedQuery);
-        });
-    }
-
-    const results = state.fuseInstance.search(query);
-    return results.map(result => state.technologies[result.item.id]);
 }
 
 // ===== Completion Tracking =====
@@ -691,6 +640,14 @@ function selectTechnology(techId) {
     }
 
     renderTechnologyDetail(tech);
+
+    // Quest names live in the quest tab's data; fill them in once it is there.
+    const questId = tech.sys_unlock?.find(([type]) => type === 1)?.[1];
+    if (questId && !window.QuestModule?.getQuestName?.(questId)) {
+        window.IslandEngine.loadModule('quests').then(() => {
+            if (state.selectedTechId === techId && window.QuestModule?.getQuestName?.(questId)) renderTechnologyDetail(tech);
+        });
+    }
 }
 
 /**
@@ -804,13 +761,7 @@ function renderRequirements(tech) {
             clickable = 'clickable';
             clickHandler = `data-quest-id="${id}"`;
 
-            // Try to get quest name if QuestModule is loaded
-            if (window.QuestModule && window.QuestModule.getQuestName) {
-                const questName = window.QuestModule.getQuestName(id);
-                if (questName) {
-                    displayName = questName;
-                }
-            }
+            displayName = window.QuestModule?.getQuestName?.(id) || displayName;
 
             // Add quest badge to make it clear this is a quest
             categoryBadge = `<span class="badge requirement-quest-badge">퀘스트</span>`;
@@ -1060,11 +1011,10 @@ async function navigateToQuest(questId) {
 
 window.TechnologyModule = {
     init,
-    searchTechnologies,
     filterByCategory,
     selectTechnology,
     navigateToQuest,
     state: () => state
 };
 
-export { init, searchTechnologies, filterByCategory, selectTechnology, navigateToQuest };
+export { init, filterByCategory, selectTechnology, navigateToQuest };

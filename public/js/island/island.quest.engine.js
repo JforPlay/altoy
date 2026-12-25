@@ -5,6 +5,7 @@
  */
 
 import { fetchJSON, renderStatus } from '../utils.js';
+import { formatUnlockTime } from './island.season-map.js';
 
 'use strict';
 
@@ -12,10 +13,8 @@ import { fetchJSON, renderStatus } from '../utils.js';
 const state = {
     allQuests: [],
     groupedQuests: {},
-    selectedQuest: null,
     activeFilter: 'all',
-    searchQuery: '',
-    isLoading: true
+    searchQuery: ''
 };
 
 // Quest type mapping (Korean) - UPDATED
@@ -76,19 +75,12 @@ Object.assign(QUEST_TYPES, {
 /**
  * Initialize quest module
  */
-async function init(sharedData) {
-    try {
-        await loadQuestData();
-        groupQuestsByType();
-        renderQuestFilter();
-        renderQuestList(state.allQuests);
-        setupEventListeners();
-
-        state.isLoading = false;
-    } catch (error) {
-        console.error('[Quest Module] Initialization failed:', error);
-        window.IslandEngine.showError('퀘스트 데이터를 불러오는데 실패했습니다.');
-    }
+async function init() {
+    await loadQuestData();
+    groupQuestsByType();
+    renderQuestFilter();
+    renderQuestList(state.allQuests);
+    setupEventListeners();
 }
 
 /**
@@ -115,9 +107,7 @@ async function loadQuestData() {
             target_param: quest.target_id.target_param || '',
             tips: quest.target_id.tips || '',
             type: quest.target_id.type || 0
-        } : null,
-        // Store raw data for debugging
-        raw: quest
+        } : null
     }));
 }
 
@@ -324,7 +314,7 @@ function renderQuestList(quests) {
                 <p class="quest-desc">${quest.task_desc || '설명 없음'}</p>
                 <div class="quest-card-footer">
                     <span class="quest-id">ID: ${quest.id}</span>
-                    ${quest.unlock_time !== 'always' ? `<span class="badge badge--warning quest-unlock-time">${quest.unlock_time}</span>` : ''}
+                    ${quest.unlock_time !== 'always' ? `<span class="badge badge--warning quest-unlock-time">${formatUnlockTime(quest.unlock_time)}</span>` : ''}
                 </div>
             </div>
         `;
@@ -346,8 +336,6 @@ function selectQuest(questId) {
         console.warn(`[Quest Module] Quest not found: ${questId}`);
         return;
     }
-
-    state.selectedQuest = quest;
 
     // Update active state in list
     document.querySelectorAll('.quest-card').forEach(card => {
@@ -485,7 +473,7 @@ function renderMetadata(quest) {
                 </div>
                 <div class="metadata-item">
                     <span class="metadata-label">잠금 해제 시간</span>
-                    <span class="metadata-value">${quest.unlock_time}</span>
+                    <span class="metadata-value">${formatUnlockTime(quest.unlock_time)}</span>
                 </div>
                 <div class="metadata-item">
                     <span class="metadata-label">타입</span>

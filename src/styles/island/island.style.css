@@ -37,9 +37,7 @@
     --island-danger: #e74c3c;
     --island-danger-hover: #c0392b;
     --island-success: #27ae60;
-    --island-success-hover: #229954;
     --island-warning: #f39c12;
-    --island-warning-hover: #d68910;
 
     --island-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
     --island-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.1);
@@ -52,22 +50,19 @@
     --island-spacing-sm: 0.75rem;   /* 12px */
     --island-spacing-md: 1rem;      /* 16px */
     --island-spacing-lg: 1.5rem;    /* 24px */
-    --island-spacing-xl: 2rem;      /* 32px */
-    --island-spacing-2xl: 3rem;     /* 48px */
+    --island-spacing-xl: 2rem;      /* 32px */     /* 48px */
 
     /* Gap Sizes (mode-independent) */
     --island-gap-xs: 0.375rem;      /* 6px */
     --island-gap-sm: 0.5rem;        /* 8px */
     --island-gap-md: 0.75rem;       /* 12px */
-    --island-gap-lg: 1rem;          /* 16px */
-    --island-gap-xl: 1.5rem;        /* 24px */
+    --island-gap-lg: 1rem;          /* 16px */        /* 24px */
 
     /* Border Radius (mode-independent) */
     --island-radius-sm: 6px;
     --island-radius-md: 8px;
     --island-radius-lg: 10px;
     --island-radius-xl: 12px;
-    --island-radius-2xl: 16px;
     --island-radius-round: 50%;
 
     /* Font Sizes (mode-independent) */
@@ -76,24 +71,15 @@
     --island-text-base: 0.875rem;   /* 14px */
     --island-text-md: 0.9375rem;    /* 15px */
     --island-text-lg: 1rem;         /* 16px */
-    --island-text-xl: 1.125rem;     /* 18px */
-    --island-text-2xl: 1.25rem;     /* 20px */
-    --island-text-3xl: 1.5rem;      /* 24px */
-    --island-text-4xl: 2rem;        /* 32px */
+    --island-text-xl: 1.125rem;     /* 18px */     /* 20px */      /* 24px */        /* 32px */
 
     /* Icon Sizes (mode-independent) */
     --island-icon-xs: 1rem;         /* 16px */
     --island-icon-sm: 1.125rem;     /* 18px */
-    --island-icon-md: 1.25rem;      /* 20px */
-    --island-icon-lg: 1.5rem;       /* 24px */
-    --island-icon-xl: 2rem;         /* 32px */
-    --island-icon-2xl: 2.5rem;      /* 40px */
+    --island-icon-md: 1.25rem;      /* 20px */       /* 24px */
+    --island-icon-xl: 2rem;         /* 32px */      /* 40px */
 
     /* Z-Index Scale (mode-independent) */
-    --island-z-base: 1;
-    --island-z-sticky: 10;
-    --island-z-dropdown: 100;
-    --island-z-floating: 1000;
     --island-z-modal: var(--z-modal);
 }
 

@@ -129,13 +129,7 @@ export function calculateProfit(itemId, formulaId, rank = 'silver', events = [])
 
     const rankCoeff = RANK_COEFFICIENTS[rank] || 1.0;
 
-    let eventBonus = 0;
-    events.forEach(eventKey => {
-        if (EVENT_BONUSES[eventKey]) {
-            eventBonus += EVENT_BONUSES[eventKey].bonus;
-        }
-    });
-
+    const eventBonus = getEventBonus(events);
     const finalSellPrice = baseSellPrice * (1 + eventBonus);
     const profit = finalSellPrice - goldCost;
     const profitMargin = finalSellPrice > 0 ? (profit / finalSellPrice) * 100 : 0;
@@ -176,19 +170,12 @@ export function calculateSalesCount(itemId, rank = 'silver', events = []) {
     const subAttributeId = item.sub_attribute && item.sub_attribute.length > 0 ? item.sub_attribute[0] : 0;
     const subAttributeValue = item.sub_attribute && item.sub_attribute.length > 1 ? item.sub_attribute[1] : 0;
 
-    let eventInfluence = 0;
-    events.forEach(eventKey => {
-        if (eventKey === 'manjuu_tour') eventInfluence = 0.1;
-        else if (eventKey === 'health_day') eventInfluence = 0.2;
-        else if (eventKey === 'food_review') eventInfluence = 0.3;
-    });
-
     const rankFactor = RANK_COEFFICIENTS[rank] || 1.0;
-    const mainAttrFactor = getMainAttrFactor();
-    const subAttrFactor = getSubAttrFactor(subAttributeId);
+    const mainAttrFactor = getMainAttrFactor(rank);
+    const subAttrFactor = getSubAttrFactor(subAttributeId, rank);
 
     const baseCount = Math.floor(
-        (manageInfluence / 100 + eventInfluence) *
+        (manageInfluence / 100 + getEventBonus(events)) *
         (SALES_COEFFICIENTS.argA + mainAttrFactor) *
         (SALES_COEFFICIENTS.argB + subAttrFactor * subAttributeValue / 100) *
         (SALES_COEFFICIENTS.argC + rankFactor) /
@@ -208,20 +195,28 @@ export function calculateSalesCount(itemId, rank = 'silver', events = []) {
     return result;
 }
 
-function getMainAttrFactor() {
+/** The running event's bonus: the same rate raises the price and the sales influence. */
+function getEventBonus(events) {
+    return EVENT_BONUSES[events[0]]?.bonus || 0;
+}
+
+/** Gold and diamond restaurants seat a second shipgirl. */
+const hasSecondShipgirl = (rank) => rank === 'gold' || rank === 'diamond';
+
+function getMainAttrFactor(rank) {
     let factor = ATTRIBUTE_RANK_VALUES[state.shipgirl1Attr.main] || 0;
-    if (state.selectedRank === 'gold' || state.selectedRank === 'diamond') {
+    if (hasSecondShipgirl(rank)) {
         factor += ATTRIBUTE_RANK_VALUES[state.shipgirl2Attr.main] || 0;
     }
     return factor;
 }
 
-function getSubAttrFactor(subAttributeId) {
+function getSubAttrFactor(subAttributeId, rank) {
     if (!subAttributeId || subAttributeId < 1 || subAttributeId > 6) return 0;
-    if (subAttributeId === 5) return getMainAttrFactor();
+    if (subAttributeId === 5) return getMainAttrFactor(rank);
 
     let factor = ATTRIBUTE_RANK_VALUES[state.shipgirl1Attr[subAttributeId]] || 0;
-    if (state.selectedRank === 'gold' || state.selectedRank === 'diamond') {
+    if (hasSecondShipgirl(rank)) {
         factor += ATTRIBUTE_RANK_VALUES[state.shipgirl2Attr[subAttributeId]] || 0;
     }
     return factor;

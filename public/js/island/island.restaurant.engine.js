@@ -88,64 +88,58 @@ let plannerImportFailures = 0;
  * Preferences (rank, events, shipgirl attributes) are restored from localStorage.
  */
 async function init(sharedData) {
-    try {
-        // Use shared item data
-        if (sharedData && sharedData.items) {
-            state.items = sharedData.items;
-        }
-
-        // Load module-specific data
-        const [restaurantData, recipesData, shopData] = await Promise.all([
-            fetchJSON('data/island/island_manage_restaurant.json'),
-            fetchJSON('data/island/recipes.json'),
-            fetchJSON('data/island/island_shop_goods.json')
-        ]);
-
-        state.restaurants = restaurantData;
-        // normalizeArrayFields() repairs recipe array fields the Lua→JSON
-        // pipeline emits as `{}` for empty values (see resource engine).
-        state.recipes = window.IslandEngine.normalizeArrayFields(recipesData);
-
-        // Build data structures for tree-based cost calculation
-        buildMenuIndex();
-        state.shopPurchaseData = window.IslandEngine.buildShopDataIndex(shopData);
-        const { recipeIndex, recipeCategoryIndex } = window.IslandEngine.buildRecipeIndices(state.recipes);
-        state.recipeIndex = recipeIndex;
-        state.recipeCategoryIndex = recipeCategoryIndex;
-        state.dependencyGraph = window.IslandEngine.buildDependencyGraph(state.recipes);
-        findUniqueSubAttributes();
-
-        // Initialize default attribute values for all sub-attributes
-        state.uniqueSubAttributes.forEach(attrId => {
-            if (!state.shipgirl1Attr[attrId]) state.shipgirl1Attr[attrId] = 'E';
-            if (!state.shipgirl2Attr[attrId]) state.shipgirl2Attr[attrId] = 'E';
-        });
-
-        // Load saved preferences
-        loadPreferences();
-
-        // Select first restaurant by default
-        const restaurantIds = getRestaurantIds();
-        const firstRestaurantId = restaurantIds[0];
-
-        if (firstRestaurantId) {
-            state.selectedRestaurant = firstRestaurantId;
-        }
-
-        // Render UI
-        renderRestaurantTabs();
-        renderRankSelector();
-        renderEventToggles();
-        renderShipgirlSelectors();
-        bindMenuListEvents();
-        renderMenuList();
-
-        return true;
-    } catch (error) {
-        console.error('[Restaurant] Initialization failed:', error);
-        window.IslandEngine.showToast('레스토랑 데이터를 불러오는데 실패했습니다.', 'error');
-        throw error;
+    // Use shared item data
+    if (sharedData && sharedData.items) {
+        state.items = sharedData.items;
     }
+
+    // Load module-specific data
+    const [restaurantData, recipesData, shopData] = await Promise.all([
+        fetchJSON('data/island/island_manage_restaurant.json'),
+        fetchJSON('data/island/recipes.json'),
+        fetchJSON('data/island/island_shop_goods.json')
+    ]);
+
+    state.restaurants = restaurantData;
+    // normalizeArrayFields() repairs recipe array fields the Lua→JSON
+    // pipeline emits as `{}` for empty values (see resource engine).
+    state.recipes = window.IslandEngine.normalizeArrayFields(recipesData);
+
+    // Build data structures for tree-based cost calculation
+    buildMenuIndex();
+    state.shopPurchaseData = window.IslandEngine.buildShopDataIndex(shopData);
+    const { recipeIndex, recipeCategoryIndex } = window.IslandEngine.buildRecipeIndices(state.recipes);
+    state.recipeIndex = recipeIndex;
+    state.recipeCategoryIndex = recipeCategoryIndex;
+    state.dependencyGraph = window.IslandEngine.buildDependencyGraph(state.recipes);
+    findUniqueSubAttributes();
+
+    // Initialize default attribute values for all sub-attributes
+    state.uniqueSubAttributes.forEach(attrId => {
+        if (!state.shipgirl1Attr[attrId]) state.shipgirl1Attr[attrId] = 'E';
+        if (!state.shipgirl2Attr[attrId]) state.shipgirl2Attr[attrId] = 'E';
+    });
+
+    // Load saved preferences
+    loadPreferences();
+
+    // Select first restaurant by default
+    const restaurantIds = getRestaurantIds();
+    const firstRestaurantId = restaurantIds[0];
+
+    if (firstRestaurantId) {
+        state.selectedRestaurant = firstRestaurantId;
+    }
+
+    // Render UI
+    renderRestaurantTabs();
+    renderRankSelector();
+    renderEventToggles();
+    renderShipgirlSelectors();
+    bindMenuListEvents();
+    renderMenuList();
+
+    return true;
 }
 
 // ===== Data Structure Builders =====
@@ -295,54 +289,6 @@ function ensurePlannerView() {
     return plannerViewPromise;
 }
 
-function invokePlannerAction(action, args) {
-    return loadPlannerModule().then(module => module[action](...args));
-}
-
-function openMenuSelectionModal(...args) {
-    return invokePlannerAction('openMenuSelectionModal', args);
-}
-
-function selectMenusFromModal(...args) {
-    return invokePlannerAction('selectMenusFromModal', args);
-}
-
-function selectSlotForModal(...args) {
-    return invokePlannerAction('selectSlotForModal', args);
-}
-
-function closeMenuSelectionModal(...args) {
-    return invokePlannerAction('closeMenuSelectionModal', args);
-}
-
-function adjustGlobalQty(...args) {
-    return invokePlannerAction('adjustGlobalQty', args);
-}
-
-function selectPresetSlot(...args) {
-    return invokePlannerAction('selectPresetSlot', args);
-}
-
-function closePlannerModal(...args) {
-    if (!plannerModule) {
-        hideElement('planner-modal');
-        return Promise.resolve();
-    }
-    return plannerModule.closePlannerModal(...args);
-}
-
-function copyPresetFrom(...args) {
-    return invokePlannerAction('copyPresetFrom', args);
-}
-
-function closeCopyPresetModal(...args) {
-    if (!plannerModule) {
-        document.querySelector('.menu-selection-modal-overlay')?.remove();
-        return Promise.resolve();
-    }
-    return plannerModule.closeCopyPresetModal(...args);
-}
-
 // ===== Preferences =====
 
 function loadPreferences() {
@@ -354,7 +300,8 @@ function loadPreferences() {
 
         const savedEvents = getStorageItem(STORAGE_KEY_EVENTS, null);
         if (savedEvents) {
-            state.activeEvents = new Set(JSON.parse(savedEvents));
+            // Saves from before the single-choice picker may list several events; the last ticked one counted.
+            state.activeEvents = new Set(JSON.parse(savedEvents).filter(key => EVENT_BONUSES[key]).slice(-1));
         }
 
         const savedShipgirl1 = getStorageItem(STORAGE_KEY_SHIPGIRL1, null);
@@ -494,7 +441,6 @@ function selectRestaurant(restaurantId) {
         // showElement(floatingBar); // Optional: show floating bar? Or rely on Planner tab
 
         renderMenuList();
-        plannerModule?.updatePlannerUI();
     }
 
     return Promise.resolve(true);
@@ -543,7 +489,6 @@ function selectRank(rank) {
     });
     renderShipgirlSelectors();
     renderMenuList();
-    plannerModule?.updatePlannerUI();
 }
 
 // ===== Event Toggles =====
@@ -558,15 +503,16 @@ function renderEventToggles() {
             <span>이벤트 보너스</span>
         </div>
         <div class="event-checkboxes">
-            ${Object.entries(EVENT_BONUSES).map(([key, event]) => `
+            ${[['', { name: '없음', bonus: 0 }], ...Object.entries(EVENT_BONUSES)].map(([key, event]) => `
                 <label class="event-checkbox-label">
-                    <input type="checkbox"
+                    <input type="radio"
+                           name="restaurant-event"
                            class="event-checkbox"
                            data-event-key="${key}"
-                           ${state.activeEvents.has(key) ? 'checked' : ''}>
+                           ${(key ? state.activeEvents.has(key) : state.activeEvents.size === 0) ? 'checked' : ''}>
                     <span class="event-checkbox-custom"></span>
                     <span class="event-name">${event.name}</span>
-                    <span class="event-bonus">+${(event.bonus * 100).toFixed(0)}%</span>
+                    ${event.bonus ? `<span class="event-bonus">+${(event.bonus * 100).toFixed(0)}%</span>` : ''}
                 </label>
             `).join('')}
         </div>
@@ -576,20 +522,16 @@ function renderEventToggles() {
 
     container.querySelectorAll('.event-checkbox').forEach(checkbox => {
         checkbox.addEventListener('change', (e) => {
-            toggleEvent(e.target.dataset.eventKey, e.target.checked);
+            selectEvent(e.target.dataset.eventKey);
         });
     });
 }
 
-function toggleEvent(eventKey, enabled) {
-    if (enabled) {
-        state.activeEvents.add(eventKey);
-    } else {
-        state.activeEvents.delete(eventKey);
-    }
+/** Only one event runs at a time in the game; an empty key means none. */
+function selectEvent(eventKey) {
+    state.activeEvents = new Set(eventKey ? [eventKey] : []);
     savePreferences();
     renderMenuList();
-    plannerModule?.updatePlannerUI();
 }
 
 // ===== Shipgirl Attribute Selectors =====
@@ -672,7 +614,6 @@ function updateShipgirlAttribute(shipgirlNum, attrKey, rank) {
     else if (shipgirlNum === 2) state.shipgirl2Attr[attrKey] = rank;
     savePreferences();
     renderMenuList();
-    plannerModule?.updatePlannerUI();
 }
 
 // ===== Menu List =====
@@ -878,16 +819,7 @@ window.RestaurantModule = {
     navigateToMenu,
     getRestaurantsForRecipe,
     viewRecipe,
-    openMenuSelectionModal,
-    selectMenusFromModal,
-    selectSlotForModal,
-    closeMenuSelectionModal,
-    adjustGlobalQty,
-    selectPresetSlot,
     selectRestaurant,
-    closePlannerModal,
-    copyPresetFrom,
-    closeCopyPresetModal,
     state: () => state
 };
 
@@ -896,14 +828,5 @@ export {
     navigateToMenu,
     getRestaurantsForRecipe,
     viewRecipe,
-    openMenuSelectionModal,
-    selectMenusFromModal,
-    selectSlotForModal,
-    closeMenuSelectionModal,
-    adjustGlobalQty,
-    selectPresetSlot,
-    selectRestaurant,
-    closePlannerModal,
-    copyPresetFrom,
-    closeCopyPresetModal
+    selectRestaurant
 };

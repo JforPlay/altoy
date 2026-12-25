@@ -28,44 +28,38 @@ const state = {
  * Accepts sharedData from island.engine.js to reuse already-loaded item data.
  */
 async function init(sharedData) {
-    try {
-        // Use shared item data instead of loading again
-        if (sharedData && sharedData.items) {
-            state.items = sharedData.items;
-        }
-
-        // Load module-specific data in parallel
-        const [charactersData, attData, levelData] = await Promise.all([
-            fetchJSON('data/island/characters.json'),
-            fetchJSON('data/island/island_chara_att.json'),
-            fetchJSON('data/island/island_chara_level.json')
-        ]);
-
-        state.characters = charactersData;
-        state.attRankings = attData;
-        state.levelData = levelData;
-
-        // Convert rankings to sorted array for easy lookup
-        state.attRankingsArray = Object.values(attData)
-            .filter(rank => rank.id) // Filter out the "all" entry
-            .sort((a, b) => b.range[0] - a.range[0]); // Sort by range descending
-
-        // Initialize search — await Fuse so the index is built with the real
-        // constructor instead of falling through to the substring fallback.
-        await initializeSearch();
-
-        // Render character list
-        renderCharacterList();
-
-        // Setup event delegation (once)
-        setupEventDelegation();
-
-        return true;
-    } catch (error) {
-        console.error('[Island Character] Failed to initialize:', error);
-        window.IslandEngine.showError('캐릭터 데이터를 불러오는데 실패했습니다. 페이지를 새로고침해주세요.');
-        throw error;
+    // Use shared item data instead of loading again
+    if (sharedData && sharedData.items) {
+        state.items = sharedData.items;
     }
+
+    // Load module-specific data in parallel
+    const [charactersData, attData, levelData] = await Promise.all([
+        fetchJSON('data/island/characters.json'),
+        fetchJSON('data/island/island_chara_att.json'),
+        fetchJSON('data/island/island_chara_level.json')
+    ]);
+
+    state.characters = charactersData;
+    state.attRankings = attData;
+    state.levelData = levelData;
+
+    // Convert rankings to sorted array for easy lookup
+    state.attRankingsArray = Object.values(attData)
+        .filter(rank => rank.id) // Filter out the "all" entry
+        .sort((a, b) => b.range[0] - a.range[0]); // Sort by range descending
+
+    // Initialize search — await Fuse so the index is built with the real
+    // constructor instead of falling through to the substring fallback.
+    await initializeSearch();
+
+    // Render character list
+    renderCharacterList();
+
+    // Setup event delegation (once)
+    setupEventDelegation();
+
+    return true;
 }
 
 // ===== Event Delegation =====

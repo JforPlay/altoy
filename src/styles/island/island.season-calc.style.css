@@ -284,21 +284,6 @@
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
 }
 
-.calc-item-accumulated {
-    margin-left: 0.25rem;
-    font-size: 0.75rem;
-    color: var(--island-text-tertiary);
-    font-weight: 500;
-}
-
-.calc-item-net-pt {
-    margin-left: 0.25rem;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--island-text-secondary);
-    opacity: 0.85;
-}
-
 .calc-item-net-gain {
     display: flex;
     align-items: center;
@@ -321,19 +306,6 @@
 }
 
 .calc-net-gain-value.negative {
-    color: var(--island-danger);
-}
-
-.calc-net-gain-percentage {
-    font-weight: 600;
-    font-size: 0.7rem;
-}
-
-.calc-net-gain-percentage.positive {
-    color: var(--island-success);
-}
-
-.calc-net-gain-percentage.negative {
     color: var(--island-danger);
 }
 
@@ -476,10 +448,6 @@
         opacity: 1;
         transform: translateY(0);
     }
-}
-
-.calc-ingredient-detail {
-    animation: slideDown 0.2s ease-out;
 }
 
 /* ==========================================================================

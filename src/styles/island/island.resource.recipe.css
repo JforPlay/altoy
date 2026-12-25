@@ -4,7 +4,7 @@
    The 자원 tab reads as a production ledger: chrome is achromatic, the game
    sprites carry the only colour, and grouping is done with whitespace plus a
    hairline rule rather than nested boxes. Design doc:
-   dev/active/2026-08-13-island-resource-redesign-design.md
+   dev/archive/island-resource-redesign/2026-08-13-island-resource-redesign-design.md
    ========================================================================== */
 
 /* ==========================================================================
@@ -396,12 +396,6 @@ body.dark-mode .recipe-detail {
     border-radius: var(--island-radius-round);
     background: var(--island-text-tertiary);
     opacity: 0.6;
-}
-
-.no-materials {
-    margin: 0;
-    font-size: var(--island-text-sm);
-    color: var(--island-text-tertiary);
 }
 
 /* ==========================================================================

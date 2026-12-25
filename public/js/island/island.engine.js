@@ -539,13 +539,10 @@ function calculateTreePoints(tree, direction = 'dependencies') {
  * - Category 2 (gathering/pickup) items have net gain = pt_num (no cost)
  * - To avoid double-counting, skip accumulated gain for cat2 items used by cat5 recipes
  */
-function calculateTreeNetGain(tree, direction = 'dependencies', parentRecipeCategory = null) {
+function calculateTreeNetGain(tree, direction = 'dependencies') {
     if (!tree) return 0;
 
     let totalAccumulatedGain = 0;
-
-    // Determine current recipe's category
-    const currentRecipeCategory = tree.category || parentRecipeCategory;
 
     const children = tree[direction] || tree.usages || [];
     children.forEach(child => {
@@ -576,7 +573,7 @@ function calculateTreeNetGain(tree, direction = 'dependencies', parentRecipeCate
                 const childCurrentGain = itemInfo.pt_num - childCostPerUnit;
 
                 // Recursively get child's accumulated gains from THEIR children
-                const childAccumulatedGain = calculateTreeNetGain(child, direction, childRecipeCategory);
+                const childAccumulatedGain = calculateTreeNetGain(child, direction);
 
                 // Special case: Category 2 pickup items (no ingredients)
                 // Category 2 items with no ingredients are pickups (gathered/collected)
@@ -613,11 +610,6 @@ function calculateTreeNetGain(tree, direction = 'dependencies', parentRecipeCate
 
                 // Add to total
                 totalAccumulatedGain += contribution;
-            } else if (itemInfo && child.shopPurchaseContext) {
-                // Child is shop-purchased item WITHOUT a recipe (shouldn't happen with current logic)
-                // The craftable item's net gain should be accumulated
-                const childAccumulatedGain = calculateTreeNetGain(child, direction, currentRecipeCategory);
-                totalAccumulatedGain += childAccumulatedGain;
             }
         }
     });
@@ -700,12 +692,13 @@ function buildDependencyGraph(recipes) {
  * Used by resource and restaurant modules
  */
 function buildShopDataIndex(shopData) {
+    const ISLAND_ITEM_TYPE = 41;
     const shopIndex = {};
 
     Object.entries(shopData).forEach(([shopEntryId, shopItem]) => {
         if (shopItem.items && shopItem.resource_consume) {
             const items = shopItem.items;
-            if (items.length > 0) {
+            if (items.length > 0 && items[0][0] === ISLAND_ITEM_TYPE) { // other types reuse the same ids
                 const actualItemId = items[0][1];  // Second element = actual item ID
                 const packSize = items[0][2];      // Third element = pack size
                 const requiredItemId = shopItem.resource_consume[1];  // Required resource

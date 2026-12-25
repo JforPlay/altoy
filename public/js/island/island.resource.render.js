@@ -7,7 +7,7 @@
  * The visual language is a production ledger: chrome is achromatic, game sprites carry the only
  * colour, and grouping is whitespace plus a hairline rule rather than nested boxes. Colour is
  * reserved for two things — season status in the list, and the sign on 순수익 in the ledger.
- * Design doc: dev/active/2026-08-13-island-resource-redesign-design.md
+ * Design doc: dev/archive/island-resource-redesign/2026-08-13-island-resource-redesign-design.md
  */
 
 import { formatTime, renderStatus, escapeHtml, createImg, IMG_FALLBACKS, DATA_FOR_TOY_BASE } from '../utils.js';
@@ -215,190 +215,104 @@ export function renderRecipeList() {
     }).join('');
 }
 
-/**
- * Compute all derived data for the recipe detail panel: upstream/downstream links, gold/season-point
- * consumption, cumulative times, and net pt gains for both auto and manual mode (category 1 only).
- */
-export function gatherRecipeData(recipe) {
-    const item = window.IslandEngine.getItemInfo(recipe.item_id);
-    const category = categoryNames[state.selectedCategory];
-    const isCategory1 = state.selectedCategory === '1';
-    const isCategory2 = state.selectedCategory === '2';
-    const isCategory3 = state.selectedCategory === '3';
-    const isCategory4 = state.selectedCategory === '4';
-    const isCategory6 = state.selectedCategory === '6';
-    const showDualCost = isCategory1; // Only category 1 has manual/auto distinction
+/** Per-item, per-hour and per-minute figures for one way of making a recipe (자동 위임, or 수동 생산). */
+function unitFigures({ itemPoints, gold, points, childGain, quantity, workload, cumulativeTime }) {
+    const perMinute = (perItem, time) =>
+        (time > 0 ? (perItem * quantity) / (time / CONSTANTS.DECISECONDS_PER_MINUTE) : 0);
+    const ptPerItem = points / quantity;
+    const recipeGain = itemPoints - ptPerItem;              // this recipe alone
+    const netGain = recipeGain + childGain / quantity;      // plus what its ingredients gained
+    return {
+        costPerItem: gold / quantity,
+        costPerHour: cumulativeTime > 0 ? gold / (cumulativeTime / CONSTANTS.DECISECONDS_PER_HOUR) : 0,
+        ptPerItem,
+        recipeGain,
+        netGain,
+        recipeGainPerMin: perMinute(recipeGain, workload),
+        netGainPerMin: perMinute(netGain, cumulativeTime)
+    };
+}
 
-    // Get upstream/downstream recipes
-    const outputs = (recipe.commission_product || []).map(([id]) => id);
-    const usedInRecipes = outputs.flatMap(itemId =>
-        state.dependencyGraph.usedBy[itemId] || []
-    );
-
-    const inputs = (recipe.commission_cost || []).map(([id]) => id);
-    const producedByRecipes = inputs.flatMap(itemId =>
-        state.dependencyGraph.producedBy[itemId] || []
-    );
-
-    // Build upstream tree using shared utility
-    const upstreamTree = window.IslandEngine.buildRecipeDependencyTree(
+function upstreamTreeOf(recipe, useManualMode) {
+    return window.IslandEngine.buildRecipeDependencyTree(
         recipe.id,
         state.recipeIndex,
         state.recipeCategoryIndex,
         state.dependencyGraph,
         state.shopPurchaseData,
-        { useManualMode: false }
+        { useManualMode }
     );
+}
 
-    // Calculate gold consumption using shared utility
-    const goldConsumption = window.IslandEngine.calculateTreeCost(upstreamTree);
+/** What a recipe costs and nets under 자동 위임. The season calculator shows these same numbers. */
+export function autoFigures(recipe) {
+    const engine = window.IslandEngine;
+    const upstreamTree = upstreamTreeOf(recipe, false);
+    const goldConsumption = engine.calculateTreeCost(upstreamTree);
+    const seasonPointsConsumption = engine.calculateTreePoints(upstreamTree);
+    const outputQuantity = recipe.commission_product?.[0]?.[1] ?? 1;
+    const auto = unitFigures({
+        itemPoints: engine.getItemInfo(recipe.item_id).pt_num,
+        gold: goldConsumption.gold,
+        points: seasonPointsConsumption,
+        childGain: engine.calculateTreeNetGain(upstreamTree),
+        quantity: outputQuantity,
+        workload: recipe.workload,
+        cumulativeTime: calculateCumulativeTime(recipe.id)
+    });
+    return { goldConsumption, seasonPointsConsumption, outputQuantity, auto };
+}
 
-    // Calculate season points for ingredients only (new approach)
-    const seasonPointsConsumption = window.IslandEngine.calculateTreePoints(upstreamTree);
+/**
+ * Compute all derived data for the recipe detail panel: upstream/downstream links, gold/season-point
+ * consumption, and the per-item figures: `auto` always, `manual` only where making it by hand costs
+ * gold (category 1), otherwise null. The category is the recipe's own, whichever list it was opened from.
+ */
+export function gatherRecipeData(recipe) {
+    const engine = window.IslandEngine;
+    const item = engine.getItemInfo(recipe.item_id);
+    const category = findRecipeCategoryById(recipe.id);
+    const isCategory1 = category === '1';
 
-    // Calculate net gain accumulated from entire tree
-    const netGainTotal = window.IslandEngine.calculateTreeNetGain(upstreamTree);
+    const linked = (entries, index) => (entries || []).flatMap(([itemId]) => index[itemId] || []);
+    const automatic = autoFigures(recipe);
 
-    // Calculate manual gold consumption
     let manualGoldConsumption = { gold: 0, resources: {} };
     let manualSeasonPointsConsumption = 0;
-    let manualNetGainTotal = 0;
-    let upstreamTreeManual = null;
-
-    // Only calculate manual mode for category 1
-    if (isCategory1 && recipe.cost && recipe.cost.length > 0) {
+    let manual = null;
+    if (isCategory1 && recipe.cost?.length > 0) {
         manualGoldConsumption = calculateManualGoldConsumption(recipe);
-        upstreamTreeManual = window.IslandEngine.buildRecipeDependencyTree(
-            recipe.id,
-            state.recipeIndex,
-            state.recipeCategoryIndex,
-            state.dependencyGraph,
-            state.shopPurchaseData,
-            { useManualMode: true }
-        );
-        manualSeasonPointsConsumption = window.IslandEngine.calculateTreePoints(upstreamTreeManual);
-        manualNetGainTotal = window.IslandEngine.calculateTreeNetGain(upstreamTreeManual);
+        const manualTree = upstreamTreeOf(recipe, true);
+        manualSeasonPointsConsumption = engine.calculateTreePoints(manualTree);
+        if (manualGoldConsumption.gold > 0) {
+            manual = unitFigures({
+                itemPoints: item.pt_num,
+                gold: manualGoldConsumption.gold,
+                points: manualSeasonPointsConsumption,
+                childGain: engine.calculateTreeNetGain(manualTree),
+                quantity: recipe.drop_display?.[0]?.[1] ?? automatic.outputQuantity,
+                workload: recipe.workload * CONSTANTS.MANUAL_TIME_MULTIPLIER,
+                cumulativeTime: calculateCumulativeTimeManual(recipe)
+            });
+        }
     }
 
-    // Calculate normalized costs with cumulative time
-    const outputQuantity = (recipe.commission_product && recipe.commission_product.length > 0)
-        ? recipe.commission_product[0][1]
-        : 1;
-
-    const cumulativeTimeAuto = calculateCumulativeTime(recipe.id, upstreamTree);
-    const cumulativeTimeAutoInHours = cumulativeTimeAuto / CONSTANTS.DECISECONDS_PER_HOUR;
-    const costPerItemAuto = goldConsumption.gold > 0 ? goldConsumption.gold / outputQuantity : 0;
-    const costPerHourAuto = cumulativeTimeAutoInHours > 0 ? goldConsumption.gold / cumulativeTimeAutoInHours : 0;
-
-    // Calculate manual costs
-    let costPerItemManual = 0;
-    let costPerHourManual = 0;
-    let cumulativeTimeManual = 0;
-    let ptPerItemManual = 0;
-    let ptPerItemAuto = 0;
-    let netGainPerItemManual = 0;
-    let netGainPerItemAuto = 0;
-    let currentRecipeGainPerItemAuto = 0;
-    let currentRecipeGainPerItemManual = 0;
-    let currentRecipeGainPerMinAuto = 0;
-    let currentRecipeGainPerMinManual = 0;
-    let netGainPerMinAuto = 0;
-    let netGainPerMinManual = 0;
-
-    if (showDualCost && manualGoldConsumption.gold > 0) {
-        cumulativeTimeManual = calculateCumulativeTimeManual(recipe);
-
-        const cumulativeTimeManualInHours = cumulativeTimeManual / CONSTANTS.DECISECONDS_PER_HOUR;
-        // For category 1, use drop_display quantity for manual calculation
-        const manualOutputQuantity = (recipe.drop_display && recipe.drop_display.length > 0)
-            ? recipe.drop_display[0][1]
-            : outputQuantity;
-        costPerItemManual = manualGoldConsumption.gold / manualOutputQuantity;
-        costPerHourManual = cumulativeTimeManualInHours > 0 ? manualGoldConsumption.gold / cumulativeTimeManualInHours : 0;
-
-        // Calculate per-item season points for both modes
-        ptPerItemManual = manualSeasonPointsConsumption / manualOutputQuantity;
-        ptPerItemAuto = seasonPointsConsumption / outputQuantity;
-
-        // Calculate current recipe's own net gain (before adding accumulated gains from children)
-        currentRecipeGainPerItemAuto = item.pt_num - ptPerItemAuto;
-        currentRecipeGainPerItemManual = item.pt_num - ptPerItemManual;
-
-        // Calculate per-item net gain for both modes
-        // Net gain = current recipe gain + accumulated gains from lower levels
-        const accumulatedGainPerItemAuto = netGainTotal / outputQuantity;
-        const accumulatedGainPerItemManual = manualNetGainTotal / manualOutputQuantity;
-
-        netGainPerItemAuto = currentRecipeGainPerItemAuto + accumulatedGainPerItemAuto;
-        netGainPerItemManual = currentRecipeGainPerItemManual + accumulatedGainPerItemManual;
-
-        // Calculate per-minute pt gains
-        const recipeTimeInMinutesAuto = recipe.workload / CONSTANTS.DECISECONDS_PER_MINUTE;
-        const recipeTimeInMinutesManual = (recipe.workload * CONSTANTS.MANUAL_TIME_MULTIPLIER) / CONSTANTS.DECISECONDS_PER_MINUTE;
-        const cumulativeTimeAutoInMinutes = cumulativeTimeAuto / CONSTANTS.DECISECONDS_PER_MINUTE;
-        const cumulativeTimeManualInMinutes = cumulativeTimeManual / CONSTANTS.DECISECONDS_PER_MINUTE;
-
-        currentRecipeGainPerMinAuto = recipeTimeInMinutesAuto > 0 ? (currentRecipeGainPerItemAuto * outputQuantity) / recipeTimeInMinutesAuto : 0;
-        currentRecipeGainPerMinManual = recipeTimeInMinutesManual > 0 ? (currentRecipeGainPerItemManual * manualOutputQuantity) / recipeTimeInMinutesManual : 0;
-        netGainPerMinAuto = cumulativeTimeAutoInMinutes > 0 ? (netGainPerItemAuto * outputQuantity) / cumulativeTimeAutoInMinutes : 0;
-        netGainPerMinManual = cumulativeTimeManualInMinutes > 0 ? (netGainPerItemManual * manualOutputQuantity) / cumulativeTimeManualInMinutes : 0;
-    } else {
-        // For non-dual cost modes, calculate net gain per item
-        ptPerItemAuto = seasonPointsConsumption / outputQuantity;
-
-        // Calculate current recipe's own net gain
-        currentRecipeGainPerItemAuto = item.pt_num - ptPerItemAuto;
-
-        // Net gain = current recipe gain + accumulated gains from lower levels
-        const accumulatedGainPerItem = netGainTotal / outputQuantity;
-        netGainPerItemAuto = currentRecipeGainPerItemAuto + accumulatedGainPerItem;
-
-        // Calculate per-minute pt gains
-        const recipeTimeInMinutesAuto = recipe.workload / CONSTANTS.DECISECONDS_PER_MINUTE;
-        const cumulativeTimeAutoInMinutes = cumulativeTimeAuto / CONSTANTS.DECISECONDS_PER_MINUTE;
-
-        currentRecipeGainPerMinAuto = recipeTimeInMinutesAuto > 0 ? (currentRecipeGainPerItemAuto * outputQuantity) / recipeTimeInMinutesAuto : 0;
-        netGainPerMinAuto = cumulativeTimeAutoInMinutes > 0 ? (netGainPerItemAuto * outputQuantity) / cumulativeTimeAutoInMinutes : 0;
-    } return {
+    return {
         item,
-        category,
         isCategory1,
-        isCategory2,
-        isCategory3,
-        isCategory4,
-        isCategory6,
-        showDualCost,
-        usedInRecipes,
-        producedByRecipes,
-        goldConsumption,
+        isCategory2: category === '2',
+        isCategory3: category === '3',
+        usedInRecipes: linked(recipe.commission_product, state.dependencyGraph.usedBy),
+        producedByRecipes: linked(recipe.commission_cost, state.dependencyGraph.producedBy),
+        ...automatic,
         manualGoldConsumption,
-        seasonPointsConsumption,
         manualSeasonPointsConsumption,
-        netGainTotal,
-        manualNetGainTotal,
-        currentRecipeGainPerItemAuto,
-        currentRecipeGainPerItemManual,
-        netGainPerItemManual,
-        netGainPerItemAuto,
-        currentRecipeGainPerMinAuto,
-        currentRecipeGainPerMinManual,
-        netGainPerMinAuto,
-        netGainPerMinManual,
-        ptPerItemManual,
-        ptPerItemAuto,
-        outputQuantity,
-        costPerItemAuto,
-        costPerHourAuto,
-        costPerItemManual,
-        costPerHourManual,
-        cumulativeTimeAuto,
-        cumulativeTimeManual
+        manual
     };
 }
 
 export function renderRecipeHeader(recipe, data) {
     const { item } = data;
-    const restaurants = window.RestaurantModule ? window.RestaurantModule.getRestaurantsForRecipe(recipe.id) : [];
     const seasonBadge = renderSeasonBadge(recipe.item_id);
 
     // One meta line replaces five badges that carried four numbers plus the
@@ -417,7 +331,7 @@ export function renderRecipeHeader(recipe, data) {
                 <h3 class="recipe-title">${escapeHtml(recipe.name || item.name)}</h3>
                 <p class="recipe-facts">${renderFacts(facts, seasonBadge)}</p>
             </div>
-            ${restaurants.length > 0 ? `
+            ${state.menuRecipeIds.has(String(recipe.id)) ? `
                 <div class="recipe-header-actions">
                     <button class="action-btn" data-action="view-in-restaurant" data-recipe-id="${recipe.id}">
                         <span class="material-symbols-outlined">restaurant</span>
@@ -536,47 +450,17 @@ export function renderProductionSection(recipe, data) {
  */
 export function renderCostSummary(recipe, data) {
     const {
-        showDualCost,
-        isCategory2,
-        goldConsumption,
-        manualGoldConsumption,
-        seasonPointsConsumption,
-        manualSeasonPointsConsumption,
-        currentRecipeGainPerItemAuto,
-        currentRecipeGainPerItemManual,
-        netGainPerItemManual,
-        netGainPerItemAuto,
-        currentRecipeGainPerMinAuto,
-        currentRecipeGainPerMinManual,
-        netGainPerMinAuto,
-        netGainPerMinManual,
-        ptPerItemManual,
-        ptPerItemAuto,
-        costPerItemAuto,
-        costPerHourAuto,
-        costPerItemManual,
-        costPerHourManual,
-        outputQuantity
+        isCategory2, goldConsumption, manualGoldConsumption,
+        seasonPointsConsumption, manualSeasonPointsConsumption, outputQuantity, auto, manual
     } = data;
 
-    const hasAnyCosts = goldConsumption.gold > 0 ||
-        manualGoldConsumption.gold > 0 ||
-        Object.keys(goldConsumption.resources).length > 0;
-
-    const hasSeasonPoints = seasonPointsConsumption > 0 ||
-        manualSeasonPointsConsumption > 0 ||
-        netGainPerItemAuto !== 0 ||
-        netGainPerItemManual !== 0;
-
-    if (!hasAnyCosts && !hasSeasonPoints) return '';
-
     // Column order matches the rails above: 수동 first, then 자동.
-    const dual = showDualCost && manualGoldConsumption.gold > 0;
-    const columns = dual
+    const ways = manual ? [manual, auto] : [auto];
+    const columns = manual
         ? ['수동 생산', '자동 위임']
         : [isCategory2 ? '채집 기준' : '자동 위임'];
+    const row = (label, format) => [label, ways.map(format)];
 
-    const pick = (manual, auto) => (dual ? [manual, auto] : [auto]);
     const signed = (value, unit) =>
         `<span class="${value >= 0 ? 'is-positive' : 'is-negative'}">${value >= 0 ? '+' : ''}${num(value)} ${unit}</span>`;
 
@@ -587,42 +471,25 @@ export function renderCostSummary(recipe, data) {
 
     const rows = [];
     if (goldConsumption.gold > 0 || manualGoldConsumption.gold > 0) {
-        rows.push([gold('총 생산단가'), pick(
-            `${manualGoldConsumption.gold.toLocaleString()} G`,
-            `${goldConsumption.gold.toLocaleString()} G`
-        )]);
-        rows.push([
-            gold(dual ? '개당 생산단가' : `개당 생산단가 (×${outputQuantity}개 생산)`),
-            pick(`${num(costPerItemManual, 1)} G/ea`, `${num(costPerItemAuto, 1)} G/ea`)
-        ]);
-        rows.push([gold('시간당 생산단가'), pick(
-            `${num(costPerHourManual, 1)} G/hr`,
-            `${num(costPerHourAuto, 1)} G/hr`
-        )]);
+        const totals = manual ? [manualGoldConsumption, goldConsumption] : [goldConsumption];
+        rows.push([gold('총 생산단가'), totals.map(({ gold: total }) => `${total.toLocaleString()} G`)]);
+        rows.push(row(
+            gold(manual ? '개당 생산단가' : `개당 생산단가 (×${outputQuantity}개 생산)`),
+            (w) => `${num(w.costPerItem, 1)} G/ea`
+        ));
+        rows.push(row(gold('시간당 생산단가'), (w) => `${num(w.costPerHour, 1)} G/hr`));
     }
 
     if (seasonPointsConsumption > 0 || manualSeasonPointsConsumption > 0) {
-        rows.push(['재료들의 pt값', pick(`${num(ptPerItemManual)} pt`, `${num(ptPerItemAuto)} pt`)]);
-        rows.push(['현재 레시피의 pt이득', pick(
-            `${num(currentRecipeGainPerItemManual)} pt`,
-            `${num(currentRecipeGainPerItemAuto)} pt`
-        )]);
-        rows.push(['현재 레시피 pt이득/분', pick(
-            `${num(currentRecipeGainPerMinManual)} pt/min`,
-            `${num(currentRecipeGainPerMinAuto)} pt/min`
-        )]);
+        rows.push(row('재료들의 pt값', (w) => `${num(w.ptPerItem)} pt`));
+        rows.push(row('현재 레시피의 pt이득', (w) => `${num(w.recipeGain)} pt`));
+        rows.push(row('현재 레시피 pt이득/분', (w) => `${num(w.recipeGainPerMin)} pt/min`));
     }
 
     const footRows = [];
-    if (netGainPerItemAuto !== 0 || netGainPerItemManual !== 0) {
-        footRows.push(['총 순수익 pt', pick(
-            signed(netGainPerItemManual, 'pt'),
-            signed(netGainPerItemAuto, 'pt')
-        )]);
-        footRows.push(['총 순수익 pt/분', pick(
-            signed(netGainPerMinManual, 'pt/min'),
-            signed(netGainPerMinAuto, 'pt/min')
-        )]);
+    if (ways.some((w) => w.netGain !== 0)) {
+        footRows.push(row('총 순수익 pt', (w) => signed(w.netGain, 'pt')));
+        footRows.push(row('총 순수익 pt/분', (w) => signed(w.netGainPerMin, 'pt/min')));
     }
 
     // Extra shop materials the tree consumes, appended to the same table so
@@ -888,14 +755,7 @@ export function renderDependencyTree(recipe) {
         return;
     }
 
-    const upstreamTree = window.IslandEngine.buildRecipeDependencyTree(
-        recipe.id,
-        state.recipeIndex,
-        state.recipeCategoryIndex,
-        state.dependencyGraph,
-        state.shopPurchaseData,
-        { useManualMode: true }
-    );
+    const upstreamTree = upstreamTreeOf(recipe, true);
     const downstreamTree = buildDownstreamTree(recipe.id);
 
     const upstreamCount = Math.max(calculateTreeStats(upstreamTree, 'dependencies').count - 1, 0);
@@ -1012,7 +872,7 @@ export function renderForestDependencies(nodes, depth = 0) {
         // Recipe node
         const item = window.IslandEngine.getItemInfo(node.recipe.item_id);
         const meta = `<span class="forest-tree__meta">${formatTime(node.recipe.workload)}</span>`;
-        const action = ` data-action="select-tree-recipe" data-recipe-id="${node.recipe.id}"`;
+        const action = ` data-action="select-modal-recipe" data-recipe-id="${node.recipe.id}"`;
         const children = node.dependencies?.length
             ? renderForestDependencies(node.dependencies, depth + 1)
             : '';
@@ -1033,14 +893,7 @@ export function renderForestDependencies(nodes, depth = 0) {
  * named by the section this tree sits in, so the root row omits it.
  */
 export function renderForestTree(recipe) {
-    const tree = window.IslandEngine.buildRecipeDependencyTree(
-        recipe.id,
-        state.recipeIndex,
-        state.recipeCategoryIndex,
-        state.dependencyGraph,
-        state.shopPurchaseData,
-        { useManualMode: false }
-    );
+    const tree = upstreamTreeOf(recipe, false);
 
     const stats = calculateTreeStats(tree, 'dependencies');
     const item = window.IslandEngine.getItemInfo(recipe.item_id);

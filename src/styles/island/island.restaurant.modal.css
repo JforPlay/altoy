@@ -353,56 +353,6 @@
     transition: opacity 0.2s;
 }
 
-.menu-option-ingredients img:hover {
-    z-index: 100;
-}
-
-/* Modal Ingredient Tooltip */
-.menu-option-ingredients img::before {
-    content: attr(data-name);
-    position: absolute;
-    bottom: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--overlay-opaque);
-    color: #fff;
-    padding: 0.4rem 0.7rem;
-    border-radius: var(--island-radius-sm);
-    font-size: 0.75rem;
-    font-weight: 600;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-    z-index: 1000;
-    box-shadow: 0 2px 8px var(--overlay-strong);
-}
-
-.menu-option-ingredients img:hover::before {
-    opacity: 1;
-}
-
-.menu-option-ingredients img::after {
-    content: '';
-    position: absolute;
-    bottom: calc(100% + 2px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: 0;
-    height: 0;
-    border-left: 6px solid transparent;
-    border-right: 6px solid transparent;
-    border-top: 6px solid var(--overlay-opaque);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-    z-index: 1000;
-}
-
-.menu-option-ingredients img:hover::after {
-    opacity: 1;
-}
-
 .menu-option-ingredients .more-count {
     font-size: 0.65rem;
     font-weight: 700;
@@ -508,74 +458,6 @@
     }
 }
 
-/* Planner Result Modal Specifics */
-.planner-modal-container {
-    max-width: 600px;
-    width: 90%;
-    background: var(--planner-bg);
-    border: 1px solid var(--island-border);
-    color: var(--planner-text);
-}
-
-.planner-modal-container .modal-header h3 {
-    color: var(--planner-text);
-}
-
-/* Planner Meal Summary */
-.planner-meal-summary {
-    margin-bottom: var(--island-spacing-lg);
-    background: var(--planner-surface);
-    border-radius: var(--island-radius-lg);
-    padding: var(--island-spacing-md);
-    border: 1px solid var(--highlight-soft);
-}
-
-.planner-meal-summary h4 {
-    margin: 0 0 var(--island-spacing-md) 0;
-    color: var(--island-accent);
-    font-size: 1rem;
-    border-bottom: 1px solid var(--highlight-soft);
-    padding-bottom: 0.5rem;
-}
-
-.planner-meal-list {
-    --grid-min: 200px;
-    --grid-gap: var(--island-spacing-md);
-}
-
-.planner-restaurant-group {
-    background: var(--overlay-medium);
-    border-radius: var(--island-radius-md);
-    padding: var(--island-spacing-sm);
-}
-
-.planner-restaurant-name {
-    font-weight: 700;
-    color: #ccc;
-    font-size: 0.9rem;
-    margin-bottom: 0.5rem;
-}
-
-.planner-meal-items {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.planner-meal-item {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.9rem;
-    margin-bottom: 0.25rem;
-    color: var(--planner-text);
-}
-
-.planner-meal-qty {
-    font-weight: 700;
-    color: var(--island-accent);
-    margin-right: 0.5rem;
-}
-
 /* .planner-section-title is styled by the global .section-title base +
    island.restaurant.planner.css hooks (CSS unify · Wave 2). The dead duplicate
    that lived here (overridden by planner.css's later import) was removed so it
@@ -635,13 +517,6 @@
     border-radius: 4px;
     box-shadow: 0 2px 4px var(--overlay-strong);
     border: none;
-}
-
-.ingredient-name {
-    font-size: 0.85rem;
-    color: #e0e0e0;
-    font-weight: 600;
-    line-height: 1.2;
 }
 
 /* Confirmation Modal Specifics */

@@ -720,13 +720,6 @@
     white-space: nowrap;
 }
 
-.material-quantity {
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: var(--island-accent);
-    font-family: 'Courier New', monospace;
-}
-
 /* ==========================================================================
    SKIN GALLERY
    ========================================================================== */

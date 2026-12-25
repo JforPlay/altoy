@@ -51,16 +51,16 @@
 }
 
 .category-filter-btn:hover {
-    background: var(--category-color, var(--island-accent))20;
+    background: color-mix(in srgb, var(--category-color, var(--island-accent)) 13%, transparent);
     border-color: var(--category-color, var(--island-accent));
     color: var(--category-color, var(--island-accent));
 }
 
 .category-filter-btn.active {
-    background: var(--category-color, var(--island-accent))20;
+    background: color-mix(in srgb, var(--category-color, var(--island-accent)) 13%, transparent);
     border-color: var(--category-color, var(--island-accent));
     color: var(--category-color, var(--island-accent));
-    box-shadow: 0 0 0 3px var(--category-color, var(--island-accent))20;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--category-color, var(--island-accent)) 13%, transparent);
 }
 
 /* ==========================================================================

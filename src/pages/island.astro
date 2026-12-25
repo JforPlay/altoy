@@ -300,7 +300,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
 
     <div id="dependency-modal" class="recipe-modal hidden">
-        <div class="modal-overlay"></div>
+        <div class="modal-overlay modal-backdrop"></div>
         <div class="modal-container">
             <div class="modal-header">
                 <h3 id="modal-title">Recipe Dependencies</h3>
@@ -309,22 +309,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 </button>
             </div>
             <div class="modal-content scroll-styled" id="modal-content"></div>
-        </div>
-    </div>
-
-    <div id="planner-modal" class="recipe-modal hidden">
-        <div class="modal-overlay"></div>
-        <div class="modal-container planner-modal-container">
-            <div class="modal-header">
-                <h3>
-                    <span class="material-symbols-outlined">event_note</span>
-                    일일 식단 계획
-                </h3>
-                <button class="btn btn-close" id="planner-modal-close" type="button" aria-label="Close">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-            <div class="modal-content scroll-styled" id="planner-modal-content"></div>
         </div>
     </div>
 
