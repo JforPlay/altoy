@@ -21,11 +21,6 @@ const state = {
 
 // ===== Playback =====
 
-/** Sync the volume icon class with the current global volume level. */
-function init() {
-    updateVolumeIcon();
-}
-
 /**
  * Observe the shared audio element so a UI can follow playback it did not start.
  * The callback receives `{ playing, label, currentTime, duration }` on play, on
@@ -182,18 +177,14 @@ function handleVolumeChange(event) {
  * Picks between mute, low, and high icon classes based on three thresholds (0 / < 0.5 / ≥ 0.5).
  */
 function updateVolumeIcon() {
-    const volumeIcons = document.querySelectorAll('.volume-icon');
-    const volume = state.globalVolume;
+    document.querySelectorAll('.volume-icon').forEach(icon => { icon.className = volumeIconClass(); });
+}
 
-    volumeIcons.forEach(icon => {
-        if (volume === 0) {
-            icon.className = 'fas fa-volume-mute volume-icon';
-        } else if (volume < 0.5) {
-            icon.className = 'fas fa-volume-down volume-icon';
-        } else {
-            icon.className = 'fas fa-volume-up volume-icon';
-        }
-    });
+function volumeIconClass() {
+    const volume = state.globalVolume;
+    // Full names, so tests/infra/icons.test.mjs can see them.
+    const icon = volume === 0 ? 'fas fa-volume-mute' : volume < 0.5 ? 'fas fa-volume-down' : 'fas fa-volume-up';
+    return `${icon} volume-icon`;
 }
 
 // Volume DOM helpers — build and wire the slider UI
@@ -207,7 +198,7 @@ function createVolumeControlElement() {
     const container = document.createElement('div');
     container.className = 'volume-control-container';
 
-    const icon = createIcon('fas fa-volume-up volume-icon');
+    const icon = createIcon(volumeIconClass());
 
     const slider = document.createElement('input');
     slider.type = 'range';
@@ -243,7 +234,6 @@ function attachVolumeListeners() {
 // ===== Exports =====
 
 export {
-    init,
     stopCurrentAudio,
     handlePlayClick,
     subscribePlayback,

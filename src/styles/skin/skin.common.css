@@ -24,16 +24,7 @@
   }
 }
 
-.skeleton-card {
-  background: var(--bg-elevated);
-  border-radius: var(--radius-lg);
-  padding: var(--spacing-lg);
-  margin-bottom: var(--spacing-lg);
-  border: 1px solid var(--border-color);
-}
-
-.skeleton-line,
-.skeleton-element {
+.skeleton-line {
   background: linear-gradient(
     90deg,
     var(--bg-primary) 25%,
@@ -73,10 +64,6 @@
   width: 80%;
 }
 
-.skeleton-gallery {
-  aspect-ratio: 22 / 14;
-}
-
 .skeleton-image {
   width: 100%;
   height: 100%;
@@ -103,7 +90,6 @@
    Visual base for full-viewport image popups. Each page keeps its own
    activation strategy (`.image-popup` toggles opacity/visibility,
    `.lightbox-modal` toggles display) in its own CSS file. */
-.image-popup,
 .lightbox-modal {
   position: fixed;
   inset: 0;
@@ -125,12 +111,7 @@
   }
 }
 
-body.dark-mode .skeleton-card {
-  background: var(--bg-secondary);
-}
-
-body.dark-mode .skeleton-line,
-body.dark-mode .skeleton-element {
+body.dark-mode .skeleton-line {
   background: linear-gradient(
     90deg,
     var(--bg-tertiary) 25%,

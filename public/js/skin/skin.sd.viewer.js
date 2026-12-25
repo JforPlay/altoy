@@ -34,8 +34,6 @@ let orbitsForcedHiddenBySkinEvent = false;
 // load so that an in-flight loader resolving against a stale token can self-abort.
 let characterLoadToken = 0;
 let orbitLoadToken = 0;
-let resizeObserver = null;
-let resizeFallbackHandler = null;
 let lastCanvasWidth = 0;
 let lastCanvasHeight = 0;
 
@@ -109,11 +107,9 @@ function setupResizeHandler(container) {
     }, 100);
 
     if ('ResizeObserver' in window) {
-        resizeObserver = new ResizeObserver(resizeCanvas);
-        resizeObserver.observe(container);
+        new ResizeObserver(resizeCanvas).observe(container);
     } else {
-        resizeFallbackHandler = resizeCanvas;
-        window.addEventListener('resize', resizeFallbackHandler);
+        window.addEventListener('resize', resizeCanvas);
     }
 }
 
@@ -204,29 +200,34 @@ equipSelect.addEventListener('change', (e) => {
 // ===== Spine Loading =====
 
 /**
- * Fetch and parse a spine skeleton from .atlas, .skel, and .png files at basePath.
+ * Fetch and parse a spine skeleton from .atlas, .skel, and the atlas's page images at basePath.
  * Assembles a PixiJS Spine object ready to add to the stage.
  */
 async function loadSpine(basePath) {
     const atlasUrl = `${basePath}.atlas`;
     const skelUrl = `${basePath}.skel`;
-    const pngUrl = `${basePath}.png`;
+    const folder = basePath.slice(0, basePath.lastIndexOf('/') + 1);
 
-    const [atlasText, skelData, pngTexture] = await Promise.all([
-        fetchText(atlasUrl),
+    // An atlas names its page images; most have one, 케이보다이 has two.
+    const [[atlasText, pages], skelData] = await Promise.all([
+        fetchText(atlasUrl).then(async (text) => [text, new Map(await Promise.all(
+            text.match(/^\S.*\.png(?=\s*$)/gm).map(async (page) => [page, await loadTexture(folder + page)])
+        ))]),
         fetchArrayBuffer(skelUrl),
-        loadTexture(pngUrl)
     ]);
 
-    const spineAtlas = new PIXI.spine.core.TextureAtlas(atlasText, (path, callback) => {
-        callback(pngTexture);
+    const spineAtlas = new PIXI.spine.core.TextureAtlas(atlasText, (page, callback) => {
+        callback(pages.get(page));
     });
 
     const atlasLoader = new PIXI.spine.core.AtlasAttachmentLoader(spineAtlas);
     const parser = new PIXI.spine.core.SkeletonBinary(atlasLoader);
     const skeletonData = parser.readSkeletonData(new Uint8Array(skelData));
 
-    return new PIXI.spine.Spine(skeletonData);
+    const spine = new PIXI.spine.Spine(skeletonData);
+    spine.scale.set(scaleEl.value / 100);
+    spine.state.timeScale = speedEl.value / 100;
+    return spine;
 }
 
 async function fetchText(url) {
@@ -379,23 +380,25 @@ async function loadOrbit(orbitName) {
     }
 }
 
-function updateDisplay() {
-    if (currentSpine) currentSpine.visible = (displayMode === 'character' || displayMode === 'both');
-
+function updateOrbitVisibility() {
     // In 'both' mode, orbits hide when the character is playing an animation
     // listed in orbit_hidden_action, or when a skin_off event has fired.
     // In 'equip' mode they always show (no character to gate on).
-    const orbitVisibleByMode = (displayMode === 'equip' || displayMode === 'both');
-    const orbitHiddenByAction = displayMode === 'both' && isOrbitHiddenByCharAction();
-    const orbitsVisible = orbitVisibleByMode && !orbitHiddenByAction;
+    const visible = displayMode === 'equip' || (displayMode === 'both' && !isOrbitHiddenByCharAction());
+    multiOrbit.forEach(orbit => { orbit.visible = visible; });
+}
 
-    multiOrbit.forEach(orbit => {
-        orbit.visible = orbitsVisible;
-        if (displayMode === 'equip') {
+/** Full refresh, lists included. Mid-play changes call updateOrbitVisibility instead, which keeps the picked row. */
+function updateDisplay() {
+    if (currentSpine) currentSpine.visible = (displayMode === 'character' || displayMode === 'both');
+
+    updateOrbitVisibility();
+    if (displayMode === 'equip') {
+        multiOrbit.forEach(orbit => {
             orbit.x = app.screen.width / 2;
             orbit.y = app.screen.height / 2;
-        }
-    });
+        });
+    }
 
     let listSource = null;
     if ((displayMode === 'character' || displayMode === 'both') && currentSpine) {
@@ -432,7 +435,7 @@ function playCharacterAnimation(animationName, loop) {
     // skin_off persistence is per-animation in-game; clear it whenever a new
     // animation starts so a fresh play doesn't inherit the previous track's flag.
     orbitsForcedHiddenBySkinEvent = false;
-    updateDisplay();
+    updateOrbitVisibility();
 }
 
 /**
@@ -445,10 +448,10 @@ function attachCharacterEventListener(spine) {
             const name = event?.data?.name;
             if (name === 'skin_on') {
                 orbitsForcedHiddenBySkinEvent = false;
-                updateDisplay();
+                updateOrbitVisibility();
             } else if (name === 'skin_off') {
                 orbitsForcedHiddenBySkinEvent = true;
-                updateDisplay();
+                updateOrbitVisibility();
             }
         },
     });
@@ -725,18 +728,4 @@ document.getElementById('resetBtn').addEventListener('click', () => {
     multiOrbit.forEach(orbit => orbit.scale.set(1));
     scaleEl.value = 100;
     scaleValueEl.textContent = 100;
-});
-
-// pagehide is more reliable than beforeunload (fires on bfcache evict and on mobile close);
-// we only release the ResizeObserver and resize listener — the browser reclaims the WebGL
-// context on its own and a heavy app.destroy() here would block bfcache eligibility.
-window.addEventListener('pagehide', () => {
-    if (resizeObserver) {
-        resizeObserver.disconnect();
-        resizeObserver = null;
-    }
-    if (resizeFallbackHandler) {
-        window.removeEventListener('resize', resizeFallbackHandler);
-        resizeFallbackHandler = null;
-    }
 });

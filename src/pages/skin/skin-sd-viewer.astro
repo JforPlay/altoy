@@ -11,9 +11,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <Layout title="벽람항로 설비스킨 뷰어" theme="accent" {base}>
     <Fragment slot="head">
-        <script is:inline src="https://cdn.jsdelivr.net/npm/pixi.js@5.3.12/dist/pixi.min.js"></script>
+        <script is:inline src="https://cdn.jsdelivr.net/npm/pixi.js@5.3.12/dist/pixi.min.js" integrity="sha384-UCCLyLqrZUWoOXfLq7szPwkC8XlfDS5J8qO01dZYyaTiOpUN3fxR7ty8BaJ+LRIP" crossorigin="anonymous"></script>
         <!-- Patches PIXI's ShaderSystem so it doesn't use new Function() — required under our strict CSP (no 'unsafe-eval'). Must load before pixi-spine. -->
-        <script is:inline src="https://cdn.jsdelivr.net/npm/@pixi/unsafe-eval@5.3.12/dist/unsafe-eval.min.js"></script>
+        <script is:inline src="https://cdn.jsdelivr.net/npm/@pixi/unsafe-eval@5.3.12/dist/unsafe-eval.min.js" integrity="sha384-+dxGP386ISOe4zwsoM3UUVmFMU7o7L94EGGpKhFBObqiGGHgN+hzjnUQIafRAZPF" crossorigin="anonymous"></script>
+        <!-- No integrity hash: jsDelivr minifies this file itself, so its bytes may change. -->
         <script is:inline src="https://cdn.jsdelivr.net/npm/pixi-spine@2.1.14/dist/pixi-spine.min.js"></script>
     </Fragment>
 

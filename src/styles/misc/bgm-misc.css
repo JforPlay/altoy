@@ -301,7 +301,6 @@ body {
 }
 
 .bgm-misc-play.playing {
-    background: linear-gradient(135deg, var(--accent-blue), var(--primary-color));
     animation: bgm-misc-playing-pulse 1.2s ease-in-out infinite;
 }
 

@@ -46,7 +46,6 @@ const COLORS = {
     selectionBorder: 'rgba(100, 150, 255, 0.8)',
     hover: 'rgba(255, 255, 255, 0.08)',
     occupiedCell: 'rgba(180, 140, 100, 0.15)',
-    wallEdge: 'rgba(100, 120, 160, 0.2)',
     placeholderFill: 'rgba(100, 120, 160, 0.25)',
     placeholderStroke: 'rgba(100, 120, 160, 0.5)',
     placeholderText: 'rgba(200, 210, 230, 0.8)',
@@ -94,11 +93,30 @@ export function startDrag(furnitureId) {
 
 /** Cancel an in-progress drag-from-panel, resetting all drag state. */
 export function cancelDrag() {
+    if (dragPlacedItem) releasePlacedItem(false);
     dragFurnitureId = null;
-    dragPlacedItem = null;
-    dragPlacedOffset = null;
     canvas.parentElement.classList.remove('place-ready');
     canvas.parentElement.classList.remove('drag-active');
+}
+
+/** Let go of a grabbed item: on the hovered cell when `drop` and it fits, else where it was. */
+function releasePlacedItem(drop) {
+    const { idx } = dragPlacedItem;
+    const item = state.grid.placed[idx];
+    if (item) {
+        if (drop && hoverCell && canPlace(item.furnitureId, hoverCell.x, hoverCell.y, dragRotated, idx)) {
+            item.x = hoverCell.x;
+            item.y = hoverCell.y;
+            item.rotated = dragRotated;
+        }
+        addToOccupancy(item, idx);
+    }
+    dragPlacedItem = null;
+    dragPlacedOffset = null;
+    dragFurnitureId = null;
+    canvas.parentElement.classList.remove('place-ready');
+    updateStats();
+    updateToolbarState();
 }
 
 /** Begin click-to-place mode (touch/mobile fallback for drag). */
@@ -115,11 +133,13 @@ export function cancelPlacementMode() {
 }
 
 /**
- * Rotate the selected placed item 90°, or toggle drag ghost rotation if
- * placement mode is active. Reverts if the rotated position would be invalid.
+ * Rotate the item being placed or dragged; with none, the selected placed item
+ * (reverted if the rotated position would be invalid).
  */
 export function rotateSelected() {
-    if (state.selected !== null) {
+    if (dragFurnitureId !== null) {
+        if (getFurniture(dragFurnitureId)?.canRotate) dragRotated = !dragRotated;
+    } else if (state.selected !== null) {
         const item = state.grid.placed[state.selected];
         if (!item) return;
         const furniture = getFurniture(item.furnitureId);
@@ -137,8 +157,6 @@ export function rotateSelected() {
             addToOccupancy(item, state.selected);
         }
         updateStats();
-    } else if (dragFurnitureId !== null) {
-        dragRotated = !dragRotated;
     }
 }
 
@@ -621,7 +639,7 @@ function findPlacedItemAt(gx, gy) {
 function bindEvents() {
     canvas.addEventListener('mousemove', handleMouseMove);
     canvas.addEventListener('mousedown', handleMouseDown);
-    canvas.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('mouseup', handleMouseUp); // a drag may end outside the canvas
     canvas.addEventListener('mouseleave', handleMouseLeave);
     canvas.addEventListener('wheel', handleWheel, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -747,25 +765,7 @@ function handleMouseUp(e) {
         return;
     }
 
-    if (dragPlacedItem) {
-        const item = state.grid.placed[dragPlacedItem.idx];
-        if (item && hoverCell) {
-            const adjustedX = hoverCell.x;
-            const adjustedY = hoverCell.y;
-            if (canPlace(item.furnitureId, adjustedX, adjustedY, dragRotated, dragPlacedItem.idx)) {
-                item.x = adjustedX;
-                item.y = adjustedY;
-                item.rotated = dragRotated;
-            }
-            addToOccupancy(item, dragPlacedItem.idx);
-        }
-        dragPlacedItem = null;
-        dragPlacedOffset = null;
-        dragFurnitureId = null;
-        canvas.parentElement.classList.remove('place-ready');
-        updateStats();
-        updateToolbarState();
-    }
+    if (dragPlacedItem) releasePlacedItem(true);
 }
 
 function handleMouseLeave() {
@@ -834,7 +834,6 @@ function zoomAt(sx, sy, delta) {
 function updateStats() {
     const comfort = getComfort();
     const count = state.grid.placed.filter(Boolean).length;
-    state.comfort = comfort;
     if (state.elements.comfortValue) state.elements.comfortValue.textContent = comfort;
     if (state.elements.itemCount) state.elements.itemCount.textContent = count;
 }

@@ -10,7 +10,7 @@
  * skin.list.quick.js (빠른 필터 editor), skin.list.drawer.js.
  */
 import { debounce, fetchJSONWithCache, getStorageItem, setStorageItem, syncedStorage, loadPageData,
-    requireElements, resolveUrl, normalizeRomanNumerals } from '../utils.js';
+    requireElements, resolveUrl, shipgirlInfoUrl, normalizeRomanNumerals } from '../utils.js';
 import { loadReleaseDates } from './skin.data.js';
 import { baseGid } from './skin.gid.js';
 import { SORTS, OWN_OPTIONS, enrich, createFacets, filterAndCount, money, groupBy, stateFromParams, paramsFromState,
@@ -93,8 +93,7 @@ function createStore(skins, facets, state) {
         /** 함순이 DB link, by the base skin's gid: an alt-block skin's own id names no ship. */
         shipUrl(s) {
             const gid = baseGid(skins.filter((o) => o.char === s.char).map((o) => o.id));
-            const name = encodeURIComponent(normalizeRomanNumerals(s.char));
-            return resolveUrl(`shipgirl/shipgirl-info/?ship=${name}${gid != null ? `&gid=${gid}` : ''}`);
+            return shipgirlInfoUrl(normalizeRomanNumerals(s.char), gid);
         },
     };
 }

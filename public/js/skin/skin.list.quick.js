@@ -74,7 +74,7 @@ export function createQuick(core, onChange) {
         open() {
             if (!built) build();
             sync();
-            openModal(MODAL_ID, { restoreFocus: true, focusFirst: true });
+            openModal(MODAL_ID, { focusFirst: true });
         },
     };
 }

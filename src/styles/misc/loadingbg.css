@@ -8,7 +8,6 @@
 
 :root {
   --primary: #6366f1;
-  --primary-dark: #4f46e5;
   --bg-dark: #f8fafc;
   --bg-medium: #f1f5f9;
   --bg-light: #e2e8f0;
@@ -336,12 +335,6 @@ body {
 
 /* ===== Loading State ===== */
 /* #loading → canonical .page-status--overlay (components/status.css) */
-
-.loading-detail {
-  margin-top: 0.5rem;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
 
 /* ===== Responsive / Media Queries ===== */
 

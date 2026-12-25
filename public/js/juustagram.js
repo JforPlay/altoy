@@ -610,16 +610,4 @@ document.addEventListener('DOMContentLoaded', () => {
         preview.style.left = `${newX}px`;
         preview.style.top = `${newY}px`;
     });
-
-    window.addEventListener('pagehide', () => {
-        if (lazyImageObserver) lazyImageObserver.disconnect();
-        imagePreview.remove();
-        // Release the bulky data maps so bfcache snapshots and long-lived tabs
-        // don't pin ~1.1MB of full posts data after navigation.
-        fullPostsData = null;
-        fullPostsPromise = null;
-        postsData = {};
-        shipgirlDataMap = {};
-        shipgroupTemplateMap = {};
-    }, { once: true });
 });

@@ -273,6 +273,6 @@ test('player rehydrates volume from storage', () => {
     audio.volume = 1;
     const stored = { queue: [], repeat: 'off', shuffle: false, volume: 0.25 };
     const storage = { load: () => stored, save: () => {} };
-    const player = createPlayer({ audioEl: audio, storage, resolveTrack: () => null });
+    createPlayer({ audioEl: audio, storage, resolveTrack: () => null });
     assert.equal(audio.volume, 0.25);
 });

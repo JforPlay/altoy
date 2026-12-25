@@ -286,17 +286,19 @@ function updateSearchEmptyState(isEmpty) {
 
 // ===== Placement Selection (click-to-place, touch fallback) =====
 
+/** Also called when the grid ends placement mode itself (Escape). */
+export function clearPlacementHighlight() {
+    const prev = state.elements.themeList.querySelector('.furniture-icon-wrapper.selected');
+    prev?.classList.remove('selected');
+    prev?.setAttribute('aria-pressed', 'false');
+}
+
 /**
  * Toggle click-to-place mode for a furniture item.
  * Clicking the same item again deselects and cancels placement mode.
  */
 function selectForPlacement(furnitureId) {
-    // Clear previous selection highlight
-    const prev = state.elements.themeList.querySelector('.furniture-icon-wrapper.selected');
-    if (prev) {
-        prev.classList.remove('selected');
-        prev.setAttribute('aria-pressed', 'false');
-    }
+    clearPlacementHighlight();
 
     if (state.selectedFurnitureId === furnitureId) {
         // Deselect

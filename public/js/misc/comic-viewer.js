@@ -134,13 +134,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         },
     });
 
-    window.addEventListener('pagehide', () => {
-        if (imageObserver) {
-            imageObserver.disconnect();
-            imageObserver = null;
-        }
-    }, { once: true });
-
     try {
         sortButton.disabled = true;
         renderStatus(gallery,'Loading comic images...');

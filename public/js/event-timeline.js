@@ -12,7 +12,7 @@ import {
     getStorageItem,
     normalizeRomanNumerals,
     renderStatus,
-    resolveUrl,
+    shipgirlInfoUrl,
     setStorageItem
 } from './utils.js';
 import { buildGroups, daysBetween, gapLabel, parseEventDate } from './event-timeline.groups.js';
@@ -108,20 +108,14 @@ async function loadData() {
         shipgirlNameMap = new Map();
         shipgirlByGid = new Map();
 
-        // ship_group_data can be an array (some scripts output it that way) or an object
-        // keyed by group id. Capture that key as the stable gid so the shipgirl-info link
-        // resolves by id, not by the (drift-prone) name. See reference_gid_linking.
-        const indexShipgirl = (shipgirl, key) => {
-            if (!shipgirl?.name) return;
+        // ship_group_data is keyed by group id. Capture that key as the stable gid so the
+        // shipgirl-info link resolves by id, not by the (drift-prone) name.
+        for (const [key, shipgirl] of Object.entries(shipgirlRawData || {})) {
+            if (!shipgirl?.name) continue;
             const gid = shipgirl.gid ?? shipgirl.id ?? shipgirl.group_id ?? key;
             const entry = { ...shipgirl, gid };
             shipgirlNameMap.set(normalizeRomanNumerals(shipgirl.name.trim()), entry);
-            if (gid != null) shipgirlByGid.set(String(gid), entry);
-        };
-        if (Array.isArray(shipgirlRawData)) {
-            shipgirlRawData.forEach(shipgirl => indexShipgirl(shipgirl, undefined));
-        } else if (shipgirlRawData && typeof shipgirlRawData === 'object') {
-            Object.entries(shipgirlRawData).forEach(([key, shipgirl]) => indexShipgirl(shipgirl, key));
+            shipgirlByGid.set(String(gid), entry);
         }
 
         eventData = eventData.filter(event => String(event?.ID || '').trim() !== '');
@@ -1071,12 +1065,6 @@ function findShipgirlByName(name) {
     return shipgirlNameMap.get(normalizedName) || null;
 }
 
-function shipgirlInfoUrl(name, gid) {
-    return resolveUrl(
-        `shipgirl/shipgirl-info/?ship=${encodeURIComponent(name)}${gid != null ? `&gid=${encodeURIComponent(gid)}` : ''}`
-    );
-}
-
 function getSafeExternalUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== 'string') return '';
     try {
@@ -1103,14 +1091,3 @@ function renderState(title, detail, type = 'empty') {
 }
 
 // Info popup and scroll-to-top are handled globally by global.script.js
-
-// Release ~700KB of cached event + ship data on page unload so the bfcache
-// snapshot doesn't pin them across navigations.
-window.addEventListener('pagehide', () => {
-    eventData = [];
-    shipgirlNameMap = new Map();
-    shipgirlByGid = new Map();
-    filteredEvents = [];
-    groups = new Map();
-    groupOf = new Map();
-}, { once: true });

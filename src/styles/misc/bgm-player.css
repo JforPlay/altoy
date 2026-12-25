@@ -26,9 +26,6 @@
   --accent-gradient-end: #e45c9f;
   --accent-color: #5e72e4;
   --shadow-color: rgba(0, 0, 0, 0.15);
-  --scrollbar-track: rgba(0, 0, 0, 0.05);
-  --scrollbar-thumb: rgba(0, 0, 0, 0.2);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.3);
 }
 
 /* Dark Theme */
@@ -54,9 +51,6 @@ body.dark-mode {
   --accent-gradient-end: #f093fb;
   --accent-color: #667eea;
   --shadow-color: rgba(0, 0, 0, 0.6);
-  --scrollbar-track: rgba(255, 255, 255, 0.05);
-  --scrollbar-thumb: rgba(255, 255, 255, 0.2);
-  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
 }
 
 * {
@@ -476,9 +470,16 @@ body.dark-mode #track-list li.playing .track-button {
 }
 
 #visualizer-canvas {
+  --viz-start: #5e72e4;
+  --viz-end: #825ee4;
   width: 100%;
   height: 100%;
   display: block;
+}
+
+body.dark-mode #visualizer-canvas {
+  --viz-start: #667eea;
+  --viz-end: #764ba2;
 }
 
 .visualizer-container::before {

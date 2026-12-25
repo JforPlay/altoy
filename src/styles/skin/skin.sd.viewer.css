@@ -14,6 +14,7 @@ body {
   border-radius: var(--radius-md);
   padding: 30px;
   box-shadow: 0 20px 60px var(--overlay-light);
+  box-sizing: border-box;
   max-width: 1400px;
   width: 95%;
   margin: 20px auto;
@@ -100,13 +101,6 @@ body {
 
 .container input[type="checkbox"] {
   margin-right: 8px;
-}
-
-.container .range-value {
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 13px;
-  margin-bottom: 8px;
 }
 
 /* Command buttons (display-mode / play / pause / reset) migrated to canonical
@@ -197,17 +191,6 @@ body {
   color: #721c24;
 }
 
-.container .file-status {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-top: 3px;
-}
-
-.container .file-status.loaded {
-  color: var(--success-color);
-  font-weight: 600;
-}
-
 @media (max-width: 1024px) {
   .container .viewer-section {
     grid-template-columns: 1fr;
@@ -272,10 +255,6 @@ body.dark-mode select {
   color: var(--text-secondary);
 }
 
-body.dark-mode .range-value {
-  color: var(--text-muted);
-}
-
 body.dark-mode .animation-list,
 body.dark-mode .skin-list {
   background: var(--bg-secondary);
@@ -291,8 +270,4 @@ body.dark-mode .skin-item {
 body.dark-mode .animation-item:hover,
 body.dark-mode .skin-item:hover {
   background: var(--bg-elevated);
-}
-
-body.dark-mode .file-status {
-  color: var(--text-muted);
 }

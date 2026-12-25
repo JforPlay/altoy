@@ -13,13 +13,11 @@ body {
 /* --- Valentine-specific variables (reuse skin.common tokens) --- */
 :root {
   --val-accent: #d14d6a;
-  --val-accent-hover: #b8405a;
   --val-accent-light: rgba(209, 77, 106, 0.1);
 }
 
 body.dark-mode {
   --val-accent: #e8587a;
-  --val-accent-hover: #d14467;
   --val-accent-light: rgba(232, 88, 122, 0.15);
 }
 

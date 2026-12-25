@@ -234,7 +234,7 @@ async function init() {
         vList = flat;
         vIdx = i;
         viewerOpen = true;
-        openModal('rc-viewer', { restoreFocus: true, focusFirst: true });
+        openModal('rc-viewer', { focusFirst: true });
         showArt();
     }
     const step = (d) => { vIdx = (vIdx + d + vList.length) % vList.length; showArt(); };
@@ -307,7 +307,7 @@ async function init() {
     // 사용법 popup: opens by itself on the first 투표 모드 entry, then from the tray's 사용법 (always in view)
     // or the intro's 사용법 보기.
     setupModal('rc-howto', { restoreFocus: true });
-    const showHowto = () => openModal('rc-howto', { restoreFocus: true, focusFirst: true });
+    const showHowto = () => openModal('rc-howto', { focusFirst: true });
     el.help.addEventListener('click', showHowto);
 
     // Required questions left empty: the first press warns and scrolls there, the second opens the form

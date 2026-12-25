@@ -17,7 +17,7 @@ import {
     escapeHtml, createImg, IMG_FALLBACKS, renderStatus, showElement, hideElement, createIcon
 } from '../utils.js';
 import { ensureExpressionManifest } from '../expression-manifest.js';
-import { init as initSkinAudio, stopCurrentAudio, handlePlayClick, createVolumeControlElement, attachVolumeListeners } from './skin.audio.js';
+import { stopCurrentAudio, handlePlayClick, createVolumeControlElement, attachVolumeListeners } from './skin.audio.js';
 import { init as initSkinExpression, setManifest, renderImageGallery } from './skin.expression.js';
 
 const EMPTY_TEXT = '현재 KR과 CN 컨텐츠 차이가 없습니다';
@@ -33,7 +33,7 @@ const VIEWER_IMAGE_KEYS = {
 };
 
 const els = {};
-const state = { doc: null, maps: null, skinsById: new Map(), view: null, selectedSkinId: null, manifestReady: null };
+const state = { doc: null, maps: null, skinsById: new Map(), view: null, selectedSkinId: null };
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -75,7 +75,6 @@ async function init() {
     els.status.replaceChildren();
 
     initSkinExpression();
-    initSkinAudio();
 
     els.shipGrid.innerHTML = data.doc.ships.map((ship) => renderShipCard(ship, data.maps)).join('');
     els.skinPicker.innerHTML = data.doc.skins.map(renderSkinTile).join('');
@@ -250,10 +249,7 @@ async function selectSkin(skinId, { scroll = false } = {}) {
 
     // Manifest is loaded on first selection, never at boot (expression-manifest.js contract);
     // a missing manifest degrades to the bare painting inside renderImageGallery.
-    if (!state.manifestReady) {
-        state.manifestReady = ensureExpressionManifest().then((manifest) => setManifest(manifest || {}));
-    }
-    await state.manifestReady;
+    setManifest((await ensureExpressionManifest()) || {});
     if (state.selectedSkinId !== String(skinId)) return;   // a later click won
 
     els.skinTitle.textContent = `${skin.ship_name} — ${skin.name}`;

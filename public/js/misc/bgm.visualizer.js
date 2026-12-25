@@ -1,16 +1,17 @@
 /**
- * bgm-misc.visualizer.js
- * Cosmetic visualizer for the bgm-misc sticky player. No Web Audio analysis —
- * pure triple-sine animation. Same vibe as bgm-player.js, sized for a bar.
+ * bgm.visualizer.js
+ * Cosmetic visualizer for bgm-player and the bgm-misc sticky bar. No Web Audio
+ * analysis — pure triple-sine animation.
  *
- * Colors are read from CSS custom properties once on start() and re-read when
- * the body's dark-mode class toggles (via utils.js onThemeChange). Cached
- * colors avoid recomputing per frame.
+ * Bar colors are the CSS custom properties --viz-start / --viz-end (default:
+ * --primary-color / --accent-blue), read once on start() and again when the
+ * theme changes, so nothing is recomputed per frame.
  */
 
 import { onThemeChange } from '../utils.js';
 
-export function createVisualizer(canvas, { barCount = 32 } = {}) {
+/** `glow` lights up bars above half height. */
+export function createVisualizer(canvas, { barCount = 32, gap = 1.5, glow = false } = {}) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return { start() {}, stop() {}, resize() {} };
 
@@ -20,10 +21,11 @@ export function createVisualizer(canvas, { barCount = 32 } = {}) {
     let themeSubscribed = false;
 
     function readColors() {
-        const style = getComputedStyle(document.body);
+        const style = getComputedStyle(canvas);
+        const read = (...names) => names.map((name) => style.getPropertyValue(name).trim()).find(Boolean);
         colors = {
-            start: style.getPropertyValue('--primary-color').trim() || '#5e72e4',
-            end: style.getPropertyValue('--accent-blue').trim() || '#825ee4',
+            start: read('--viz-start', '--primary-color') || '#5e72e4',
+            end: read('--viz-end', '--accent-blue') || '#825ee4',
         };
     }
 
@@ -33,6 +35,7 @@ export function createVisualizer(canvas, { barCount = 32 } = {}) {
         canvas.width = Math.max(1, Math.round(rect.width * ratio));
         canvas.height = Math.max(1, Math.round(rect.height * ratio));
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        if (colors && !running) frame(0.4); // sizing a canvas clears it
     }
 
     function frame(opacity = 1) {
@@ -43,7 +46,6 @@ export function createVisualizer(canvas, { barCount = 32 } = {}) {
         ctx.globalAlpha = opacity;
 
         const barW = w / barCount;
-        const gap = 1.5;
         const t = Date.now() / 1000;
         for (let i = 0; i < barCount; i++) {
             const w1 = Math.sin(t * 2 + i * 0.15) * 0.3;
@@ -57,7 +59,12 @@ export function createVisualizer(canvas, { barCount = 32 } = {}) {
             grad.addColorStop(0, colors.start);
             grad.addColorStop(1, colors.end);
             ctx.fillStyle = grad;
+            if (glow && bh > h * 0.5) {
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = colors.start;
+            }
             ctx.fillRect(x, y, barW - gap, bh);
+            ctx.shadowBlur = 0;
         }
         ctx.globalAlpha = 1;
     }

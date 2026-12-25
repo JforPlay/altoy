@@ -8,7 +8,7 @@
    Consumers: shipgirl-tracker (.tk-panel, .drawer--sheet), shipgirl-birthday (.upcoming-panel),
    equip-viewer (.equip-detail-panel), story reader settings (.reader-settings,
    + .drawer--sheet: a bottom sheet on phones). Exceptions (bespoke): dorm (docked desktop
-   + bottom-peek mobile), see dev/active/2026-06-17-css-wave3-interactive-design.md.
+   + bottom-peek mobile), see dev/archive/css-unify/2026-06-17-css-wave3-interactive-design.md.
    ========================================================================= */
 .drawer-backdrop {
   position: fixed;

@@ -11,7 +11,6 @@ body.chat-viewer {
   --bg-secondary: #ffffff;
   --bg-tertiary: #f0f0f0;
   --chat-border: #e0e0e0;
-  --border-hover: #5865f2;
 
   --chat-text: #1a1a1a;
   --chat-text-secondary: #666;
@@ -19,10 +18,6 @@ body.chat-viewer {
   --text-heading: #1a1a1a;
 
   --accent-primary: #5865f2;
-  --accent-hover: #4752c4;
-  --accent-light: #5865f2;
-  --accent-danger: #f44336;
-  --accent-danger-hover: #d32f2f;
 
   --player-bg: #bbdefb;
   --player-text: #0d47a1;
@@ -33,7 +28,6 @@ body.chat-viewer {
   --shadow-medium: rgba(0, 0, 0, 0.1);
 
   /* Accessibility */
-  --animation-duration: 0.3s;
 
   /* Search highlight + jump target, and the app-height knob (navbar + title + padding). */
   --chat-hit-bg: #ffe58a;
@@ -48,7 +42,6 @@ body.chat-viewer.dark-mode {
   --bg-secondary: #2f3136;
   --bg-tertiary: #292b2f;
   --chat-border: #40444b;
-  --border-hover: #7289da;
 
   --chat-text: #dcddde;
   --chat-text-secondary: #b9bbbe;
@@ -56,10 +49,6 @@ body.chat-viewer.dark-mode {
   --text-heading: #ffffff;
 
   --accent-primary: #5865f2;
-  --accent-hover: #4752c4;
-  --accent-light: #7289da;
-  --accent-danger: #f04747;
-  --accent-danger-hover: #d84040;
 
   --player-bg: #7289da;
   --player-text: #ffffff;
@@ -76,9 +65,6 @@ body.chat-viewer.dark-mode {
 
 /* Respect user's motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --animation-duration: 0.01ms;
-  }
   *,
   *::before,
   *::after {

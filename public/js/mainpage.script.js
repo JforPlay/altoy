@@ -9,6 +9,7 @@ import {
     createImgElement,
     DATA_FOR_TOY_BASE,
     getBasePath,
+    shipgirlInfoUrl,
     hideElement,
     getStorageItem,
     setStorageItem,
@@ -16,182 +17,83 @@ import {
     renderStatus
 } from './utils.js';
 
-// ===== Shared Carousel Utilities =====
+// ===== Carousels (hero + event banners) =====
+
+const AUTOPLAY_MS = 5000;
 
 /**
- * Shared carousel utilities to avoid code duplication
+ * Dots, arrows, swipe and autoplay for a track whose children are the slides.
+ * Autoplay rests while the pointer is over the carousel, a finger is on it, or the tab is hidden.
  */
-const CarouselUtils = {
-    /**
-     * Handle touch events for carousel swiping
-     * @param {HTMLElement} element - Element to attach touch handlers to
-     * @param {Function} onSwipeLeft - Callback for left swipe
-     * @param {Function} onSwipeRight - Callback for right swipe
-     * @param {Function} onTouchStart - Optional callback on touch start
-     * @param {Function} onTouchEnd - Optional callback on touch end
-     */
-    setupTouchHandlers(element, onSwipeLeft, onSwipeRight, onTouchStart, onTouchEnd) {
-        let touchStartX = 0;
-        let touchStartY = 0;
+function setupCarousel({ root, track, prev, next, dots, dotClass, dotLabel, start = 0 }) {
+    const slides = [...track.children];
+    let current = start;
+    let timer = null;
 
-        element.addEventListener('touchstart', (e) => {
-            touchStartX = e.changedTouches[0].screenX;
-            touchStartY = e.changedTouches[0].screenY;
-            if (onTouchStart) onTouchStart();
-        }, { passive: true });
+    const stop = () => { clearInterval(timer); timer = null; };
+    const play = () => {
+        stop();
+        if (!document.hidden && slides.length > 1) timer = setInterval(() => show(current + 1), AUTOPLAY_MS);
+    };
 
-        element.addEventListener('touchend', (e) => {
-            const touchEndX = e.changedTouches[0].screenX;
-            const touchEndY = e.changedTouches[0].screenY;
-
-            const deltaX = touchEndX - touchStartX;
-            const deltaY = touchEndY - touchStartY;
-
-            // Only trigger if horizontal swipe is dominant (prevents scroll interference)
-            if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
-                if (deltaX < 0) {
-                    onSwipeLeft();
-                } else {
-                    onSwipeRight();
-                }
-            }
-            if (onTouchEnd) onTouchEnd();
-        }, { passive: true });
-    },
-
-    /**
-     * Autoplay manager for carousels.
-     * `enabled` tracks intent so resume() (after a tab-visibility pause) only restarts
-     * if start()/reset() was the last call, not stop()/disable().
-     */
-    createAutoplay(callback, interval = 5000) {
-        let timer = null;
-        let enabled = false;
-
-        const clear = () => {
-            if (timer) {
-                clearInterval(timer);
-                timer = null;
-            }
-        };
-
-        return {
-            start() {
-                enabled = true;
-                clear();
-                if (!document.hidden) timer = setInterval(callback, interval);
-            },
-            stop: clear,
-            resume() {
-                if (enabled && !timer && !document.hidden) {
-                    timer = setInterval(callback, interval);
-                }
-            },
-            reset() { this.start(); },
-            disable() {
-                enabled = false;
-                clear();
-            }
-        };
-    }
-};
-
-function setButtonCurrent(button, isCurrent) {
-    button.classList.toggle('active', isCurrent);
-    button.setAttribute('aria-current', isCurrent ? 'true' : 'false');
-}
-
-// ===== Hero Carousel =====
-
-/**
- * Initialize the main hero image carousel with indicators, autoplay, and touch/mouse handlers.
- * Stops autoplay on hover; resumes when mouse leaves.
- */
-function initHeroCarousel() {
-    const carousel = document.querySelector('.hero-carousel');
-    if (!carousel) return;
-
-    const track = carousel.querySelector('.carousel-track');
-    const slides = Array.from(track?.children || []);
-    const nextButton = carousel.querySelector('.carousel-nav.next');
-    const prevButton = carousel.querySelector('.carousel-nav.prev');
-    const indicatorsContainer = carousel.querySelector('.carousel-indicators');
-
-    if (!track || slides.length === 0 || !indicatorsContainer) {
-        console.warn('[Hero Carousel] Elements not found');
-        return;
-    }
-
-    let currentIndex = slides.findIndex(slide => slide.classList.contains('active'));
-    if (currentIndex < 0) currentIndex = 0;
-    const totalSlides = slides.length;
-
-    indicatorsContainer.innerHTML = '';
-    const indicators = slides.map((_, index) => {
-        const indicator = document.createElement('button');
-        indicator.classList.add('indicator', 'pagination-dot');
-        indicator.setAttribute('aria-label', `Go to slide ${index + 1}`);
-        setButtonCurrent(indicator, index === currentIndex);
-        indicator.addEventListener('click', () => goToSlide(index));
-        indicatorsContainer.appendChild(indicator);
-        return indicator;
+    const buttons = slides.map((_, index) => {
+        const button = document.createElement('button');
+        button.className = `${dotClass} pagination-dot`;
+        button.setAttribute('aria-label', `${dotLabel} ${index + 1}`);
+        button.addEventListener('click', () => { show(index); play(); });
+        return button;
     });
+    dots.replaceChildren(...buttons);
 
-    function updateCarousel() {
+    function show(index) {
+        current = (index + slides.length) % slides.length;
         slides.forEach((slide, i) => {
-            const isActive = i === currentIndex;
-            slide.classList.toggle('active', isActive);
+            slide.classList.toggle('active', i === current);
             // `inert` covers focus exclusion, click suppression, and aria-hidden in one
             // attribute (Chrome 102+ / Firefox 112+ / Safari 15.5+).
-            slide.inert = !isActive;
+            slide.inert = i !== current;
         });
-        indicators.forEach((ind, i) => {
-            setButtonCurrent(ind, i === currentIndex);
+        buttons.forEach((button, i) => {
+            button.classList.toggle('active', i === current);
+            button.setAttribute('aria-current', String(i === current));
         });
-        track.style.transform = `translateX(${-100 * currentIndex}%)`;
+        track.style.transform = `translateX(${-100 * current}%)`;
     }
+    const step = (by) => { show(current + by); play(); };
 
-    function goToSlide(index) {
-        currentIndex = index;
-        updateCarousel();
-        autoplay.reset();
-    }
+    prev?.addEventListener('click', () => step(-1));
+    next?.addEventListener('click', () => step(1));
+    root.addEventListener('mouseenter', stop);
+    root.addEventListener('mouseleave', play);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : play()));
 
-    function nextSlide() {
-        currentIndex = (currentIndex + 1) % totalSlides;
-        updateCarousel();
-    }
+    let touch = null;
+    track.addEventListener('touchstart', (e) => { touch = e.changedTouches[0]; stop(); }, { passive: true });
+    track.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].screenX - touch.screenX;
+        const dy = e.changedTouches[0].screenY - touch.screenY;
+        // A mostly horizontal move of 50px+ is a swipe; anything else is the page scrolling.
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+        play();
+    }, { passive: true });
 
-    function prevSlide() {
-        currentIndex = (currentIndex - 1 + totalSlides) % totalSlides;
-        updateCarousel();
-    }
+    show(start);
+    play();
+}
 
-    const autoplay = CarouselUtils.createAutoplay(nextSlide, 5000);
-    const userNav = (action) => () => { action(); autoplay.reset(); };
-
-    nextButton?.addEventListener('click', userNav(nextSlide));
-    prevButton?.addEventListener('click', userNav(prevSlide));
-
-    carousel.addEventListener('mouseenter', () => autoplay.stop());
-    carousel.addEventListener('mouseleave', () => autoplay.start());
-
-    CarouselUtils.setupTouchHandlers(
-        track,
-        userNav(nextSlide),
-        userNav(prevSlide),
-        () => autoplay.stop(),
-        () => autoplay.reset()
-    );
-
-    updateCarousel();
-    autoplay.start();
-
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) autoplay.stop();
-        else autoplay.resume();
+function initHeroCarousel() {
+    const root = document.querySelector('.hero-carousel');
+    const track = root?.querySelector('.carousel-track');
+    const dots = root?.querySelector('.carousel-indicators');
+    if (!track?.children.length || !dots) return;
+    setupCarousel({
+        root, track, dots,
+        prev: root.querySelector('.carousel-nav.prev'),
+        next: root.querySelector('.carousel-nav.next'),
+        dotClass: 'indicator',
+        dotLabel: 'Go to slide',
+        start: Math.max(0, [...track.children].findIndex((slide) => slide.classList.contains('active')))
     });
-    window.addEventListener('pagehide', () => autoplay.disable(), { once: true });
 }
 
 // ===== Event Banner Carousel =====
@@ -218,13 +120,6 @@ const EventCarousel = (function () {
     // forces a fresh fetch for users still holding the 30-min stale-cache entry.
     const CACHE_KEY = 'eventBannersCacheV2';
     const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
-
-    let currentIndex = 0;
-    let banners = [];
-    let autoplay = null;
-    let indicators = [];
-    let initializedControls = false;
-    let visibilityHandlerBound = false;
 
     // Maps banner.type integers to Korean display labels
     const typeNames = {
@@ -302,51 +197,6 @@ const EventCarousel = (function () {
         return bannerDiv;
     }
 
-    function createIndicator(index) {
-        const indicator = document.createElement('button');
-        indicator.className = 'event-indicator pagination-dot';
-        indicator.setAttribute('aria-label', `Go to event ${index + 1}`);
-        setButtonCurrent(indicator, index === 0);
-        indicator.addEventListener('click', () => goToSlide(index));
-        return indicator;
-    }
-
-    function updateCarousel() {
-        const track = document.querySelector('.event-carousel-track');
-        if (!track || banners.length === 0) return;
-        track.style.transform = `translateX(${-100 * currentIndex}%)`;
-
-        indicators.forEach((indicator, index) => {
-            setButtonCurrent(indicator, index === currentIndex);
-        });
-    }
-
-    function goToSlide(index) {
-        currentIndex = index;
-        updateCarousel();
-        autoplay?.reset();
-    }
-
-    function nextSlide() {
-        currentIndex = (currentIndex + 1) % banners.length;
-        updateCarousel();
-    }
-
-    function prevSlide() {
-        currentIndex = (currentIndex - 1 + banners.length) % banners.length;
-        updateCarousel();
-    }
-
-    // Wraps a slide change so user-triggered navigation also resets the autoplay timer.
-    function userNav(action) {
-        return () => { action(); autoplay?.reset(); };
-    }
-
-    function handleVisibilityChange() {
-        if (document.hidden) autoplay?.stop();
-        else autoplay?.resume();
-    }
-
     function showEmptyState() {
         const track = document.querySelector('.event-carousel-track');
         const prevButton = document.querySelector('.event-carousel-nav.prev');
@@ -407,13 +257,6 @@ const EventCarousel = (function () {
             return;
         }
 
-        // Defensive cleanup if loadBanners is ever called more than once:
-        // stop any prior interval so it can't keep firing without a reference.
-        if (autoplay) {
-            autoplay.stop();
-            autoplay = null;
-        }
-
         try {
             let data = getCachedData();
 
@@ -424,7 +267,7 @@ const EventCarousel = (function () {
                 setCachedData(data);
             }
 
-            banners = Object.values(data || {})
+            const banners = Object.values(data || {})
                 .filter(banner => banner && banner.pic)
                 .filter(banner => isActiveBanner(banner))
                 .sort((a, b) => {
@@ -439,57 +282,21 @@ const EventCarousel = (function () {
                 return;
             }
 
-            track.replaceChildren();
-            indicatorsContainer.replaceChildren();
-
-            indicators = banners.map((banner, index) => {
-                track.appendChild(createBannerElement(banner));
-                const indicator = createIndicator(index);
-                indicatorsContainer.appendChild(indicator);
-                return indicator;
-            });
-
-            currentIndex = 0;
-
             const hasMultiple = banners.length > 1;
             if (prevButton) prevButton.style.display = hasMultiple ? 'flex' : 'none';
             if (nextButton) nextButton.style.display = hasMultiple ? 'flex' : 'none';
             indicatorsContainer.style.display = hasMultiple ? '' : 'none';
 
-            if (!hasMultiple) {
-                updateCarousel();
-                return;
-            }
-
-            if (!initializedControls) {
-                prevButton?.addEventListener('click', userNav(prevSlide));
-                nextButton?.addEventListener('click', userNav(nextSlide));
-
-                const carousel = document.querySelector('.event-carousel');
-                if (carousel) {
-                    carousel.addEventListener('mouseenter', () => autoplay?.stop());
-                    carousel.addEventListener('mouseleave', () => autoplay?.start());
-                }
-
-                CarouselUtils.setupTouchHandlers(
-                    track,
-                    userNav(nextSlide),
-                    userNav(prevSlide),
-                    () => autoplay?.stop(),
-                    () => autoplay?.reset()
-                );
-
-                initializedControls = true;
-            }
-
-            autoplay = CarouselUtils.createAutoplay(nextSlide, 5000);
-            if (!visibilityHandlerBound) {
-                document.addEventListener('visibilitychange', handleVisibilityChange);
-                visibilityHandlerBound = true;
-            }
-            updateCarousel();
-            autoplay.start();
-
+            track.replaceChildren(...banners.map(createBannerElement));
+            setupCarousel({
+                root: document.querySelector('.event-carousel') ?? track,
+                track,
+                dots: indicatorsContainer,
+                prev: prevButton,
+                next: nextButton,
+                dotClass: 'event-indicator',
+                dotLabel: 'Go to event'
+            });
         } catch (error) {
             console.error('[Event Carousel] Error loading banners:', error);
             // Repurpose the header loading slot into a compact error status
@@ -499,18 +306,7 @@ const EventCarousel = (function () {
         }
     }
 
-    function cleanup() {
-        if (autoplay) autoplay.disable();
-        if (visibilityHandlerBound) {
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
-            visibilityHandlerBound = false;
-        }
-    }
-
-    return {
-        init: loadBanners,
-        cleanup
-    };
+    return { init: loadBanners };
 })();
 
 // ===== Birthday Section =====
@@ -568,7 +364,6 @@ const BirthdaySection = (function () {
     }
 
     function renderBirthdayItem(item, showDate) {
-        const base = getBasePath();
         const name = item['룽섭 이름'] || item.name || 'Unknown';
         const rarity = item['레어도'];
         const icon = item.icon || '';
@@ -576,7 +371,7 @@ const BirthdaySection = (function () {
 
         const a = document.createElement('a');
         a.className = 'birthday-item';
-        a.href = `${base}/shipgirl/shipgirl-info/?ship=${encodeURIComponent(name)}${item.group_id != null ? `&gid=${encodeURIComponent(item.group_id)}` : ''}`;
+        a.href = shipgirlInfoUrl(name, item.group_id);
 
         const img = document.createElement('img');
         img.className = 'birthday-item-icon';
@@ -688,6 +483,4 @@ document.addEventListener('DOMContentLoaded', function () {
     EventCarousel.init();
     BirthdaySection.init();
     initCardAnimations();
-
-    window.addEventListener('pagehide', EventCarousel.cleanup, { once: true });
 });

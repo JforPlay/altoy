@@ -14,13 +14,9 @@
     --shadow-color: rgba(0, 0, 0, 0.1);
 
     /* Modern CSS: prefer reduced motion for accessibility */
-    --animation-duration: 0.2s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :root {
-        --animation-duration: 0.01ms;
-    }
     * {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;

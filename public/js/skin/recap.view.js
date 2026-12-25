@@ -5,7 +5,7 @@
  * per candidate), the 결과 view (poll totals: podiums, ranked bars, highlights) and the viewer caption. Pure string builders — every data value goes
  * through escapeHtml; the entry module (recap.page.js) owns state and events.
  */
-import { escapeHtml as esc, resolveUrl, normalizeRomanNumerals } from '../utils.js';
+import { escapeHtml as esc, resolveUrl, shipgirlInfoUrl, normalizeRomanNumerals } from '../utils.js';
 import { tier, title, optionText, weekday, FACETS, facetValues, rankResults, factionVotes, characterVotes,
     kstStamp, scaleAverage } from './recap.model.js';
 
@@ -20,7 +20,7 @@ export function sub(it) {
 
 /** 함순이 DB / 일러·대사 link for one item (gid-threaded). */
 export function detailUrl(it) {
-    if (it.kind === 'ship') return resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(it.name)}&gid=${it.gid}`);
+    if (it.kind === 'ship') return shipgirlInfoUrl(it.name, it.gid);
     const c = encodeURIComponent(normalizeRomanNumerals(it.char));
     return resolveUrl(`skin/skin-detail-viewer/?character=${c}&skin=${encodeURIComponent(it.full)}&gid=${it.gid}`);
 }

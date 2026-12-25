@@ -6,7 +6,7 @@
  */
 import { showToast, hideElement, loadPageData } from '../utils.js';
 import { setup as setupData, loadData } from './dorm.data.js';
-import { setup as setupPanel, init as initPanel } from './dorm.panel.js';
+import { setup as setupPanel, init as initPanel, clearPlacementHighlight } from './dorm.panel.js';
 import {
     setup as setupGrid, init as initGrid,
     startDrag, cancelDrag, startPlacementMode, cancelPlacementMode,
@@ -33,6 +33,7 @@ const state = {
     onPlacementSelect: (furnitureId) => startPlacementMode(furnitureId),
     onPlacementCancel: () => {
         state.selectedFurnitureId = null;
+        clearPlacementHighlight();
         cancelPlacementMode();
     },
 };

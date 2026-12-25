@@ -27,7 +27,7 @@ import {
     requireElements,
     getStorageItem,
     setStorageItem,
-    resolveUrl,
+    shipgirlInfoUrl,
 } from '../utils.js';
 import {
     init as initSkinData,
@@ -43,7 +43,6 @@ import {
 } from './skin.data.js';
 import { ensureExpressionManifest, ensureHxManifest } from '../expression-manifest.js';
 import {
-    init as initSkinAudio,
     stopCurrentAudio,
     handlePlayClick,
     subscribePlayback,
@@ -149,7 +148,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // ===== Boot =====
 
-    initSkinAudio();
     initStage();
 
     // Loading / empty / error states live in a node of THIS controller's own,
@@ -286,7 +284,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const name = currentCharName;
         if (name) {
             const gid = getCharacterGid(name);
-            const href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(name)}${gid != null ? `&gid=${gid}` : ''}`);
+            const href = shipgirlInfoUrl(name, gid);
             for (const a of [charDbLink, stageDbLink]) if (a) a.href = href;
             if (charDbLink) {
                 charDbLink.querySelector('.sdv-db-name')?.replaceChildren(name);

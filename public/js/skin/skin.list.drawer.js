@@ -88,15 +88,17 @@ export function createDrawer(core, pageRoot) {
         paintImg.removeAttribute('src');
         paintImg.classList.add('is-loading');
         paintImg.onload = () => { if (gen === paintGen) paintImg.classList.remove('is-loading'); };
-        openModal('sl-paint-modal', { restoreFocus: true, focusFirst: true });
-        const manifest = (await ensureExpressionManifest()) || {};
+        openModal('sl-paint-modal', { focusFirst: true });
+        const manifest = await ensureExpressionManifest();
         if (gen !== paintGen) return;
-        if (manifest[s.id]) {
+        if (manifest?.[s.id]) {
             const url = await composeDefaultPainting(s.id, manifest[s.id]);
             if (gen !== paintGen) { if (url) URL.revokeObjectURL(url); return; }
             if (url) { paintUrl = url; paintImg.src = url; return; }
         }
-        const chain = [s.img.replace(/\/skin_shipyard\/(\d+)\.webp$/, '/output_expressions/$1/painting.png'), s.asmr, s.img].filter(Boolean);
+        // Only a skin the manifest says has no faces is safe to show bare.
+        const bare = manifest && !manifest[s.id] && s.img.replace(/\/skin_shipyard\/(\d+)\.webp$/, '/output_expressions/$1/painting.png');
+        const chain = [bare, s.asmr, s.img].filter(Boolean);
         paintImg.onerror = () => { if (gen === paintGen && chain.length) paintImg.src = chain.shift(); };
         paintImg.src = chain.shift();
     }
@@ -115,7 +117,7 @@ export function createDrawer(core, pageRoot) {
                 h('span', null, gemImg(), fmt(m.gems)),
                 h('span', null, `약 ${fmt(m.krw)}원`),
                 h('span', null, `${m.truck.toFixed(2)} 깡트럭`)));
-        openModal('sl-share-modal', { restoreFocus: true, focusFirst: true });
+        openModal('sl-share-modal', { focusFirst: true });
     }
 
     // ----- one skin ----------------------------------------------------------

@@ -1,7 +1,7 @@
 /**
  * skin.detail.search.js
  * 함순이 찾아보기 + 랜덤 — the merged browse/random modal for /skin/skin-detail-viewer.
- * (Spec: dev/active/2026-09-21-skin-detail-viewer-renewal.md §6.)
+ * (Spec: dev/archive/skin-detail-viewer/2026-09-21-skin-detail-viewer-renewal.md §6.)
  *
  * ONE modal does both jobs on purpose. 「이 중에서 랜덤으로 보기」 always draws from the
  * CURRENTLY FILTERED set, so narrowing the filters is how a visitor narrows a random
@@ -299,7 +299,7 @@ export function initSearchModal({ onPick } = {}) {
 
     els.browseBtn.addEventListener('click', () => {
         els.browseBtn.setAttribute('aria-expanded', 'true');
-        openModal(MODAL_ID, { restoreFocus: true, focusFirst: false });
+        openModal(MODAL_ID, { focusFirst: false });
         // The name box is the natural entry point, and focusing it is also what
         // makes it discoverable next to five selects.
         els.name.focus();

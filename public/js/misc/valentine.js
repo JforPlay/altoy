@@ -60,22 +60,10 @@ async function loadData() {
         )
         : [];
 
-    // Build normalized name map for O(1) lookups; ship_group_data may be array or object
-    if (Array.isArray(shipGroupData)) {
-        shipGroupData.forEach(ship => {
-            if (ship.name) {
-                const normalized = normalizeRomanNumerals(ship.name.trim());
-                shipgirlNameMap.set(normalized, ship);
-            }
-        });
-    } else if (shipGroupData && typeof shipGroupData === 'object') {
-        Object.entries(shipGroupData).forEach(([id, ship]) => {
-            ship.id = id;
-            if (ship.name) {
-                const normalized = normalizeRomanNumerals(ship.name.trim());
-                shipgirlNameMap.set(normalized, ship);
-            }
-        });
+    // Build normalized name map for O(1) lookups
+    for (const [id, ship] of Object.entries(shipGroupData || {})) {
+        ship.id = id;
+        if (ship.name) shipgirlNameMap.set(normalizeRomanNumerals(ship.name.trim()), ship);
     }
 
     valentineData.sort((a, b) => {

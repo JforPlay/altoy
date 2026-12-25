@@ -343,11 +343,6 @@ body.dark-mode .bento-card p {
 }
 
 /* Bento Card Content */
-.card-icon-large {
-  font-size: 2em;
-  margin-bottom: 0.5rem;
-  filter: drop-shadow(0 0 16px var(--primary-alpha-30));
-}
 
 .card-icon {
   font-size: 2em;
@@ -375,7 +370,6 @@ body.dark-mode .bento-card p {
   margin-bottom: 0.8rem;
 }
 
-.bento-card .card-header .card-icon-large,
 .bento-card .card-header .card-icon,
 .bento-card .card-header .external-link-icon {
   margin-bottom: 0;

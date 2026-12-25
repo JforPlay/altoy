@@ -22,6 +22,7 @@ import {
     ensureFuse,
     setupModal,
     openModal,
+    closeModal,
     downloadImage,
     sanitizeFilename,
     renderStatus
@@ -444,7 +445,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const blob = container._composed && canvas
             ? await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
             : null;
-        if (token !== lightboxToken || !blob) return;
+        if (token !== lightboxToken) return;
+        if (!blob) { closeModal('lightbox-modal'); return; }
         lightboxUrl = URL.createObjectURL(blob);
         elements.lightboxImage.src = lightboxUrl;
     }
@@ -466,6 +468,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             }
+        } else if (state.selectedCharacter) { // Back to the page before any pick
+            state.selectedCharacter = null;
+            document.querySelectorAll('.character-card').forEach(card => setActive(card, false));
+            renderStatus(elements.viewerPanel, '왼쪽에서 캐릭터를 선택하세요', 'empty');
         }
     }
 

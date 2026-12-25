@@ -34,22 +34,6 @@ function setGalleryStatus(message, type = '') {
     galleryStatus.hidden = !message;
 }
 
-function setLoadingError(error) {
-    if (!loading) return;
-
-    const spinner = document.createElement('div');
-    spinner.className = 'spinner';
-
-    const message = document.createElement('p');
-    message.textContent = 'Could not load images.';
-
-    const detail = document.createElement('p');
-    detail.className = 'loading-detail';
-    detail.textContent = error.message;
-
-    loading.replaceChildren(spinner, message, detail);
-}
-
 function getImageExtension(fileName) {
     const lastDot = fileName.lastIndexOf('.');
     return lastDot >= 0 ? fileName.slice(lastDot).toLowerCase() : '';
@@ -91,12 +75,12 @@ async function fetchImageList() {
 
         filteredImages = [...images];
         renderGallery();
-        hideElement(loading);
     } catch (error) {
         console.error('Error fetching images:', error);
         gallery?.replaceChildren();
         setGalleryStatus('Could not load loading background images.', 'error');
-        setLoadingError(error);
+    } finally {
+        hideElement(loading);
     }
 }
 
@@ -231,10 +215,6 @@ if (!requireElements({ gallery, galleryStatus, lightbox, lightboxImg, lightboxCa
     prevButton.addEventListener('click', showPrevImage);
 
     document.addEventListener('keydown', onLightboxKeydown);
-
-    window.addEventListener('pagehide', () => {
-        document.removeEventListener('keydown', onLightboxKeydown);
-    }, { once: true });
 
     fetchImageList();
 }

@@ -5,7 +5,7 @@
  */
 import { fetchJSON, makeKeyboardActivatable, requireElements, syncedStorage } from '../utils.js';
 import { createPlayer, trackId } from './bgm-misc.player.js';
-import { createVisualizer } from './bgm-misc.visualizer.js';
+import { createVisualizer } from './bgm.visualizer.js';
 
 const STORAGE_KEY = 'bgm-misc-player';
 
@@ -98,10 +98,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         parse: (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : null,
         debounce: 150,
         version: 1,
-        onRemoteChange: () => {
+        onRemoteChange: (next) => {
             // Another tab changed the queue. Simplest correct behavior is to
             // reload — keeps the player single-source-of-truth without a live
-            // remote-patch protocol.
+            // remote-patch protocol. Volume alone must not: a reload stops the music.
+            const mine = [player.getQueue().map((t) => t.id), player.getRepeat(), player.isShuffle()];
+            if (JSON.stringify(mine) === JSON.stringify([next?.queue, next?.repeat, next?.shuffle])) return;
             window.location.reload();
         },
     });

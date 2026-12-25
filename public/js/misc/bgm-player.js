@@ -2,10 +2,10 @@
  * bgm-player.js
  * BGM player with a cover-flow album carousel, track list, and an animated canvas visualizer.
  * Album data comes from data/misc/bgm_data.json; audio and cover art are served from the JforPlay CDN.
- * The visualizer is purely cosmetic (sine-wave animation) and does not use Web Audio API analysis.
  */
 
 import { IMG_FALLBACKS, createImgElement, debounce, fetchJSON, makeKeyboardActivatable, renderStatus, requireElements, DATA_FOR_TOY_BASE } from '../utils.js';
+import { createVisualizer } from './bgm.visualizer.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     const albumListEl = document.getElementById('album-list');
@@ -26,11 +26,12 @@ document.addEventListener('DOMContentLoaded', () => {
     let albumsData = {};
     let currentAlbumId = null;
     let currentPlayingAlbumId = null;
+    let currentPlayingTrack = null;
     let isScrolling = false;
     let sortedAlbumIds = [];
-    let animationId = null;
-    let canvasContext = null;
     let cachedAlbumItems = [];
+
+    const visualizer = createVisualizer(visualizerCanvas, { barCount: 64, gap: 2, glow: true });
 
     audioEl.volume = 0.1;
 
@@ -227,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
             trackButton.append(trackNumber, trackName, trackDuration);
             trackButton.addEventListener('click', () => {
                 playTrack(
-                    track.music_link,
+                    track,
                     track.name || `Track ${index + 1}`,
                     album.album_name || 'Unknown Album',
                     trackItem
@@ -235,10 +236,20 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             trackItem.appendChild(trackButton);
             trackListEl.appendChild(trackItem);
+            // Scrolling the carousel rebuilds this list, so the mark is re-applied here.
+            if (track === currentPlayingTrack) markPlayingTrack(trackItem);
         });
     }
 
-    function playTrack(musicUrl, trackName, albumName, trackElement) {
+    function markPlayingTrack(trackElement) {
+        trackListEl.querySelectorAll('li').forEach(li => {
+            li.classList.toggle('playing', li === trackElement);
+            li.querySelector('.track-button')?.setAttribute('aria-current', String(li === trackElement));
+        });
+    }
+
+    function playTrack(track, trackName, albumName, trackElement) {
+        const musicUrl = track.music_link;
         if (!musicUrl || !isValidHttpUrl(musicUrl)) {
             nowPlayingTrackEl.textContent = `Track not found: ${trackName}`;
             console.error('Music link was missing or invalid for track:', trackName);
@@ -250,21 +261,10 @@ document.addEventListener('DOMContentLoaded', () => {
         albumNameEl.textContent = albumName;
         albumNameEl.classList.remove('error-text');
         currentPlayingAlbumId = currentAlbumId;
-
-        trackListEl.querySelectorAll('li').forEach(li => {
-            li.classList.remove('playing');
-            li.querySelector('.track-button')?.setAttribute('aria-current', 'false');
-        });
-        if (trackElement) {
-            trackElement.classList.add('playing');
-            trackElement.querySelector('.track-button')?.setAttribute('aria-current', 'true');
-        }
+        currentPlayingTrack = track;
+        markPlayingTrack(trackElement);
 
         updatePlayingAlbumState(true);
-
-        if (!canvasContext) {
-            initVisualizer();
-        }
 
         audioEl.play().catch(error => {
             console.error('Audio playback failed:', error);
@@ -279,78 +279,25 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function initVisualizer() {
-        try {
-            canvasContext = visualizerCanvas.getContext('2d');
-            resizeCanvas();
-            visualizerContainer.classList.add('active');
-            drawVisualizer();
-        } catch (error) {
-            console.error('Error initializing visualizer:', error);
-        }
-    }
-
-    function resizeCanvas() {
-        const rect = visualizerCanvas.getBoundingClientRect();
-        const ratio = window.devicePixelRatio || 1;
-
-        visualizerCanvas.width = Math.max(1, Math.round(rect.width * ratio));
-        visualizerCanvas.height = Math.max(1, Math.round(rect.height * ratio));
-        canvasContext.setTransform(ratio, 0, 0, ratio, 0, 0);
-    }
-
-    function drawVisualizer() {
-        animationId = requestAnimationFrame(drawVisualizer);
-
-        const ratio = window.devicePixelRatio || 1;
-        const width = visualizerCanvas.width / ratio;
-        const height = visualizerCanvas.height / ratio;
-
-        canvasContext.clearRect(0, 0, width, height);
-
-        const isDarkMode = document.body.classList.contains('dark-mode');
-        const accentColor = isDarkMode ? '#667eea' : '#5e72e4';
-        const gradientStart = isDarkMode ? '#667eea' : '#5e72e4';
-        const gradientEnd = isDarkMode ? '#764ba2' : '#825ee4';
-        const barCount = 64;
-        const barWidth = width / barCount;
-        const barGap = 2;
-        const time = Date.now() / 1000;
-
-        for (let i = 0; i < barCount; i++) {
-            const wave1 = Math.sin(time * 2 + i * 0.15) * 0.3;
-            const wave2 = Math.sin(time * 3 - i * 0.1) * 0.2;
-            const wave3 = Math.sin(time * 1.5 + i * 0.2) * 0.25;
-            const amplitude = (wave1 + wave2 + wave3 + 1) / 2;
-            const barHeight = amplitude * height * 0.8;
-            const x = i * barWidth;
-            const y = height - barHeight;
-            const gradient = canvasContext.createLinearGradient(x, y, x, height);
-
-            gradient.addColorStop(0, gradientStart);
-            gradient.addColorStop(1, gradientEnd);
-
-            canvasContext.fillStyle = gradient;
-            canvasContext.fillRect(x, y, barWidth - barGap, barHeight);
-
-            if (barHeight > height * 0.5) {
-                canvasContext.shadowBlur = 10;
-                canvasContext.shadowColor = accentColor;
-                canvasContext.fillRect(x, y, barWidth - barGap, barHeight);
-                canvasContext.shadowBlur = 0;
-            }
-        }
-    }
-
     prevBtn.addEventListener('click', () => navigateAlbum(-1));
     nextBtn.addEventListener('click', () => navigateAlbum(1));
 
-    audioEl.addEventListener('play', () => updatePlayingAlbumState(true));
-    audioEl.addEventListener('pause', () => updatePlayingAlbumState(false));
-    audioEl.addEventListener('ended', () => updatePlayingAlbumState(false));
+    function setPlaying(isPlaying) {
+        updatePlayingAlbumState(isPlaying);
+        if (isPlaying) {
+            visualizerContainer.classList.add('active');
+            visualizer.start();
+        } else {
+            visualizer.stop();
+        }
+    }
+
+    audioEl.addEventListener('play', () => setPlaying(true));
+    audioEl.addEventListener('pause', () => setPlaying(false));
+    audioEl.addEventListener('ended', () => setPlaying(false));
     audioEl.addEventListener('error', () => {
         nowPlayingTrackEl.textContent = 'Unable to load this track.';
-        updatePlayingAlbumState(false);
+        setPlaying(false);
     });
 
     albumListEl.addEventListener('scroll', () => {
@@ -371,28 +318,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', debounce(() => {
         updateCarouselPadding();
         updateCarousel();
-        if (canvasContext) {
-            resizeCanvas();
-        }
+        visualizer.resize();
     }, 100));
-
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
-            if (animationId) {
-                cancelAnimationFrame(animationId);
-                animationId = null;
-            }
-        } else if (canvasContext && !animationId) {
-            drawVisualizer();
-        }
-    });
-
-    window.addEventListener('pagehide', () => {
-        if (animationId) {
-            cancelAnimationFrame(animationId);
-            animationId = null;
-        }
-    }, { once: true });
 
     fetchData();
 });
