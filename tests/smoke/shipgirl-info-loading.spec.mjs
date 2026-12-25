@@ -112,7 +112,7 @@ test('R11: map browser needs no extra download and full data loads once', async 
     await expect(page.locator('#mapBrowserModal')).toBeHidden();
     await page.locator('#retrofitFilter').click();
     await expect(page.locator('#retrofitFilter')).toHaveAttribute('aria-pressed', 'true');
-    expect(requested, 'successful full data must be shared by later consumers').toHaveLength(1);
+    await expect.poll(() => requested, 'successful full data must be shared by later consumers').toHaveLength(1);
 });
 
 test('R11: a failed full-data request is cleared and retries on the next action', async ({ page }) => {
