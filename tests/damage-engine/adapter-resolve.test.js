@@ -343,10 +343,8 @@ test('a root that fires AND hides an unraisable branch still gets its 미구현 
   assert.equal(inactive, 0);
 });
 
-test('a burn on a weapon fired under two triggers counts BOTH schedules', () => {
-  // life 15.1 over a 3 s tick is 5 ticks per activation and the window never caps it,
-  // so the burn tick count IS the activation sum, readable straight off the assertion.
-  const dot = { a: 'cannon', int: 3, life: 15.1, dmg: 100 };
+test('a burn takes the times of every shot, whichever trigger fired it', () => {
+  const dot = { a: 'cannon', int: 3, life: 15.1 };
   const deps = simDeps({
     getBullet: (id) => (id === 1401
       ? { damage_type: [1, 0.8, 0.5], ammo_type: 1,
@@ -354,19 +352,11 @@ test('a burn on a weapon fired under two triggers counts BOTH schedules', () => 
       : getBullet(id)),
     getDot: (id) => (String(id) === '311' ? dot : null),
   });
-  const { descriptors } = resolveBarrageDescriptors(['66666'], deps);
-  const weaponRows = descriptors.filter((d) => d.tickDamage == null);
-  const burn = descriptors.find((d) => d.tickDamage != null);
-  assert.equal(weaponRows.length, 2, 'two triggers on one weapon are two rows');
-  const total = weaponRows.reduce((n, d) => n + d.activations, 0);
-  assert.equal(total, 4, 'onStartGame at t=0 plus onUpdate at 30/60/90');
-  assert.ok(burn, 'the barrage attaches a burn');
-  assert.equal(burn.activations, 20, 'floor(4 x 15.1 / 3) — the SUM, not one row');
-
-  // The single-trigger control: reading one row would have reported this instead.
-  const solo = { ...deps.graph, b: { ...deps.graph.b, 66666: { e: [deps.graph.b[66666].e[0]] } } };
-  const { descriptors: one } = resolveBarrageDescriptors(['66666'], simDeps({ ...deps, graph: solo }));
-  assert.equal(one.find((d) => d.tickDamage != null).activations, 5);
+  const { descriptors, burns } = resolveBarrageDescriptors(['66666'], deps);
+  assert.equal(descriptors.length, 2, 'two triggers on one weapon are two rows');
+  const times = burns.flatMap((b) => b.landings.map(({ t }) => Math.round(t))).sort((a, b) => a - b);
+  assert.deepEqual(times, [0, 30, 60, 90], 'onStartGame at t=0 plus onUpdate at 30/60/90');
+  assert.ok(burns.every((b) => b.landings.every(({ p }) => p === 1)));
 });
 
 test('resolveBarrageDescriptors fails safe when the graph never loaded', () => {

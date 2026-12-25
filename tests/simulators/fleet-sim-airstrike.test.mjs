@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mergeWeaponWithBase } from '../../public/js/simulators/fleet-sim.data.js';
-import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, resolveBarrageDot } from '../../public/js/simulators/fleet-sim.damage.js';
+import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors } from '../../public/js/simulators/fleet-sim.damage.js';
 import { calculateAirAssistReloadMax, calculateReloadTime } from '../../public/js/engine/damage/reload.js';
 import { statTableKey } from '../../public/js/ship-stat-table.js';
 
@@ -161,36 +161,6 @@ test('every equipped strike launcher spawns exactly one plane per hive', () => {
         }
     }
     assert.ok(checked > 1600, `expected the full launcher corpus, saw ${checked}`);
-});
-
-/**
- * One hive row expands into one descriptor PER ORDNANCE, each carrying the row's full activation count, so a
- * per-descriptor sum multiplies the burn. No graph hive carries a DOT, so nothing else would catch it.
- */
-test('a burn counts activations once per row, not once per descriptor', () => {
-    const dot = { a: 'air', v: 100, int: 3, life: 9, stack: 1 };
-    const bullet = { attach_buff: [{ buff_id: 7, rant: 10000, buff_level: 1 }] };
-    const weapon = { bullet_ID: [1], barrage_ID: [] };
-    const deps = {
-        getDot: (id) => (id === 7 ? dot : null),
-        getBullet: () => bullet,
-        getBarrage: () => null,
-        stats: { aviation: 0 },
-        simCtx: { window: 60 },
-        hitRate: 1,
-    };
-    const d = () => ({ activations: 4, damage: 10, corrected: 100, bulletsPerSalvo: 2 });
-    const row = { weaponId: 99 };
-
-    const oneRow = resolveBarrageDot(
-        [{ d: d(), weapon, weaponId: 99, row }, { d: d(), weapon, weaponId: 99, row }], '', deps,
-    );
-    const twoRows = resolveBarrageDot(
-        [{ d: d(), weapon, weaponId: 99, row }, { d: d(), weapon, weaponId: 99, row: { weaponId: 99 } }], '', deps,
-    );
-    assert.ok(oneRow && twoRows, 'both cases must produce a burn');
-    assert.ok(twoRows.descriptor.activations > oneRow.descriptor.activations,
-        'two triggers must out-tick two ordnance off one trigger');
 });
 
 /**

@@ -7,7 +7,7 @@ import { ATTR_TO_KEY, PERCENT, BASE_ARP } from '../engine/damage/constants.js';
 import { weaponSalvoDuration } from '../engine/damage/salvo-timing.js';
 import { barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
 import { runBattleSim } from '../engine/damage/battle-sim.js';
-import { dotSchedule } from '../engine/damage/dot.js';
+import { dotApplyChance, dotTickDamage, settleBurns } from '../engine/damage/dot.js';
 import { defaultWindow } from './fleet-sim.saves.js';
 import { weaponCycleInterval } from '../engine/damage/reload.js';
 import { unitTags } from '../engine/damage/targets.js';
@@ -23,7 +23,7 @@ import {
 } from './fleet-sim.data.js';
 import {
     calculateFleetTechBonuses, calculateShipStats, equipDamageBuffs, getShipBaseList,
-    resolvePassiveBuffs, slotLaunchers, sumDamageBuffs, sumWeaponModifiers,
+    resolvePassiveBuffs, slotLabel, slotLaunchers, sumDamageBuffs, sumWeaponModifiers, unmodeledSpEffect,
 } from './fleet-sim.calc.js';
 import { applySPSkillUpgrade, liveSkillIds, spSkillUpgradePairs } from './fleet-sim.skills.js';
 
@@ -258,7 +258,7 @@ export function cadenceLabel(row) {
 export function resolveBarrageDescriptors(skillIds, deps) {
     const ids = (skillIds || []).map(String);
     if (!deps.graph || !deps.graph.b) {
-        return { descriptors: [], unmodeled: ids.length, inactive: 0, unmodeledDots: 0, dotInjure: {} };
+        return { descriptors: [], burns: [], unmodeled: ids.length, inactive: 0, unmodeledDots: 0 };
     }
     const { fired, blocked } = runBattleSim(ids, deps.simCtx, deps.graph);
     const blockedSet = new Set(blocked.map(String));
@@ -275,7 +275,7 @@ export function resolveBarrageDescriptors(skillIds, deps) {
     let unmodeled = 0;
     let inactive = 0;
     let unmodeledDots = 0;
-    const dotInjure = {};
+    const burns = [];
     for (const sid of ids) {
         const rows = byRoot.get(sid) || [];
         if (blockedSet.has(sid)) unmodeled++;
@@ -289,7 +289,8 @@ export function resolveBarrageDescriptors(skillIds, deps) {
         }
         const name = deps.getSkillName ? deps.getSkillName(sid) : '';
         const label = name ? `탄막 · ${name}` : '탄막';
-        const built = [];
+        let built = false;
+        const attached = [];
         for (const row of rows) {
             const raw = deps.getWeapon(row.weaponId);
             if (!raw) continue;
@@ -302,26 +303,24 @@ export function resolveBarrageDescriptors(skillIds, deps) {
                 reloadMaxOverride: 0,
                 aimed: row.aimed,
             });
-            for (const { d, weapon: src } of resolved) {
+            for (const { d } of resolved) {
                 d.activations = row.activations;
                 d.activationWindow = deps.simCtx?.window ?? 0;
                 d.cadence = cadenceLabel(row);
                 // An effect-only weapon fired but damages nothing: no row, and no
-                // 미구현 note either. It stays in `built` for the burn it may attach.
+                // 미구현 note either: only the burn it may attach.
                 if (d.bulletsPerSalvo) descriptors.push(d);
-                built.push({ d, weapon: src, weaponId: row.weaponId, row });
+                built = true;
+            }
+            for (const { d, weapon: src } of _oncePerWeapon(resolved)) {
+                attached.push(..._weaponBurns(src, d, row.shots, name, deps, row.aimed));
             }
         }
-        if (!built.length) { if (!blockedSet.has(sid)) unmodeled++; continue; }
-        const burn = resolveBarrageDot(built, name, deps);
-        if (!burn) continue;
-        if (burn.unmodeled) { unmodeledDots++; continue; }
-        descriptors.push(burn.descriptor);
-        if (burn.injureRatio) {
-            dotInjure[burn.buffId] = Math.max(dotInjure[burn.buffId] || 0, burn.injureRatio);
-        }
+        if (!built) { if (!blockedSet.has(sid)) unmodeled++; continue; }
+        if (attached.includes(null)) unmodeledDots++;
+        burns.push(...attached.filter(Boolean));
     }
-    return { descriptors, unmodeled, inactive, unmodeledDots, dotInjure };
+    return { descriptors, burns, unmodeled, inactive, unmodeledDots };
 }
 
 function _movedToSibling(sid, graph, firedWeapons) {
@@ -331,73 +330,91 @@ function _movedToSibling(sid, graph, firedWeapons) {
     return true;
 }
 
+/** A mixed volley is several descriptors of ONE weapon, and the bullet attaches the burn, not the descriptor. */
+const _oncePerWeapon = (resolved) =>
+    resolved.filter((r, i) => resolved.findIndex((x) => x.weapon === r.weapon) === i);
+
 /**
- * ONE burn per root skill: battleunit.lua:976 AddBuff lets a HIGHER `group_level` replace and only Stacks an
- * equal or lower one, so the highest wins, with weapon damage as the tiebreak.
+ * The burns one weapon's bullets attach, for `settleBurns`; `null` stands for one the sim cannot price.
+ * shots: [{t, mass?: casts at t, mounts?: share of the mounts firing}]
+ * `barrage_ID` and `bullet_ID` are parallel, and a shell that splits attaches through whichever of its parts carry
+ * the buff (삼식탄 34160).
  */
-export function resolveBarrageDot(built, name, deps) {
-    if (typeof deps.getDot !== 'function') return null;
-    // One weapon can fire under two triggers, and the BULLET attaches the burn, so it ticks off that weapon's
-    // whole schedule. Sum per ROW, not per descriptor: a hive expands into one descriptor per ordnance, each
-    // carrying its row's full activation count.
-    const actsByWeapon = new Map();
-    const countedRows = new Set();
-    for (const b of built) {
-        const row = b.row ?? b;   // no row (hand-built): each entry is its own occasion
-        if (countedRows.has(row)) continue;
-        countedRows.add(row);
-        actsByWeapon.set(b.weaponId, (actsByWeapon.get(b.weaponId) || 0) + (b.d.activations || 0));
-    }
-    let best = null;
-    for (const { d, weapon, weaponId } of built) {
-        const bulletIds = weapon.bullet_ID || [];
-        const barrageIds = weapon.barrage_ID || [];
-        const parallel = barrageIds.length === bulletIds.length;
-        for (let i = 0; i < bulletIds.length; i++) {
-            const bullet = deps.getBullet(bulletIds[i]);
-            for (const attach of (bullet?.attach_buff || [])) {
+function _weaponBurns(weapon, d, shots, name, deps, aimed) {
+    if (typeof deps.getDot !== 'function') return [];
+    const bulletIds = [].concat(weapon.bullet_ID ?? []);
+    const barrageIds = weapon.barrage_ID || [];
+    const mounts = d.mounts ?? 1;
+    const burns = [];
+    bulletIds.forEach((id, i) => {
+        const bullet = deps.getBullet(id);
+        if (!bullet) return;
+        const parts = isSplitShell(bullet)
+            ? splitShellHits(bullet, barrageIds[i] ?? barrageIds[0], aimed ?? weapon.aim_type === 1, deps)
+            : [{ bullet, hits: barrageIds.length === bulletIds.length
+                ? barrageBulletCount([barrageIds[i]], deps.getBarrage) : d.bulletsPerSalvo / mounts }];
+        for (const part of parts) {
+            for (const attach of part.bullet.attach_buff || []) {
                 const dot = attach && deps.getDot(attach.buff_id);
                 if (!dot) continue;
-                const cand = {
-                    dot, attach, d, weaponId,
-                    bullets: parallel ? barrageBulletCount([barrageIds[i]], deps.getBarrage) : d.bulletsPerSalvo,
-                    groupLevel: attach.group_level ?? 1,
-                    dmg: d.damage * d.corrected,
-                };
-                if (!best || cand.groupLevel > best.groupLevel
-                    || (cand.groupLevel === best.groupLevel && cand.dmg > best.dmg)) best = cand;
+                const tickDamage = dotTickDamage(dot, {
+                    level: attach.buff_level,
+                    // GetCorrectedDMG of the weapon that fired the bullet (WeaponDamagePreCorrection).
+                    correctedDmg: d.damage * (d.potential ?? 1) * d.corrected * PERCENT,
+                    stat: deps.stats[ATTR_KEY_TO_STAT[dot.a]] ?? 0,
+                });
+                burns.push(tickDamage == null ? null : {
+                    buffId: attach.buff_id,
+                    dot,
+                    group: attach.group_level ?? 1,
+                    tickDamage,
+                    label: name ? `지속 피해 · ${name}` : '지속 피해',
+                    landings: shots.map(({ t, mass = 1, mounts: firing = 1 }) => {
+                        const p = dotApplyChance({
+                            rant: attach.rant, bullets: part.hits * mounts * firing,
+                            hitRate: deps.hitRate ?? 1, hitIgnore: !!attach.hit_ignore,
+                        });
+                        return { t, p: mass > 1 ? 1 - (1 - p) ** mass : mass * p };
+                    }),
+                });
             }
         }
-    }
-    if (!best) return null;
-    const window = deps.simCtx?.window ?? 0;
-    const sched = dotSchedule(best.dot, {
-        window,
-        activations: actsByWeapon.get(best.weaponId) ?? best.d.activations,
-        bullets: best.bullets,
-        hitRate: deps.hitRate ?? 1,
-        rant: best.attach.rant,
-        hitIgnore: !!best.attach.hit_ignore,
-        level: best.attach.buff_level,
-        // GetCorrectedDMG of the weapon that fired the bullet: damage x potential x
-        // corrected x 1%. A barrage weapon has no slot proficiency, so potential is 1.
-        correctedDmg: best.d.damage * best.d.corrected * PERCENT,
-        stat: deps.stats[ATTR_KEY_TO_STAT[best.dot.a]] ?? 0,
     });
-    if (!sched) return { unmodeled: true };
-    if (!(sched.ticks > 0)) return null;
-    return {
-        buffId: best.attach.buff_id,
-        injureRatio: best.dot.inj ? best.dot.inj * (window > 0 ? sched.uptime / window : 0) : 0,
-        descriptor: {
-            tickDamage: sched.tickDamage,   // presence of this field IS the DOT lane marker
-            bulletsPerSalvo: 1,
-            activations: sched.ticks,
-            activationWindow: window,
-            cadence: `${sched.interval}초마다`,
-            label: name ? `지속 피해 · ${name}` : '지속 피해',
-        },
-    };
+    return burns;
+}
+
+/** The salvos `countSalvosWithPreload` counts, with the share of the mounts in each. */
+function _salvoTimes(d, reload, window) {
+    const cycle = weaponCycleInterval(d, reload);
+    const cool = d.startsOnCooldown ? calculateReloadTime(d.reloadMax, reload) : 0;
+    const ready = cool > 0 ? d.preloadShare ?? 0 : 1;
+    const out = [];
+    if (!(cycle > 0)) return out;
+    for (const [start, mounts] of [[0, ready], [cool, 1 - ready]]) {
+        for (let t = start; mounts > 0 && t <= window; t += cycle) out.push({ t, mounts });
+    }
+    return out;
+}
+
+/** One row per burn and skill or slot, once `settleBurns` has given the ship's sources their ticks. */
+function _burnRows(burns, window) {
+    const rows = new Map();
+    for (const b of burns) {
+        const key = `${b.buffId}|${b.label}`;
+        const row = rows.get(key) ?? { ticks: 0, total: 0, label: b.label, interval: b.dot.int };
+        row.ticks += b.ticks;
+        row.total += b.ticks * b.tickDamage;
+        rows.set(key, row);
+    }
+    // A burn another ship keeps alive has next to no ticks of its own: no row.
+    return [...rows.values()].filter((row) => row.ticks >= 0.05).map((row) => ({
+        tickDamage: row.total / row.ticks,   // presence of this field IS the DOT lane marker
+        bulletsPerSalvo: 1,
+        activations: row.ticks,
+        activationWindow: window,
+        cadence: `${row.interval}초마다`,
+        label: row.label,
+    }));
 }
 
 /**
@@ -426,27 +443,20 @@ const PRELOADABLE_TYPES = new Set([
     33,
 ]);
 
-/** Anti-air (대공) slots are skipped for boss DPS. Mirrors SLOT_LABELS in fleet-sim.calc.js. */
-const SLOT_LABELS = {
-    1:  ['주포', '어뢰', '대공'],
-    2:  ['주포', '어뢰', '대공'],
-    3:  ['주포', '부포', '대공'],
-    4:  ['주포', '부포', '대공'],
-    5:  ['주포', '부포', '대공'],
-    8:  ['어뢰', '어뢰', '주포'],
-    10: ['주포', '항공', '대공'],
-    20: ['주포', '어뢰', '대공'],
-    21: ['주포', '어뢰', '대공'],
-};
-
 /**
- * Skills that give a MAIN-FLEET ship's 부포 the reach to hit a boss. Without one (weapon `range` 50–70) the
- * slot is resolved and displayed, never counted.
- * 12120 비스마르크 / 19740 플랑드르 / 106320 타마키 / 151610 오미 / 190110 발파라이소
- * Three gate on a condition the sim does not model and count unconditionally by decision. Carrier skills that
- * extend a 부무장 slot are deliberately absent: those slots are never labelled 부포.
+ * Skills that give a MAIN-FLEET ship's short-range slot the reach to hit a boss. Without one the slot is resolved
+ * and displayed, never counted.
+ * 부포: 12120 비스마르크 / 19740 플랑드르 / 106320 타마키 / 151610 오미 / 190110 발파라이소
+ * a carrier's 부무장 gun: 13340 베아른 / 801220 베아른·META / 13520 이글 / 150760 프리츠 루메이
+ * torpedoes: 800350 샤른호르스트·META
+ * Those with a condition the sim does not model count unconditionally by decision.
  */
-const SECONDARY_REACH_SKILLS = new Set(['12120', '19740', '106320', '151610', '190110']);
+const SECONDARY_REACH_SKILLS = new Set([
+    '12120', '19740', '106320', '151610', '190110', '13340', '801220', '13520', '150760', '800350',
+]);
+
+/** The shortest `range` any of those skills grants. The back row stands 90+ from the boss (TRACE_DISTANCES). */
+const BOSS_REACH = 80;
 
 /** Fleet slots 0–2 are 주력 (back row); 3–5 are 전열. Mirrors MAIN_SLOTS in fleet-sim.calc.js. */
 const MAIN_SLOTS = 3;
@@ -512,7 +522,6 @@ function _hiveOrdnance(launcher, stats, deps) {
  * an ASW plane is a real hive whose ordnance is anti-sub, so it yields none.
  */
 function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary) {
-    const labels = SLOT_LABELS[shipType] || ['슬롯1', '슬롯2', '슬롯3'];
     const equips = slotConfig.equips || [];
     const deps = {
         getBarrage,
@@ -522,6 +531,7 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
     };
     const surface = [];
     const air = [];
+    const fired = [];
     const hiveReloads = [];
 
     for (let i = 0; i < 3; i++) {
@@ -534,34 +544,37 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
         if (hives.length) {
             for (const hive of hives) {
                 for (let n = 0; n < mountCount; n++) hiveReloads.push(hive.reload_max);
-                for (const { d } of resolveWeaponDescriptors(hive, stats, { ...deps, mountCount, potential })) {
+                const resolved = resolveWeaponDescriptors(hive, stats, { ...deps, mountCount, potential });
+                for (const { d } of resolved) {
                     d.equipSlot = i;
                     air.push(d);
                 }
+                fired.push(..._oncePerWeapon(resolved));
             }
             continue;
         }
 
-        if (labels[i] === '대공') continue;
-        for (const { d } of resolveWeaponDescriptors(launchers[0], stats, {
+        const resolved = resolveWeaponDescriptors(launchers[0], stats, {
             ...deps,
-            label: labels[i],
+            label: slotLabel(ship, i, launchers[0]),
             preloadCount: preload[i] ?? 0,
             mountCount,
             potential,
-        })) {
+        });
+        for (const { d } of resolved) {
             d.slotIndex = i;
             d.equipSlot = i;
             // Out of range of the boss, but still fired: it keeps its row and keeps feeding onFire barrage
             // triggers; only its own damage is held out of the total.
-            if (dropSecondary && labels[i] === '부포') d.excluded = true;
+            if (dropSecondary && launchers[0].range < BOSS_REACH) d.excluded = true;
             surface.push(d);
         }
+        fired.push(..._oncePerWeapon(resolved));
     }
 
     const airReloadMax = calculateAirAssistReloadMax(hiveReloads);
     for (const d of air) d.reloadMax = airReloadMax;
-    return { weapons: surface.concat(air), airReloadMax };
+    return { weapons: surface.concat(air), fired, airReloadMax };
 }
 
 /**
@@ -589,9 +602,9 @@ export function _applyWeaponModifiers(weapons, mods, equipLabels = [], unit = nu
 }
 
 /**
- * `fleetSlot` below 3 is 주력, whose 부포 is held out of the total; it defaults to the vanguard so a caller that
- * doesn't know the row never silently drops damage. Only the DOT lane reads `hitRate`. `battle` ({ formation,
- * targetArmor }) only answers barrage gates, and an absent one leaves its barrages out.
+ * `fleetSlot` below 3 is 주력, whose short-range slots are held out of the total; it defaults to the vanguard so a
+ * caller that doesn't know the row never silently drops damage. Only the DOT lane reads `hitRate`. `battle`
+ * ({ formation, targetArmor }) only answers barrage gates, and an absent one leaves its barrages out.
  */
 export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageBuffs = null, fleetSlot = MAIN_SLOTS, hitRate = 1, battle = {}) {
     const useRetrofit = slotConfig.retrofit !== false && !!ship.retrofit;
@@ -600,7 +613,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     const prof = effectiveProficiency(ship, useRetrofit);
     const preload = ship.preload_count || [];
     const dropSecondary = fleetSlot < MAIN_SLOTS && !hasSecondaryReach(ship, useRetrofit, slotConfig.fate !== false);
-    const { weapons, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary);
+    const { weapons, fired, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary);
     const equipRecords = (slotConfig.equips || []).map((e) => getEquipById(e?.id));
     const equipLabels = equipRecords.map((e) => e?.label || []);
     const dedicated = getDedicatedSPWeapon(ship.gid);
@@ -631,23 +644,31 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     const skillIds = ownIds.concat(spEquipped ? attachedSPBarrageIds(ship, ownIds, graph) : []);
     const airInterval = airReloadMax > 0
         ? calculateReloadTime(airReloadMax, stats.reload) : 0;
-    const { descriptors, unmodeled, inactive, unmodeledDots, dotInjure } = resolveBarrageDescriptors(skillIds, {
+    const row = fleetSlot < MAIN_SLOTS ? 'main' : 'vanguard';
+    const burnDeps = { getBarrage, getBullet, getDot, stats, row, hitRate };
+    const {
+        descriptors, burns, unmodeled, inactive, unmodeledDots: barrageDots,
+    } = resolveBarrageDescriptors(skillIds, {
+        ...burnDeps,
         graph,
         getWeapon: getWeaponProperty,
-        getBarrage,
-        getBullet,
         getAircraft: getAircraftTemplate,
-        getDot,
         getSkillName: (id) => graph?.b?.[String(id)]?.n || '',
-        stats,
-        row: fleetSlot < MAIN_SLOTS ? 'main' : 'vanguard',
-        hitRate,
         simCtx: {
             window,
             events: weaponEvents(weapons, stats.reload, window, airInterval),
             unit,
         },
     });
+
+    // After the modifiers, which move both the salvo count and the 숙련도 a burn scales with.
+    let unmodeledDots = barrageDots;
+    for (const { d, weapon } of fired) {
+        if (d.excluded) continue;
+        const attached = _weaponBurns(weapon, d, _salvoTimes(d, stats.reload, window), d.label, burnDeps);
+        if (attached.includes(null)) unmodeledDots++;
+        burns.push(...attached.filter(Boolean));
+    }
 
     // Damage multipliers ride EVERY weapon the ship fires, barrages included — the
     // Lua reads them off the attacker at damage time, not off the weapon.
@@ -659,13 +680,12 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     // not a cloak hull.
     if (CLOAK_HULL_TYPES.has(shipType)) {
         for (const d of all) {
-            if (d.attackAttribute === 'air' && d.tickDamage == null) d.airResistPierce = BASE_ARP;
+            if (d.attackAttribute === 'air') d.airResistPierce = BASE_ARP;
         }
     }
     if (damageBuffs) {
         const byAttr = { cannon: damageBuffs.cannon, torpedo: damageBuffs.torpedo, air: damageBuffs.air };
         for (const d of all) {
-            if (d.tickDamage != null) continue;
             // Both are damageRatioBullet in the Lua, so they land on the same term. A barrage descriptor has
             // no slotIndex and picks up only the ship-wide half.
             d.damageRatio = (damageBuffs.bullet || 0) + (d.slotDamageRatio || 0);
@@ -675,7 +695,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
             d.ammoDamageRatio = damageBuffs.byAmmo?.[d.ammoType] || 0;
         }
     }
-    return { weapons: all, unmodeled, inactive, unmodeledDots, dotInjure };
+    return { weapons: all, burns, unmodeled, inactive, unmodeledDots };
 }
 
 /**
@@ -772,7 +792,6 @@ export async function simulateFleetDamage(ships, targetOpts) {
 
     const engineShips = [];
     const barrageGapsByRef = new Map();
-    const dotInjure = new Map();
     for (let i = 0; i < slots.length; i++) {
         const slot = slots[i];
         if (!slot) continue;
@@ -786,17 +805,17 @@ export async function simulateFleetDamage(ships, targetOpts) {
             reload:   stats.reload,
         };
         const { hitRate } = computeAccuracy(profile, target);
-        const { weapons, unmodeled, inactive, unmodeledDots, dotInjure: injure } =
+        const { weapons, burns, unmodeled, inactive, unmodeledDots } =
             resolveShipWeapons(slot, ship, stats, window, damageBuffs, i, hitRate,
                 { formation: formationTrigger(fleetShips, i), targetArmor: target.armorType });
-        barrageGapsByRef.set(slot.gid, { unmodeled, inactive, unmodeledDots });
-        for (const [buffId, value] of Object.entries(injure || {})) {
-            dotInjure.set(buffId, Math.max(dotInjure.get(buffId) || 0, value));
-        }
-        engineShips.push({ ref: slot.gid, profile, weapons });
+        barrageGapsByRef.set(slot.gid, { unmodeled, inactive, unmodeledDots, spEffect: unmodeledSpEffect(slot) });
+        engineShips.push({ ref: slot.gid, profile, weapons, burns });
     }
 
-    const injureFromDots = [...dotInjure.values()].reduce((a, b) => a + b, 0);
+    const settled = settleBurns(engineShips.flatMap((s) => s.burns), window);
+    for (const s of engineShips) s.weapons.push(..._burnRows(s.burns, window));
+
+    const injureFromDots = settled.reduce((sum, { dot, uptime }) => sum + (dot.inj || 0) * uptime / window, 0);
     if (injureFromDots) {
         target.injureFromDots = injureFromDots;
         target.injureRatio = (target.injureRatio || 0) + injureFromDots;
@@ -820,6 +839,7 @@ export async function simulateFleetDamage(ships, targetOpts) {
         s.unmodeledBarrages = gaps.unmodeled || 0;
         s.inactiveBarrages = gaps.inactive || 0;
         s.unmodeledDots = gaps.unmodeledDots || 0;
+        s.unmodeledSpEffect = !!gaps.spEffect;
     }
     return { ...sim, target, clearCheck, timeLimit: limit };
 }

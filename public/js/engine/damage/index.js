@@ -5,7 +5,7 @@ import { rollUpWeapon } from './timeline.js';
 
 export { computeHitDamage, computeAccuracy } from './formula.js';
 export { computeSalvo } from './salvo.js';
-export { dotSchedule, dotUptime, dotApplyChance } from './dot.js';
+export { dotTickDamage, dotApplyChance, settleBurns } from './dot.js';
 export { countSalvos, countSalvosWithPreload, rollUpWeapon } from './timeline.js';
 export { calculateReloadTime, calculateAirAssistReloadMax, weaponCycleInterval } from './reload.js';
 export { salvoFiringDuration, weaponSalvoDuration } from './salvo-timing.js';

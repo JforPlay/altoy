@@ -284,7 +284,7 @@ class Sim {
     const k = `${root}|${weaponId}|${trig}`;
     let row = this.rows.get(k);
     if (!row) {
-      row = { skillId: root, weaponId, aimed: aim === 1, activations: 0, trigger: trig, first: this.now,
+      row = { skillId: root, weaponId, aimed: aim === 1, activations: 0, shots: [], trigger: trig, first: this.now,
         _last: this.now, _gaps: 0, _n: 0, _burstGap: null,
         _burstAt: this.now, _burstId: buff.id, _burstKey: buff.key };
       if (counted) row.countTarget = ev.countTarget;
@@ -314,6 +314,7 @@ class Sim {
     if (stated != null) row.statedPeriod = stated;
     if (statedAlt != null) row.altPeriod = statedAlt;
     row.activations += mass;
+    row.shots.push({ t: this.now, mass });
   }
 
   _hasUnraisedWeaponPath(root) {

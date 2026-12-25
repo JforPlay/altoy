@@ -1,7 +1,7 @@
 import { getStorageItem } from '../utils.js';
 import { DEVICE_EQUIP_TYPES, statTableKey } from '../ship-stat-table.js';
 import {
-    getShipByGid, getEquipFullById, getWeaponProperty, getSPWeaponById, getEffectiveShipType, getSlotName,
+    getShipByGid, getEquipFullById, getWeaponProperty, getSPWeaponById, getEffectiveShipType,
     mergeWeaponWithBase,
 } from './fleet-sim.data.js';
 import {
@@ -125,19 +125,18 @@ const AIR_ASSIST_RELOAD_RATIO = 2.2;
  */
 const STRIKE_AIRCRAFT_TYPE = 10;
 
-const SLOT_LABELS = {
-    1:  ['주포', '어뢰', '대공'],    // DD
-    2:  ['주포', '어뢰', '대공'],    // CL
-    3:  ['주포', '부포', '대공'],    // CA
-    4:  ['주포', '부포', '대공'],    // BC
-    5:  ['주포', '부포', '대공'],    // BB
-    6:  null,                        // CVL — combined airstrike
-    7:  null,                        // CV — combined airstrike
-    8:  ['어뢰', '어뢰', '주포'],    // SS
-    10: ['주포', '항공', '대공'],    // BBV (후소/야마시로/이세/휴가 retrofit)
-    20: ['주포', '어뢰', '대공'],    // DD (variant)
-    21: ['주포', '어뢰', '대공'],    // DD (variant)
+/** By `weapon_property.type`: what a hull's slot holds varies within the hull (앵커리지 어뢰, 뉴올리언스 부포). */
+const WEAPON_LABELS = {
+    3: '어뢰', 16: '어뢰', 31: '미사일', 32: '미사일', 11: '수상기', 22: '대공', 30: '대공',
 };
+
+/** A submarine's deck gun sits behind her torpedoes and is still her 주포. */
+export function slotLabel(ship, slotIndex, weapon) {
+    return WEAPON_LABELS[weapon.type]
+        ?? (slotIndex === 0 || ship.equip_1?.includes(SUB_TORPEDO_EQUIP_TYPE) ? '주포' : '부포');
+}
+
+const SUB_TORPEDO_EQUIP_TYPE = 13;
 
 export function calculateShipStats(slotConfig, fleetTechBonuses, fleetPassiveBuffs,
     ship = getShipByGid(slotConfig?.gid)) {
@@ -402,12 +401,22 @@ function _modeCoversSlot(mode, slot, allFleetShips) {
 
 const POSITIONAL_MODES = new Set(['vanguard', 'main', 'flagship']);
 
+/** ship.lua getEquipmentSkillEffects: a 특수장비 installs this passive at every enhancement level. */
+const spEffectId = (cfg) => getSPWeaponById(cfg?.spWeapon?.id)?.effect_id;
+
+export function unmodeledSpEffect(cfg) {
+    const id = spEffectId(cfg);
+    return !!id && !state.passiveSkillData?.[id];
+}
+
 export function livePassiveIds(ship, cfg) {
-    return applySPSkillUpgrade(
+    const ids = applySPSkillUpgrade(
         liveSkillIds(ship, cfg?.retrofit !== false, cfg?.fate !== false),
         spSkillUpgradePairs(cfg?.spWeapon, getSPWeaponById),
         (id) => !!state.passiveSkillData[String(id)],
     );
+    const effect = spEffectId(cfg);
+    return effect && state.passiveSkillData[effect] ? [...ids, String(effect)] : ids;
 }
 
 /**
@@ -490,10 +499,11 @@ function _clauseApplies(buff, skill, targetShip, targetSlot, allFleetShips, isSe
  * 152340 괴츠 폰 베를리힝겐: 주포 장전 시간 50% 단축 AND that slot's 피해 -45%, never one without the other
  * 18350 / 19350 샹파뉴: 주포 장전 속도 40% 감소
  * 15460 뤼초: 주포 대미지 10% 증가
+ * 902100 다시는 울지 않아 (특수장비): 주포 준비 기간 10% 단축, 주포 대미지 15% 감소
  * Kept OUT: 퍼시어스's 항공 reload (its free opening airstrike is not modelled), 비스마르크's 부포 -35% (that 부포 never
  * reaches the boss).
  */
-const PERMANENT_WEAPON_MOD_SKILLS = new Set(['152340', '18350', '19350', '15460']);
+const PERMANENT_WEAPON_MOD_SKILLS = new Set(['152340', '18350', '19350', '15460', '902100']);
 
 /**
  * `weaponReloadRatio` scales ONE weapon class's own reload_max (by `weapon_property.type`), NOT the 장전 stat;
@@ -729,7 +739,6 @@ function _calculateReloads(ship, slotConfig, reloadStat, weaponMods = null) {
     const equips = slotConfig.equips || [];
     const useRetrofit = slotConfig.retrofit !== false && !!ship.retrofit;
     const shipType = getEffectiveShipType(ship, useRetrofit);
-    const labels = SLOT_LABELS[shipType] || [];
     const baseList = getShipBaseList(ship, useRetrofit) || [];
 
     const rows = [];
@@ -757,7 +766,7 @@ function _calculateReloads(ship, slotConfig, reloadStat, weaponMods = null) {
         const mod = weaponMods ? (weaponMods.reloadByWeaponType[weapon.type] || 0) : 0;
         rows.push({
             slot: i,
-            label: labels[i] || getSlotName(ship, i, useRetrofit),
+            label: slotLabel(ship, i, weapon),
             seconds: _reloadFormula(reloadMax * (1 + mod), reloadStat),
         });
     }

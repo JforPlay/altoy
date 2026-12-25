@@ -36,7 +36,7 @@ test('excluded items name the boss gap once and each ship that lost something', 
         target: { unmodeledBuffs: 2 },
         perShip: [{ ref: 1, perWeapon: [row({ excluded: true })], inactiveBarrages: 1 }, { ref: 2, perWeapon: [row({})] }],
     }, (ref) => `S${ref}`);
-    assert.deepEqual(items, ['조건부로 발동하는 보스 스킬 2개', 'S1 · 발동하지 않는 탄막 1개, 사거리 밖 부포']);
+    assert.deepEqual(items, ['조건부로 발동하는 보스 스킬 2개', 'S1 · 발동하지 않는 탄막 1개, 사거리 밖 무기']);
 });
 
 test('a ship with no result still gets a labelled, empty bar', () => {

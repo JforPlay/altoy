@@ -1,0 +1,79 @@
+/** What a loadout adds, on the committed data: gun burns, 특수장비 passives, and what each slot is and reaches. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { state } from './real-fleet.mjs';
+import { calculateShipStats, livePassiveIds, resolvePassiveBuffs } from '../../public/js/simulators/fleet-sim.calc.js';
+import { getEquipFullById } from '../../public/js/simulators/fleet-sim.data.js';
+import { simulateFleetDamage } from '../../public/js/simulators/fleet-sim.damage.js';
+
+const by = (name) => state.shipData.find((s) => s.name === name);
+const config = (name, equips = [], over = {}) => ({
+  gid: by(name).gid, level: 125,
+  equips: [0, 1, 2, 3, 4].map((i) => (equips[i] ? { id: equips[i], level: 13 } : null)), ...over,
+});
+/** slots: {slot index: config}. Returns the rows of every ship by name. */
+async function run(slots) {
+  const res = await simulateFleetDamage([0, 1, 2, 3, 4, 5].map((i) => slots[i] || null), { kind: 'preset', presetKey: 'heavy' });
+  const ship = (name) => res.perShip.find((s) => s.ref === by(name).gid);
+  return { ship, rows: (name) => ship(name).perWeapon };
+}
+const row = (rows, label) => rows.find((w) => w.label === label);
+
+const BISMARCK_GUN = 44500;   // group level 4, 50% per shell
+const MK7 = 14460;            // group level 4, 100%
+const TYPE3_SHELL = 34160;    // the burn is on the split shells
+
+test('a gun whose shells attach a burn gets a 지속 피해 row, a gun without one does not', async () => {
+  const { rows } = await run({ 0: config('비스마르크', [BISMARCK_GUN]) });
+  assert.ok(row(rows('비스마르크'), '지속 피해 · 주포').dps > 100);
+  assert.equal(row((await run({ 0: config('네바다') })).rows('네바다'), '지속 피해 · 주포'), undefined);
+  assert.ok(row((await run({ 0: config('네바다', [TYPE3_SHELL]) })).rows('네바다'), '지속 피해 · 주포'), '삼식탄');
+});
+
+test('the same burn from two ships is one burn', async () => {
+  const ticks = ({ ship }, ...names) => names.flatMap((n) => ship(n).perWeapon)
+    .filter((w) => w.label === '지속 피해 · 주포').reduce((n, w) => n + w.salvoCount, 0);
+  const alone = ticks(await run({ 0: config('네바다', [MK7]) }), '네바다');
+  const pair = ticks(await run({ 0: config('네바다', [MK7]), 1: config('오클라호마', [MK7]) }), '네바다', '오클라호마');
+  assert.ok(alone > 15, `${alone}`);
+  assert.ok(pair < 80 / 3, `${pair} ticks do not fit one burn in the window`);
+});
+
+test('a 특수장비 passive applies at any enhancement, and one without a record is disclosed', async () => {
+  const QUEEN = '퀸 앤즈 리벤지';
+  const worn = (id, level = 0) => config(QUEEN, [], { spWeapon: { id, level } });
+  assert.ok(livePassiveIds(by(QUEEN), worn(14620)).includes('902340'));
+  const buffs = resolvePassiveBuffs(by(QUEEN), [by(QUEEN)], 0, [worn(14620)]);
+  assert.ok(buffs.some((b) => b.skill === '902340' && b.attr === 'damageRatioBullet' && b.value === 0.05));
+
+  assert.equal((await run({ 0: worn(14620) })).ship(QUEEN).unmodeledSpEffect, false);
+  const other = Object.entries(state.spWeaponData.weapons).find(([, w]) => w.effect_id && !state.passiveSkillData[w.effect_id]);
+  assert.equal((await run({ 0: worn(other[0]) })).ship(QUEEN).unmodeledSpEffect, true);
+  assert.equal((await run({ 0: config(QUEEN) })).ship(QUEEN).unmodeledSpEffect, false);
+});
+
+test('a slot is named after the weapon in it, not after the hull', async () => {
+  const labels = async (slot, name, equips) => (await run({ [slot]: config(name, equips) })).rows(name)
+    .filter((w) => !w.cadence).map((w) => w.label);
+  assert.deepEqual(await labels(3, '앵커리지'), ['주포', '어뢰']);
+  assert.deepEqual(await labels(3, '브루클린'), ['주포', '부포']);
+  assert.deepEqual(await labels(0, '에레버스'), ['주포', '부포']);
+  assert.deepEqual(await labels(0, '상 마르티뉴'), ['주포', '부포', '부포']);
+  const caGun = Object.values(state.equipFullData).find((e) => e.type === 3).id;
+  assert.deepEqual(await labels(3, '힌덴부르크', [null, null, caGun]), ['주포', '어뢰', '부포'], 'a third-slot gun counts');
+  const sub = calculateShipStats(config('알바코어'), null, []);
+  assert.deepEqual(sub.reloads.map((r) => r.label), ['어뢰', '어뢰', '주포']);
+});
+
+test('the back row counts only what reaches the boss', async () => {
+  const excluded = async (name, equips) => (await run({ 0: config(name, equips) })).rows(name)
+    .filter((w) => w.excluded).map((w) => w.label);
+  assert.deepEqual(await excluded('에레버스'), ['부포']);
+  assert.deepEqual(await excluded('상 마르티뉴'), ['부포', '부포']);
+  assert.deepEqual(await excluded('오딘'), ['어뢰']);
+  assert.deepEqual(await excluded('샤른호르스트·META'), [], 'her skill gives the torpedoes range 125');
+  assert.deepEqual(await excluded('비스마르크'), []);
+  const clGun = Object.values(state.equipFullData).find((e) => e.type === 2).id;
+  assert.ok(getEquipFullById(clGun));
+  assert.deepEqual(await excluded('베아른', [null, null, clGun]), [], 'her skill gives the gun range 80');
+});

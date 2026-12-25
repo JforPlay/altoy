@@ -1,22 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { buildFiles } from '../../scripts/split_simulator_data.mjs';
-import { calculateShipStats, setup as setupCalc } from '../../public/js/simulators/fleet-sim.calc.js';
-import { getShipForSlot, getShipsByPosition, loadAllData, setup as setupData } from '../../public/js/simulators/fleet-sim.data.js';
+import { state } from './real-fleet.mjs';
+import { calculateShipStats } from '../../public/js/simulators/fleet-sim.calc.js';
+import { getShipForSlot, getShipsByPosition } from '../../public/js/simulators/fleet-sim.data.js';
 import { liveSkillIds } from '../../public/js/simulators/fleet-sim.skills.js';
 import { simulateFleetDamage } from '../../public/js/simulators/fleet-sim.damage.js';
-
-globalThis.localStorage = { getItem: () => null };
-globalThis.window = { location: { pathname: '/' } };
-// fleet_sim.json is a git-ignored build output, so it is derived here from the committed tables.
-const weaponFile = JSON.stringify(buildFiles()['fleet_sim.json']);
-globalThis.fetch = async (url) => new Response(String(url).endsWith('/fleet_sim.json') ? weaponFile :
-  readFileSync(new URL(`../../public/data/${String(url).split('/data/')[1] ?? String(url).replace(/^\/?data\//, '')}`, import.meta.url)));
-const state = {};
-setupData(state);
-setupCalc(state);
-await loadAllData();
 
 const GIDS = [50101, 50102, 50103, 50104];
 const SY1 = { id: 96000, level: 13 };
@@ -63,7 +51,7 @@ test('후열 fires 전탄 발사 with every missile salvo; 전열 by 주포 coun
       assert.equal(ship.unmodeledBarrages, 0, `${gid} slot ${slot}`);
       return {
         salvo: ship.perWeapon.find((w) => /전탄/.test(w.label)),
-        missile: ship.perWeapon.find((w) => w.label === '어뢰'),
+        missile: ship.perWeapon.find((w) => w.label === '미사일'),
       };
     };
     const [rear, front] = [await run(0), await run(3)];

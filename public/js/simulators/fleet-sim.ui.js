@@ -636,7 +636,10 @@ function _buildWeaponBreakdownHTML(shipResult) {
         ? `<p class="dmg-unmodeled-note">계산에 필요한 값이 없는 지속 피해 ${shipResult.unmodeledDots}개는 제외되었습니다.</p>`
         : '')
         + (shipResult.perWeapon.some((w) => w.excluded)
-        ? '<p class="dmg-unmodeled-note">주력함대의 부포는 사거리가 짧아 보스에게 닿지 않으므로 합계에서 제외되었습니다.</p>'
+        ? '<p class="dmg-unmodeled-note">주력함대에서 사거리가 짧은 무기는 보스에게 닿지 않으므로 합계에서 제외되었습니다.</p>'
+        : '')
+        + (shipResult.unmodeledSpEffect
+        ? '<p class="dmg-unmodeled-note">장착한 특수장비의 고유 효과는 계산에 포함되지 않았습니다.</p>'
         : '');
     // Hit and crit come from the ship's stats, not the weapon, so one figure covers the table.
     const rated = shipResult.perWeapon.find((w) => w.hitRate != null);

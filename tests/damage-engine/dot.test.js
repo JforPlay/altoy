@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dotSchedule, dotUptime, dotApplyChance } from '../../public/js/engine/damage/dot.js';
+import { dotTickDamage, dotApplyChance, settleBurns } from '../../public/js/engine/damage/dot.js';
 
 // 起火 (buff 311).
 const IGNITE = { life: 15.1, int: 3, a: 'cannon', num: 5, k: 0.6 };
@@ -9,23 +9,6 @@ const LION = {
   life: 0, int: 3, a: 'cannon', num: 10, k: 0.62, inj: 0.1,
   lv: { 1: { num: 10, k: 0.62 }, 10: { num: 100, k: 0.8 } },
 };
-
-test('a burn re-applied faster than it decays is up for the whole window', () => {
-  // 20 applications over 78s = a 3.9s gap against a 15.1s life: continuous.
-  assert.equal(dotUptime(15.1, 20, 78), 78);
-});
-
-test('a burn re-applied slower than it decays only sums its own lifetimes', () => {
-  assert.equal(Number(dotUptime(15.1, 5, 78).toFixed(4)), 75.5);
-});
-
-test('life 0 means the buff never expires, so one application covers the window', () => {
-  assert.equal(dotUptime(0, 1, 78), 78);
-});
-
-test('no applications is no uptime', () => {
-  assert.equal(dotUptime(15.1, 0, 78), 0);
-});
 
 test('attach chance is per bullet, so a volley is far likelier than one shot', () => {
   // rant 100 = 1%: one bullet is 1%, twenty is 18%.
@@ -39,46 +22,70 @@ test('a miss blocks the attach unless the bullet says hit_ignore', () => {
   assert.equal(dotApplyChance({ ...missy, hitIgnore: true }), 1);
 });
 
-test('라이온 lv10 ticks every 3s for the whole fight and reads floor(number + corrected x (1+화력%) x k)', () => {
-  // GetCorrectedDMG 200 (damage 200 x corrected 100 x 1%), 화력 400, k 0.8, number 100.
-  const s = dotSchedule(LION, {
-    window: 78, activations: 6, bullets: 20, rant: 10000, hitIgnore: true,
-    level: 10, correctedDmg: 200, stat: 400,
-  });
-  assert.equal(s.tickDamage, Math.floor(100 + 200 * 5 * 0.8));
-  assert.equal(s.uptime, 78);
-  assert.equal(s.ticks, 26);
-  assert.equal(s.interval, 3);
-});
-
-test('the level comes from the bullet, not the ship — lv1 and lv10 differ', () => {
-  const ctx = { window: 78, activations: 6, bullets: 20, rant: 10000, hitIgnore: true, correctedDmg: 200, stat: 400 };
-  assert.equal(dotSchedule(LION, { ...ctx, level: 1 }).tickDamage, Math.floor(10 + 200 * 5 * 0.62));
-  assert.equal(dotSchedule(LION, { ...ctx, level: 10 }).tickDamage, Math.floor(100 + 200 * 5 * 0.8));
-  assert.equal(dotSchedule(LION, ctx).tickDamage, dotSchedule(LION, { ...ctx, level: 1 }).tickDamage);
-});
-
-test('an ignite is bounded by its 15.1s life, not by the window', () => {
-  // 5 ticks (floor(15.1 / 3)) and no more, even though the fight runs 78s.
-  const s = dotSchedule(IGNITE, {
-    window: 78, activations: 1, bullets: 10, rant: 10000, hitRate: 1,
-    correctedDmg: 50, stat: 300,
-  });
-  assert.equal(s.ticks, 5);
-  assert.equal(s.tickDamage, Math.floor(5 + 50 * 4 * 0.6));
-});
-
-test('a low attach chance shrinks the burn instead of dropping it', () => {
-  const ctx = { window: 78, activations: 5, bullets: 10, hitRate: 0.85, correctedDmg: 50, stat: 300 };
-  const certain = dotSchedule(IGNITE, { ...ctx, rant: 10000 });
-  const chancy = dotSchedule(IGNITE, { ...ctx, rant: 100 });
-  assert.ok(chancy.ticks > 0 && chancy.ticks < certain.ticks);
-  assert.equal(chancy.tickDamage, certain.tickDamage);
+test('라이온 lv10 reads floor(number + corrected x (1+화력%) x k), at the level of the bullet', () => {
+  // GetCorrectedDMG 200 (damage 200 x corrected 100 x 1%), 화력 400.
+  const ctx = { correctedDmg: 200, stat: 400 };
+  assert.equal(dotTickDamage(LION, { ...ctx, level: 10 }), Math.floor(100 + 200 * 5 * 0.8));
+  assert.equal(dotTickDamage(LION, { ...ctx, level: 1 }), Math.floor(10 + 200 * 5 * 0.62));
+  assert.equal(dotTickDamage(LION, ctx), dotTickDamage(LION, { ...ctx, level: 1 }));
+  assert.equal(dotTickDamage(IGNITE, { correctedDmg: 50, stat: 300 }), Math.floor(5 + 50 * 4 * 0.6));
 });
 
 test('a payload the sim cannot evaluate returns null so the caller can disclose it', () => {
-  const chp = { life: 12, int: 1, a: 'cannon', num: 5, k: 0.4, chp: 0.015 };
-  assert.equal(dotSchedule(chp, { window: 78, activations: 5, bullets: 10, rant: 10000, correctedDmg: 50, stat: 300 }), null);
-  assert.equal(dotSchedule({ life: 5, int: 0, a: 'cannon', num: 1, k: 0 }, { window: 78 }), null);
-  assert.equal(dotSchedule(null, { window: 78 }), null);
+  const ctx = { correctedDmg: 50, stat: 300 };
+  assert.equal(dotTickDamage({ life: 12, int: 1, a: 'cannon', num: 5, k: 0.4, chp: 0.015 }, ctx), null);
+  assert.equal(dotTickDamage({ life: 5, int: 0, a: 'cannon', num: 1, k: 0 }, ctx), null);
+  assert.equal(dotTickDamage(null, ctx), null);
+});
+
+const every = (gap, p = 1, start = 0) => {
+  const out = [];
+  for (let t = start; t < 78; t += gap) out.push({ t, p });
+  return out;
+};
+const burn = (landings, over) => ({ buffId: 311, dot: IGNITE, group: 1, landings, ...over });
+const settle = (...burns) => {
+  const settled = settleBurns(burns, 78);
+  return { settled, ticks: burns.map((b) => +b.ticks.toFixed(2)) };
+};
+
+test('uptime: each landing refreshes the life, and life 0 never expires', () => {
+  assert.equal(settle(burn(every(10))).settled[0].uptime, 78, 'refreshed before it decays');
+  assert.equal(settle(burn(every(20))).settled[0].uptime.toFixed(1), '60.4', 'four lives of 15.1');
+  assert.equal(settle(burn([{ t: 70, p: 1 }])).settled[0].uptime, 8, 'the fight ends first');
+  assert.equal(settle(burn([{ t: 8, p: 1 }], { dot: LION })).settled[0].uptime, 70);
+  assert.equal(settle(burn([{ t: 0, p: 0 }])).settled[0].uptime, 0);
+});
+
+test('bullets that land in the same instant are one application', () => {
+  const one = settle(burn([{ t: 0, p: 1 }])).ticks;
+  assert.deepEqual(settle(burn([{ t: 0, p: 1 }, { t: 0, p: 1 }, { t: 0, p: 1 }])).ticks, one);
+});
+
+test('a chancy landing is worth its chance', () => {
+  assert.equal(settle(burn([{ t: 0, p: 0.2 }])).ticks[0], +(0.2 * 15.1 / 3).toFixed(2));
+});
+
+test('two shooters of the same burn share ONE instance, and the first to land keeps it', () => {
+  assert.deepEqual(settle(burn(every(10)), burn(every(10, 1, 2))).ticks, [26, 0]);
+  const [a, b] = settle(burn(every(10, 0.5)), burn(every(10, 0.5))).ticks;
+  assert.ok(a + b < 26 && a > b && b > 0, 'equal chances: the one listed first is only slightly ahead');
+});
+
+test('a second shooter prolongs a burn that would have run out', () => {
+  const [alone] = settle(burn(every(20))).ticks;
+  const [mine, other] = settle(burn(every(20)), burn(every(20, 1, 10))).ticks;
+  assert.ok(mine > alone);
+  assert.deepEqual([mine, other], [26, 0]);
+});
+
+test('a higher group level replaces the burn, a lower one only refreshes it', () => {
+  const low = burn(every(10));
+  const high = burn([{ t: 39, p: 1 }], { group: 4 });
+  assert.deepEqual(settle(low, high).ticks, [13, 13]);
+  assert.deepEqual(settle(burn([{ t: 0, p: 1 }], { group: 4 }), burn(every(10, 1, 5))).ticks, [26, 0]);
+});
+
+test('different buffs burn side by side', () => {
+  assert.deepEqual(settle(burn(every(10)), burn(every(10), { buffId: 312 })).ticks, [26, 26]);
 });

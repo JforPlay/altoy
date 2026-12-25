@@ -31,9 +31,9 @@ export function spSkillUpgradePairs(spConfig, getSPWeaponById) {
 }
 
 /**
- * Swapped PER TABLE, never blindly: 17 of the 230 pairs upgrade into a skill the consuming table has no
- * record of (드레이크 1018300), and swapping those would delete a modelled barrage.
- * Read the source off the pair, never `to - 1000000`: that covers only 111 of the 229. A zeroed source is
+ * Swapped PER TABLE, never blindly: a pair can upgrade into a skill the consuming table has no record of
+ * (passive 11970 → 1011970), and swapping that one would delete a modelled buff.
+ * Read the source off the pair, never `to - 1000000`: half the pairs do not follow it. A zeroed source is
  * skipped.
  */
 export function applySPSkillUpgrade(ids, pairs, hasRecord) {

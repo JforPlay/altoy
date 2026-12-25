@@ -175,7 +175,8 @@ export function excludedItems(result, shipName) {
             s.unmodeledBarrages ? `발동 조건 미구현 탄막 ${s.unmodeledBarrages}개` : '',
             s.inactiveBarrages ? `발동하지 않는 탄막 ${s.inactiveBarrages}개` : '',
             s.unmodeledDots ? `지속 피해 ${s.unmodeledDots}개` : '',
-            s.perWeapon.some((w) => w.excluded) ? '사거리 밖 부포' : '',
+            s.perWeapon.some((w) => w.excluded) ? '사거리 밖 무기' : '',
+            s.unmodeledSpEffect ? '특수장비 고유 효과' : '',
         ].filter(Boolean);
         if (what.length) items.push(`${shipName(s.ref)} · ${what.join(', ')}`);
     }

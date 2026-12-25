@@ -46,9 +46,10 @@ test('no equippable 부포 reaches the boss natively — the allowlist is the wh
     assert.ok(longest < 80, `a 부포 now reaches ${longest} natively — revisit SECONDARY_REACH_SKILLS`);
 });
 
-test('hasSecondaryReach names exactly the five ships whose skill text extends 부포 사거리', () => {
+test('hasSecondaryReach names exactly the ships whose skill text extends a short-range slot', () => {
     const reaching = SHIPS.filter((s) => hasSecondaryReach(s, true, true)).map((s) => s.name).sort();
-    assert.deepEqual(reaching, ['발파라이소', '비스마르크', '오미', '타마키', '플랑드르'].sort());
+    assert.deepEqual(reaching, ['발파라이소', '비스마르크', '오미', '타마키', '플랑드르',
+        '베아른', '베아른·META', '이글', '프리츠 루메이', '샤른호르스트·META'].sort());
 });
 
 test('알자스 has no reach skill; 발파라이소 does', () => {
