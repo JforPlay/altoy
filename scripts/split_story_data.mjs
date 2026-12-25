@@ -3,6 +3,8 @@
  * - main_story_index.json (metadata only for event grid)
  * - main_story_chapters/chapter_{id}.json (full chapter data with stories)
  *
+ * The event and secretary stories get the same treatment further down.
+ *
  * Also emits story_actor_index.json (character → memories, for /story-search/)
  * from the main / event / world memories walked along the way.
  *
@@ -118,6 +120,23 @@ if (fs.existsSync(EVENT_INPUT)) {
     }
     fs.writeFileSync(EVENT_INDEX_FILE, JSON.stringify(eventIndex));
     console.log(`\n[event-story] ${Object.keys(eventData).length} events → index + chunks`);
+}
+
+// ===== Secretary stories: one file per card (task group), holding its stories by task id =====
+const SECRETARY_OUTPUT_DIR = 'public/data/story-viewer/secretary_story_chapters';
+const readStory = (name) => JSON.parse(fs.readFileSync(`public/data/story-viewer/${name}.json`, 'utf-8'));
+const secretaryTasks = readStory('secretary_task_data');
+const secretaryStories = readStory('secretary_story_data');
+fs.mkdirSync(SECRETARY_OUTPUT_DIR, { recursive: true });
+for (const [groupId, group] of Object.entries(readStory('secretary_task_groups'))) {
+    const memory_id = Array.isArray(group) ? group : (group?.tasks || []);
+    const stories = {};
+    for (const taskId of memory_id) {
+        const story = secretaryStories[secretaryTasks[taskId]?.story_id?.toLowerCase()];
+        if (story) stories[taskId] = story;
+    }
+    // `memory_id` is what the engine checks to see that a chapter is already loaded.
+    fs.writeFileSync(path.join(SECRETARY_OUTPUT_DIR, `chapter_${groupId}.json`), JSON.stringify({ memory_id, stories }));
 }
 
 // ===== Character search: one index over main + event + world memories =====

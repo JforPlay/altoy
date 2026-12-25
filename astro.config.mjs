@@ -17,7 +17,7 @@ const isCloudflare = !!process.env.CF_PAGES;
  * split scripts expect them — so Astro copies ~96 MB into dist/ and every
  * deploy uploads it for nothing.
  *
- * Verified 2026-09-22: exact-basename search across src/ + public/js/ finds no
+ * Verified 2026-12-25: exact-basename search across src/ + public/js/ finds no
  * reference to any of them; the only readers are in scripts/.
  *
  * Adding a file here is safe ONLY if nothing in src/ or public/js/ fetches it
@@ -29,6 +29,11 @@ const isCloudflare = !!process.env.CF_PAGES;
 const BUILD_ONLY_DATA = [
     'data/story-viewer/main_story_data.json',      // -> main_story_chapters/ + main_story_index.json
     'data/story-viewer/event_story_data.json',     // -> event_story_chunks/ + event_story_index.json
+    'data/story-viewer/secretary_story_data.json', // -> secretary_story_chapters/
+    'data/maps/map_data_full.json',                // -> maps/map_chapters.json
+    'data/sim/weapon_property.json',               // -> sim/weapon_chunks/
+    'data/sim/barrage_template.json',              // -> sim/weapon_chunks/
+    'data/sim/bullet_template.json',               // -> sim/weapon_chunks/
     'data/skin/skin_voiceline_data.json',          // -> skin_characters/ + skin_voiceline_index.json
     // NOT data/skin/skin_labels.json: skin-list-viewer fetches it (외형 특성 filters).
     'data/skin/skin_label_worklist.csv',           // sync-skin-labels.mjs
