@@ -5,7 +5,7 @@
  * and URL-persisted view/date state.
  */
 
-import { fetchJSON, resolveUrl, getStorageItem, setStorageItem, createSearchIndex, ensureFuse, getUrlParam, setUrlParams, debounce, createImgElement, createMaterialIcon, sanitizeClassToken, renderStatus } from '../utils.js';
+import { fetchJSON, shipgirlInfoUrl, getStorageItem, setStorageItem, createSearchIndex, ensureFuse, getUrlParam, setUrlParams, debounce, createImgElement, createMaterialIcon, sanitizeClassToken, renderStatus } from '../utils.js';
 
 (() => {
     /**
@@ -340,7 +340,7 @@ import { fetchJSON, resolveUrl, getStorageItem, setStorageItem, createSearchInde
             clone.querySelector('.upcoming-name').textContent = ev.name;
 
             item.addEventListener('click', () => {
-                window.location.href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(ev.name)}${ev.groupId != null ? `&gid=${encodeURIComponent(ev.groupId)}` : ''}`);
+                window.location.href = shipgirlInfoUrl(ev.name, ev.groupId);
             });
             item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.click(); } });
 
@@ -380,11 +380,11 @@ import { fetchJSON, resolveUrl, getStorageItem, setStorageItem, createSearchInde
     function syncUrlState() {
         const params = { view: state.currentView };
         const d = state.currentDate;
-        if (state.currentView === 'day') {
+        if (state.currentView === 'day' || state.currentView === 'week') {
             params.year = d.getFullYear();
             params.month = d.getMonth() + 1;
             params.day = d.getDate();
-        } else if (state.currentView === 'month' || state.currentView === 'week') {
+        } else if (state.currentView === 'month') {
             params.year = d.getFullYear();
             params.month = d.getMonth() + 1;
         } else {
@@ -470,7 +470,7 @@ import { fetchJSON, resolveUrl, getStorageItem, setStorageItem, createSearchInde
                     eventsContainer.className = 'events';
                     evs.slice(0, maxIcons).forEach(ev => {
                         const link = document.createElement('a');
-                        link.href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(ev.name)}${ev.groupId != null ? `&gid=${encodeURIComponent(ev.groupId)}` : ''}`);
+                        link.href = shipgirlInfoUrl(ev.name, ev.groupId);
                         if (ev.rarity) {
                             link.classList.add(`rarity-${sanitizeClassToken(ev.rarity).toLowerCase()}`);
                         }
@@ -697,7 +697,7 @@ import { fetchJSON, resolveUrl, getStorageItem, setStorageItem, createSearchInde
                 const card = clone.querySelector('.event-card');
 
                 card.addEventListener('click', () => {
-                    window.location.href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(ev.name)}${ev.groupId != null ? `&gid=${encodeURIComponent(ev.groupId)}` : ''}`);
+                    window.location.href = shipgirlInfoUrl(ev.name, ev.groupId);
                 });
                 card.style.cursor = 'pointer';
 
@@ -817,6 +817,8 @@ import { fetchJSON, resolveUrl, getStorageItem, setStorageItem, createSearchInde
             }
         }
 
+        if (e.target.closest('a')) return; // a ship link inside a day cell just navigates
+
         // Year → Month: header click
         const header = e.target.closest('.calendar-month-header');
         if (header && header.dataset.year && header.dataset.month) {
@@ -832,7 +834,7 @@ import { fetchJSON, resolveUrl, getStorageItem, setStorageItem, createSearchInde
     });
 
     calendarContainer.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if ((e.key !== 'Enter' && e.key !== ' ') || e.target.closest('a')) return;
         const target = e.target.closest('[data-action], .calendar-month-header, .day-cell, .mm-cell');
         if (!target || !calendarContainer.contains(target)) return;
         e.preventDefault();

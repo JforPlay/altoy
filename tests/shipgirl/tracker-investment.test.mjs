@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    parseInvestment, investedCost, nextBreakCost, sumInvestment, rosterTotal,
-    BREAK_LEVELS, applyCapChange, applyMaskChange, MEMO_MAX,
+    parseInvestment, investedCost, sumInvestment, rosterTotal,
+    applyCapChange, applyMaskChange, MEMO_MAX,
     PROGRESS_RUNGS, RUNG_LABELS, progressRung, stepRung,
 } from '../../public/js/shipgirl/tracker-investment.js';
 import { SHEET_PROGRESS, SHEET_STATES } from '../../public/js/shipgirl/tracker-sheet-codec.js';
@@ -43,13 +43,6 @@ test('investedCost per rarity', () => {
     assert.equal(investedCost(2, 'Unknown Rarity'), null);
 });
 
-test('nextBreakCost', () => {
-    assert.deepEqual(nextBreakCost(0, 'SSR'), { level: 105, u1: 200, u2: 0 });
-    assert.deepEqual(nextBreakCost(4, 'R'), { level: 125, u1: 120, u2: 60 });
-    assert.equal(nextBreakCost(5, 'R'), null);
-    assert.equal(nextBreakCost(0, 'Unknown Rarity'), null);
-});
-
 test('sumInvestment + rosterTotal skip unknown rarities', () => {
     const rarityByGid = { '1': 'N', '2': 'UR', '3': 'Unknown Rarity' };
     assert.deepEqual(rosterTotal(rarityByGid), { u1: 740 + 3750, u2: 40 + 225 });
@@ -67,10 +60,6 @@ test('capLimit scopes both sides to a break ceiling (the Lv120 summary basis)', 
     assert.deepEqual(sumInvestment({ '1': { cap: 5 } }, rarityByGid, 4), { u1: 660, u2: 0 });
     // default stays the full Lv125 basis
     assert.deepEqual(sumInvestment({ '1': { cap: 5 } }, rarityByGid), { u1: 740, u2: 40 });
-});
-
-test('BREAK_LEVELS is the exported 5-break ladder', () => {
-    assert.deepEqual(BREAK_LEVELS, [105, 110, 115, 120, 125]);
 });
 
 test('applyCapChange: cap>=1 forces get; cap>=4 sets level+풀돌, cap<4 clears level', () => {

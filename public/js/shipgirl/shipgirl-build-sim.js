@@ -6,7 +6,7 @@
  */
 
 import { fetchJSON, fetchJSONWithCache, resolveUrl, getStorageItem, setStorageItem, createImgElement, createMaterialIcon, debounce, showToast, openModal, closeModal, DATA_FOR_TOY_BASE, RARITY_ORDER, RARITY_TIERS_DESC, sanitizeClassToken, onThemeChange, renderStatus } from '../utils.js';
-import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cumulativeChance, formatPercent } from './build-sim.probability.js';
+import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeChance, formatPercent } from './build-sim.probability.js';
 (function () {
     'use strict';
 
@@ -195,13 +195,8 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
 
         setupEventListeners();
 
-        // Set default pool - use the first pickup pool if available
-        const firstPickupPool = Object.keys(state.pickupData || {})[0] || 'pickup-4';
-        state.currentPool = firstPickupPool;
-
-        updateProbabilityChart();
-        updateShipSelect();
-        renderShipGrid();
+        // Default to the first pickup pool, or the light pool between banners.
+        selectPool(Object.keys(state.pickupData)[0] || '1');
         loadSavedStats();
     }
 
@@ -310,7 +305,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
 
         // Start with base pool
         state.poolData[pickupPoolId] = JSON.parse(JSON.stringify(state.originalPoolData[basePoolId]));
-        state.originalPoolData[pickupPoolId] = JSON.parse(JSON.stringify(state.originalPoolData[basePoolId]));
 
         // Group pickup ships by rarity
         const pickupByRarity = {};
@@ -378,6 +372,13 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
                 });
             }
         });
+        snapshotPool(pickupPoolId);
+    }
+
+    /** Keep the finished pool, pickups marked, as what 풀 초기화 and added ships start from. */
+    function snapshotPool(poolId) {
+        state.originalPoolData[poolId] = JSON.parse(JSON.stringify(state.poolData[poolId]));
+        state.customShips[poolId] = [];
     }
 
     // Find ship in pool data by name
@@ -441,16 +442,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
         // Append groups: primary row (limited + standard), then despair row
         poolSelector.appendChild(primaryGroup);
         poolSelector.appendChild(despairGroup);
-
-        // Activate first pickup pool by default
-        const firstPickupPool = Object.keys(state.pickupData || {})[0];
-        if (firstPickupPool) {
-            const firstBtn = poolSelector.querySelector(`[data-pool="${firstPickupPool}"]`);
-            if (firstBtn) {
-                firstBtn.classList.add('is-active');
-                firstBtn.setAttribute('aria-pressed', 'true');
-            }
-        }
     }
 
     // Create a pool button element
@@ -481,7 +472,7 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
 
     function openDespairModal(basePool, despairPoolId) {
         state.modalState.basePool = basePool;
-        state.modalState.selectedShips = state.despairSelections[despairPoolId] || [];
+        state.modalState.selectedShips = [...(state.despairSelections[despairPoolId] || [])];
         state.modalState.currentRarityTab = 'UR';
 
         // Show modal (openModal handles display + reference-counted body lock)
@@ -652,7 +643,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
 
         // Start with base pool
         state.poolData[despairPoolId] = JSON.parse(JSON.stringify(state.originalPoolData[basePoolId]));
-        state.originalPoolData[despairPoolId] = JSON.parse(JSON.stringify(state.originalPoolData[basePoolId]));
 
         // Mark selected ships as pickup
         const hasUR = selectedShips.some(s => s.rarity === 'UR');
@@ -676,6 +666,7 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
                 }
             });
         }
+        snapshotPool(despairPoolId);
     }
 
     // ===== Event Listeners =====
@@ -815,12 +806,9 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
     // ===== Pool Selection & Probability Display =====
 
     function selectPool(poolId) {
-        // If it's a despair pool, check if ships are selected
+        // A despair pool asks for its two ships first; clicking it again changes them.
         if (poolId.startsWith('despair-')) {
-            const hasSelection = state.despairSelections[poolId] &&
-                state.despairSelections[poolId].length === 2;
-
-            if (!hasSelection) {
+            if (!state.despairSelections[poolId] || poolId === state.currentPool) {
                 // Open modal for ship selection
                 const basePool = poolId.split('-')[1]; // Extract '1', '2', or '3'
                 openDespairModal(basePool, poolId);
@@ -978,30 +966,9 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
             updateShipProbability();
             return;
         }
-        const rarityProb = getEffectiveProbabilities(state.currentPool)[ship.rarity] / 100;
-
-        // Check if this ship is a pickup ship
-        let singleProb;
-        if (ship.isPickup && ship.pickupRate) {
-            // Pickup ship has exact probability
-            singleProb = ship.pickupRate;
-        } else if (ship.isCustom && ship.pickupRate) {
-            // Custom pickup ship has exact probability
-            singleProb = ship.pickupRate;
-        } else {
-            // Count ships of same rarity
-            const ships = state.poolData[state.currentPool];
-            const sameRarityShips = Object.values(ships).filter(s => s.rarity === ship.rarity);
-
-            // Calculate pickup rate total for this rarity
-            const pickupTotal = sameRarityShips
-                .filter(s => (s.isPickup || s.isCustom) && s.pickupRate)
-                .reduce((sum, s) => sum + s.pickupRate, 0);
-
-            // Remaining probability is distributed evenly among non-pickup ships
-            const regularShipsCount = sameRarityShips.filter(s => !s.isPickup && !s.isCustom).length;
-            singleProb = regularShipSingleProb(rarityProb * 100, pickupTotal, regularShipsCount);
-        }
+        const sameRarity = Object.values(state.poolData[state.currentPool]).filter(s => s.rarity === ship.rarity);
+        const shares = rarityShares(sameRarity, getEffectiveProbabilities(state.currentPool)[ship.rarity]);
+        const singleProb = shares[sameRarity.indexOf(ship)];
 
         // Probability of getting at least 1 in n tries: 1 - (1-p)^n
         const tenProb = cumulativeChance(singleProb, 10);
@@ -1038,8 +1005,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
 
         // Define chart area
         const padding = { top: 40, right: 40, bottom: 60, left: 60 };
-        const chartWidth = width - padding.left - padding.right;
-        const chartHeight = height - padding.top - padding.bottom;
 
         // Calculate data points (0 to 400 builds)
         const maxBuilds = 400;
@@ -1075,8 +1040,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
         const dataPoints = JSON.parse(canvas.dataset.dataPoints);
         const maxBuilds = parseInt(canvas.dataset.maxBuilds);
         const padding = JSON.parse(canvas.dataset.padding);
-        const width = parseFloat(canvas.dataset.width);
-        const height = parseFloat(canvas.dataset.height);
         const shipName = canvas.dataset.shipName;
 
         // Ensure canvas bitmap size matches stored dimensions
@@ -1427,16 +1390,15 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
         searchInput.disabled = true;
 
         try {
-            const fullData = await fetchJSONWithCache('data/ship_info_data.json');
+            const catalog = await fetchJSONWithCache('data/ship_info_lite.json');
 
-            // Extract only what we need
-            state.shipDatabase = fullData
-                .filter(ship => ship.name && ship.sid && ship.rarity)
+            state.shipDatabase = catalog
+                .filter(ship => ship.name && ship.rarity)
                 .map(ship => ({
-                    sid: ship.sid.toString(),
+                    sid: `${ship.gid}1`, // default skin id
                     name: ship.name,
                     rarity: ship.rarity,
-                    icon: ship.shipyard || `${DATA_FOR_TOY_BASE}/skin_icon/${ship.sid}.webp`
+                    icon: ship.shipyard || `${DATA_FOR_TOY_BASE}/skin_icon/${ship.gid}1.webp`
                 }));
 
             console.log(`Loaded ${state.shipDatabase.length} ships from database`);
@@ -1693,6 +1655,8 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
 
     // ===== Build Simulation =====
 
+    let cardTimers = [];
+
     function performBuild(count) {
         const resultsContainer = document.getElementById('build-results');
 
@@ -1710,30 +1674,24 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
         const totalCubes = cost.cubes * count;
         const totalMoney = cost.money * count;
 
-        // Update resource stats
+        // Stats count at once; only the cards are staggered, so a second click can drop them.
+        cardTimers.forEach(clearTimeout);
         state.buildStats.cubes += totalCubes;
         state.buildStats.money += totalMoney;
-
-        const results = [];
-        for (let i = 0; i < count; i++) {
+        cardTimers = Array.from({ length: count }, (_, index) => {
             const ship = rollShip();
-            results.push(ship);
-        }
-
-        // Animate results appearing
-        results.forEach((ship, index) => {
-            setTimeout(() => {
-                renderShipCard(ship, resultsContainer);
-                updateBuildStats(ship.rarity);
-            }, index * 100);
+            state.buildStats.total++;
+            state.buildStats[ship.rarity]++;
+            return setTimeout(() => renderShipCard(ship, resultsContainer), index * 100);
         });
-
+        renderBuildStats();
+        saveStats();
     }
 
     /**
      * Roll one ship result from the current pool.
-     * First determines rarity from cumulative probabilities, then selects a ship within that rarity,
-     * respecting pickup/custom ship rates before distributing the remainder uniformly.
+     * First determines rarity from cumulative probabilities, then a ship within it by the
+     * same shares updateShipProbability shows.
      */
     function rollShip() {
         const probs = getEffectiveProbabilities(state.currentPool);
@@ -1764,68 +1722,10 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
             };
         }
 
-        // Check if there are pickup ships in this rarity
-        const pickupShips = rarityShips.filter(([id, ship]) => ship.isPickup && ship.pickupRate);
-        const customShips = rarityShips.filter(([id, ship]) => ship.isCustom && ship.pickupRate);
-        const regularShips = rarityShips.filter(([id, ship]) => !ship.isPickup && !ship.isCustom);
-
-        // Handle pickup pool (UR limited banner) OR despair pool
-        if ((state.currentPool === 'pickup' || state.currentPool.startsWith('pickup-') || state.currentPool.startsWith('despair-')) && pickupShips.length > 0) {
-            if (selectedRarity === 'UR') {
-                // UR: Only pickup UR exists (all others removed)
-                const [id, ship] = pickupShips[0];
-                return { id, ...ship };
-            } else {
-                // SSR/SR: Roll for pickup first, then regular
-                const totalPickupRate = pickupShips.reduce((sum, [id, ship]) => sum + ship.pickupRate, 0);
-                const baseRarityProb = probs[selectedRarity];
-                const rarityRand = Math.random() * baseRarityProb;
-                let rarityCumulative = 0;
-
-                // Check pickup ships first
-                for (const [id, ship] of pickupShips) {
-                    rarityCumulative += ship.pickupRate;
-                    if (rarityRand <= rarityCumulative) {
-                        return { id, ...ship };
-                    }
-                }
-
-                // Not pickup, select from regular ships (reduced pool)
-                if (regularShips.length > 0) {
-                    const randomIndex = Math.floor(Math.random() * regularShips.length);
-                    const [id, ship] = regularShips[randomIndex];
-                    return { id, ...ship };
-                }
-            }
-        }
-
-        // Handle custom ships (manually added)
-        if (customShips.length > 0) {
-            const totalPickupRate = customShips.reduce((sum, [id, ship]) => sum + ship.pickupRate, 0);
-            const baseRarityProb = probs[selectedRarity];
-            const rarityRand = Math.random() * baseRarityProb;
-            let rarityCumulative = 0;
-
-            // Check pickup ships first
-            for (const [id, ship] of customShips) {
-                rarityCumulative += ship.pickupRate;
-                if (rarityRand <= rarityCumulative) {
-                    return { id, ...ship };
-                }
-            }
-
-            // If not pickup, select from regular ships
-            if (regularShips.length > 0) {
-                const randomIndex = Math.floor(Math.random() * regularShips.length);
-                const [id, ship] = regularShips[randomIndex];
-                return { id, ...ship };
-            }
-        }
-
-        // No pickup ships, use uniform distribution
-        const randomIndex = Math.floor(Math.random() * rarityShips.length);
-        const [id, ship] = rarityShips[randomIndex];
-
+        const shares = rarityShares(rarityShips.map(([, ship]) => ship), probs[selectedRarity]);
+        let roll = Math.random() * probs[selectedRarity];
+        const hit = shares.findIndex(share => (roll -= share) <= 0);
+        const [id, ship] = rarityShips.at(hit); // -1 (float drift) is the last ship
         return { id, ...ship };
     }
 
@@ -1860,11 +1760,7 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
         container.appendChild(card);
     }
 
-    // Update Build Statistics
-    function updateBuildStats(rarity) {
-        state.buildStats.total++;
-        state.buildStats[rarity]++;
-
+    function renderBuildStats() {
         document.getElementById('stat-total').textContent = state.buildStats.total;
         document.getElementById('stat-ur').textContent = state.buildStats.UR;
         document.getElementById('stat-ssr').textContent = state.buildStats.SSR;
@@ -1873,7 +1769,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
         document.getElementById('stat-n').textContent = state.buildStats.N;
         document.getElementById('stat-cubes').textContent = state.buildStats.cubes.toLocaleString();
         document.getElementById('stat-money').textContent = state.buildStats.money.toLocaleString();
-        saveStats();
     }
 
     // Reset Statistics
@@ -1893,14 +1788,8 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
             money: 0
         };
 
-        document.getElementById('stat-total').textContent = '0';
-        document.getElementById('stat-ur').textContent = '0';
-        document.getElementById('stat-ssr').textContent = '0';
-        document.getElementById('stat-sr').textContent = '0';
-        document.getElementById('stat-r').textContent = '0';
-        document.getElementById('stat-n').textContent = '0';
-        document.getElementById('stat-cubes').textContent = '0';
-        document.getElementById('stat-money').textContent = '0';
+        renderBuildStats();
+        cardTimers.forEach(clearTimeout);
 
         const resultsContainer = document.getElementById('build-results');
         const placeholder = document.createElement('div');
@@ -1982,14 +1871,7 @@ import { buildPoolProbabilities, applyDespairUrPickup, regularShipSingleProb, cu
                     ...savedStats
                 };
 
-                document.getElementById('stat-total').textContent = state.buildStats.total;
-                document.getElementById('stat-ur').textContent = state.buildStats.UR;
-                document.getElementById('stat-ssr').textContent = state.buildStats.SSR;
-                document.getElementById('stat-sr').textContent = state.buildStats.SR;
-                document.getElementById('stat-r').textContent = state.buildStats.R;
-                document.getElementById('stat-n').textContent = state.buildStats.N;
-                document.getElementById('stat-cubes').textContent = state.buildStats.cubes.toLocaleString();
-                document.getElementById('stat-money').textContent = state.buildStats.money.toLocaleString();
+                renderBuildStats();
             }
         } catch (error) {
             console.error('Failed to load stats:', error);

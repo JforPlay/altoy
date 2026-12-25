@@ -6,7 +6,7 @@
  * slots (the game hides it for device slots via `not isDevice()` in
  * shipequipview.lua). Slot indexing, the device-type set, and the 포좌 count
  * (base_list) were all verified against AzurLaneLuaScripts/KR — see the spec
- * dev/active/2026-05-31-shipgirl-equip-slot-info.md.
+ * dev/archive/shipgirl-info/2026-05-31-shipgirl-equip-slot-info.md.
  *
  * The type-name resolver is injected (getTypeName) so this module imports
  * nothing DOM-dependent and stays unit-testable under node --test.

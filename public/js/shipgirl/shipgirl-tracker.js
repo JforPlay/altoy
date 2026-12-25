@@ -383,9 +383,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         lockBodyScroll();
         (focusMemo ? $('tk-memo') : $('tk-panel-close')).focus();
     }
+    let memoTyped = false; // untouched text may be older than what another tab saved
     function saveMemo() {
         const input = $('tk-memo');
-        if (!panelGid || !input) return;
+        if (!panelGid || !input || !memoTyped) return;
+        memoTyped = false;
         const memo = input.value.trim().slice(0, MEMO_MAX);
         if (memo !== (investment[panelGid]?.memo || '')) changeOne(panelGid, () => ({ rec: { memo } }));
     }
@@ -486,7 +488,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         $('modal-text').textContent = message;
         $('modal-confirm-btn').textContent = label;
         onConfirm = action;
-        openModal('confirmation-modal', { restoreFocus: true });
+        openModal('confirmation-modal');
         $('modal-cancel-btn').focus();
     }
     $('modal-confirm-btn').addEventListener('click', () => {
@@ -518,8 +520,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             refreshAll();
         },
     })));
-    const openScores = async () => { const v = await scoreViews(); if (v) { v.renderScores(); openModal('score-modal', { restoreFocus: true }); } };
-    const openGoal = async () => { const v = await scoreViews(); if (v) { v.renderGoal(); openModal('goal-modal', { restoreFocus: true }); } };
+    const openScores = async () => { const v = await scoreViews(); if (v) { v.renderScores(); openModal('score-modal'); } };
+    const openGoal = async () => { const v = await scoreViews(); if (v) { v.renderGoal(); openModal('goal-modal'); } };
     const openSheetImport = async () => { (await sheetImport())?.(); };
 
     // ===== Actions =====
@@ -664,7 +666,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     els.panelBody.addEventListener('change', (e) => { if (e.target.id === 'tk-memo') saveMemo(); });
     const saveMemoSoon = debounce(saveMemo, 400);
-    els.panelBody.addEventListener('input', (e) => { if (e.target.id === 'tk-memo') saveMemoSoon(); });
+    els.panelBody.addEventListener('input', (e) => { if (e.target.id === 'tk-memo') { memoTyped = true; saveMemoSoon(); } });
     window.addEventListener('pagehide', saveMemo);
 
     // 요약: right-click or a long press steps down. A press writes real progress, so a

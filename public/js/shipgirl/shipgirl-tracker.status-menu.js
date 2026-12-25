@@ -112,5 +112,5 @@ export function createStatusMenu() {
         anchorTrigger = null;
     }
 
-    return { open, close, isOpen: () => !!shell && !shell.hidden };
+    return { open, close };
 }

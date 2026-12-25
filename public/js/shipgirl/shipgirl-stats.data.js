@@ -244,7 +244,6 @@ function computeSkinStats(shipName, predicate) {
     let petitMotion  = 0;
     let totalGems    = 0;
     let latestDate   = null;
-    let firstNonDefaultDate = null;
     const skinTypes  = {};
 
     for (const skin of skins) {
@@ -267,14 +266,6 @@ function computeSkinStats(shipName, predicate) {
         const dateStr  = releaseSortKey(state.skinReleaseDates[skinId]);
         if (dateStr) {
             if (!latestDate || dateStr > latestDate) latestDate = dateStr;
-
-            const skinType = skin['스킨 타입 - 한글'];
-            const isDefaultOrRemodel = skinType === '기본' || skinType === '개조' || skinType === null;
-            if (!isDefaultOrRemodel) {
-                if (!firstNonDefaultDate || dateStr < firstNonDefaultDate) {
-                    firstNonDefaultDate = dateStr;
-                }
-            }
         }
 
         // Skin type count
@@ -299,7 +290,6 @@ function computeSkinStats(shipName, predicate) {
         '쁘띠모션':  petitMotion,
         totalGems,
         latestDate,
-        firstNonDefaultDate,
         daysSinceLast,
         skinTypes,
     };
@@ -309,9 +299,6 @@ function computeSkinStats(shipName, predicate) {
 
 /** Known name mismatches between skin_voiceline_data_subset and ship_info_data */
 const SKIN_NAME_ALIASES = new Map([
-    ['라이온급 전함 - 라이온', '라이온'],
-    ['아드미럴 히퍼', '아드미랄 히퍼'],
-    ['아드미랄 나히모프', '어드미럴 나히모프'],
     ['키즈나 아이·Elegant', '키즈나 아이 - 엘레강트'],
     ['키즈나 아이·Anniversary', '키즈나 아이 - 애니버서리'],
     ['키즈나 아이·SuperGamer', '키즈나 아이 - 슈퍼 게이머'],
@@ -332,7 +319,6 @@ function normalizeSkinName(rawName) {
 /**
  * Build the boot-required ship state:
  *   state.shipStats       Array<{ ship, combat, rarity, shipType, displayName, research, skin }>
- *   state.shipStatsByName Map<name, entry>
  *
  * `combat` / `rarity` / `shipType` / `displayName` are all derived from the 개조
  * toggle and are (re)filled by recomputeCombatStats — every consumer reads
@@ -360,12 +346,6 @@ function computeShipData() {
         state.shipStats.push(entry);
     }
     recomputeCombatStats();
-
-    // Build name → entry map
-    state.shipStatsByName = new Map();
-    for (const entry of state.shipStats) {
-        state.shipStatsByName.set(entry.ship.name, entry);
-    }
 
     // Build id → entry map
     state.shipStatsById = new Map();
@@ -410,26 +390,6 @@ export function getNationalityName(id) {
 }
 
 /**
- * Get the faction code (e.g. "USS", "HMS") for a nationality ID.
- * @param {number|string} id
- * @returns {string}
- */
-export function getNationalityCode(id) {
-    const entry = state.nationalityData[String(id)];
-    return entry ? entry.code : String(id);
-}
-
-/**
- * Get the flag image URL for a nationality ID.
- * @param {number|string} id
- * @returns {string|null}
- */
-export function getNationalityImage(id) {
-    const entry = state.nationalityData[String(id)];
-    return entry ? entry.image : null;
-}
-
-/**
  * Get the Korean display name for a ship type.
  * @param {number|string} type
  * @returns {string}
@@ -437,16 +397,6 @@ export function getNationalityImage(id) {
 export function getShipTypeName(type) {
     const entry = state.shipTypeData[String(type)];
     return entry ? entry.type_name : String(type);
-}
-
-/**
- * Get the icon URL for a ship type.
- * @param {number|string} type
- * @returns {string|null}
- */
-export function getShipTypeIcon(type) {
-    const entry = state.shipTypeData[String(type)];
-    return entry ? entry.icon : null;
 }
 
 /**
@@ -462,30 +412,6 @@ export function getAttrKoreanName(statName) {
         a => a.name === lower || a.name2 === lower
     );
     return attr ? attr.condition : statName;
-}
-
-/**
- * Get the icon URL for a stat attribute.
- * Matches by `name` or `name2` field in attr_type_mapping.
- * @param {string} statName - e.g. "health", "firepower"
- * @returns {string|null}
- */
-export function getAttrIcon(statName) {
-    if (!statName) return null;
-    const lower = statName.toLowerCase();
-    const attr = Object.values(state.attrTypeData).find(
-        a => a.name === lower || a.name2 === lower
-    );
-    return attr ? attr.icon : null;
-}
-
-/**
- * Get the icon URL for a ship (derived from shipyard URL).
- * @param {Object} ship - Ship object with shipyard field
- * @returns {string}
- */
-export function getShipIconUrl(ship) {
-    return ship?.shipyard ? ship.shipyard.replace('shipyard.png', 'icon.png') : '';
 }
 
 /**

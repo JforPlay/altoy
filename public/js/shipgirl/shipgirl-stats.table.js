@@ -7,11 +7,10 @@
  * rarity chips, and stat/skin count cells, plus a page-number pagination strip.
  */
 
-import { createImgElement, IMG_FALLBACKS } from '../utils.js';
+import { createImgElement, IMG_FALLBACKS, shipIconUrl } from '../utils.js';
 import {
     getNationalityName,
     getShipTypeName,
-    getShipIconUrl,
 } from './shipgirl-stats.data.js';
 
 // ===== Constants =====
@@ -100,6 +99,51 @@ function appendRarityCell(td, entry) {
     }
 }
 
+function appendCompareCell(td, entry) {
+    const shipId = String(entry.ship?.id ?? '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'compare-check';
+    cb.dataset.ship = shipId;
+    cb.checked = state.compareList.includes(shipId);
+    cb.setAttribute('aria-label', `${entry.displayName} 비교 선택`);
+    td.appendChild(cb);
+}
+
+function appendIconCell(td, entry) {
+    td.appendChild(createImgElement(shipIconUrl(entry.ship?.shipyard), entry.ship?.name ?? '', {
+        className: 'table-ship-icon',
+        loading: 'lazy',
+        fallback: IMG_FALLBACKS.CARD,
+    }));
+}
+
+/** A number, greyed out at zero (`zero` is what the cell then shows). */
+function fillNumberCell(td, value, zero = 0) {
+    td.classList.add('stat-cell');
+    td.classList.toggle('stat-zero', value === 0);
+    td.textContent = value === 0 ? zero : value;
+}
+
+/** Column key → cell writer; a key without one is a plain stat (ship table) or skin count (skin table). */
+const CELLS = {
+    compare: appendCompareCell,
+    icon: appendIconCell,
+    name: (td, entry) => { td.textContent = entry.displayName; },
+    rarity: appendRarityCell,
+    nationality: (td, entry) => { td.textContent = getNationalityName(entry.ship?.nationality); },
+    type: (td, entry) => { td.textContent = getShipTypeName(entry.shipType); },
+    totalGems: (td, entry) => {
+        const gems = entry.skin?.totalGems ?? 0;
+        fillNumberCell(td, gems && gems.toLocaleString(), '-');
+    },
+    latestDate: (td, entry) => { td.textContent = entry.skin?.latestDate || '-'; },
+    daysSinceLast: (td, entry) => {
+        const days = entry.skin?.daysSinceLast;
+        td.textContent = (days != null && days !== '' && days !== -1) ? `${days}일` : '-';
+    },
+};
+
 // ===== Sort Helpers =====
 
 function getSortValue(entry, sortKey) {
@@ -140,8 +184,8 @@ function sortData(data, sortConfig) {
 
 // ===== Table Head =====
 
-function renderTableHead(elementId, columns, sortConfig, tableType) {
-    const thead = document.getElementById(elementId);
+function renderTableHead(kind, columns, sortConfig) {
+    const thead = document.getElementById(`${kind}TableHead`);
     if (!thead) return;
 
     const tr = document.createElement('tr');
@@ -172,13 +216,8 @@ function renderTableHead(elementId, columns, sortConfig, tableType) {
                 sortConfig.key = col.sortKey;
                 sortConfig.dir = newDir;
 
-                if (tableType === 'ship') {
-                    state.shipPage = 1;
-                    renderShipTable();
-                } else {
-                    state.skinPage = 1;
-                    renderSkinTable();
-                }
+                state[`${kind}Page`] = 1;
+                renderTable(kind);
             });
         }
 
@@ -191,8 +230,8 @@ function renderTableHead(elementId, columns, sortConfig, tableType) {
 
 // ===== Pagination =====
 
-function renderPagination(elementId, currentPage, totalPages, tableType) {
-    const container = document.getElementById(elementId);
+function renderPagination(kind, currentPage, totalPages) {
+    const container = document.getElementById(`${kind}Pagination`);
     if (!container) return;
 
     if (totalPages <= 1) {
@@ -203,15 +242,9 @@ function renderPagination(elementId, currentPage, totalPages, tableType) {
     const fragment = document.createDocumentFragment();
 
     const goToPage = (page) => {
-        if (tableType === 'ship') {
-            state.shipPage = page;
-            renderShipTable();
-        } else {
-            state.skinPage = page;
-            renderSkinTable();
-        }
-        const table = document.getElementById(tableType === 'ship' ? 'shipTable' : 'skinTable');
-        if (table) table.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        state[`${kind}Page`] = page;
+        renderTable(kind);
+        document.getElementById(`${kind}Table`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     const prevBtn = document.createElement('button');
@@ -271,231 +304,53 @@ function getPageNumbers(current, total) {
     return result;
 }
 
-// ===== Ship Table =====
+// ===== Tables =====
+
+const COLUMNS = { ship: SHIP_COLUMNS, skin: SKIN_COLUMNS };
+
+export const renderShipTable = () => renderTable('ship');
+export const renderSkinTable = () => renderTable('skin');
 
 /**
- * Render or re-render the ship-info ranking table for the current page and sort state.
- * Rebuilds the thead (with sort indicators), the tbody rows, and the pagination strip.
+ * Render the ship-info ('ship') or skin-info ('skin') ranking table for its current page
+ * and sort state: thead with sort indicators, one page of rows, pagination strip.
  */
-export function renderShipTable() {
+function renderTable(kind) {
     const source = state.filteredShipStats || state.shipStats;
     if (!source) return;
 
-    const sorted = sortData(source, state.shipSort);
-    const total = sorted.length;
-    const totalPages = Math.max(1, Math.ceil(total / ROWS_PER_PAGE));
+    const columns = COLUMNS[kind];
+    const sortConfig = state[`${kind}Sort`];
+    const sorted = sortData(source, sortConfig);
+    const totalPages = Math.max(1, Math.ceil(sorted.length / ROWS_PER_PAGE));
+    const page = Math.min(state[`${kind}Page`], totalPages);
+    state[`${kind}Page`] = page;
 
-    if (state.shipPage > totalPages) state.shipPage = totalPages;
+    const countEl = document.getElementById(`${kind}TableCount`);
+    if (countEl) countEl.textContent = `${sorted.length}명`;
 
-    const start = (state.shipPage - 1) * ROWS_PER_PAGE;
-    const pageData = sorted.slice(start, start + ROWS_PER_PAGE);
-
-    const countEl = document.getElementById('shipTableCount');
-    if (countEl) countEl.textContent = `${total}명`;
-
-    const tableEl = document.getElementById('shipTable');
-    if (tableEl) {
-        tableEl.classList.toggle('show-expanded', !!state.shipExpanded);
+    if (kind === 'ship') {
+        document.getElementById('shipTable')?.classList.toggle('show-expanded', !!state.shipExpanded);
     }
 
-    renderTableHead('shipTableHead', SHIP_COLUMNS, state.shipSort, 'ship');
+    renderTableHead(kind, columns, sortConfig);
 
-    const tbody = document.getElementById('shipTableBody');
+    const tbody = document.getElementById(`${kind}TableBody`);
     if (!tbody) return;
 
-    const fragment = document.createDocumentFragment();
-
-    pageData.forEach(entry => {
+    tbody.replaceChildren(...sorted.slice((page - 1) * ROWS_PER_PAGE, page * ROWS_PER_PAGE).map((entry) => {
         const tr = document.createElement('tr');
         tr.dataset.shipId = entry.ship?.id ?? '';
-
-        SHIP_COLUMNS.forEach(col => {
+        tr.append(...columns.map((col) => {
             const td = document.createElement('td');
             if (col.className) td.className = col.className;
             if (col.hidden) td.classList.add('col-hidden');
+            if (CELLS[col.key]) CELLS[col.key](td, entry);
+            else fillNumberCell(td, (col.isStat ? entry.combat : entry.skin)?.[col.key] ?? 0);
+            return td;
+        }));
+        return tr;
+    }));
 
-            switch (col.key) {
-                case 'compare': {
-                    const shipId = String(entry.ship?.id ?? '');
-                    const cb = document.createElement('input');
-                    cb.type = 'checkbox';
-                    cb.className = 'compare-check';
-                    cb.dataset.ship = shipId;
-                    cb.checked = state.compareList.includes(shipId);
-                    cb.setAttribute('aria-label', `${entry.displayName} 비교 선택`);
-                    td.appendChild(cb);
-                    break;
-                }
-
-                case 'icon': {
-                    const img = createImgElement(getShipIconUrl(entry.ship), entry.ship?.name ?? '', {
-                        className: 'table-ship-icon',
-                        loading: 'lazy',
-                        fallback: IMG_FALLBACKS.CARD,
-                    });
-                    td.appendChild(img);
-                    break;
-                }
-
-                case 'name':
-                    td.textContent = entry.displayName;
-                    break;
-
-                case 'rarity':
-                    appendRarityCell(td, entry);
-                    break;
-
-                case 'nationality':
-                    td.textContent = getNationalityName(entry.ship?.nationality);
-                    break;
-
-                case 'type':
-                    td.textContent = getShipTypeName(entry.shipType);
-                    break;
-
-                default: {
-                    if (col.isStat) {
-                        const val = entry.combat ? (entry.combat[col.key] ?? 0) : 0;
-                        td.className = (td.className ? td.className + ' ' : '') + 'stat-cell';
-                        if (val === 0) td.classList.add('stat-zero');
-                        td.textContent = val;
-                    }
-                    break;
-                }
-            }
-
-            tr.appendChild(td);
-        });
-
-        fragment.appendChild(tr);
-    });
-
-    tbody.innerHTML = '';
-    tbody.appendChild(fragment);
-
-    renderPagination('shipPagination', state.shipPage, totalPages, 'ship');
-}
-
-// ===== Skin Table =====
-
-/**
- * Render or re-render the skin-info ranking table for the current page and sort state.
- * Rebuilds the thead, the tbody rows with skin-count cells, and the pagination strip.
- */
-export function renderSkinTable() {
-    const source = state.filteredShipStats || state.shipStats;
-    if (!source) return;
-
-    const sorted = sortData(source, state.skinSort);
-    const total = sorted.length;
-    const totalPages = Math.max(1, Math.ceil(total / ROWS_PER_PAGE));
-
-    if (state.skinPage > totalPages) state.skinPage = totalPages;
-
-    const start = (state.skinPage - 1) * ROWS_PER_PAGE;
-    const pageData = sorted.slice(start, start + ROWS_PER_PAGE);
-
-    const countEl = document.getElementById('skinTableCount');
-    if (countEl) countEl.textContent = `${total}명`;
-
-    renderTableHead('skinTableHead', SKIN_COLUMNS, state.skinSort, 'skin');
-
-    const tbody = document.getElementById('skinTableBody');
-    if (!tbody) return;
-
-    const fragment = document.createDocumentFragment();
-
-    pageData.forEach(entry => {
-        const tr = document.createElement('tr');
-        tr.dataset.shipId = entry.ship?.id ?? '';
-
-        SKIN_COLUMNS.forEach(col => {
-            const td = document.createElement('td');
-            if (col.className) td.className = col.className;
-
-            switch (col.key) {
-                case 'compare': {
-                    const shipId = String(entry.ship?.id ?? '');
-                    const cb = document.createElement('input');
-                    cb.type = 'checkbox';
-                    cb.className = 'compare-check';
-                    cb.dataset.ship = shipId;
-                    cb.checked = state.compareList.includes(shipId);
-                    cb.setAttribute('aria-label', `${entry.displayName} 비교 선택`);
-                    td.appendChild(cb);
-                    break;
-                }
-
-                case 'icon': {
-                    const img = createImgElement(getShipIconUrl(entry.ship), entry.ship?.name ?? '', {
-                        className: 'table-ship-icon',
-                        loading: 'lazy',
-                        fallback: IMG_FALLBACKS.CARD,
-                    });
-                    td.appendChild(img);
-                    break;
-                }
-
-                case 'name':
-                    td.textContent = entry.displayName;
-                    break;
-
-                case 'rarity':
-                    appendRarityCell(td, entry);
-                    break;
-
-                case 'nationality':
-                    td.textContent = getNationalityName(entry.ship?.nationality);
-                    break;
-
-                case 'total':
-                case 'L2D':
-                case 'L2D+':
-                case '듀얼':
-                case '쁘띠모션': {
-                    const val = entry.skin ? (entry.skin[col.key] ?? 0) : 0;
-                    td.classList.add('stat-cell');
-                    if (val === 0) td.classList.add('stat-zero');
-                    td.textContent = val;
-                    break;
-                }
-
-                case 'totalGems': {
-                    const val = entry.skin ? (entry.skin.totalGems ?? 0) : 0;
-                    td.classList.add('stat-cell');
-                    if (val === 0) {
-                        td.classList.add('stat-zero');
-                        td.textContent = '-';
-                    } else {
-                        td.textContent = val.toLocaleString();
-                    }
-                    break;
-                }
-
-                case 'latestDate': {
-                    const val = entry.skin ? entry.skin.latestDate : null;
-                    td.textContent = val || '-';
-                    break;
-                }
-
-                case 'daysSinceLast': {
-                    const val = entry.skin ? entry.skin.daysSinceLast : null;
-                    td.textContent = (val != null && val !== '' && val !== -1) ? `${val}일` : '-';
-                    break;
-                }
-
-                default:
-                    break;
-            }
-
-            tr.appendChild(td);
-        });
-
-        fragment.appendChild(tr);
-    });
-
-    tbody.innerHTML = '';
-    tbody.appendChild(fragment);
-
-    renderPagination('skinPagination', state.skinPage, totalPages, 'skin');
+    renderPagination(kind, page, totalPages);
 }

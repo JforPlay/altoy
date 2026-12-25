@@ -120,7 +120,7 @@ function openTimer() {
         if (!state.shipgirlData?.length) return; // catalog still loading
         build();
     }
-    openModal(MODAL_ID, { restoreFocus: true });
+    openModal(MODAL_ID);
     render();
 }
 

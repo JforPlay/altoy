@@ -104,6 +104,7 @@ export async function showDetailView(shipName, gid) {
     // with the `.hidden` class, whose `display: none !important` outranks an
     // inline style — so the spinner never rendered for R11's 5.5 MB first-use load.
     showElement(state.elements.loading);
+    const route = location.search;
     try {
         await Promise.all([
             loadFullData(),
@@ -121,6 +122,8 @@ export async function showDetailView(shipName, gid) {
     } finally {
         hideElement(state.elements.loading);
     }
+    // Back, or another ship, during the first load: that route draws itself.
+    if (location.search !== route) return;
 
     // Prefer the stable gid (exact); fall back to the name (exact → roman-numeral
     // normalized, never fuzzy). Links across pages carry ?gid= so spelling drift

@@ -433,6 +433,7 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
     canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
         const [sx, sy] = local(e);
+        cancelAnimationFrame(anim); // or a running flyTo overwrites the zoom
         cam = zoomAt(cam, sx, sy, Math.exp(-e.deltaY * 0.0015), W, H);
         requestDraw();
     }, { passive: false });

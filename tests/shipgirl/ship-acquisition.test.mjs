@@ -6,7 +6,7 @@ import {
 
 const byKind = routes => Object.fromEntries(routes.map(r => [r.kind, r.text]));
 
-test('collected data drives every row; the tooltip only backs shops/기타 without `acquire`', () => {
+test('collected data drives every row; the tooltip text is ignored', () => {
     const ship = {
         light: true, special: true,
         maps: [[], [{ map: 1, type: 0 }, { map: 4, type: 1 }]],
@@ -19,11 +19,6 @@ test('collected data drives every row; the tooltip only backs shops/기타 witho
         archive: '홍염의 방문자',
         shop: '훈장 상점',
         other: '훈장 지원',
-    });
-
-    const { acquire, ...preField } = ship;
-    assert.deepEqual(byKind(acquisitionRoutes(preField)), {
-        build: '소형 · 특형', map: '2-1, 2-4', shop: '훈장 상점',
     });
 });
 
@@ -38,14 +33,10 @@ test('an event-only ship has no routes', () => {
     assert.deepEqual(acquisitionRoutes({ description: ['이벤트: 몽광의 아스트라리움'], acquire: [] }), []);
 });
 
-test('codes beat the tooltip; the tooltip rules only back pre-field data', () => {
+test('codes beat the tooltip', () => {
     // 플레처: the KR tooltip says 대함대 상점, MrLar (user-verified) says 훈장 지원 only.
     const fletcher = { acquire: [4], description: ['함대 상점 교환'] };
     assert.deepEqual([shopRoutes(fletcher), otherRoutes(fletcher)], [[], ['훈장 지원']]);
-
-    const tooltip = { description: ['함대 상점 교환', '연구 도크', '소형함 건조'] };
-    assert.deepEqual([shopRoutes(tooltip), otherRoutes(tooltip)], [['대함대 상점'], ['연구 도크']]);
-    assert.deepEqual(shopRoutes({ description: ['군수 상점 교환', '특별 보급 (공훈치 소비)', '코어 교환 획득'] }), ['연습전 상점', '코어 상점']);
 });
 
 test('stage label and archive index guard', () => {

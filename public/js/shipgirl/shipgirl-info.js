@@ -8,8 +8,7 @@
 import { createImg, getUrlParam, IMG_FALLBACKS, showToast, resolveUrl, getStorageItem, setStorageItem, setupModal, debounce, escapeHtml, showElement, hideElement } from '../utils.js';
 import {
     setup as setupData,
-    loadData, loadFullData, loadNationalityData, loadAttrTypeData,
-    loadShipTypeData, loadEquipTypeData
+    loadData, loadFullData, loadMappings
 } from './shipgirl-info.data.js';
 import {
     setup as setupDetail,
@@ -20,7 +19,6 @@ import {
     setupMapsModalListeners, setupMapBrowserListeners
 } from './shipgirl-info.maps.js';
 import { setup as setupSkillSearch } from './shipgirl-info.skill-search.js';
-import { setup as setupRetrofit } from './shipgirl-info.retrofit.js';
 import { setup as setupTimer, restoreTimerFromHistory, hideTimer } from './shipgirl-info.timer.js';
 
 // ===== State =====
@@ -106,7 +104,6 @@ setupData(state);
 setupDetail(state);
 setupMaps(state);
 setupSkillSearch(state);
-setupRetrofit(state);
 setupTimer(state);
 
 // ===== Initialization =====
@@ -124,13 +121,7 @@ async function init() {
             history.scrollRestoration = 'manual';
         }
 
-        await Promise.all([
-            loadData(),
-            loadNationalityData(),
-            loadAttrTypeData(),
-            loadShipTypeData(),
-            loadEquipTypeData()
-        ]);
+        await Promise.all([loadData(), loadMappings()]);
         hideElement(loading);
 
         // Populate filter options BEFORE setting up event listeners
@@ -640,7 +631,6 @@ function updateNavButtons() {
 // Store callbacks on state for sub-modules
 state.showMainView = showMainView;
 state.navigateToDetail = navigateToDetail;
-state.navigatePrevNext = navigatePrevNext;
 state.updateNavButtons = updateNavButtons;
 
 // ===== Start Application =====

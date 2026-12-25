@@ -6,17 +6,6 @@
 
 const ShipgirlTrackerUtils = {
     /**
-     * Utility function to parse integer from dataset.
-     * @param {string} value - Value to parse.
-     * @param {number} defaultValue - Default value if parsing fails.
-     * @returns {number} Parsed integer or default.
-     */
-    parseDatasetInt(value, defaultValue = 0) {
-        const parsed = parseInt(value, 10);
-        return isNaN(parsed) ? defaultValue : parsed;
-    },
-
-    /**
      * Validate and normalize a tracker progress payload from `syncedStorage`.
      * Defines the cross-tab sync contract shared by shipgirl-tracker and research-tracker:
      * a plain object whose values are integers in the 3-bit checkbox-mask range [0, 7].

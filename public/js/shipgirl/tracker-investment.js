@@ -58,7 +58,6 @@ const BREAK_COSTS = {
     SSR: [{ u1: 200 }, { u1: 400 }, { u1: 600 }, { u1: 1000 }, { u1: 300, u2: 150 }],
     UR:  [{ u1: 300 }, { u1: 600 }, { u1: 900 }, { u1: 1500 }, { u1: 450, u2: 225 }],
 };
-export const BREAK_LEVELS = [105, 110, 115, 120, 125];
 
 function clampInt(v, min, max) {
     const n = Number(v);
@@ -107,14 +106,6 @@ export function investedCost(cap, rarity) {
         u2 += table[i].u2 || 0;
     }
     return { u1, u2 };
-}
-
-/** Cost of the NEXT break from `cap`, or null when maxed / rarity unknown. */
-export function nextBreakCost(cap, rarity) {
-    const table = BREAK_COSTS[rarity];
-    if (!table || cap >= 5) return null;
-    const step = table[cap];
-    return { level: BREAK_LEVELS[cap], u1: step.u1, u2: step.u2 || 0 };
 }
 
 /**

@@ -412,8 +412,12 @@ function getFilteredSkills() {
                 ignoreLocation: true
             });
         }
-        const hits = new Set(fuseIndex.search(filters.query).map(r => r.item.id));
-        filtered = filtered.filter(s => hits.has(s.id));
+        if (fuseIndex) {
+            const hits = new Set(fuseIndex.search(filters.query).map(r => r.item.id));
+            filtered = filtered.filter(s => hits.has(s.id));
+        } else { // Fuse never loaded (CDN blocked): plain substring
+            filtered = filtered.filter(s => s.name.includes(filters.query) || s.desc.includes(filters.query));
+        }
     }
 
     return filtered;

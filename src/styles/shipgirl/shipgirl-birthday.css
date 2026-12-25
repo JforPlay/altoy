@@ -449,9 +449,7 @@ body.calendar-page {
 .event-icon {
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 0.25rem;
   object-fit: cover;
-  border: 2px solid var(--calendar-event-border);
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }

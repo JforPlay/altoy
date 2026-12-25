@@ -12,10 +12,13 @@ import { normalizeRomanNumerals, RARITY_TIERS_DESC as rarityOrder } from '../uti
 import { getAttrKoreanName, getNationalityName, getShipTypeName } from './shipgirl-stats.data.js';
 import { releaseSortKey } from '../skin/skin.dates.js';
 
+/** Release dates start here: this month also holds every older skin ("on or before 2019-01-30"). */
+const BULK_START_MONTH = '2019-01';
+
 // ===== State =====
 let state;
 const charts = {};
-const TREEMAP_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/chartjs-chart-treemap@3';
+const TREEMAP_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/chartjs-chart-treemap@3.1.0/dist/chartjs-chart-treemap.min.js';
 let treemapScriptPromise = null;
 
 export function setup(stateRef) {
@@ -481,8 +484,6 @@ function _renderSkinTypeChart(data) {
         .sort((a, b) => b.count - a.count);
     if (tree.length === 0) return;
 
-    const colors = getChartColors();
-
     // Treemap cell labels are white; restrict to palette colors dark enough
     // for white text to stay legible (drops the light gold/blue/green entries).
     const treemapPalette = ['#5B9BD5', '#ED7D31', '#70AD47', '#4472C4', '#FF6B6B', '#47B39C', '#C55A89'];
@@ -540,13 +541,12 @@ function _renderTimelineChart(data) {
             const dateStr = releaseSortKey((state.skinReleaseDates || {})[skinId]);
             if (!dateStr) continue;
             const month = dateStr.slice(0, 7);
+            if (month === BULK_START_MONTH) continue;
             monthlyCounts[month] = (monthlyCounts[month] || 0) + 1;
         }
     }
 
-    const sortedMonths = Object.keys(monthlyCounts).sort();
-    const filtered = sortedMonths.length > 1 && monthlyCounts[sortedMonths[0]] > 500
-        ? sortedMonths.slice(1) : sortedMonths;
+    const filtered = Object.keys(monthlyCounts).sort();
 
     if (filtered.length === 0) return;
 
@@ -591,15 +591,9 @@ function _renderTrendChart(data) {
             skinEntries.push({ date: dateStr, tags });
         }
     }
-    skinEntries.sort((a, b) => a.date.localeCompare(b.date));
-
-    const firstDate = skinEntries.length > 0 ? skinEntries[0].date : null;
-    const bulkCount = skinEntries.filter(e => e.date === firstDate).length;
-    const skipBulk = bulkCount > 500;
 
     const monthly = {};
     for (const entry of skinEntries) {
-        if (skipBulk && entry.date === firstDate) continue;
         const month = entry.date.slice(0, 7);
         if (!monthly[month]) monthly[month] = { l2d: 0, l2dPlus: 0, dual: 0 };
         if (entry.tags.includes('L2D+')) monthly[month].l2dPlus++;
@@ -607,23 +601,14 @@ function _renderTrendChart(data) {
         if (entry.tags.includes('듀얼')) monthly[month].dual++;
     }
 
-    const months = Object.keys(monthly).sort();
     let cumL2D = 0, cumL2DPlus = 0, cumDual = 0;
-
-    if (skipBulk) {
-        for (const entry of skinEntries) {
-            if (entry.date !== firstDate) break;
-            if (entry.tags.includes('L2D+')) cumL2DPlus++;
-            else if (entry.tags.includes('L2D')) cumL2D++;
-            if (entry.tags.includes('듀얼')) cumDual++;
-        }
-    }
-
-    const l2dData = [], l2dPlusData = [], dualData = [];
-    for (const month of months) {
+    const months = [], l2dData = [], l2dPlusData = [], dualData = [];
+    for (const month of Object.keys(monthly).sort()) {
         cumL2D += monthly[month].l2d;
         cumL2DPlus += monthly[month].l2dPlus;
         cumDual += monthly[month].dual;
+        if (month === BULK_START_MONTH) continue; // counted, but no point of its own
+        months.push(month);
         l2dData.push(cumL2D);
         l2dPlusData.push(cumL2DPlus);
         dualData.push(cumDual);

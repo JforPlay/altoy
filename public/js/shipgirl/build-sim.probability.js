@@ -57,6 +57,22 @@ export function regularShipSingleProb(rarityProbPercent, pickupTotal, regularShi
 }
 
 /**
+ * Single-build chance (%) of every ship inside one rarity, in input order. Ships with a
+ * `pickupRate` (banner pickups and hand-added ones alike) take that rate, the rest split
+ * what is left. Rates that ask for more than the rarity has are scaled down to fit.
+ * @param {Array<{pickupRate?: number}>} ships - all ships of the rarity
+ * @param {number} rarityProbPercent - the rarity's total chance (%)
+ * @returns {number[]}
+ */
+export function rarityShares(ships, rarityProbPercent) {
+    const rated = ships.reduce((sum, s) => sum + (s.pickupRate || 0), 0);
+    const regularCount = ships.filter((s) => !s.pickupRate).length;
+    const scale = rated > rarityProbPercent || !regularCount ? rarityProbPercent / rated : 1;
+    const regular = regularShipSingleProb(rarityProbPercent, rated, regularCount);
+    return ships.map((s) => (s.pickupRate ? s.pickupRate * scale : regular));
+}
+
+/**
  * Cumulative chance (%) of at least one success across `builds` independent builds: 1-(1-p)^n.
  * @param {number} singleProbPercent - per-build chance (%)
  * @param {number} builds - number of builds

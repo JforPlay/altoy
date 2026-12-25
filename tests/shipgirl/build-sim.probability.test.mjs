@@ -8,6 +8,7 @@ import {
     buildPoolProbabilities,
     applyDespairUrPickup,
     regularShipSingleProb,
+    rarityShares,
     cumulativeChance,
     formatPercent,
 } from '../../public/js/shipgirl/build-sim.probability.js';
@@ -82,4 +83,15 @@ test('formatPercent: trims float drift and trailing zeros', () => {
     assert.equal(formatPercent(2), '2');
     assert.equal(formatPercent(2.5), '2.5');
     assert.equal(formatPercent(1.2000001), '1.2');
+});
+
+test('rarityShares: rated ships take their rate, the rest split the remainder', () => {
+    const shares = rarityShares([{ pickupRate: 2 }, {}, { pickupRate: 1 }, {}], 7);
+    [2, 2, 1, 2].forEach((want, i) => close(shares[i], want));
+});
+
+test('rarityShares: rates above the rarity total are scaled down, and a lone rate fills it', () => {
+    const over = rarityShares([{ pickupRate: 6 }, { pickupRate: 3 }, {}], 1.2);
+    [0.8, 0.4, 0].forEach((want, i) => close(over[i], want));
+    close(rarityShares([{ pickupRate: 0.5 }], 1.2)[0], 1.2);
 });

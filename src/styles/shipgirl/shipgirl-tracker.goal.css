@@ -389,11 +389,6 @@ body.dark-mode .goal-select-dropdown optgroup {
   color: var(--text-secondary);
 }
 
-.bonus-value {
-  color: var(--success-color);
-  font-weight: 700;
-}
-
 .faction-tech-wrapper:empty { display: none; } /* no 진영 at Lv1 yet */
 
 /* --- Phones --- */

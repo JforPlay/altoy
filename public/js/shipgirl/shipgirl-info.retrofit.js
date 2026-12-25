@@ -7,12 +7,7 @@
  */
 import { fetchJSONWithCache, getItemIconUrl } from '../utils.js';
 
-let state = null;
 let retrofitMapPromise = null;   // lazy + cached across ships
-
-export function setup(stateRef) {
-    state = stateRef;
-}
 
 /** Lazy-fetch retrofit_map.json once; null-safe on failure. */
 function loadRetrofitMap() {
@@ -20,6 +15,7 @@ function loadRetrofitMap() {
         retrofitMapPromise = fetchJSONWithCache('data/retrofit_map.json')
             .catch((err) => {
                 console.warn('retrofit_map.json load failed:', err);
+                retrofitMapPromise = null; // retry on the next ship
                 return {};
             });
     }

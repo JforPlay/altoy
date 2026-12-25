@@ -11,7 +11,7 @@
  * textContent only, never innerHTML (the fleet-sim equip-code-ui precedent).
  */
 
-import { openModal, closeModal, setupModal, fetchJSONWithCache, debounce } from '../utils.js';
+import { openModal, closeModal, fetchJSONWithCache, debounce } from '../utils.js';
 import { parseSheet, applyToStores } from './tracker-sheet-codec.js';
 
 const PREVIEW_PROBLEM_LIMIT = 50;
@@ -37,8 +37,6 @@ export function setupSheetImport(ctx) {
         console.error(`[tracker-sheet-io] 시트 모달 마크업 누락: ${missing.join(', ')}`);
         return null;
     }
-
-    setupModal('sheet-modal');
 
     let ships = null;        // ship_info_lite.json, fetched on first open
     let shipsError = false;

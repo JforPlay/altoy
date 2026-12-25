@@ -10,6 +10,7 @@
 
 import { fetchJSONWithCache, createImg, IMG_FALLBACKS, createSearchIndex, ensureFuse, debounce, syncedStorage, RARITY_ORDER as rarityOrder, renderStatus } from '../utils.js';
 import { ShipgirlTrackerUtils } from './shipgirl-tracker-utils.js';
+import { parseInvestment, applyMaskChange } from './tracker-investment.js';
 import { shopRoutes, otherRoutes, mapStages, stageLabel, archiveDropEntries } from './ship-acquisition.js';
 
 const { parseProgress } = ShipgirlTrackerUtils;
@@ -24,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // and the quick-add widget shows no results until the next user input.
     ensureFuse();
 
-    // Shop / 기타 routes (MrLar `acquire` codes, tooltip fallback) live in ship-acquisition.js,
+    // Shop / 기타 routes (MrLar `acquire` codes) live in ship-acquisition.js,
     // shared with shipgirl-info's 실제 드랍 정보.
 
     const FACTION_ABBR = {
@@ -127,6 +128,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
     });
+
+    // 육성트래커's record: only its 유닛 breaks are touched here, by clearBreaks.
+    const investmentStore = syncedStorage('shipgirlInvestment', { parse: parseInvestment, version: 1 });
 
     const pinnedStore = syncedStorage(PINNED_KEY, {
         parse: (v) => new Set(Array.isArray(v) ? v : []),
@@ -983,6 +987,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    /** Un-checking 입수 or 120 takes back the breaks that imply it, as 육성트래커 does. */
+    function clearBreaks(shipId, mask, changedType) {
+        const all = investmentStore.load();
+        const cap = all[shipId]?.cap || 0;
+        const next = applyMaskChange(mask, cap, changedType, false).cap;
+        if (next === cap) return;
+        all[shipId].cap = next;
+        investmentStore.save(parseInvestment(all));
+    }
+
     function saveProgress() {
         // Serialize in-memory progress directly — don't re-derive from DOM
         // (DOM only shows current faction's ships; rebuilding would lose other factions)
@@ -1084,6 +1098,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             delete progress[shipId];
         }
+        if (!checkbox.checked) clearBreaks(shipId, state, checkbox.dataset.type);
 
         row.classList.toggle('completed', state === 7);
         updateRowPts(row);

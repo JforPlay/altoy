@@ -13,76 +13,7 @@
  *                 the WSL adapter swaps the known KR differences, 아야나미/Z23).
  *                 User-verified against KR 2026-11-10: where MrLar and the tooltip
  *                 disagree, MrLar is right (e.g. 플레처 is not in 대함대 상점).
- * The tooltip text is only the fallback for data generated before `acquire` existed.
  */
-
-// Tooltip entries that are NOT map/archive drops but still grant the ship permanently.
-const NON_DROP_PERMANENT_PATTERNS = [
-    /^소형함 건조/,
-    /^중형함 건조/,
-    /^대형함 건조/,
-    /^특형함 건조/,
-    /^훈장/,
-    /^코어/,
-    /^군수 상점/,
-    /^원형 상점/,
-    /^함대 상점/,
-    /^연습 상점/,
-    /^지원 신청/,
-    /^특별 ?보급/,
-    /^상설 UR/,
-    /^UR Exchange/,
-    /^상점의 대함대/,
-    /^주간 임무/,
-    /^도감 업적/,
-    /^출석 스탬프/,
-    /^히든 임무/,
-    /^연구 ?도크/,
-];
-
-const SHOP_PATTERNS = [
-    /^원형 상점 교환/,
-    /^군수 상점 교환/,
-    /^상점의 대함대 보급에서 획득/,
-    /^코어 상점/,
-    /^코어 교환/,
-    /^특별 ?보급/,
-    /^함대 상점 교환/,
-    /^훈장 상점 교환/,
-    /^훈장 교환/,
-];
-
-// Tooltip prefix → shop name. More specific first; every SHOP_PATTERNS entry must
-// resolve here. Rollups: 군수 상점 + 특별 보급 → 연습전 상점 (both spend 공훈치);
-// 함대 상점 + 대함대 보급 → 대함대 상점 (one guild storefront).
-const SHOP_LABEL_RULES = [
-    { pattern: /^원형 상점/, label: '원형 상점' },
-    { pattern: /^군수 상점/, label: '연습전 상점' },
-    { pattern: /^코어/, label: '코어 상점' },
-    { pattern: /^함대 상점/, label: '대함대 상점' },
-    { pattern: /^훈장 상점/, label: '훈장 상점' },
-    { pattern: /^훈장 교환/, label: '훈장 상점' },
-    { pattern: /^상점의 대함대/, label: '대함대 상점' },
-    { pattern: /^특별 ?보급/, label: '연습전 상점' },
-];
-
-// Guards isOtherRoute only: the 상시 건조 pool itself comes from the flags.
-const isBuildText = d => /건조/.test(d) && !/한정/.test(d) && !/이벤트/.test(d) && !/기간/.test(d);
-
-const isShopRoute = d => SHOP_PATTERNS.some(p => p.test(d));
-
-const isOtherRoute = d => !isBuildText(d) && !isShopRoute(d)
-    && NON_DROP_PERMANENT_PATTERNS.some(p => p.test(d));
-
-/** Distinct shop names named by a tooltip list, in tooltip order. */
-function shopLabels(description) {
-    const labels = new Set();
-    for (const d of description || []) {
-        const rule = SHOP_LABEL_RULES.find(r => r.pattern.test(d));
-        if (rule) labels.add(rule.label);
-    }
-    return [...labels];
-}
 
 /** `maps` (index = chapter - 1) → ['2-1', '3-4', …]. */
 export function mapStages(maps) {
@@ -121,20 +52,13 @@ const OTHER_CODES = {
     10: '도감 업적', 14: '파일 비콘', 15: '연구 도크', 16: '임무 보상',
 };
 
-const sourceCodes = ship => (Array.isArray(ship.acquire) ? ship.acquire : null);
-const named = (codes, table) => [...new Set(codes.map(c => table[c]).filter(Boolean))];
+const named = (codes, table) => [...new Set((codes || []).map(c => table[c]).filter(Boolean))];
 
-/** Shop names for one ship: its `acquire` codes, else its tooltip. */
-export function shopRoutes(ship) {
-    const codes = sourceCodes(ship);
-    return codes ? named(codes, SHOP_CODES) : shopLabels(ship.description);
-}
+/** Shop names for one ship. */
+export const shopRoutes = ship => named(ship.acquire, SHOP_CODES);
 
-/** 기타 sources for one ship: its `acquire` codes, else its tooltip lines. */
-export function otherRoutes(ship) {
-    const codes = sourceCodes(ship);
-    return codes ? named(codes, OTHER_CODES) : (ship.description || []).filter(isOtherRoute);
-}
+/** 기타 sources for one ship. */
+export const otherRoutes = ship => named(ship.acquire, OTHER_CODES);
 
 /**
  * The 실제 드랍 정보 rows for one ship: [{ kind, label, text }]. Empty means no

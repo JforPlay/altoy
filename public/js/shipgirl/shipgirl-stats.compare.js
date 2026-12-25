@@ -6,10 +6,10 @@
  * and skin counts. Shared state is injected via setup(stateRef).
  */
 
-import { IMG_FALLBACKS, createImgElement, openModal, setupModal, sanitizeClassToken } from '../utils.js';
+import { IMG_FALLBACKS, createImgElement, openModal, setupModal, sanitizeClassToken, shipIconUrl } from '../utils.js';
 import {
     ALL_STATS,
-    getAttrKoreanName, getShipIconUrl,
+    getAttrKoreanName,
 } from './shipgirl-stats.data.js';
 
 let state;
@@ -211,7 +211,7 @@ function createCompareGrid(entries, colClass) {
 }
 
 function createCompareImage(ship, className = '') {
-    return createImgElement(getShipIconUrl(ship), ship?.name ?? '', {
+    return createImgElement(shipIconUrl(ship?.shipyard), ship?.name ?? '', {
         className,
         fallback: IMG_FALLBACKS.DEFAULT,
     });

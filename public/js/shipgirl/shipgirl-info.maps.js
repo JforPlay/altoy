@@ -8,7 +8,6 @@
  */
 
 import { showToast, openModal, closeModal, setupModal, IMG_FALLBACKS, RARITY_ORDER, renderStatus } from '../utils.js';
-import { loadFullData } from './shipgirl-info.data.js';
 
 'use strict';
 
@@ -61,32 +60,15 @@ function syncMapBrowserControls() {
 
 // ===== Maps Modal (Ship → Stages) =====
 
-async function ensureFullShipData() {
-    if (state.fullShipData) return true;
-
-    showToast('데이터 로딩 중...', 'info');
-    try {
-        await loadFullData();
-        return true;
-    } catch (error) {
-        showToast('전체 데이터를 불러올 수 없습니다. 다시 시도해 주세요.', 'error');
-        return false;
-    }
-}
-
-/** Open the maps modal for a ship, ensuring full data is loaded first. */
-export async function showMapsModal(shipName) {
-    if (!(await ensureFullShipData())) return;
-
-    const ship = state.fullShipData.find(s => s.name === shipName);
-    if (!ship || !ship.maps) {
+/** Open the maps modal for a ship. The boot catalog already carries every drop. */
+export function showMapsModal(shipName) {
+    const ship = state.shipgirlData.find(s => s.name === shipName);
+    if (!ship?.maps?.length) {
         showToast('드랍 지역 정보가 없습니다.', 'warning');
         return;
     }
 
-    const modal = document.getElementById('mapsModal');
     const modalTitle = document.getElementById('mapsModalTitle');
-    const mapsContent = document.getElementById('mapsContent');
 
     modalTitle.textContent = `${ship.name} - 드랍 지역`;
 
@@ -164,16 +146,6 @@ export function getMapTypeName(type) {
     }
 }
 
-function closeMapsModal() {
-    closeModal('mapsModal', {
-        onClose: () => {
-            const searchInput = document.getElementById('mapsSearchInput');
-            if (searchInput) searchInput.value = '';
-            document.getElementById('clearMapsSearch').style.display = 'none';
-        }
-    });
-}
-
 export function setupMapsModalListeners() {
     const searchInput = document.getElementById('mapsSearchInput');
     const clearSearchBtn = document.getElementById('clearMapsSearch');
@@ -198,7 +170,7 @@ export function setupMapsModalListeners() {
             // Get current ship's maps data
             const modalTitle = document.getElementById('mapsModalTitle').textContent;
             const shipName = modalTitle.replace(' - 드랍 지역', '');
-            const ship = state.fullShipData ? state.fullShipData.find(s => s.name === shipName) : state.shipgirlData.find(s => s.name === shipName);
+            const ship = state.shipgirlData.find(s => s.name === shipName);
 
             if (ship && ship.maps) {
                 renderMaps(ship.maps, searchTerm);
@@ -215,7 +187,7 @@ export function setupMapsModalListeners() {
             // Re-render without filter
             const modalTitle = document.getElementById('mapsModalTitle').textContent;
             const shipName = modalTitle.replace(' - 드랍 지역', '');
-            const ship = state.fullShipData ? state.fullShipData.find(s => s.name === shipName) : state.shipgirlData.find(s => s.name === shipName);
+            const ship = state.shipgirlData.find(s => s.name === shipName);
 
             if (ship && ship.maps) {
                 renderMaps(ship.maps);
@@ -230,9 +202,7 @@ export function setupMapsModalListeners() {
  * Open the map browser modal for the reverse lookup.
  * Builds the mapBrowserData index once on first open, then populates filters and renders.
  */
-async function openMapBrowserModal() {
-    if (!(await ensureFullShipData())) return;
-
+function openMapBrowserModal() {
     // Build map browser data structure
     if (!mapBrowserData) {
         mapBrowserData = buildMapBrowserData();
@@ -250,13 +220,13 @@ async function openMapBrowserModal() {
 }
 
 /**
- * Build the area→map→ships index from fullShipData.maps.
+ * Build the area→map→ships index from the catalog's `maps`.
  * The result is cached in mapBrowserData and reused on subsequent openings.
  */
 function buildMapBrowserData() {
     const mapData = {};
 
-    state.fullShipData.forEach(ship => {
+    state.shipgirlData.forEach(ship => {
         if (!ship.maps) return;
 
         ship.maps.forEach((areaData, areaIndex) => {
@@ -314,7 +284,7 @@ function populateMapBrowserFilters() {
         areas.map(area => `<option value="${area.area}">${area.areaName}</option>`).join('');
 
     // Populate ship type filter (use existing shipTypeData)
-    const uniqueShipTypes = [...new Set(state.fullShipData.map(ship => String(ship.type)))].sort((a, b) => parseInt(a) - parseInt(b));
+    const uniqueShipTypes = [...new Set(state.shipgirlData.map(ship => String(ship.type)))].sort((a, b) => parseInt(a) - parseInt(b));
     shipTypeFilter.innerHTML = '<option value="all">모든 함종</option>' +
         uniqueShipTypes.map(type => {
             const shipType = state.shipTypeData[type];
@@ -322,7 +292,7 @@ function populateMapBrowserFilters() {
         }).join('');
 
     // Populate nationality filter (use existing nationalityData)
-    const uniqueNationalities = [...new Set(state.fullShipData.map(ship => String(ship.nationality)))].sort((a, b) => parseInt(a) - parseInt(b));
+    const uniqueNationalities = [...new Set(state.shipgirlData.map(ship => String(ship.nationality)))].sort((a, b) => parseInt(a) - parseInt(b));
     nationalityFilter.innerHTML = '<option value="all">모든 진영</option>' +
         uniqueNationalities.map(nationality => {
             const nationalityInfo = state.nationalityData[nationality];

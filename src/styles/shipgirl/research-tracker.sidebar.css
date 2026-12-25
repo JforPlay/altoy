@@ -44,10 +44,6 @@
   object-fit: cover;
 }
 
-.rt-tab-name {
-  display: none;
-}
-
 .rt-tab-abbr {
   font-weight: 600;
 }
@@ -298,13 +294,6 @@
 
 /* .rt-quickadd-add uses the canonical `.btn .btn-primary .btn-sm`
    (accent-blue fill — fixes the old --primary-color + #fff silver-in-dark bug). */
-
-
-.rt-quickadd-empty {
-  padding: 4px 6px;
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-}
 
 .rt-quickadd-hint {
   font-size: 0.65rem;

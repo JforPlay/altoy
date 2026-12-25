@@ -21,7 +21,7 @@ const state = {
     nationalityData: {}, shipTypeData: {}, attrTypeData: {},
     // Computed (populated by data module)
     shipStats: [], skinByShip: new Map(),
-    shipStatsByName: new Map(), shipStatsById: new Map(),
+    shipStatsById: new Map(),
     // Filtered view
     filteredShipStats: null,
     // UI state
