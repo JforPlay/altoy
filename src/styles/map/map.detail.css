@@ -198,25 +198,9 @@
     border-left-color: #ef4444;
 }
 
-.map-detail-card:has(.fleet-type--elite) {
-    border-left-color: var(--accent-purple);
-}
-
-.map-detail-card:has(.fleet-type--champion) {
-    border-left-color: var(--accent-amber);
-}
-
 /* Override hover for fleet-typed cards to keep their accent */
 .map-detail-card:has(.fleet-type--boss):hover {
     border-left-color: #ef4444;
-}
-
-.map-detail-card:has(.fleet-type--elite):hover {
-    border-left-color: var(--accent-purple);
-}
-
-.map-detail-card:has(.fleet-type--champion):hover {
-    border-left-color: var(--accent-amber);
 }
 
 .map-detail-card-title {
@@ -233,9 +217,7 @@
 
 /* Fleet type colors in detail */
 .fleet-type--normal { color: var(--text-secondary); }
-.fleet-type--elite  { color: var(--accent-purple); }
 .fleet-type--boss   { color: #ef4444; }
-.fleet-type--champion { color: var(--accent-amber); }
 
 /* Stat requirement badges */
 .stat-req {
@@ -286,14 +268,6 @@
 .drop-icon {
     width: 1.25rem;
     height: 1.25rem;
-    object-fit: contain;
-    border-radius: var(--radius-xs);
-    flex-shrink: 0;
-}
-
-.drop-icon-sm {
-    width: 1rem;
-    height: 1rem;
     object-fit: contain;
     border-radius: var(--radius-xs);
     flex-shrink: 0;

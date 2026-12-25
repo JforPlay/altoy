@@ -2,14 +2,11 @@
  * map.detail.js
  * Renders all map detail panels: info cards, stats chips, node overlays, world/archive/exploration views.
  * Part of the map module group (viewer + data + detail + grid + compare).
- * State is shared via a ref passed to setup() from map.viewer.js.
  * calcClearEstimate is also exported and used by map.compare.js for the compare table.
  */
 
-import { showElement, hideElement, resolveUrl, getItemIconUrl, renderStatus, escapeHtml, fetchJSONWithCache } from '../utils.js';
+import { resolveUrl, shipgirlInfoUrl, getItemIconUrl, renderStatus, escapeHtml, fetchJSONWithCache, shipIconUrl } from '../utils.js';
 import { getShipDropsForChapter, getShipInfo, getShipInfoByGid } from './map.data.js';
-
-let state;
 
 /**
  * Lazy boss index for the 보스 card's name + portrait, fetched on the first
@@ -50,11 +47,6 @@ async function fillBossCard(targetEl, icon) {
               alt="" loading="lazy"${bossPortraitFallbackAttr(identity, escapeHtml)} data-onfail="hide">
          <span class="map-boss-name">${escapeHtml(rec.name)}</span>
          <a class="btn btn-sm btn-outline" href="${escapeHtml(href)}">보스 도감</a>`;
-}
-
-/** Receive shared state from map.viewer.js. */
-export function setup(stateRef) {
-    state = stateRef;
 }
 
 /** Property limitation stat names → Korean */
@@ -176,450 +168,268 @@ export function calcClearEstimate(chapter) {
     };
 }
 
-/**
- * Render the main info card grid: star conditions, clear estimate, property limitations,
- * fleet limitations, item drops, and ship drops.
- * Sections are conditionally included based on available chapter fields.
- */
-export function renderMapInfo(chapter, targetEl) {
-    if (!chapter) return;
+/** One card of the detail grid. `tone` picks the icon color (.info-card-icon--*). */
+function infoCard({ icon, tone, label, body, extraClass = '' }) {
+    return `<div class="info-card${extraClass}">
+        <div class="info-card-header">
+            <div class="info-card-icon info-card-icon--${tone}"><span class="material-symbols-outlined">${icon}</span></div>
+            <div class="info-card-label">${label}</div>
+        </div>
+        <div class="info-card-body">${body}</div>
+    </div>`;
+}
 
-    const est = calcClearEstimate(chapter);
-    let html = '<div class="info-grid">';
+const imgTag = (cls, src, alt = '') =>
+    (src ? `<img class="${cls}" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" data-onfail="hide">` : '');
 
-    // ── Card 1: 별 조건 (star conditions + threat levels + loop badge) ──
-    html += '<div class="info-card">';
-    html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--star"><span class="material-symbols-outlined">star</span></div><div class="info-card-label">별 조건</div></div>';
-    html += '<div class="info-card-body">';
+/** 함순이 드랍 card. `drops`: [{ ship, bossOnly, pity }] */
+function shipDropCard(drops) {
+    const cards = drops.map(({ ship, bossOnly, pity }) => {
+        const name = escapeHtml(ship.name);
+        const title = `${name}${bossOnly ? ' (보스 한정)' : ''}${pity ? ' (확정)' : ''}`;
+        return `<a href="${shipgirlInfoUrl(ship.name, ship.gid)}" class="ship-drop-card rarity-${ship.rarity}" title="${title}">${
+            imgTag('ship-drop-portrait', shipIconUrl(ship.shipyard), ship.name)
+        }<div class="ship-drop-name">${name}</div>${
+            bossOnly ? '<span class="ship-drop-boss badge badge--danger">보스</span>' : ''
+        }</a>`;
+    });
+    return infoCard({
+        icon: 'sailing', tone: 'ship', label: '함순이 드랍', extraClass: ' full-width',
+        body: `<div class="ship-drop-grid card-grid">${cards.join('')}</div>`
+    });
+}
 
+/** 별 조건: star conditions, clears to 100%, threat levels, loop badge. */
+function starCard(chapter) {
+    let body = '';
     for (let i = 1; i <= 3; i++) {
         const starReq = chapter[`star_require_${i}`];
+        if (!starReq) continue;
         const num = chapter[`num_${i}`] || 0;
         let desc = STAR_CONDITIONS[starReq] || `조건 ${starReq}`;
         if (starReq === 2 && num > 0) desc = `호위 함대 ${num}회 격파`;
         else if (starReq === 4 && num > 0) desc = `출격 인원수 ${num}명 이하`;
         else if (starReq === 6 && num > 0) desc = `Full Combo ${num}회 완성 및 클리어`;
-        html += `<div class="condition-row"><span style="color:#eab308">${'⭐'.repeat(i)}</span> ${desc}</div>`;
+        body += `<div class="condition-row"><span style="color:#eab308">${'⭐'.repeat(i)}</span> ${desc}</div>`;
     }
 
-    if (chapter.progress_boss && chapter.progress_boss > 0) {
-        const clearsNeeded = Math.ceil(100 / chapter.progress_boss);
-        html += `<div class="map-detail-divider"><span style="color:var(--accent-blue)">100% 달성까지 필요한 클리어 횟수:</span> <b style="color:var(--primary-color)">${clearsNeeded}회</b></div>`;
+    if (chapter.progress_boss > 0) {
+        body += `<div class="map-detail-divider"><span style="color:var(--accent-blue)">100% 달성까지 필요한 클리어 횟수:</span> <b style="color:var(--primary-color)">${Math.ceil(100 / chapter.progress_boss)}회</b></div>`;
     }
 
     const risks = chapter.risk_levels;
-    if (risks && risks.length > 0) {
+    if (risks?.length > 0) {
         const maxClears = risks[0][0];
-        const tiers = risks.map((r, i) => {
-            if (i === risks.length - 1) return '안전';
-            return `${maxClears - r[1] + 1}회`;
-        });
-        html += `<div class="${chapter.progress_boss ? 'mt-xs' : 'map-detail-divider'}">`;
-        html += `<span class="text-warning">위협레벨:</span> ${tiers.join(' → ')}`;
-        html += `<br><span class="text-dim">총 ${maxClears}회 클리어</span>`;
-        html += '</div>';
+        const tiers = risks.map((r, i) => (i === risks.length - 1 ? '안전' : `${maxClears - r[1] + 1}회`));
+        body += `<div class="${chapter.progress_boss ? 'mt-xs' : 'map-detail-divider'}"><span class="text-warning">위협레벨:</span> ${tiers.join(' → ')}<br><span class="text-dim">총 ${maxClears}회 클리어</span></div>`;
     }
 
-    if (chapter.has_loop) {
-        html += '<div class="loop-badge badge badge--info">🔄 주회 가능</div>';
+    if (chapter.has_loop) body += '<div class="loop-badge badge badge--info">🔄 주회 가능</div>';
+    return infoCard({ icon: 'star', tone: 'star', label: '별 조건', body });
+}
+
+/** 클리어 정보: battles, fuel and EXP for one clear. */
+function clearCard(chapter, est) {
+    const stat = (label, value, sub) => `<div class="clear-stat">
+        <div class="clear-stat-label">${label}</div>
+        <div class="clear-stat-value">${value}</div>
+        ${sub ? `<div class="clear-stat-sub">${sub}</div>` : ''}
+    </div>`;
+
+    // 강한 일반 (type-4) and 일반 (type-6) are both "mob battles" in the game's auto-mode
+    // battle-count display — they tick the same boss_refresh counter. Merge for display;
+    // the internal eliteBattles split is still used by the EXP estimate.
+    const mobBattles = est.eliteBattles + est.normalBattles;
+    const stats = [stat('전투 횟수', `${est.totalBattles}전`, [
+        est.championBattles > 0 ? `엘리트 ${est.championBattles}` : null,
+        mobBattles > 0 ? `일반 ${mobBattles}` : null,
+        est.isMultiBoss ? `보스 ${est.bossCount}` : '보스 1',
+    ].filter(Boolean).join(' + '))];
+
+    if (est.hasOilLimit) {
+        const [mob, boss, sub] = chapter.use_oil_limit;
+        const withSub = est.oilSub > 0 ? est.oilTotal + est.oilSub * est.totalBattles : 0;
+        stats.push(stat(
+            '예상 연료',
+            est.oilTotal.toLocaleString() + (withSub ? ` <span style="font-size:0.75rem;font-weight:400;color:var(--text-muted)">(잠수 ${withSub.toLocaleString()})</span>` : ''),
+            `일반 ${mob} / 보스 ${boss}${sub ? ` / 잠수 ${sub}` : ''}`
+        ));
     }
+    stats.push(stat('함순이 EXP', est.shipExpAvg.toLocaleString(), est.shipExpMin === est.shipExpMax
+        ? '' : `${est.shipExpMin.toLocaleString()} ~ ${est.shipExpMax.toLocaleString()}`));
+    if (est.cmdExpAvg > 0) stats.push(stat('지휘관 EXP', est.cmdExpAvg.toLocaleString()));
+    if (est.expPerOil !== null) stats.push(stat('EXP/연료', est.expPerOil.toFixed(2)));
+    if (chapter.event_pt) stats.push(stat('이벤트 pt', chapter.event_pt.toLocaleString(), '클리어당'));
 
-    html += '</div></div>'; // close info-card-body + info-card
+    let body = `<div class="clear-stats">${stats.join('')}</div>`;
+    if (est.isMultiBoss && est.multiBossRefresh) {
+        let cumulative = 0;
+        const stages = est.multiBossRefresh.map((r) => `${cumulative += r}전째`);
+        body += `<div class="mt-xs text-muted" style="font-size:0.75rem">보스 출현: ${stages.join(' → ')}</div>`;
+    }
+    return infoCard({ icon: 'bar_chart', tone: 'oil', label: '클리어 정보', body });
+}
 
-    // ── Card: 보스 → /map/boss-viewer. Shell only; name + portrait are filled
-    // by fillBossCard() once the lazy boss index resolves.
+/** 아이템 드랍: plain items, and boxes shown as a header with their contents. */
+function itemDropCard(drops) {
+    const label = (name) => `<span class="drop-item-name">${escapeHtml(name)}</span>`;
+    const items = drops.map((drop) => {
+        const inner = imgTag('drop-icon', getItemIconUrl(drop.icon)) + label(drop.name);
+        const title = `title="${escapeHtml(drop.name)}"`;
+        if (!drop.sub_items?.length) return `<span class="drop-item" ${title}>${inner}</span>`;
+        const subs = drop.sub_items.map((sub) => `<span class="drop-sub-item ${sub.rarity ? `drop-sub-rarity-${sub.rarity}` : ''}" title="${escapeHtml(sub.name)}">${
+            imgTag('drop-sub-icon', getItemIconUrl(sub.icon)) + label(sub.name)}</span>`);
+        return `<div class="drop-group"><div class="drop-group-header" ${title}>${inner}</div><div class="drop-group-items">${subs.join('')}</div></div>`;
+    });
+    return infoCard({
+        icon: 'inventory_2', tone: 'drop', label: '아이템 드랍', extraClass: ' full-width',
+        body: `<div class="drop-list">${items.join('')}</div>`
+    });
+}
+
+/**
+ * Render the main info card grid: star conditions, boss, clear estimate, property limitations,
+ * fleet limitations, item drops, and ship drops. A card shows only when the chapter has its data.
+ */
+export function renderMapInfo(chapter, targetEl) {
+    if (!chapter) return;
+    const cards = [starCard(chapter)];
+
+    // Shell only; fillBossCard() adds name + portrait once the lazy boss index resolves.
     const bossIcon = Array.isArray(chapter.icon) ? chapter.icon[0] : null;
     if (bossIcon) {
-        html += '<div class="info-card map-boss-card">';
-        html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--ship"><span class="material-symbols-outlined">skull</span></div><div class="info-card-label">보스</div></div>';
-        html += '<div class="info-card-body"><div class="map-boss-row"></div></div>';
-        html += '</div>';
+        cards.push(infoCard({
+            icon: 'skull', tone: 'ship', label: '보스', extraClass: ' map-boss-card', body: '<div class="map-boss-row"></div>'
+        }));
     }
 
-    // ── Card 2: 클리어 정보 (clear estimate with mini stat boxes) ──
-    if (est.totalBattles > 0) {
-        html += '<div class="info-card">';
-        html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--oil"><span class="material-symbols-outlined">bar_chart</span></div><div class="info-card-label">클리어 정보</div></div>';
-        html += '<div class="info-card-body">';
+    const est = calcClearEstimate(chapter);
+    if (est.totalBattles > 0) cards.push(clearCard(chapter, est));
 
-        const bossLabel = est.isMultiBoss ? `보스 ${est.bossCount}` : '보스 1';
-        // 강한 일반 (type-4) and 일반 (type-6) are both "mob battles" in the game's auto-mode
-        // battle-count display — they tick the same boss_refresh counter. Merge for display;
-        // the internal eliteBattles split is still used by the EXP estimate below.
-        const mobBattles = est.eliteBattles + est.normalBattles;
-        const battleSub = [
-            est.championBattles > 0 ? `엘리트 ${est.championBattles}` : null,
-            mobBattles > 0 ? `일반 ${mobBattles}` : null,
-            bossLabel,
-        ].filter(Boolean).join(' + ');
-
-        html += '<div class="clear-stats">';
-
-        // Box 1: 전투 횟수
-        html += '<div class="clear-stat">';
-        html += '<div class="clear-stat-label">전투 횟수</div>';
-        html += `<div class="clear-stat-value">${est.totalBattles}전</div>`;
-        html += `<div class="clear-stat-sub">${battleSub}</div>`;
-        html += '</div>';
-
-        // Box 2: 예상 연료 (only if hasOilLimit)
-        if (est.hasOilLimit) {
-            html += '<div class="clear-stat">';
-            html += '<div class="clear-stat-label">예상 연료</div>';
-            const oilWithSub = est.oilSub > 0 ? est.oilTotal + est.oilSub * est.totalBattles : 0;
-            html += `<div class="clear-stat-value">${est.oilTotal.toLocaleString()}${oilWithSub ? ` <span style="font-size:0.75rem;font-weight:400;color:var(--text-muted)">(잠수 ${oilWithSub.toLocaleString()})</span>` : ''}</div>`;
-            html += `<div class="clear-stat-sub">일반 ${chapter.use_oil_limit[0]} / 보스 ${chapter.use_oil_limit[1]}${chapter.use_oil_limit[2] ? ` / 잠수 ${chapter.use_oil_limit[2]}` : ''}</div>`;
-            html += '</div>';
-        }
-
-        // Box 3: 함순이 EXP
-        html += '<div class="clear-stat">';
-        html += '<div class="clear-stat-label">함순이 EXP</div>';
-        if (est.shipExpMin === est.shipExpMax) {
-            html += `<div class="clear-stat-value">${est.shipExpAvg.toLocaleString()}</div>`;
-        } else {
-            html += `<div class="clear-stat-value">${est.shipExpAvg.toLocaleString()}</div>`;
-            html += `<div class="clear-stat-sub">${est.shipExpMin.toLocaleString()} ~ ${est.shipExpMax.toLocaleString()}</div>`;
-        }
-        html += '</div>';
-
-        // Box 4: 지휘관 EXP
-        if (est.cmdExpAvg > 0) {
-            html += '<div class="clear-stat">';
-            html += '<div class="clear-stat-label">지휘관 EXP</div>';
-            html += `<div class="clear-stat-value">${est.cmdExpAvg.toLocaleString()}</div>`;
-            html += '</div>';
-        }
-
-        // Box 5: EXP/연료 (only if expPerOil !== null)
-        if (est.expPerOil !== null) {
-            html += '<div class="clear-stat">';
-            html += '<div class="clear-stat-label">EXP/연료</div>';
-            html += `<div class="clear-stat-value">${est.expPerOil.toFixed(2)}</div>`;
-            html += '</div>';
-        }
-
-        // Box 6: 이벤트 pt (event maps only)
-        if (chapter.event_pt) {
-            html += '<div class="clear-stat">';
-            html += '<div class="clear-stat-label">이벤트 pt</div>';
-            html += `<div class="clear-stat-value">${chapter.event_pt.toLocaleString()}</div>`;
-            html += '<div class="clear-stat-sub">클리어당</div>';
-            html += '</div>';
-        }
-
-        html += '</div>'; // close clear-stats
-
-        // Multi-boss info as muted line below the grid
-        if (est.isMultiBoss && est.multiBossRefresh) {
-            let cumulative = 0;
-            const stages = est.multiBossRefresh.map(r => { cumulative += r; return `${cumulative}전째`; });
-            html += `<div class="mt-xs text-muted" style="font-size:0.75rem">보스 출현: ${stages.join(' → ')}</div>`;
-        }
-
-        html += '</div></div>'; // close info-card-body + info-card
+    // Hard mode only: stat floors, then the ship types each slot accepts.
+    if (chapter.property_limitation?.length > 0) {
+        cards.push(infoCard({
+            icon: 'tune', tone: 'fleet', label: '출격 조건',
+            body: chapter.property_limitation.map(([stat, , value]) =>
+                `<span class="stat-req"><span class="stat-req-name">${STAT_NAMES[stat] || stat}</span> <span class="stat-req-value">≥ ${value}</span></span>`).join('')
+        }));
+    }
+    if (chapter.limitation?.length > 0) {
+        const slotHtml = (slot) => {
+            const types = slot.filter((t) => t !== 0).map((t) => SHIP_TYPE_NAMES[t] || t).join(' / ');
+            return types ? `<span class="fleet-limit-slot">${types}</span>` : '';
+        };
+        cards.push(infoCard({
+            icon: 'anchor', tone: 'fleet', label: '편성 제한',
+            body: chapter.limitation.map((fleet, i) =>
+                `<div class="mb-xs">함대 ${i + 1}:</div>${fleet.map(slotHtml).join('')}`).join('')
+        }));
     }
 
-    // ── Card 3: 출격 조건 (property limitations, hard mode) ──
-    if (chapter.property_limitation && chapter.property_limitation.length > 0) {
-        html += '<div class="info-card">';
-        html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--fleet"><span class="material-symbols-outlined">tune</span></div><div class="info-card-label">출격 조건</div></div>';
-        html += '<div class="info-card-body">';
-        for (const req of chapter.property_limitation) {
-            const name = STAT_NAMES[req[0]] || req[0];
-            const value = req[2];
-            html += `<span class="stat-req"><span class="stat-req-name">${name}</span> <span class="stat-req-value">≥ ${value}</span></span>`;
-        }
-        html += '</div></div>';
-    }
-
-    // ── Card 4: 편성 제한 (fleet limitations, hard mode) ──
-    if (chapter.limitation && chapter.limitation.length > 0) {
-        html += '<div class="info-card">';
-        html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--fleet"><span class="material-symbols-outlined">anchor</span></div><div class="info-card-label">편성 제한</div></div>';
-        html += '<div class="info-card-body">';
-        chapter.limitation.forEach((fleet, fi) => {
-            html += `<div class="mb-xs">함대 ${fi + 1}:</div>`;
-            fleet.forEach((slot) => {
-                const types = slot.filter(s => s !== 0).map(s => SHIP_TYPE_NAMES[s] || s).join(' / ');
-                if (types) {
-                    html += `<span class="fleet-limit-slot">${types}</span>`;
-                }
-            });
-        });
-        html += '</div></div>';
-    }
-
-    // ── Card 5: 아이템 드랍 ──
-    const itemDrops = chapter.item_drops;
-    if (itemDrops && itemDrops.length > 0) {
-        html += '<div class="info-card full-width">';
-        html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--drop"><span class="material-symbols-outlined">inventory_2</span></div><div class="info-card-label">아이템 드랍</div></div>';
-        html += '<div class="info-card-body">';
-        html += '<div class="drop-list">';
-        for (const drop of itemDrops) {
-            const iconUrl = getItemIconUrl(drop.icon);
-            if (drop.sub_items && drop.sub_items.length > 0) {
-                html += `<div class="drop-group">`;
-                html += `<div class="drop-group-header" title="${drop.name}">`;
-                if (iconUrl) html += `<img class="drop-icon" src="${iconUrl}" alt="" loading="lazy" data-onfail="hide">`;
-                html += `<span class="drop-item-name">${drop.name}</span>`;
-                html += `</div>`;
-                html += `<div class="drop-group-items">`;
-                for (const sub of drop.sub_items) {
-                    const subIconUrl = getItemIconUrl(sub.icon);
-                    const rarityClass = sub.rarity ? `drop-sub-rarity-${sub.rarity}` : '';
-                    html += `<span class="drop-sub-item ${rarityClass}" title="${sub.name}">`;
-                    if (subIconUrl) html += `<img class="drop-sub-icon" src="${subIconUrl}" alt="" loading="lazy" data-onfail="hide">`;
-                    html += `<span class="drop-item-name">${sub.name}</span>`;
-                    html += '</span>';
-                }
-                html += '</div></div>';
-            } else {
-                html += `<span class="drop-item" title="${drop.name}">`;
-                if (iconUrl) html += `<img class="drop-icon" src="${iconUrl}" alt="" loading="lazy" data-onfail="hide">`;
-                html += `<span class="drop-item-name">${drop.name}</span>`;
-                html += '</span>';
-            }
-        }
-        html += '</div></div></div>';
-    }
-
-    // ── Card 6: 함순이 드랍 ──
+    if (chapter.item_drops?.length > 0) cards.push(itemDropCard(chapter.item_drops));
     const shipDrops = getShipDropsForChapter(String(chapter.id));
-    if (shipDrops.length > 0) {
-        html += '<div class="info-card full-width">';
-        html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--ship"><span class="material-symbols-outlined">sailing</span></div><div class="info-card-label">함순이 드랍</div></div>';
-        html += '<div class="info-card-body">';
-        html += '<div class="ship-drop-grid card-grid">';
-        for (const ship of shipDrops) {
-            const infoUrl = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(ship.name)}${ship.gid != null ? `&gid=${encodeURIComponent(ship.gid)}` : ''}`);
-            html += `<a href="${infoUrl}" class="ship-drop-card rarity-${ship.rarity}" title="${ship.name}${ship.bossOnly ? ' (보스 한정)' : ''}">`;
-            const iconSrc = ship.shipyard ? ship.shipyard.replace('shipyard.png', 'icon.png') : '';
-            if (iconSrc) {
-                html += `<img class="ship-drop-portrait" src="${iconSrc}" alt="${ship.name}" loading="lazy" data-onfail="hide">`;
-            }
-            html += `<div class="ship-drop-name">${ship.name}</div>`;
-            if (ship.bossOnly) html += `<span class="ship-drop-boss badge badge--danger">보스</span>`;
-            html += '</a>';
-        }
-        html += '</div></div></div>';
-    }
+    if (shipDrops.length > 0) cards.push(shipDropCard(shipDrops.map((ship) => ({ ship, bossOnly: ship.bossOnly }))));
 
-    html += '</div>'; // close info-grid
-    targetEl.innerHTML = html;
+    targetEl.innerHTML = `<div class="info-grid">${cards.join('')}</div>`;
     if (bossIcon) fillBossCard(targetEl, bossIcon);
+}
+
+/** Quick stat chips. `yes` true / false colors the value. */
+function statChips(chips) {
+    return chips.map(({ icon, label, value, yes }) => `<div class="map-stat-chip">
+        <span class="stat-icon material-symbols-outlined">${icon}</span>
+        <span class="stat-label">${label}</span>
+        <span class="stat-value${yes === undefined ? '' : yes ? ' stat-value--yes' : ' stat-value--no'}">${value}</span>
+    </div>`).join('');
 }
 
 /** Render quick stats chips (oil, ammo, air dominance, boss refresh, fleet count, oil cap) for standard maps. */
 export function renderStats(chapter, targetEl) {
     if (!chapter) return;
-
-    const chips = [
+    const hasOilCap = chapter.use_oil_limit?.length >= 2;
+    targetEl.innerHTML = statChips([
         { icon: 'local_gas_station', label: '연료', value: chapter.oil },
         { icon: 'bomb', label: '탄약', value: chapter.ammo_total },
         { icon: 'flight', label: '제공', value: chapter.air_dominance },
         { icon: 'swords', label: '보스출현', value: `${chapter.boss_refresh}전` },
         { icon: 'groups', label: '함대', value: chapter.group_num + (chapter.submarine_num ? ` + 잠수${chapter.submarine_num}` : '') },
-    ];
-
-    if (chapter.unlocklevel > 0) {
-        chips.push({ icon: 'lock', label: '레벨', value: `Lv.${chapter.unlocklevel}` });
-    }
-
-    const hasOilCap = chapter.use_oil_limit && chapter.use_oil_limit.length >= 2;
-    chips.push({ icon: 'oil_barrel', label: '기름상한', value: hasOilCap ? 'O' : 'X', accent: hasOilCap ? 'green' : 'red' });
-
-    targetEl.innerHTML = chips.map(c => {
-        const accentClass = c.accent === 'green' ? ' stat-value--yes' : c.accent === 'red' ? ' stat-value--no' : '';
-        return `<div class="map-stat-chip">
-            <span class="stat-icon material-symbols-outlined">${c.icon}</span>
-            <span class="stat-label">${c.label}</span>
-            <span class="stat-value${accentClass}">${c.value}</span>
-        </div>`;
-    }).join('');
-}
-
-/** Render world chapter info cards (expedition level, difficulty, tiered EXP). */
-export function renderWorldInfo(chapter, targetEl) {
-    let html = '<div class="info-grid">';
-
-    html += '<div class="info-card">';
-    html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--info"><span class="material-symbols-outlined">info</span></div><div class="info-card-label">해역 정보</div></div>';
-    html += '<div class="info-card-body">';
-    html += `<div>적 레벨: Lv.${chapter.expedition_level}</div>`;
-    html += `<div>난이도: ${chapter.difficulty}</div>`;
-    html += '</div></div>';
-
-    if (chapter.world_exp) {
-        const we = chapter.world_exp;
-        html += '<div class="info-card">';
-        html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--exp"><span class="material-symbols-outlined">trending_up</span></div><div class="info-card-label">경험치 (티어별)</div></div>';
-        html += '<div class="info-card-body">';
-        html += `<div>지휘관 EXP: ${we.exp_player}</div>`;
-        if (we.exp_world && we.exp_world.length > 0) {
-            html += '<div class="mt-xs">함대 EXP:</div>';
-            for (const [tier, exp] of we.exp_world) {
-                html += `<div class="ml-sm">티어 ${tier}: ${exp}</div>`;
-            }
-        }
-        html += '</div></div>';
-    }
-
-    html += '</div>';
-    targetEl.innerHTML = html;
+        ...(chapter.unlocklevel > 0 ? [{ icon: 'lock', label: '레벨', value: `Lv.${chapter.unlocklevel}` }] : []),
+        { icon: 'oil_barrel', label: '기름상한', value: hasOilCap ? 'O' : 'X', yes: hasOilCap },
+    ]);
 }
 
 /** Render world chapter stat chips (enemy level, difficulty). */
 export function renderWorldStats(chapter, targetEl) {
-    const chips = [
+    targetEl.innerHTML = statChips([
         { icon: 'swords', label: '적 레벨', value: `Lv.${chapter.expedition_level}` },
         { icon: 'speed', label: '난이도', value: chapter.difficulty },
-    ];
-
-    targetEl.innerHTML = chips.map(c =>
-        `<div class="map-stat-chip">
-            <span class="stat-icon material-symbols-outlined">${c.icon}</span>
-            <span class="stat-label">${c.label}</span>
-            <span class="stat-value">${c.value}</span>
-        </div>`
-    ).join('');
+    ]);
 }
 
-/** Render archive chapter stat chips (boss refresh, fleet count). */
-export function renderArchiveStats(chapter, targetEl) {
-    const chips = [];
-    if (chapter.boss_refresh) chips.push({ icon: 'swords', label: '보스출현', value: `${chapter.boss_refresh}전` });
-    if (chapter.group_num) chips.push({ icon: 'groups', label: '함대', value: chapter.group_num + (chapter.submarine_num ? ` + 잠수${chapter.submarine_num}` : '') });
+/** 특별 보상: the 60-clear reward of an archive chapter, a ship (type 4) or an item. */
+function specialDropCard(chapter) {
+    const drop = chapter.special_drop;
+    const when = `<div class="text-muted" style="font-size:0.78rem">${drop.count}회 클리어 시 획득</div>`;
+    const reward = (image, name) => `<div style="display:flex;align-items:center;gap:0.75rem">${image}<div>${name}${when}</div></div>`;
+    const picture = (src, alt, style) => (src
+        ? `<img style="width:3rem;height:3rem;border-radius:0.5rem;${style}" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" data-onfail="hide">`
+        : '');
 
-    targetEl.innerHTML = chips.map(c =>
-        `<div class="map-stat-chip">
-            <span class="stat-icon material-symbols-outlined">${c.icon}</span>
-            <span class="stat-label">${c.label}</span>
-            <span class="stat-value">${c.value}</span>
-        </div>`
-    ).join('');
-}
-
-/** Render archive chapter info cards.
- *  Reuses renderMapInfo for standard info (star conditions, clear estimate, item drops),
- *  then appends archive-specific cards (special drop, per-map ship drops). */
-export function renderArchiveInfo(chapter, targetEl) {
-    // First render standard map info (star conditions, clear estimate, drops, etc.)
-    renderMapInfo(chapter, targetEl);
-
-    // Append archive-specific cards inside the existing .info-grid
-    const grid = targetEl.querySelector('.info-grid');
-    if (!grid) return;
-
-    let extra = '';
-
-    // ── Special Drop Card (60-clear reward) ──
-    if (chapter.special_drop) {
-        const sd = chapter.special_drop;
-        const isShip = sd.type === 4;
-        extra += '<div class="info-card full-width">';
-        extra += '<div class="info-card-header"><div class="info-card-icon info-card-icon--star"><span class="material-symbols-outlined">emoji_events</span></div><div class="info-card-label">특별 보상 (' + sd.count + '회 클리어)</div></div>';
-        extra += '<div class="info-card-body">';
-        if (isShip) {
-            const ship = getShipInfoByGid(sd.id) || getShipInfo(sd.id);
-            if (ship) {
-                const infoUrl = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(ship.name)}${ship.gid != null ? `&gid=${encodeURIComponent(ship.gid)}` : ''}`);
-                const iconSrc = ship.shipyard ? ship.shipyard.replace('shipyard.png', 'icon.png') : '';
-                extra += '<div style="display:flex;align-items:center;gap:0.75rem">';
-                if (iconSrc) extra += `<a href="${infoUrl}"><img style="width:3rem;height:3rem;border-radius:0.5rem;object-fit:cover" src="${iconSrc}" alt="${ship.name}" loading="lazy" data-onfail="hide"></a>`;
-                extra += `<div><a href="${infoUrl}" style="font-weight:600;text-decoration:none;color:var(--text-primary)">${ship.name}</a>`;
-                extra += `<div class="text-muted" style="font-size:0.78rem">${sd.count}회 클리어 시 획득</div></div>`;
-                extra += '</div>';
-            } else {
-                extra += `<div>${sd.count}회 클리어 시 함순이 획득 (ID: ${sd.id})</div>`;
-            }
+    let body;
+    if (drop.type === 4) {
+        const ship = getShipInfoByGid(drop.id) || getShipInfo(drop.id);
+        if (ship) {
+            const url = shipgirlInfoUrl(ship.name, ship.gid);
+            const image = picture(shipIconUrl(ship.shipyard), ship.name, 'object-fit:cover');
+            body = reward(
+                image && `<a href="${url}">${image}</a>`,
+                `<a href="${url}" style="font-weight:600;text-decoration:none;color:var(--text-primary)">${escapeHtml(ship.name)}</a>`
+            );
         } else {
-            const itemIconUrl = sd.icon ? getItemIconUrl(sd.icon) : '';
-            extra += '<div style="display:flex;align-items:center;gap:0.75rem">';
-            if (itemIconUrl) extra += `<img style="width:3rem;height:3rem;border-radius:0.5rem;object-fit:contain;background:var(--bg-elevated);padding:0.2rem" src="${itemIconUrl}" alt="" loading="lazy" data-onfail="hide">`;
-            extra += `<div><span style="font-weight:600">${sd.name || `아이템 #${sd.id}`}</span>`;
-            extra += `<div class="text-muted" style="font-size:0.78rem">${sd.count}회 클리어 시 획득</div></div>`;
-            extra += '</div>';
+            body = `<div>${drop.count}회 클리어 시 함순이 획득 (ID: ${drop.id})</div>`;
         }
-        if (chapter.special_drop_display) {
-            const stages = chapter.special_drop_display.map(d => d[1]).join(', ');
-            extra += `<div class="text-muted mt-xs" style="font-size:0.78rem">드랍 해역: ${stages}</div>`;
-        }
-        extra += '</div></div>';
+    } else {
+        body = reward(
+            picture(drop.icon && getItemIconUrl(drop.icon), '', 'object-fit:contain;background:var(--bg-elevated);padding:0.2rem'),
+            `<span style="font-weight:600">${escapeHtml(drop.name || `아이템 #${drop.id}`)}</span>`
+        );
     }
-
-    // ── Ship Drops Card (per-map) ──
-    const archiveDrops = chapter.ship_drops_archive;
-    if (archiveDrops && archiveDrops.length > 0) {
-        extra += '<div class="info-card full-width">';
-        extra += '<div class="info-card-header"><div class="info-card-icon info-card-icon--ship"><span class="material-symbols-outlined">sailing</span></div><div class="info-card-label">함순이 드랍</div></div>';
-        extra += '<div class="info-card-body"><div class="ship-drop-grid card-grid">';
-        for (const drop of archiveDrops) {
-            const ship = getShipInfo(drop.id);
-            if (!ship) continue;
-            const infoUrl = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(ship.name)}${ship.gid != null ? `&gid=${encodeURIComponent(ship.gid)}` : ''}`);
-            const iconSrc = ship.shipyard ? ship.shipyard.replace('shipyard.png', 'icon.png') : '';
-            const title = ship.name + (drop.type === 1 ? ' (보스 한정)' : '') + (drop.pity ? ' (확정)' : '');
-            extra += `<a href="${infoUrl}" class="ship-drop-card rarity-${ship.rarity}" title="${title}">`;
-            if (iconSrc) extra += `<img class="ship-drop-portrait" src="${iconSrc}" alt="${ship.name}" loading="lazy" data-onfail="hide">`;
-            extra += `<div class="ship-drop-name">${ship.name}</div>`;
-            if (drop.type === 1) extra += `<span class="ship-drop-boss badge badge--danger">보스</span>`;
-            extra += '</a>';
-        }
-        extra += '</div></div></div>';
+    if (chapter.special_drop_display) {
+        body += `<div class="text-muted mt-xs" style="font-size:0.78rem">드랍 해역: ${chapter.special_drop_display.map((d) => d[1]).join(', ')}</div>`;
     }
-
-    if (extra) grid.insertAdjacentHTML('beforeend', extra);
+    return infoCard({ icon: 'emoji_events', tone: 'star', label: `특별 보상 (${drop.count}회 클리어)`, extraClass: ' full-width', body });
 }
 
-/** Render exploration map info cards (conditions, basic info, EXP tiers). */
+/** Archive chapters: the standard cards, then the special reward and the per-map ship drops. */
+export function renderArchiveInfo(chapter, targetEl) {
+    renderMapInfo(chapter, targetEl);
+    const drops = chapter.ship_drops_archive || [];
+    const extra = (chapter.special_drop ? specialDropCard(chapter) : '')
+        + (drops.length > 0 ? shipDropCard(drops
+            .map((d) => ({ ship: getShipInfo(d.id), bossOnly: d.type === 1, pity: d.pity }))
+            .filter((d) => d.ship)) : '');
+    targetEl.querySelector('.info-grid')?.insertAdjacentHTML('beforeend', extra);
+}
+
+/** Render world chapter info cards: clear conditions (exploration maps only) and basic info. */
 export function renderExplorationInfo(chapter, targets, targetEl) {
-    let html = '<div class="info-grid">';
-
-    // ── Conditions Card (5 targets) ──
+    const cards = [];
     if (targets.length > 0) {
-        html += '<div class="info-card">';
-        html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--condition"><span class="material-symbols-outlined">military_tech</span></div><div class="info-card-label">달성 조건</div></div>';
-        html += '<div class="info-card-body">';
-        for (const target of targets) {
-            const hiddenClass = target.hidden ? ' condition-row--hidden' : '';
-            html += `<div class="condition-row${hiddenClass}">`;
-            html += `<span style="font-weight:600;min-width:4.5rem">${target.target_name}</span> `;
-            html += `<span>${target.target_desc}</span>`;
-            if (target.hidden) html += ` <span class="badge badge--neutral">숨겨진 조건</span>`;
-            html += '</div>';
-        }
-        html += '</div></div>';
+        cards.push(infoCard({
+            icon: 'military_tech', tone: 'condition', label: '달성 조건',
+            body: targets.map((target) => `<div class="condition-row${target.hidden ? ' condition-row--hidden' : ''}">
+                <span style="font-weight:600;min-width:4.5rem">${target.target_name}</span>
+                <span>${target.target_desc}</span>
+                ${target.hidden ? '<span class="badge badge--neutral">숨겨진 조건</span>' : ''}
+            </div>`).join('')
+        }));
     }
-
-    // ── Basic Info Card ──
-    html += '<div class="info-card">';
-    html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--info"><span class="material-symbols-outlined">info</span></div><div class="info-card-label">해역 정보</div></div>';
-    html += '<div class="info-card-body">';
-    html += `<div>적 레벨: Lv.${chapter.expedition_level}</div>`;
-    html += `<div>난이도: ${chapter.difficulty}</div>`;
-    if (chapter.hazard_level) html += `<div>위험도: ${chapter.hazard_level}</div>`;
-    html += '</div></div>';
-
-    // ── EXP Tiers Card ──
-    if (chapter.world_exp) {
-        const we = chapter.world_exp;
-        html += '<div class="info-card">';
-        html += '<div class="info-card-header"><div class="info-card-icon info-card-icon--exp"><span class="material-symbols-outlined">trending_up</span></div><div class="info-card-label">경험치 (티어별)</div></div>';
-        html += '<div class="info-card-body">';
-        html += `<div>지휘관 EXP: ${we.exp_player}</div>`;
-        if (we.exp_world && we.exp_world.length > 0) {
-            html += '<div class="mt-xs">함대 EXP:</div>';
-            for (const [tier, exp] of we.exp_world) {
-                html += `<div class="ml-sm">티어 ${tier}: ${exp}</div>`;
-            }
-        }
-        html += '</div></div>';
-    }
-
-    html += '</div>'; // close .info-grid
-    targetEl.innerHTML = html;
+    cards.push(infoCard({
+        icon: 'info', tone: 'info', label: '해역 정보',
+        body: `<div>적 레벨: Lv.${chapter.expedition_level}</div><div>난이도: ${chapter.difficulty}</div>${
+            chapter.hazard_level ? `<div>위험도: ${chapter.hazard_level}</div>` : ''}`
+    }));
+    targetEl.innerHTML = `<div class="info-grid">${cards.join('')}</div>`;
 }
 
 /**
@@ -656,19 +466,9 @@ export function renderNodeDetail(attachType, chapter, targetEl, titleEl) {
         return;
     }
 
-    let html = '';
-    for (const fleet of fleets) {
-        const typeClass = fleet.type === 99 ? 'fleet-type--boss' :
-                          fleet.type === 94 ? 'fleet-type--boss' : 'fleet-type--normal';
-        html += `<div class="map-detail-card">`;
-        html += `<div class="map-detail-card-title ${typeClass}">${fleet.name}</div>`;
-        html += `<div class="map-detail-card-body">`;
-        html += `Lv.${fleet.level} · EXP ${fleet.exp}`;
-        if (fleet.exp_commander > 0) {
-            html += ` · 지휘관 EXP ${fleet.exp_commander}`;
-        }
-        html += '</div></div>';
-    }
-
-    targetEl.innerHTML = html;
+    const boss = (fleet) => fleet.type === 99 || fleet.type === 94;
+    targetEl.innerHTML = fleets.map((fleet) => `<div class="map-detail-card">
+        <div class="map-detail-card-title fleet-type--${boss(fleet) ? 'boss' : 'normal'}">${escapeHtml(fleet.name)}</div>
+        <div class="map-detail-card-body">Lv.${fleet.level} · EXP ${fleet.exp}${fleet.exp_commander > 0 ? ` · 지휘관 EXP ${fleet.exp_commander}` : ''}</div>
+    </div>`).join('');
 }

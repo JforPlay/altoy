@@ -15,7 +15,6 @@ body {
     --map-font-sm: 0.8rem;
     --map-font-base: 0.875rem;
     --map-font-lg: 1rem;
-    --map-font-title: 1.25rem;
 }
 
 /* ===== Utility Classes ===== */
@@ -25,7 +24,6 @@ body {
 .text-warning { color: var(--warning-color); }
 .text-dim { color: var(--text-dim); }
 .text-muted { color: var(--text-muted); }
-.text-accent-blue { color: var(--accent-blue); }
 
 .map-detail-divider {
     margin-top: var(--spacing-sm);

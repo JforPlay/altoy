@@ -68,7 +68,7 @@ export async function loadLiteData() {
 export async function loadFullData() {
     try {
         state.fullData = await fetchJSONWithCache(
-            'data/maps/map_data_full.json',
+            'data/maps/map_chapters.json',
             { maxAge: 86400000 }
         );
 

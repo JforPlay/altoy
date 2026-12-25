@@ -2,18 +2,16 @@
  * map.grid.js
  * Grid and legend renderers for the map viewer.
  * Part of the map module group (viewer + data + detail + grid + compare).
- * State is shared via a ref; setup() also receives a node click callback from map.viewer.js.
+ * setup() receives the node click callback from map.viewer.js.
  * renderGrid is also called from map.compare.js to show mini grids inside the compare modal.
  */
 
 import { createMaterialIcon, renderStatus } from '../utils.js';
 
-let state;
 let onNodeClick = null;
 
-/** Receive shared state and the node click handler from map.viewer.js. */
-export function setup(stateRef, nodeClickHandler) {
-    state = stateRef;
+/** Receive the node click handler from map.viewer.js. */
+export function setup(nodeClickHandler) {
     onNodeClick = nodeClickHandler;
 }
 

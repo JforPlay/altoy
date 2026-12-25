@@ -6,11 +6,11 @@
  * Covers: tab switching, sidebar rendering, map selection, node overlay, search modal (ship + blueprint).
  */
 
-import { getUrlParam, setUrlParams, showElement, hideElement, openModal, closeModal, setupModal, resolveUrl, debounce, createMaterialIcon, DATA_FOR_TOY_BASE, RARITY_ORDER, renderStatus } from '../utils.js';
+import { getUrlParam, setUrlParams, showElement, hideElement, openModal, closeModal, setupModal, shipgirlInfoUrl, debounce, createMaterialIcon, DATA_FOR_TOY_BASE, RARITY_ORDER, renderStatus, shipIconUrl } from '../utils.js';
 
 import { setup as setupData, loadLiteData, loadFullData, loadShipInfo, loadWorldTargetData, getWorldTargets, getChapterGroup } from './map.data.js';
 import { setup as setupGrid, renderGrid, renderLegend, renderWorldGrid } from './map.grid.js';
-import { setup as setupDetail, renderMapInfo, renderStats, renderNodeDetail, renderWorldInfo, renderWorldStats, renderExplorationInfo, renderArchiveStats, renderArchiveInfo } from './map.detail.js';
+import { renderMapInfo, renderStats, renderNodeDetail, renderWorldStats, renderExplorationInfo, renderArchiveInfo } from './map.detail.js';
 import { setup as setupCompare, setupCompareModal, enterCompareMode, exitCompareMode, renderCompareModal } from './map.compare.js';
 
 // State
@@ -22,7 +22,6 @@ const state = {
     currentTab: 'main',
     currentMapId: null,
     compareMode: false,
-    compareMapId: null,
     shipInfoPromise: null,
     worldTargetPromise: null,
 };
@@ -30,10 +29,10 @@ const state = {
 const VALID_TABS = new Set(['main', 'hard', 'event', 'archive', 'world']);
 
 // DOM refs
-let mapTabs, mapSidebar, mapCenter, mapContent, mapEmpty, mapLoading;
+let mapTabs, mapSidebar, mapContent, mapEmpty, mapLoading;
 let mapTitle, mapSubtitle, mapStats, mapGrid, mapLegend, mapInfoGrid;
 let nodeOverlay, nodeOverlayTitle, nodeOverlayBody, nodeOverlayClose;
-let compareBtn, compareBar, compareCancelBtn;
+let compareBtn, compareCancelBtn;
 let mobileMapSelect;
 let searchModalBody, searchModalInput;
 let mapSelectionToken = 0;
@@ -76,7 +75,6 @@ function ensureWorldTargetData() {
 function cacheDom() {
     mapTabs = document.getElementById('mapTabs');
     mapSidebar = document.getElementById('mapSidebar');
-    mapCenter = document.getElementById('mapCenter');
     mapContent = document.getElementById('mapContent');
     mapEmpty = document.getElementById('mapEmpty');
     mapLoading = document.getElementById('mapLoading');
@@ -91,7 +89,6 @@ function cacheDom() {
     nodeOverlayBody = document.getElementById('nodeOverlayBody');
     nodeOverlayClose = document.getElementById('nodeOverlayClose');
     compareBtn = document.getElementById('compareBtn');
-    compareBar = document.getElementById('compareBar');
     compareCancelBtn = document.getElementById('compareCancelBtn');
     mobileMapSelect = document.getElementById('mobileMapSelect');
     searchModalBody = document.getElementById('searchModalBody');
@@ -333,13 +330,7 @@ async function selectMap(mapId) {
         renderWorldGrid(chapter, mapGrid);
         mapLegend.replaceChildren();
         renderWorldStats(chapter, mapStats);
-        if (chapter.randomId) {
-            // Exploration map — show conditions
-            const targets = getWorldTargets(chapter.randomId);
-            renderExplorationInfo(chapter, targets, mapInfoGrid);
-        } else {
-            renderWorldInfo(chapter, mapInfoGrid);
-        }
+        renderExplorationInfo(chapter, chapter.randomId ? getWorldTargets(chapter.randomId) : [], mapInfoGrid);
     } else if (chapter.category === 'archive') {
         renderGrid(chapter, mapGrid);
         renderLegend(chapter, mapLegend);
@@ -375,7 +366,6 @@ function closeNodeOverlay() {
 
 /** Called when a sidebar item is clicked in compare mode — renders the compare modal. */
 function selectCompareTarget(mapId) {
-    state.compareMapId = mapId;
     exitCompareMode();
     renderCompareModal(state.currentMapId, mapId);
 }
@@ -503,12 +493,12 @@ function renderShipSearchResults(query, body) {
 
     const fragment = document.createDocumentFragment();
     for (const ship of results) {
-        const infoUrl = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(ship.name)}${ship.gid != null ? `&gid=${encodeURIComponent(ship.gid)}` : ''}`);
+        const infoUrl = shipgirlInfoUrl(ship.name, ship.gid);
         const item = document.createElement('div');
         item.className = 'search-result-item';
         const header = document.createElement('div');
         header.className = 'search-result-header';
-        const iconSrc = ship.shipyard ? ship.shipyard.replace('shipyard.png', 'icon.png') : '';
+        const iconSrc = shipIconUrl(ship.shipyard);
         if (iconSrc) {
             const imageLink = document.createElement('a');
             imageLink.href = infoUrl;
@@ -569,7 +559,7 @@ function renderBlueprintSearchResults(query, body) {
 
     // Build reverse lookup: blueprint -> maps
     const bpToMaps = {};
-    for (const [id, c] of Object.entries(state.fullData)) {
+    for (const c of Object.values(state.fullData)) {
         if (!c.item_drops || !c.chapter_name) continue;
         for (const drop of c.item_drops) {
             if (!drop.sub_items) continue;
@@ -662,8 +652,7 @@ async function init() {
 
     // Setup modules
     setupData(state);
-    setupGrid(state, handleNodeClick);
-    setupDetail(state);
+    setupGrid(handleNodeClick);
     setupCompare(state);
     setupCompareModal();
     setupSidebarListeners();
