@@ -14,6 +14,7 @@ const SESSION_TOKEN_KEY = 'altoy:sync:token';
 const SESSION_EXPIRY_KEY = 'altoy:sync:tokenExpiry';
 const EXPIRY_SAFETY_MS = 60_000;  // Treat tokens as expired 1 min early
 
+let tokenExpiry = 0;
 let accessToken = loadTokenFromSession();
 let tokenClient = null;
 
@@ -21,7 +22,10 @@ function loadTokenFromSession() {
     try {
         const stored = sessionStorage.getItem(SESSION_TOKEN_KEY);
         const expiry = Number(sessionStorage.getItem(SESSION_EXPIRY_KEY) || 0);
-        if (stored && Date.now() < expiry - EXPIRY_SAFETY_MS) return stored;
+        if (stored && Date.now() < expiry - EXPIRY_SAFETY_MS) {
+            tokenExpiry = expiry;
+            return stored;
+        }
         // Expired or missing — clean up if needed
         if (stored) {
             sessionStorage.removeItem(SESSION_TOKEN_KEY);
@@ -31,12 +35,10 @@ function loadTokenFromSession() {
     return null;
 }
 
-function persistToken(token, expiresInSec) {
+function persistToken(token) {
     try {
         sessionStorage.setItem(SESSION_TOKEN_KEY, token);
-        if (expiresInSec) {
-            sessionStorage.setItem(SESSION_EXPIRY_KEY, String(Date.now() + expiresInSec * 1000));
-        }
+        sessionStorage.setItem(SESSION_EXPIRY_KEY, String(tokenExpiry));
     } catch { /* sessionStorage unavailable — token stays in memory only */ }
 }
 
@@ -49,7 +51,8 @@ function clearPersistedToken() {
 
 // GIS is ~30KB and only needed when the user actually signs in. Layout.astro no
 // longer ships it eagerly — we load it on demand here so other pages don't pay
-// the cost. The promise is cached so repeat calls during a session share one load.
+// the cost. The promise is cached so repeat calls during a session share one load;
+// a failed load is forgotten, so the next click tries again.
 let gisLoadPromise = null;
 
 function loadGisIfNeeded() {
@@ -58,18 +61,16 @@ function loadGisIfNeeded() {
     }
     if (gisLoadPromise) return gisLoadPromise;
     gisLoadPromise = new Promise((resolve, reject) => {
-        const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
-        if (existing) {
-            existing.addEventListener('load', () => resolve(), { once: true });
-            existing.addEventListener('error', () => reject(new Error('GIS load failed')), { once: true });
-            return;
-        }
         const script = document.createElement('script');
         script.src = 'https://accounts.google.com/gsi/client';
         script.async = true;
         script.defer = true;
         script.addEventListener('load', () => resolve(), { once: true });
-        script.addEventListener('error', () => reject(new Error('GIS load failed')), { once: true });
+        script.addEventListener('error', () => {
+            gisLoadPromise = null;
+            script.remove();
+            reject(new Error('GIS load failed'));
+        }, { once: true });
         document.head.appendChild(script);
     });
     return gisLoadPromise;
@@ -88,8 +89,9 @@ function initTokenClient() {
     return tokenClient;
 }
 
+/** False once the ~1 h token runs out, so a tab left open asks for a new one. */
 export function hasToken() {
-    return accessToken !== null;
+    return accessToken !== null && Date.now() < tokenExpiry - EXPIRY_SAFETY_MS;
 }
 
 export function getToken() {
@@ -107,7 +109,8 @@ export async function requestToken({ silent = false } = {}) {
                     return;
                 }
                 accessToken = response.access_token;
-                persistToken(accessToken, response.expires_in);
+                tokenExpiry = Date.now() + (response.expires_in || 3600) * 1000;
+                persistToken(accessToken);
                 localStorage.setItem(STORAGE_KEYS.everSignedIn, '1');
                 resolve(accessToken);
             };

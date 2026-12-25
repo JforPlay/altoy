@@ -147,6 +147,11 @@ function resolveUrl(url) {
     return url;
 }
 
+/** 함순이 DB link. Pass the gid whenever the source has one: names drift between data sets. */
+function shipgirlInfoUrl(name, gid) {
+    return resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(name)}${gid != null ? `&gid=${encodeURIComponent(gid)}` : ''}`);
+}
+
 /**
  * Fetch a JSON resource with error handling
  * Automatically prepends base path for relative URLs
@@ -418,6 +423,15 @@ export function dataForToyUrl(path) {
 }
 
 /**
+ * Small square icon for a ship whose data carries only the tall shipyard portrait.
+ * @param {string} shipyardUrl
+ * @returns {string} '' when there is no portrait
+ */
+export function shipIconUrl(shipyardUrl) {
+    return (shipyardUrl || '').replace('/skin_shipyard/', '/skin_icon/');
+}
+
+/**
  * Resolve an in-game item/material icon to its hosted webp URL.
  *
  * Accepts either a bare numeric item id (e.g. 18002 — treated as a `props`
@@ -446,14 +460,6 @@ export const RARITY_ORDER = { UR: 0, SSR: 1, SR: 2, R: 3, N: 4 };
 
 /** Canonical rarity tiers, rarest → most common. */
 export const RARITY_TIERS_DESC = ['UR', 'SSR', 'SR', 'R', 'N'];
-
-/**
- * Sort comparator by rarity, rarest first. Unknown rarities sort last.
- * @param {string} a @param {string} b @returns {number}
- */
-export function compareByRarity(a, b) {
-    return (RARITY_ORDER[a] ?? 99) - (RARITY_ORDER[b] ?? 99);
-}
 
 // ===== Skin themes =====
 
@@ -623,19 +629,6 @@ function setUrlParams(params, options = true) {
     }
 }
 
-/**
- * Get all URL parameters as an object
- * @returns {Object} - All URL parameters
- */
-function getAllUrlParams() {
-    const params = new URLSearchParams(window.location.search);
-    const result = {};
-    params.forEach((value, key) => {
-        result[key] = value;
-    });
-    return result;
-}
-
 // ===== Visibility Utilities =====
 
 /**
@@ -722,7 +715,6 @@ function unlockBodyScroll() {
  * @param {Object} [options]
  * @param {boolean} [options.lockBody=true] - Prevent body scroll (reference-counted across stacked modals)
  * @param {boolean} [options.setAriaHidden=true] - Toggle aria-hidden on the modal
- * @param {boolean} [options.restoreFocus=false] - Record document.activeElement so closeModal can restore it
  * @param {boolean} [options.focusFirst=false] - Move focus to the first focusable element inside the modal
  * @param {Function} [options.onOpen] - Callback receiving the modal element after it opens
  */
@@ -730,7 +722,6 @@ function openModal(modalId, options = {}) {
     const {
         lockBody = true,
         setAriaHidden = true,
-        restoreFocus = false,
         focusFirst = false,
         onOpen = null,
     } = options;
@@ -745,9 +736,8 @@ function openModal(modalId, options = {}) {
     }
     _modalState.activeModalIds.add(modalId);
 
-    if (restoreFocus) {
-        _modalState.previousFocus.set(modalId, document.activeElement);
-    }
+    // Always remembered; closeModal's `restoreFocus` decides whether it is used.
+    _modalState.previousFocus.set(modalId, document.activeElement);
 
     modal.style.display = 'flex';
     modal.classList.add('active');
@@ -805,12 +795,9 @@ function closeModal(modalId, options = {}) {
     // modal subtree before the ARIA attribute is applied.
     const previous = _modalState.previousFocus.get(modalId);
     _modalState.previousFocus.delete(modalId);
-    const focusedInside = modal.contains(document.activeElement);
-    if (restoreFocus && previous && typeof previous.focus === 'function' && document.contains(previous)) {
-        previous.focus();
-    } else if (focusedInside && typeof document.activeElement.blur === 'function') {
-        document.activeElement.blur();
-    }
+    if (restoreFocus && previous?.isConnected) previous.focus();
+    // Still inside when there was no opener to go back to (or it can't take focus, e.g. <body>).
+    if (modal.contains(document.activeElement)) document.activeElement.blur();
 
     modal.style.display = 'none';
     modal.classList.remove('active');
@@ -1124,7 +1111,9 @@ function makeKeyboardActivatable(element, onActivate, options = {}) {
 
 // ===== Search Utilities =====
 
-const FUSE_CDN_URL = 'https://cdn.jsdelivr.net/npm/fuse.js/dist/fuse.min.js';
+// 7.2.0 is the last release that ships this browser build; a newer one needs the .mjs file.
+const FUSE_CDN_URL = 'https://cdn.jsdelivr.net/npm/fuse.js@7.2.0/dist/fuse.min.js';
+const FUSE_INTEGRITY = 'sha384-fjX7DeaZ/XFhVUVbuJ4tJCCRWoC6LtyhHqvsNRsJBcfs1VksovPjnUUGM3+Ii9st';
 let _fuseLoadPromise = null;
 
 /**
@@ -1137,10 +1126,6 @@ let _fuseLoadPromise = null;
  * defense-in-depth — `ensureFuse()` resolves to `null` on a network error
  * (e.g. CDN outage), letting the fallback path engage.
  *
- * Reuses an existing `<script>` tag for the same URL if one is already in
- * the DOM (handles overlap with the eager Layout.astro script during the
- * staged migration).
- *
  * @returns {Promise<Function|null>}
  */
 function ensureFuse() {
@@ -1150,19 +1135,10 @@ function ensureFuse() {
     _fuseLoadPromise = new Promise((resolve) => {
         const finish = () => resolve(typeof Fuse !== 'undefined' ? Fuse : null);
 
-        const existing = document.querySelector(`script[src="${FUSE_CDN_URL}"]`);
-        if (existing) {
-            if (typeof Fuse !== 'undefined') {
-                resolve(Fuse);
-                return;
-            }
-            existing.addEventListener('load', finish, { once: true });
-            existing.addEventListener('error', () => resolve(null), { once: true });
-            return;
-        }
-
         const script = document.createElement('script');
         script.src = FUSE_CDN_URL;
+        script.integrity = FUSE_INTEGRITY;
+        script.crossOrigin = 'anonymous';
         script.async = true;
         script.addEventListener('load', finish, { once: true });
         script.addEventListener('error', () => resolve(null), { once: true });
@@ -1246,7 +1222,7 @@ function showToast(message, type = 'info', duration = 3000) {
 
 /**
  * Drive an FPS counter into the given element via requestAnimationFrame, with
- * automatic pause/resume on tab visibility and teardown on `pagehide`.
+ * automatic pause/resume on tab visibility.
  * @param {HTMLElement|null} fpsDisplay
  * @returns {() => void} A `stop` function for explicit teardown (HMR/tests).
  */
@@ -1287,10 +1263,6 @@ function setupFpsDisplay(fpsDisplay) {
     };
 
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', () => {
-        document.removeEventListener('visibilitychange', onVisibility);
-        stop();
-    }, { once: true });
 
     start();
     return stop;
@@ -1517,8 +1489,8 @@ function loadPageData(load, container, options = {}) {
  * `data-src` to `src` when each enters the viewport. Falls back to immediate
  * load when IntersectionObserver is unavailable.
  *
- * Caller is responsible for cleanup: hold the returned observer and call
- * `.disconnect()` on `pagehide` (or before re-rendering the gallery).
+ * Hold the returned observer and call `.disconnect()` before re-rendering the
+ * gallery. Not on `pagehide`: a page restored by Back would never load the rest.
  *
  * @param {HTMLElement|null} root - Element to scan for `img.lazy`
  * @param {Object} [options]
@@ -1653,6 +1625,7 @@ export {
     throttle,
     getBasePath,
     resolveUrl,
+    shipgirlInfoUrl,
     fetchJSON,
     formatTime,
     setupScrollToTop,
@@ -1674,7 +1647,6 @@ export {
     // URL parameter utilities
     getUrlParam,
     setUrlParams,
-    getAllUrlParams,
 
     // Visibility utilities
     showElement,

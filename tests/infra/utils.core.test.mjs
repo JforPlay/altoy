@@ -8,9 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     escapeHtml, sanitizeClassToken, normalizeRomanNumerals, formatTime,
-    compareByRarity, RARITY_ORDER, RARITY_TIERS_DESC,
+    RARITY_ORDER, RARITY_TIERS_DESC,
     dataForToyUrl, DATA_FOR_TOY_BASE, getItemIconUrl, sanitizeFilename,
-    debounce, throttle, getBasePath, resolveUrl,
+    debounce, throttle, getBasePath, resolveUrl, shipgirlInfoUrl,
     getStorageItem, setStorageItem, SYNCED_KEYS, DATA_VERSION,
     onThemeChange,
 } from '../../public/js/utils.js';
@@ -56,10 +56,6 @@ test('normalizeRomanNumerals trims and passes falsy through', () => {
 });
 
 // --- rarity ---
-
-test('compareByRarity sorts rarest first, unknown last', () => {
-    assert.deepEqual(['N', 'UR', 'SR', '???'].sort(compareByRarity), ['UR', 'SR', 'N', '???']);
-});
 
 test('RARITY_TIERS_DESC is RARITY_ORDER sorted by rank', () => {
     const fromOrder = Object.entries(RARITY_ORDER).sort((a, b) => a[1] - b[1]).map(([k]) => k);
@@ -108,6 +104,9 @@ test('getBasePath/resolveUrl handle the /altoy GitHub Pages base', (t) => {
     assert.equal(resolveUrl('data/x.json'), '/altoy/data/x.json');
     assert.equal(resolveUrl('/data/x.json'), '/data/x.json');
     assert.equal(resolveUrl('https://a.test/x'), 'https://a.test/x');
+    assert.equal(shipgirlInfoUrl('Z 23 & 친구', 40123),
+        '/altoy/shipgirl/shipgirl-info/?ship=Z%2023%20%26%20%EC%B9%9C%EA%B5%AC&gid=40123');
+    assert.equal(shipgirlInfoUrl('시노프'), '/altoy/shipgirl/shipgirl-info/?ship=%EC%8B%9C%EB%85%B8%ED%94%84');
 });
 
 test('getBasePath is empty off GitHub Pages', (t) => {

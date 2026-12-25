@@ -158,18 +158,19 @@ const CacheDB = {
  * One-time check: if DATA_VERSION changed since last visit, clear all cached data.
  * This guarantees users always get fresh data after a deploy that bumps the version.
  */
-let _cacheVersionChecked = false;
-async function _ensureCacheVersion() {
-    if (_cacheVersionChecked) return;
-    _cacheVersionChecked = true;
-    try {
-        const key = '__data_version__';
-        const cached = await CacheDB.get(key);
-        if (!cached || cached.data !== DATA_VERSION) {
-            await CacheDB.clear();
-            await CacheDB.put(key, DATA_VERSION);
-        }
-    } catch (e) { /* IndexedDB unavailable, skip */ }
+let _cacheVersionCheck = null;
+function _ensureCacheVersion() {
+    // One shared promise: a parallel caller must wait for the clear, not skip it.
+    return (_cacheVersionCheck ??= (async () => {
+        try {
+            const key = '__data_version__';
+            const cached = await CacheDB.get(key);
+            if (!cached || cached.data !== DATA_VERSION) {
+                await CacheDB.clear();
+                await CacheDB.put(key, DATA_VERSION);
+            }
+        } catch (e) { /* IndexedDB unavailable, skip */ }
+    })());
 }
 
 /**

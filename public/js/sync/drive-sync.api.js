@@ -37,16 +37,6 @@ export async function findSyncFile() {
 }
 
 /**
- * Get file metadata (id, modifiedTime) by file id.
- */
-export async function getMetadata(fileId) {
-    const url = `${DRIVE_API_BASE}/files/${fileId}?fields=id,modifiedTime`;
-    const res = await fetch(url, { headers: authHeader() });
-    await handle(res, 'metadata');
-    return res.json();
-}
-
-/**
  * Download file content as parsed JSON.
  */
 export async function getContent(fileId) {

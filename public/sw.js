@@ -77,7 +77,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     // Images/fonts: cache first (content rarely changes at same URL)
-    if (url.pathname.match(/\.(png|jpg|jpeg|gif|svg|ico|woff2?)$/)) {
+    if (url.pathname.match(/\.(png|jpg|jpeg|webp|gif|svg|ico|woff2?)$/)) {
         event.respondWith(cacheFirst(event.request, STATIC_CACHE));
         return;
     }

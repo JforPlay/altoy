@@ -132,6 +132,17 @@ test('matching DATA_VERSION preserves the cache (no network)', async (t) => {
     assert.equal(calls.count, 0);
 });
 
+test('parallel first calls after a DATA_VERSION change all refetch', async (t) => {
+    const stale = (url) => ({ url, data: { cached: true }, timestamp: Date.now() });
+    installFakeIDB(t, [versionRecord('0.0.1-old'), stale('/data/x.json'), stale('/data/y.json'), stale('/data/z.json')]);
+    const calls = installFakeFetch(t);
+    const { fetchJSONWithCache } = await freshCacheDb();
+
+    const got = await Promise.all(['x', 'y', 'z'].map((n) => fetchJSONWithCache(`/data/${n}.json`)));
+    assert.deepEqual(got, Array(3).fill({ fromNetwork: true }));
+    assert.equal(calls.count, 3);
+});
+
 test('DATA_VERSION change clears every cached entry and stamps the new version', async (t) => {
     const records = installFakeIDB(t, [
         versionRecord('0.0.1-old'),

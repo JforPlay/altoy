@@ -11,7 +11,6 @@ import {
     getStorageItem,
     setStorageItem,
     getUrlParam,
-    getBasePath,
     lockBodyScroll,
     unlockBodyScroll,
     showToast,

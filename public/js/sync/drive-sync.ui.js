@@ -11,7 +11,7 @@
 
 import { openModal, closeModal, setupModal, showToast, getStorageItem, escapeHtml } from '../utils.js';
 import { STORAGE_KEYS, COOLDOWN_MS } from './drive-sync.config.js';
-import { hasToken, requestToken, unlink } from './drive-sync.auth.js';
+import { hasToken, unlink } from './drive-sync.auth.js';
 import { runSync, resolveConflict, exportPayload, importPayload, hasLocalData, SYNC_OUTCOMES } from './drive-sync.engine.js';
 import { summarize } from './drive-sync.summary.js';
 

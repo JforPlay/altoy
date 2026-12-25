@@ -352,11 +352,6 @@
 /* Theme Toggle Button
    Switches between light and dark mode
    Theme preference is saved to localStorage via global.script.js */
-.nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
 
 .theme-toggle {
   background: var(--highlight-subtle);
