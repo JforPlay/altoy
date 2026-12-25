@@ -134,7 +134,8 @@ export function setupSheetImport(ctx) {
     const previewDebounced = debounce(() => preview(els.paste.value), 300);
 
     async function ensureShips() {
-        if (ships || shipsError) return;
+        if (ships) return;
+        shipsError = false;   // reopening the modal retries a failed load
         setStatus('함순이 목록을 불러오는 중입니다…');
         try {
             const lite = await fetchJSONWithCache('data/ship_info_lite.json');

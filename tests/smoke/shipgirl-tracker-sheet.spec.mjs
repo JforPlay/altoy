@@ -29,12 +29,16 @@ const SAMPLE = rows(
     'Z001\t\t넵튠(콜라보)\tSR\t경순\t초차원 넵튠\tX\t\tX\t획득\t스작 예정\t100 예정\t콜라보\t0\t\t',
 );
 
-async function openImport(page) {
-    await page.goto(URL);
-    await page.waitForSelector('.ship-card', { timeout: 20000 });
+async function openSheet(page) {
     await page.click('#more-btn');
     await page.click('.tk-pop [data-pop="sheet"]');
     await expect(page.locator('#sheet-modal')).toBeVisible();
+}
+
+async function openImport(page) {
+    await page.goto(URL);
+    await page.waitForSelector('.ship-card', { timeout: 20000 });
+    await openSheet(page);
 }
 
 test('import modal opens from the 더보기 menu', async ({ page }) => {
@@ -120,4 +124,20 @@ test('pasted text is never treated as markup', async ({ page }) => {
     await expect(page.locator('#sheet-preview')).toContainText('이름이 다른 행');
     // The name renders as literal text; no element is created from it.
     expect(await page.locator('#sheet-preview img').count()).toBe(0);
+});
+
+test('a failed ship list is fetched again when the modal is reopened', async ({ page }) => {
+    const LIST = /\/ship_info_lite\.json/;
+    await page.route(LIST, (route) => route.abort());
+    await openImport(page);
+    await expect(page.locator('#sheet-status')).toHaveClass(/is-error/);
+    await page.fill('#sheet-paste', SAMPLE);
+    await expect(page.locator('#sheet-status')).toContainText('다시 열어 주세요');
+
+    await page.unroute(LIST);
+    await page.click('#sheet-modal .modal-close');
+    await expect(page.locator('#sheet-modal')).toBeHidden();
+    await openSheet(page);
+    // What was pasted before the failure is still there and now reads.
+    await expect(page.locator('.sheet-summary')).toContainText('3척 인식');
 });
