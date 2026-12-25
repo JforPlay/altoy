@@ -98,17 +98,15 @@ test('R11: default catalog excludes optional data and exposes one page entry', a
     await expectNoDocumentOverflow(page);
 });
 
-test('R11: map browser loads full data only and later full-data consumers reuse it', async ({ page }) => {
+test('R11: map browser needs no extra download and full data loads once', async ({ page }) => {
     const requested = collectOptionalRequests(page);
 
     await page.goto(SHIPGIRL_INFO_PATH, { waitUntil: 'domcontentloaded' });
     await waitForCatalog(page);
 
-    const fullData = waitForData(page, [FULL_DATA_PATH]);
     await page.locator('#mapBrowserBtn').click();
-    await fullData;
-    await expect(page.locator('#mapBrowserModal')).toBeVisible();
-    expect(requested).toEqual([FULL_DATA_PATH]);
+    await expect(page.locator('#mapBrowserModal .map-browser-ship-card').first()).toBeVisible();
+    expect(requested, 'the boot catalog already carries every drop').toEqual([]);
 
     await page.locator('#closeMapBrowserModal').click();
     await expect(page.locator('#mapBrowserModal')).toBeHidden();

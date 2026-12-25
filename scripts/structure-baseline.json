@@ -22,15 +22,6 @@
         ]
       },
       {
-        "id": "multi-module-route:src/pages/story-viewer/lora-story.astro",
-        "path": "src/pages/story-viewer/lora-story.astro",
-        "modules": [
-          "/js/story-viewer/child-lora-init.js",
-          "/js/story-viewer/child-story.js",
-          "/js/story-viewer/story-viewer.engine.js"
-        ]
-      },
-      {
         "id": "multi-module-route:src/pages/story-viewer/main-story.astro",
         "path": "src/pages/story-viewer/main-story.astro",
         "modules": [
@@ -39,28 +30,10 @@
         ]
       },
       {
-        "id": "multi-module-route:src/pages/story-viewer/navi-story.astro",
-        "path": "src/pages/story-viewer/navi-story.astro",
-        "modules": [
-          "/js/story-viewer/child-navi-init.js",
-          "/js/story-viewer/child-story.js",
-          "/js/story-viewer/story-viewer.engine.js"
-        ]
-      },
-      {
         "id": "multi-module-route:src/pages/story-viewer/secretary-story.astro",
         "path": "src/pages/story-viewer/secretary-story.astro",
         "modules": [
           "/js/story-viewer/secretary-story.js",
-          "/js/story-viewer/story-viewer.engine.js"
-        ]
-      },
-      {
-        "id": "multi-module-route:src/pages/story-viewer/tb-story.astro",
-        "path": "src/pages/story-viewer/tb-story.astro",
-        "modules": [
-          "/js/story-viewer/child-story.js",
-          "/js/story-viewer/child-tb-init.js",
           "/js/story-viewer/story-viewer.engine.js"
         ]
       },
@@ -106,19 +79,9 @@
         "global": "window.SeasonCalcModule"
       },
       {
-        "id": "global-assignment:public/js/island/island.season-map.js:window.IslandSeasonMap",
-        "path": "public/js/island/island.season-map.js",
-        "global": "window.IslandSeasonMap"
-      },
-      {
         "id": "global-assignment:public/js/island/island.technology.engine.js:window.TechnologyModule",
         "path": "public/js/island/island.technology.engine.js",
         "global": "window.TechnologyModule"
-      },
-      {
-        "id": "global-assignment:public/js/story-viewer/child-story.js:window.createTabStoryViewer",
-        "path": "public/js/story-viewer/child-story.js",
-        "global": "window.createTabStoryViewer"
       },
       {
         "id": "global-assignment:public/js/story-viewer/story-viewer.engine.js:window.StoryViewer",

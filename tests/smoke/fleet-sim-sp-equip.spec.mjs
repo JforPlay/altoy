@@ -124,6 +124,25 @@ test('별명 find an equip whose own name shares nothing with the query', async 
     await expect(items.filter({ hasText: '엘리트 응급 수리(유니온)' })).toHaveCount(1);
 });
 
+test('a 별명 typed before the nickname file arrives still finds its equip', async ({ page }) => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/data/equip/equip_hearing.json', async (route) => {
+        await held;
+        await route.continue();
+    });
+    await page.goto(PAGE);
+    await addNamedShip(page, 0, BACKLINE_SP.name);
+    await page.locator('.ship-card[data-slot="0"] .equip-slot[data-equip-index="3"]').click();
+    const target = page.locator('#equip-picker-grid .picker-item').filter({ hasText: '엘리트 응급 수리(유니온)' });
+    await expect(target).toHaveCount(1);
+    await page.locator('#equip-picker-search').fill('다메콘');
+    await expect(target).toHaveCount(0);
+
+    release();
+    await expect(target).toHaveCount(1);
+});
+
 test('the equip picker restores its title after an SP picker open', async ({ page }) => {
     await page.goto(PAGE);
     await addNamedShip(page, 0, BACKLINE_SP.name);

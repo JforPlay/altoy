@@ -24,7 +24,7 @@ const readMaster = (file) => JSON.parse(readFileSync(
 test('child pages load the expression manifest when a story starts', async ({ page }) => {
     const manifest = page.waitForResponse((r) => r.url().endsWith('/data/skin/expression_manifest.json'));
     await page.goto(LORA_STORY, { waitUntil: 'domcontentloaded' });
-    await page.locator('.lora-card:not(.polaroid-card)').first().click();
+    await page.locator('.child-card:not(.polaroid-card)').first().click();
     await manifest;
     await expect(page.locator('#story-viewer-view')).toBeVisible();
     await expect(page.locator('#story-title')).not.toHaveText('');
@@ -550,4 +550,65 @@ test('the BGM pop-up opens on click with play/pause inside and shares the volume
     await page.keyboard.press('Escape');
     await expect(page.locator('#bgm-pop')).toBeHidden();
     await expect(page.locator('#story-viewer-view')).toBeVisible();
+});
+
+test('a story whose lines arrive as a numbered object still plays', async ({ page }) => {
+    await openLine(page, PORTRAIT);
+    const lines = await page.evaluate(() => {
+        const viewer = window.StoryViewer;
+        const scripts = { 1: { say: '첫째' }, 2: { say: '둘째' }, 10: { say: '셋째' }, flashin: { dur: 1 } };
+        return viewer.getStory({ story: { scripts } }).scripts.map((line) => line.say);
+    });
+    expect(lines).toEqual(['첫째', '둘째', '셋째']);
+});
+
+test('a choice without a flag moves on to the next line', async ({ page }) => {
+    await openLine(page, PORTRAIT);
+    await page.evaluate(() => {
+        const viewer = window.StoryViewer;
+        viewer.currentStoryScript = [
+            { say: '물음', options: [{ content: '대답' }] },
+            { say: '다른 갈래', optionFlag: 7 },
+            { say: '이어지는 대사' },
+        ];
+        viewer.scriptIndex = 0;
+        viewer.renderScriptLine();
+        viewer.finishLine?.();
+    });
+    await page.locator('#options-box button').first().click();
+    await expect.poll(() => page.evaluate(() => window.StoryViewer.scriptIndex)).toBe(2);
+});
+
+test('Back leaves a story for its chapter list, Forward reopens it', async ({ page }) => {
+    await page.goto(`${EVENT_STORY}?eventid=${PORTRAIT.eventId}`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#memory-selection-view')).toBeVisible();
+    await page.locator(`#memory-grid .grid-card[data-id="${PORTRAIT.memoryId}"]`).click();
+    await expect(page.locator('#story-viewer-view')).toBeVisible();
+
+    await page.goBack();
+    await expect(page.locator('#memory-selection-view')).toBeVisible();
+    await expect(page.locator('#story-viewer-view')).toBeHidden();
+    await page.goForward();
+    await expect(page.locator('#story-viewer-view')).toBeVisible();
+});
+
+test('Escape closes the BGM pop-up and returns focus to its button', async ({ page }) => {
+    await openLine(page, PORTRAIT);
+    await page.evaluate(() => window.StoryViewer.setBgmPopOpen(true));
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => window.StoryViewer.isBgmPopOpen())).toBe(false);
+    await expect(page.locator('#bgm-btn')).toBeFocused();
+    await expect(page.locator('#story-viewer-view')).toBeVisible();
+});
+
+test('the main storyline pop-up closes with its X and gives focus back', async ({ page }) => {
+    await page.goto(pagePath('main-storyline'), { waitUntil: 'domcontentloaded' });
+    const item = page.locator('.timeline-item').first();
+    await item.focus();
+    await page.keyboard.press('Enter');
+    const modal = page.locator('#details-modal');
+    await expect(modal).toBeVisible();
+    await modal.locator('.modal-close').click();
+    await expect(modal).toBeHidden();
+    await expect(item).toBeFocused();
 });

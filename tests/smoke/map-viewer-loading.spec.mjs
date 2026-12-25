@@ -19,7 +19,7 @@ if (!MAP_VIEWER_PATH) {
 }
 
 const OPTIONAL_DATA_PATHS = {
-    full: '/data/maps/map_data_full.json',
+    full: '/data/maps/map_chapters.json',
     ship: '/data/ship_info_lite.json',
     world: '/data/maps/world_target_data.json',
 };
@@ -171,7 +171,7 @@ test('R7: a compare-only deep link loads full chapters without unrelated lookups
 
 test('R7: a failed full-data load is retried by the next map activation', async ({ page }) => {
     let fullDataAttempts = 0;
-    await page.route('**/data/maps/map_data_full.json', async (route) => {
+    await page.route('**/data/maps/map_chapters.json', async (route) => {
         fullDataAttempts += 1;
         if (fullDataAttempts === 1) {
             await route.fulfill({

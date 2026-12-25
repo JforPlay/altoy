@@ -16,8 +16,11 @@
  *
  * Run: `npm run test:smoke` (needs a prior `npm run build` for dist/).
  */
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
+
+const MATERIAL_ICONS = JSON.parse(readFileSync(new URL('../../src/data/material_icons.json', import.meta.url), 'utf8'));
 
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|avif|svg|ico)(\?|#|$)/i;
 
@@ -80,6 +83,12 @@ for (const { key, path } of TARGETS) {
         // bounded settle window (local static server — fetches resolve fast).
         // Smoke tradeoff: errors thrown after this window aren't caught.
         await page.waitForTimeout(2000);
+
+        // Layout.astro loads only the listed icons; any other name would show as plain text.
+        problems.push(...await page.$$eval('.material-symbols-outlined', (icons, listed) => icons
+            .map((icon) => icon.textContent.trim())
+            .filter((name) => name && !listed.includes(name))
+            .map((name) => `icon not in material_icons.json: ${name}`), MATERIAL_ICONS));
 
         expect(problems).toEqual([]);
     });

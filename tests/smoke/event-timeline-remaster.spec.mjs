@@ -252,3 +252,12 @@ test.describe('degraded data', () => {
         await expect.poll(async () => (await memo.boundingBox()).height).toBeGreaterThan(lineHeight * 3);
     });
 });
+
+// The page used to empty its data on pagehide, so after Back every search found nothing.
+test('search still works on a page restored from the back/forward cache', async ({ page }) => {
+    await page.goto('event-timeline/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#viewRemasterBtn')).toBeEnabled();
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+    await page.locator('#searchInput').fill('이벤트');
+    await expect(page.locator('#eventCount')).toHaveText(/총 [1-9]\d*개/);
+});

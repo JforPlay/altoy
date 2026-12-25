@@ -22,9 +22,7 @@ if (!EQUIP_SKIN_PATH) {
 }
 
 const SIM_DATA_PATHS = [
-    '/data/sim/barrage_template.json',
-    '/data/sim/bullet_template.json',
-    '/data/sim/weapon_property.json',
+    '/data/sim/weapon_chunks/equip_skins.json',
 ];
 
 const skins = JSON.parse(readFileSync(
@@ -78,25 +76,25 @@ test('R1: simulator data starts on first skin preview, not catalog boot', async 
     await firstPreviewData;
 
     expect([...new Set(requested)].sort()).toEqual([...SIM_DATA_PATHS].sort());
-    expect(requested, 'first preview must request each simulator file once').toHaveLength(3);
+    expect(requested, 'first preview must request the simulator file once').toHaveLength(1);
     await expect(page.locator('#skin-info')).toBeVisible();
 
     const skinCards = page.locator('#skin-grid-container .esv-skin-card');
     if (await skinCards.count() > 1) {
         await skinCards.nth(1).click();
         await page.waitForTimeout(250);
-        expect(requested, 'subsequent previews must reuse the loaded simulator data').toHaveLength(3);
+        expect(requested, 'subsequent previews must reuse the loaded simulator data').toHaveLength(1);
     }
 });
 
-// The deferral moved a ~32 MiB download onto the first preview, so the spinner
+// The deferral moved the simulator download onto the first preview, so the spinner
 // is the stage's only feedback. It has to actually render on the cold fire and
 // never appear again: startLoop re-fires every 3s and a per-cycle flash strobes.
 test('R1: the first preview renders a loading spinner and later previews do not', async ({ page }) => {
     await seedFuse(page);
     let release;
     const held = new Promise((resolve) => { release = resolve; });
-    await page.route('**/data/sim/weapon_property.json', async (route) => {
+    await page.route('**/data/sim/weapon_chunks/equip_skins.json', async (route) => {
         await held;
         await route.continue();
     });
@@ -147,7 +145,7 @@ test('R1: a skin deep link loads the simulator data needed for its preview', asy
     await deepLinkData;
 
     expect([...new Set(requested)].sort()).toEqual([...SIM_DATA_PATHS].sort());
-    expect(requested, 'deep-link restoration must request each simulator file once').toHaveLength(3);
+    expect(requested, 'deep-link restoration must request the simulator file once').toHaveLength(1);
     await expect(page.locator('#skin-info')).toBeVisible();
     await expect(page.locator(
         `#skin-grid-container .esv-skin-card[data-skin-id="${deepLinkSkin.id}"]`

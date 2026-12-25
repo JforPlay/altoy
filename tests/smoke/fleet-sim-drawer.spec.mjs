@@ -90,6 +90,8 @@ test('수상/잠수/지원 are scopes with counts, and 일괄 edits only the sco
     await open(page);
     await addShip(page, 0);
     await expect(card(page, 9)).toBeHidden();
+    const probe = page.locator('#damage-results .dmg-panel[data-probe]');
+    await page.locator('#damage-results .dmg-panel').evaluate((el) => { el.dataset.probe = '1'; });
 
     await page.locator('[data-action="switch-scope"][data-scope="support"]').click();
     await expect(card(page, 0)).toBeHidden();
@@ -107,6 +109,11 @@ test('수상/잠수/지원 are scopes with counts, and 일괄 edits only the sco
     await page.locator('[data-action="switch-scope"][data-scope="main"]').click();
     await expect(page.locator('#main-count')).toHaveText('1/6');
     await expect(card(page, 0).locator('.ship-config-btn')).toContainText('Lv125 · 사랑');
+
+    // 지원 edits change no damage figure, so the panel was never recalculated; a main edit does it.
+    await expect(probe).toHaveCount(1);
+    await addShip(page, 1);
+    await expect(probe).toHaveCount(0);
 });
 
 // Two fleets at 1280 used to slide 지원함대 under the view switch, unclickable.

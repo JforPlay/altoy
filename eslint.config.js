@@ -32,6 +32,26 @@ export default defineConfig([
         },
     },
     {
+        // Browser modules ship unbundled, so a misspelt or un-imported name only
+        // fails when that line runs.
+        name: 'altoy/browser-modules',
+        files: ['public/js/**/*.js'],
+        languageOptions: {
+            ecmaVersion: 'latest',
+            sourceType: 'module',
+            globals: {
+                ...globals.browser,
+                Chart: 'readonly', Choices: 'readonly', Fuse: 'readonly', PIXI: 'readonly', google: 'readonly',
+            },
+        },
+        rules: {
+            'no-duplicate-imports': 'error',
+            'no-undef': 'error',
+            'no-unreachable': 'error',
+            'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
+        },
+    },
+    {
         name: 'altoy/route-boot-browser-callbacks',
         files: ['scripts/report-route-boot.mjs'],
         languageOptions: {

@@ -13,7 +13,7 @@ if (!RESEARCH_TRACKER_PATH) {
 }
 
 const INDEX_PATH = '/data/shipgirl/archive_drop_index.json';
-const FULL_MAP_PATH = '/data/maps/map_data_full.json';
+const FULL_MAP_PATH = '/data/maps/map_chapters.json';
 
 test('R2: default boot uses the compact archive index and excludes full map data', async ({ page }) => {
     await seedFuse(page);
