@@ -1,0 +1,86 @@
+---
+/**
+ * The whole page of a child story viewer (TB / 네비 / 로라): the three differ only in these props
+ * and in the CHILDREN table of public/js/story-viewer/child-story.js.
+ *
+ * type      'tb' | 'navi' | 'lora'
+ * name      Korean name used in the titles and the 일상 tab
+ * extraTab  the tab only this child has: { id, icon, label }, id = its category id in CHILDREN
+ * photos    label of the photo tab
+ */
+import Layout from '../layouts/Layout.astro';
+import StoryPlayer from './StoryPlayer.astro';
+import '../styles/story-viewer/story-viewer.common.vars.css';
+import '../styles/story-viewer/story-viewer.common.utilities.css';
+import '../styles/story-viewer/story-viewer.common.selection.css';
+import '../styles/story-viewer/story-viewer.common.layout.css';
+import '../styles/story-viewer/story-viewer.common.modals.css';
+import '../styles/story-viewer/story-viewer.common.effects.css';
+import '../styles/story-viewer/story-viewer.common.responsive.css';
+import '../styles/story-viewer/child-story.css';
+const { type, name, extraTab, photos = '기타 사진들' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const tabs = [
+    { id: 'memories', icon: 'auto_stories', label: '회상' },
+    { id: 'endings', icon: 'celebration', label: '엔딩' },
+    extraTab,
+    { id: 'daily', icon: 'calendar_today', label: `${name}의 일상` },
+    { id: 'polaroids', icon: 'photo_library', label: '폴라로이드' },
+    { id: 'photos', icon: 'collections', label: photos },
+];
+---
+
+<Layout title={`${name} 스토리 뷰어`} {base}>
+    <div id="error-container" class="error-container hidden"></div>
+
+    <div id="tab-navigation-view" data-child={type}>
+        <header class="viewer-header child-header">
+            <div class="header-content">
+                <h1 class="header-title">{name}키우기 한눈에 보기</h1>
+                <p class="header-subtitle">각종 회상 / 폴라로이드 / 기타 이미지 모음</p>
+            </div>
+        </header>
+
+        <nav class="tab-navigation">
+            {tabs.map(({ id, icon, label }, i) => (
+                <button class:list={['tab-btn', { active: i === 0 }]} data-tab={id}>
+                    <span class="material-symbols-outlined">{icon}</span>
+                    <span>{label}</span>
+                </button>
+            ))}
+        </nav>
+
+        <div class="flavor-text-box">
+            <p>스토리 재생시 브금 자동재생에 주의하세요</p>
+        </div>
+
+        {tabs.map(({ id }, i) => (
+            <div id={`${id}-content`} class:list={['tab-content', { active: i === 0 }]}>
+                <main id={`${id}-grid`} class="child-grid-container card-grid"></main>
+            </div>
+        ))}
+    </div>
+
+    <StoryPlayer backButtonId="back-to-tabs" transcriptToolbar={false} />
+
+    <div id="polaroid-modal" class="modal-overlay hidden">
+        <div class="polaroid-modal-content">
+            <button id="close-polaroid-modal" class="btn btn-close close-modal-btn" title="Close">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+            <div id="polaroid-detail" class="polaroid-detail">
+                <div class="polaroid-images">
+                    <img id="polaroid-img-front" class="polaroid-img" alt="Polaroid Front">
+                    <img id="polaroid-img-back" class="polaroid-img hidden" alt="Polaroid Back">
+                </div>
+                <button id="flip-polaroid-btn" class="btn flip-polaroid-btn">
+                    <span class="material-symbols-outlined">flip</span>
+                    뒤집기
+                </button>
+                <div id="polaroid-info" class="polaroid-info"></div>
+            </div>
+        </div>
+    </div>
+
+    <script is:inline type="module" src={`${base}/js/story-viewer/child-story.js`}></script>
+</Layout>

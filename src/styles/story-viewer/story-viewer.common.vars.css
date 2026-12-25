@@ -37,7 +37,6 @@
   --text-color: #333333;
   --header-bg: rgba(255, 255, 255, 0.85);
   --card-bg: #ffffff;
-  --dialogue-bg: rgba(255, 255, 255, 0.9);
   --border-color: #d1d9e6;
   --input-bg: #ffffff;
   --accent-color: #007bff;
@@ -51,7 +50,6 @@ body.dark-mode {
   --text-color: #e0e0e0;
   --header-bg: rgba(28, 28, 28, 0.9);
   --card-bg: rgba(30, 30, 30, 0.85);
-  --dialogue-bg: rgba(28, 28, 28, 0.9);
   --border-color: #444444;
   --input-bg: #2a2a2a;
   --accent-color: #4dabf7;

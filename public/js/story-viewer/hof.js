@@ -77,8 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
         getEventMemories: (eventData) => eventData?.memory_id,
         findMemory: (eventData, storyId) => eventData?.memory_id?.[0],
         getMemoryStory: (memoryData) => memoryData?.story,
-        getEventIconPath: (eventData) => '',
-        customPopulateEventGrid: true
+        getEventIconPath: () => '',
     };
 
     window.StoryViewer.init(hofConfig);

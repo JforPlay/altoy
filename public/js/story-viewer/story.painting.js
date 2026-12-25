@@ -18,7 +18,7 @@
  *
  * Every function takes the StoryViewer engine instance as an explicit `ctx`
  * argument (state lives on `ctx`: elements, paintingsBySide, currentStoryScript,
- * expressionManifest, scriptIndex, activeOptionFlag, activeSpeakerSide,
+ * expressionManifest, scriptIndex, activeOptionFlag,
  * BASE_URL, PAINTING_FADE_OUT_MS) rather than relying on `this`. The engine
  * exposes getExpressionData / updatePaintings / clearPaintings as thin wrappers.
  * computePaintingStateAt is exported for node tests — it reads only plain data
@@ -497,7 +497,6 @@ function applyPaintingState(ctx, target) {
     // force a layout read on the new containers to commit the 0, then
     // set the real opacity so the CSS transition runs. Existing
     // containers update immediately — no flash possible there.
-    ctx.activeSpeakerSide = activeSide;
     for (const [side, p] of ctx.paintingsBySide) {
         const isNew = p.element.style.getPropertyValue('--painting-opacity') === '0';
         if (isNew) {
@@ -568,5 +567,4 @@ export function clearPaintings(ctx) {
         ctx.elements.paintingLayer.textContent = '';
     }
     ctx.paintingsBySide.clear();
-    ctx.activeSpeakerSide = null;
 }

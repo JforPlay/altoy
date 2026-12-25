@@ -3,7 +3,7 @@
  * ---------------
  * Optimized styling for Navi, TB, and Lora Story Viewers
  * Features: Tab navigation, card grid layouts, modal windows
- * Used by: navi-story.astro, tb-story.astro, lora-story.astro
+ * Used by: components/ChildStory.astro (TB, 네비, 로라)
  *
  * Responsive Font Scaling:
  * This CSS uses rem units for scalable elements that adapt to screen size.
@@ -25,9 +25,7 @@
    HEADER & MAIN LAYOUT
    ======================================== */
 
-.navi-header,
-.tb-header,
-.lora-header {
+.child-header {
   background: linear-gradient(135deg, var(--child-story-primary) 0%, var(--child-story-secondary) 100%);
   padding: 2.5rem 2rem;
   text-align: center;
@@ -103,9 +101,7 @@
 }
 
 .tab-btn:focus-visible,
-[role="button"].tb-card:focus-visible,
-[role="button"].navi-card:focus-visible,
-[role="button"].lora-card:focus-visible,
+[role="button"].child-card:focus-visible,
 .flip-polaroid-btn:focus-visible,
 .close-modal-btn:focus-visible {
   outline: 3px solid var(--child-story-primary);
@@ -174,9 +170,7 @@
    GRID LAYOUT
    ======================================== */
 
-.navi-grid-container,
-.tb-grid-container,
-.lora-grid-container {
+.child-grid-container {
   --grid-min: 17.5rem; /* 280px */
   --grid-gap: var(--spacing-lg);
   padding: 2rem;
@@ -185,9 +179,7 @@
 }
 
 @media (max-width: 768px) {
-  .navi-grid-container,
-  .tb-grid-container,
-  .lora-grid-container {
+  .child-grid-container {
     --grid-min: 15rem; /* 240px */
     --grid-gap: var(--spacing-md);
     padding: 1rem;
@@ -199,9 +191,7 @@
    ======================================== */
 
 /* Shared card styles for navi, tb, and lora */
-.navi-card,
-.tb-card,
-.lora-card {
+.child-card {
   position: relative;   /* anchors the read checkbox (story-viewer.read-marks.css) */
   background: white;
   border-radius: 16px;
@@ -211,16 +201,12 @@
   box-shadow: 0 4px 12px var(--overlay-lighter);
 }
 
-.navi-card:hover,
-.tb-card:hover,
-.lora-card:hover {
+.child-card:hover {
   transform: translateY(var(--card-lift));
   box-shadow: var(--card-hover-shadow);
 }
 
-.navi-card-image,
-.tb-card-image,
-.lora-card-image {
+.child-card-image {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
@@ -228,21 +214,15 @@
 }
 
 /* Taller aspect ratio for ending cards to show more of the image */
-#endings-content .navi-card-image,
-#endings-content .tb-card-image,
-#endings-content .lora-card-image {
+#endings-content .child-card-image {
   aspect-ratio: 4 / 5;
 }
 
-.navi-card-content,
-.tb-card-content,
-.lora-card-content {
+.child-card-content {
   padding: 1.25rem;
 }
 
-.navi-card-title,
-.tb-card-title,
-.lora-card-title {
+.child-card-title {
   font-size: 1.1rem;
   font-weight: 600;
   color: #212529;
@@ -250,9 +230,7 @@
   line-height: 1.4;
 }
 
-.navi-card-desc,
-.tb-card-desc,
-.lora-card-desc {
+.child-card-desc {
   font-size: 0.9rem;
   color: #6c757d;
   margin: 0;
@@ -260,11 +238,9 @@
 }
 
 /* Brand-gradient exception: adopts the canonical .badge base SHAPE
-   (components/badge.css) — emitted as `badge navi-card-badge` etc. — but keeps
+   (components/badge.css) — emitted as `badge child-card-badge` — but keeps
    its purple child-story gradient fill. Only color + the card spacing are local. */
-.navi-card-badge,
-.tb-card-badge,
-.lora-card-badge {
+.child-card-badge {
   background: linear-gradient(135deg, var(--child-story-primary), var(--child-story-secondary));
   color: white;
   margin-top: 0.75rem;
@@ -286,9 +262,7 @@
   box-shadow: 0 12px 32px rgba(var(--child-story-primary-rgb), 0.2);
 }
 
-.polaroid-card .navi-card-image,
-.polaroid-card .tb-card-image,
-.polaroid-card .lora-card-image {
+.polaroid-card .child-card-image {
   border: 6px solid #ffffff;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
   border-radius: 8px;
@@ -544,15 +518,11 @@
     font-size: 1rem;
   }
 
-  .navi-card-title,
-  .tb-card-title,
-  .lora-card-title {
+  .child-card-title {
     font-size: 1rem;
   }
 
-  .navi-card-desc,
-  .tb-card-desc,
-  .lora-card-desc {
+  .child-card-desc {
     font-size: 0.85rem;
   }
 
@@ -583,9 +553,7 @@
     font-size: 0.95rem;
   }
 
-  .polaroid-card .navi-card-image,
-  .polaroid-card .tb-card-image,
-  .polaroid-card .lora-card-image {
+  .polaroid-card .child-card-image {
     border-width: 4px;
   }
 }
@@ -594,9 +562,7 @@
    DARK MODE SUPPORT
    ======================================== */
 
-body.dark-mode .navi-header,
-body.dark-mode .tb-header,
-body.dark-mode .lora-header {
+body.dark-mode .child-header {
   background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
 }
 
@@ -627,22 +593,16 @@ body.dark-mode .tab-btn.active {
   border-bottom-color: var(--child-story-primary);
 }
 
-body.dark-mode .navi-card,
-body.dark-mode .tb-card,
-body.dark-mode .lora-card {
+body.dark-mode .child-card {
   background: #2d3748;
   box-shadow: 0 4px 12px var(--overlay-strong);
 }
 
-body.dark-mode .navi-card-title,
-body.dark-mode .tb-card-title,
-body.dark-mode .lora-card-title {
+body.dark-mode .child-card-title {
   color: #e2e8f0;
 }
 
-body.dark-mode .navi-card-desc,
-body.dark-mode .tb-card-desc,
-body.dark-mode .lora-card-desc {
+body.dark-mode .child-card-desc {
   color: #a0aec0;
 }
 
@@ -651,9 +611,7 @@ body.dark-mode .polaroid-card {
   border-color: #4a5568;
 }
 
-body.dark-mode .polaroid-card .navi-card-image,
-body.dark-mode .polaroid-card .tb-card-image,
-body.dark-mode .polaroid-card .lora-card-image {
+body.dark-mode .polaroid-card .child-card-image {
   border-color: #2d3748;
 }
 

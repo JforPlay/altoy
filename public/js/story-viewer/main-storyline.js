@@ -5,7 +5,7 @@
  * faction filter, a scrollable progress bar, and a details modal with BGM preview.
  * Data is loaded from main_story_meta.json on init.
  */
-import { debounce, fetchJSON, hideElement, resolveUrl, openModal, closeModal as utilsCloseModal, setupModal, makeKeyboardActivatable, DATA_FOR_TOY_BASE } from '../utils.js';
+import { debounce, fetchJSON, hideElement, resolveUrl, openModal, setupModal, makeKeyboardActivatable, DATA_FOR_TOY_BASE } from '../utils.js';
 import { resolveAudioCueUrl } from './story.bgm.js';
 import { setupFactionFilter, FACTION_NAMES } from './faction-filter.js';
 
@@ -30,7 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
         modalShipNation: document.getElementById('modal-shipnation'),
         modalBgm: document.getElementById('modal-bgm'),
         modalFooter: document.querySelector('#details-modal .modal-footer'),
-        closeButton: document.querySelector('.close-button'),
         storyButton: null // Will be created once and reused
     };
 
@@ -241,25 +240,18 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    /**
-     * Dim or highlight timeline items based on the active faction selection.
-     * An empty selection (전체) clears all dimming/highlighting.
-     */
+    /** Highlight what matches both the faction selection and the search text, dim the rest. */
     function applyFilter() {
-        const timelineItems = document.querySelectorAll('.timeline-item');
+        const term = (elements.searchInput?.value || '').toLowerCase().trim();
+        const active = activeNations.length > 0 || term !== '';
 
-        if (activeNations.length === 0) {
-            timelineItems.forEach(item => {
-                item.classList.remove('dimmed', 'highlighted');
-            });
-            return;
-        }
-
-        timelineItems.forEach(item => {
-            const itemNationIds = JSON.parse(item.dataset.shipnation || '[]');
-            const isMatch = itemNationIds.some(id => activeNations.includes(String(id)));
-            item.classList.toggle('highlighted', isMatch);
-            item.classList.toggle('dimmed', !isMatch);
+        document.querySelectorAll('.timeline-item').forEach(item => {
+            const { name = '', description = '', chapter = '', shipnation = '[]' } = item.dataset;
+            const inFaction = activeNations.length === 0
+                || JSON.parse(shipnation).some(id => activeNations.includes(String(id)));
+            const inSearch = name.toLowerCase().includes(term) || description.toLowerCase().includes(term) || chapter.includes(term);
+            item.classList.toggle('highlighted', active && inFaction && inSearch);
+            item.classList.toggle('dimmed', active && !(inFaction && inSearch));
         });
     }
 
@@ -384,22 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
         openDetailsModal(item);
     });
 
-    const closeModal = () => {
-        utilsCloseModal('details-modal', {
-            onClose: () => {
-                elements.modalBgm.dataset.cue = "";
-                if (elements.modalBgm.src) {
-                    elements.modalBgm.pause();
-                    elements.modalBgm.currentTime = 0;
-                }
-            }
-        });
-    };
-
     setupModal('details-modal', {
-        closeButtonSelector: '.close-button',
-        closeOnBackdrop: true,
-        closeOnEscape: false, // ESC handled in keyboard navigation section
         restoreFocus: true,
         onClose: () => {
             elements.modalBgm.dataset.cue = "";
@@ -465,47 +442,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ===== Search =====
     function setupSearchListener() {
-        if (!elements.searchInput) return;
-
-        const debouncedSearch = debounce((searchTerm) => {
-            const items = document.querySelectorAll('.timeline-item');
-            const term = searchTerm.toLowerCase().trim();
-
-            if (!term) {
-                items.forEach(item => {
-                    item.classList.remove('dimmed', 'highlighted');
-                });
-                return;
-            }
-
-            items.forEach(item => {
-                const name = item.dataset.name?.toLowerCase() || '';
-                const description = item.dataset.description?.toLowerCase() || '';
-                const chapter = item.dataset.chapter || '';
-
-                if (name.includes(term) || description.includes(term) || chapter.includes(term)) {
-                    item.classList.add('highlighted');
-                    item.classList.remove('dimmed');
-                } else {
-                    item.classList.add('dimmed');
-                    item.classList.remove('highlighted');
-                }
-            });
-        }, 300);
-
-        elements.searchInput.addEventListener('input', (e) => {
-            debouncedSearch(e.target.value);
-        });
+        elements.searchInput?.addEventListener('input', debounce(applyFilter, 300));
     }
 
     // ===== Keyboard Navigation =====
     function setupKeyboardNavigation() {
         document.addEventListener('keydown', (e) => {
-            // ESC to close modal
-            if (e.key === 'Escape' && elements.modal.classList.contains('active')) {
-                closeModal();
-            }
-
             // Arrow keys for scrolling timeline
             if (!elements.searchInput || document.activeElement !== elements.searchInput) {
                 const scrollAmount = 200;
@@ -552,11 +494,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // ===== Resize Handler =====
     const debouncedResizeHandler = debounce(() => {
-        renderTimeline(allDataArray);
-        setTimeout(() => {
-            setupChapters(allDataArray);
-            updateIndicator();
-        }, 100);
+        // The cards keep their grid cells; only what is measured from them moves.
+        drawLines(allDataArray.map(item => item.id));
+        setupChapters(allDataArray);
+        updateIndicator();
     }, 250);
 
     window.addEventListener('resize', debouncedResizeHandler);

@@ -211,13 +211,3 @@
      new paintings, painting.time (default 1s) for dim hand-offs. */
   transition: opacity var(--painting-fade-duration, 0.3s) ease-out;
 }
-
-@keyframes paintingEnter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-

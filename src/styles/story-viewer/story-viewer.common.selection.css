@@ -54,47 +54,6 @@
   margin: 0 auto;
 }
 
-/* --- Skeleton Loading States --- */
-/* Displayed while data is being fetched */
-.skeleton-card {
-  pointer-events: none;
-  cursor: default;
-}
-
-.skeleton-card:hover {
-  transform: none;
-  box-shadow: 0 4px 15px var(--shadow-color); /* Maintain shadow, no lift */
-}
-
-.skeleton-thumbnail,
-.skeleton-title,
-.skeleton-subtitle {
-  background: linear-gradient(
-    90deg,
-    var(--border-color) 25%,
-    var(--bg-color) 50%,
-    var(--border-color) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-.skeleton-title,
-.skeleton-subtitle {
-  height: 1.2rem;
-  border-radius: 4px;
-  margin-bottom: 0.5rem;
-}
-
-.skeleton-title {
-  width: 70%;
-  height: 1.4rem;
-}
-
-.skeleton-subtitle {
-  width: 90%;
-}
-
 /* --- Story/Chapter Cards --- */
 .grid-card {
   background-color: var(--card-bg);

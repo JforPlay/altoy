@@ -8,24 +8,6 @@
 ============================================================================= */
 
 /* --- Full-screen Effects --- */
-.fade-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: black;
-  z-index: calc(var(--z-max) - 1);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.5s ease-in-out;
-  will-change: opacity;
-}
-
-.fade-overlay.visible {
-  opacity: 1;
-}
-
 .shake {
   /* Amplitude, per-cycle duration, and iteration count all come from the
      engine via inline --shake-* vars (set from line.shake = {number, speed,
@@ -75,22 +57,6 @@
   100% { transform: translate(0, 0); }
 }
 
-.flash {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: white;
-  z-index: var(--z-max);
-  pointer-events: none;
-  opacity: 0;
-}
-
-.flash.flash-black {
-  background-color: black;
-}
-
 /* Step-level flashout/flashin curtain. One overlay, animated via JS. */
 .story-flash-overlay {
   position: fixed;
@@ -126,25 +92,6 @@
 }
 
 /* --- Keyframe Animations --- */
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
 /* Story-viewer uses a dynamic shake keyframe that reads amplitude from CSS
    custom properties (--shake-x / --shake-y) so each story effect can set its
    own intensity. The global @keyframes shake in theme.css is kept for other
@@ -156,23 +103,3 @@
   45%      { transform: translate3d(calc(var(--shake-x) * -0.25), calc(var(--shake-y) * -0.25), 0); }
   60%      { transform: translate3d(calc(var(--shake-x) *  0.12), calc(var(--shake-y) *  0.12), 0); }
 }
-
-@keyframes flash-anim {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes wave {
-  0%,
-  100% {
-    height: 4px;
-  }
-  50% {
-    height: 1.25rem;
-  }
-}
-

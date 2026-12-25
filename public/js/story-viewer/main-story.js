@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         getMemoryStory: (memoryData) => memoryData?.story,
 
-        getEventIconPath: (eventData) => `${StoryViewer.BASE_URL}memorystoryline/`,
+        getEventIconPath: (eventData) => `${window.StoryViewer.BASE_URL}memorystoryline/`,
 
         // Redirect events that live in the world-story viewer
         getEventLink: (eventData) => {

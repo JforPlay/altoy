@@ -31,11 +31,6 @@ function renderEventGrid(viewer, searchTerm) {
     grid.textContent = '';
 
     const records = Object.values(viewer.storylineData || {});
-    if (records.length === 0) {
-        for (let i = 0; i < 6; i++) grid.appendChild(viewer.createSkeletonCard());
-        return;
-    }
-
     const groups = groupAndFilterEvents(records, {
         search: searchTerm,
         subtypes: filterState.subtypes,

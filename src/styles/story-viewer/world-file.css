@@ -2,9 +2,6 @@
 @import url('./story-viewer.common.utilities.css');
 @import url('./story-viewer.common.selection.css');
 @import url('./story-viewer.common.layout.css');
-@import url('./story-viewer.common.header.css');
-@import url('./story-viewer.common.dialogue.css');
-@import url('./story-viewer.common.audio.css');
 @import url('./story-viewer.common.modals.css');
 @import url('./story-viewer.common.effects.css');
 @import url('./story-viewer.common.responsive.css');
@@ -116,8 +113,7 @@ header h1 {
   z-index: 10;
 }
 
-.gallery-item:focus-visible,
-.font-btn:focus-visible {
+.gallery-item:focus-visible {
   outline: 3px solid var(--accent-color);
   outline-offset: 3px;
 }

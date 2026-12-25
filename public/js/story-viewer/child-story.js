@@ -1,28 +1,81 @@
 /**
  * child-story.js
  * Tabbed story viewer engine for Navi, TB, and Lora child story pages.
- * Exports window.createTabStoryViewer, which is called by the page-specific
- * init scripts (child-navi-init.js, child-tb-init.js, child-lora-init.js).
+ * The page (src/components/ChildStory.astro) says which child it is in data-child;
+ * what differs between the three is the CHILDREN table below.
  *
  * Handles: memories, endings, polaroids, photos, and config-driven custom
  * categories. Delegates actual script playback to the shared StoryViewer engine
  * (story-viewer.engine.js) by patching its loadData and returnToMemorySelection.
  */
-import { fetchJSON, getUrlParam, setUrlParams, hideElement, showElement, toggleElement, makeKeyboardActivatable, createMaterialIcon, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
+import './story-viewer.engine.js'; // first: its DOMContentLoaded handler creates window.StoryViewer
+import { fetchJSON, resolveUrl, getUrlParam, setUrlParams, hideElement, showElement, toggleElement, makeKeyboardActivatable, createMaterialIcon, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
+
+const DAILY = { id: 'daily', defaultTitlePrefix: '일상', badgePrefix: '일상' };
+const numbered = (prefix, count) => Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
+const planPhotos = (prefix) => [...numbered(prefix, 12), `${prefix}15`]; // the game has no 13 or 14
 
 /**
- * Create a tab-based story viewer instance for a child story page.
- * The returned object must be initialized by calling viewer.init().
- *
- * @param {Object} config
- * @param {string} config.type - Viewer type identifier: 'navi', 'tb', or 'lora'
- * @param {Object} config.dataPaths - Paths to JSON data files (memories, endings, etc.)
- * @param {Object} config.imageUrls - Base URLs for images (base, icon, photo)
- * @param {string} config.placeholderImage - Fallback image URL
- * @param {Array}  config.categories - Custom category definitions with storyKeyPrefix
- * @param {Array|null} config.photoList - Explicit photo filenames, or null to use default
+ * images / photos: folders in the image CDN; photoList: file names for the photo tab;
+ * categories: the tabs read out of the story data, by the prefix of their story keys.
  */
-function createTabStoryViewer(config) {
+const CHILDREN = {
+    tb: {
+        images: 'educatepolaroid',
+        photos: 'educateavatar',
+        photoList: [
+            ...numbered('linghangyuan1_', 6), ...numbered('linghangyuan2_', 5),
+            ...numbered('linghangyuan31_', 2), ...numbered('linghangyuan32_', 2), ...numbered('linghangyuan33_', 2)
+        ],
+        categories: [
+            { id: 'affection', storyKeyPrefix: 'linghangyuanhaogandu', defaultTitlePrefix: '호감도', badgePrefix: '호감도' },
+            { ...DAILY, storyKeyPrefix: 'linghangyuantanxin' }
+        ]
+    },
+    navi: {
+        images: 'neweducateicon',
+        photos: 'neweducateicon',
+        photoList: planPhotos('plan_square_'),
+        categories: [
+            { id: 'visits', storyKeyPrefix: 'lingyangzhelaifangjishi', defaultTitlePrefix: '현실방문', badgePrefix: '방문' },
+            { ...DAILY, storyKeyPrefix: 'lingyangzhexinzhixuyu' }
+        ]
+    },
+    lora: {
+        images: 'neweducateicon',
+        photos: 'neweducateicon',
+        photoList: planPhotos('plan_explorer_square_'),
+        categories: [
+            { id: 'visits', storyKeyPrefix: 'tansuozhelaifangjishi', defaultTitlePrefix: '동료방문', badgePrefix: '방문' },
+            { ...DAILY, storyKeyPrefix: 'tansuozhexinzhixuyu' }
+        ]
+    }
+};
+
+/** Create the viewer for one child: 'tb', 'navi' or 'lora'. Start it with viewer.init(). */
+function createTabStoryViewer(type) {
+    const child = CHILDREN[type];
+    const own = (name) => `data/story-viewer/${type}_${name}.json`;
+    const config = {
+        type,
+        dataPaths: {
+            memories: own('memory'),
+            endings: own('ending'),
+            polaroids: own('polaroid'),
+            stories: own('story_data'),
+            shipgirls: 'data/story-viewer/shipgirl_data.json',
+            iconMapping: 'data/story-viewer/tb_navi_memory.json'
+        },
+        imageUrls: {
+            base: `${DATA_FOR_TOY_BASE}/${child.images}/`,
+            icon: `${DATA_FOR_TOY_BASE}/memoryicon/`,
+            photo: `${DATA_FOR_TOY_BASE}/${child.photos}/`
+        },
+        placeholderImage: resolveUrl(`assets/img/${type}_placeholder.webp`),
+        categories: child.categories,
+        photoList: child.photoList
+    };
+
     const viewer = {
         // Configuration
         config: config,
@@ -34,7 +87,6 @@ function createTabStoryViewer(config) {
         customCategoriesData: {}, // For visits/affection/daily/etc
         storyData: {},
         shipgirlData: {},
-        nameCodeData: {},
         iconMappingData: {},
         storyIconMap: {},
 
@@ -42,12 +94,6 @@ function createTabStoryViewer(config) {
         convertedStorylineData: {},
 
         // Current state
-        currentTab: 'memories',
-        currentCategory: null,
-        currentStoryId: null,
-
-        // Event listener cleanup tracking
-        cardClickHandlers: [],
         boundImageErrorHandler: null,
 
         // DOM elements
@@ -103,9 +149,7 @@ function createTabStoryViewer(config) {
                 this.handleUrlParameters();
             } catch (error) {
                 console.error('Failed to initialize child story viewer:', error);
-                this.showError('데이터를 불러오는 데 실패했습니다.');
-            } finally {
-                this.hideLoadingState();
+                renderStatus(this.elements.memoriesGrid, '데이터를 불러오는 데 실패했습니다.', 'error');
             }
         },
 
@@ -115,22 +159,12 @@ function createTabStoryViewer(config) {
             renderStatus(this.elements.memoriesGrid, '데이터 로딩 중...', 'loading');
         },
 
-        hideLoadingState() {
-            // Remove only the canonical loading status; populated grids replace
-            // their own content, but the error path leaves this in place.
-            document.querySelectorAll('.page-status-loading').forEach(el => el.remove());
-        },
-
         /**
          * Fetch all data sources in parallel, store them, build the icon lookup map,
          * and extract per-category story entries from the raw story data.
          */
         async loadAllData() {
             try {
-                // namecodes are pipeline-resolved in the child story data; no
-                // runtime name_code.json fetch (the old AzurLaneData ShareCfg
-                // source is stale — see main-story.js). nameCodeData stays {}
-                // and the engine's placeholder fallback no-ops.
                 const [memoriesData, endingsData, polaroidsData, storyData, shipgirlData, iconMappingData] = await Promise.all([
                     fetchJSON(this.config.dataPaths.memories),
                     fetchJSON(this.config.dataPaths.endings),
@@ -254,7 +288,7 @@ function createTabStoryViewer(config) {
             this.config.categories.forEach(cat => {
                 this.convertedStorylineData[cat.id] = {
                     id: cat.id,
-                    name: cat.name,
+                    name: cat.defaultTitlePrefix,
                     child: Object.values(this.customCategoriesData[cat.id]).map(item => ({
                         id: item.id,
                         title: item.title,
@@ -315,23 +349,17 @@ function createTabStoryViewer(config) {
         },
 
         /**
-         * Handle browser back/forward navigation by restoring the story or
-         * returning to the tab view based on the popstate history state.
+         * Browser back/forward: play the story the restored URL names, or show the tabs.
          */
         setupBrowserBackButton() {
-            window.addEventListener('popstate', (e) => {
-                if (e.state && e.state.category && e.state.storyId) {
-                    this.playStoryById(e.state.category, e.state.storyId, false);
-                } else {
-                    this.returnToTabs(false);
-                }
+            window.addEventListener('popstate', () => {
+                if (getUrlParam('story')) this.handleUrlParameters();
+                else this.returnToTabs(false);
             });
         },
 
         // ===== Tab Switching =====
         switchTab(tabName) {
-            this.currentTab = tabName;
-
             this.elements.tabBtns.forEach(btn => {
                 const active = btn.dataset.tab === tabName;
                 btn.classList.toggle('active', active);
@@ -402,19 +430,7 @@ function createTabStoryViewer(config) {
         populatePhotosGrid() {
             const fragment = document.createDocumentFragment();
 
-            if (this.config.photoList) {
-                this.config.photoList.forEach(filename => {
-                    const card = this.createPhotoCard(filename);
-                    fragment.appendChild(card);
-                });
-            } else {
-                // Default: plan_square_1 to plan_square_15
-                for (let i = 1; i <= 15; i++) {
-                    const card = this.createPhotoCard(`plan_square_${i}`);
-                    fragment.appendChild(card);
-                }
-            }
-
+            this.config.photoList.forEach(filename => fragment.appendChild(this.createPhotoCard(filename)));
             this.elements.photosGrid.replaceChildren(fragment);
         },
 
@@ -429,7 +445,7 @@ function createTabStoryViewer(config) {
 
         appendCardImage(card, imageUrl, title) {
             const img = document.createElement('img');
-            img.className = `${this.config.type}-card-image`;
+            img.className = 'child-card-image';
             img.src = imageUrl;
             img.alt = title || '';
             img.loading = 'lazy';
@@ -439,23 +455,23 @@ function createTabStoryViewer(config) {
 
         appendCardContent(card, title, badgeText, description = '') {
             const content = document.createElement('div');
-            content.className = `${this.config.type}-card-content`;
+            content.className = 'child-card-content';
 
             const titleEl = document.createElement('h3');
-            titleEl.className = `${this.config.type}-card-title`;
+            titleEl.className = 'child-card-title';
             titleEl.textContent = title || 'Untitled';
             content.appendChild(titleEl);
 
             if (description) {
                 const desc = document.createElement('p');
-                desc.className = `${this.config.type}-card-desc`;
+                desc.className = 'child-card-desc';
                 desc.textContent = description;
                 content.appendChild(desc);
             }
 
             if (badgeText) {
                 const badge = document.createElement('span');
-                badge.className = `badge ${this.config.type}-card-badge`;
+                badge.className = 'badge child-card-badge';
                 badge.textContent = badgeText;
                 content.appendChild(badge);
             }
@@ -468,8 +484,8 @@ function createTabStoryViewer(config) {
             const storyKey = memory.lua || memory.performance;
             const mappingData = this.storyIconMap[storyKey?.toLowerCase()] || {};
             const title = mappingData.title || memory.desc || 'Untitled';
-            const card = this.createInteractiveCard(`${this.config.type}-card`, title, () => {
-                this.playStory('memory', memory.id, title);
+            const card = this.createInteractiveCard('child-card', title, () => {
+                this.playStory('memory', memory.id);
             });
 
             this.appendCardImage(card, this.config.placeholderImage, title);
@@ -482,8 +498,8 @@ function createTabStoryViewer(config) {
             const mappingData = this.storyIconMap[ending.performance?.toLowerCase()] || {};
             const title = mappingData.title || ending.name || 'Untitled';
             const icon = mappingData.icon;
-            const card = this.createInteractiveCard(`${this.config.type}-card`, title, () => {
-                this.playStory('ending', ending.id, title);
+            const card = this.createInteractiveCard('child-card', title, () => {
+                this.playStory('ending', ending.id);
             });
 
             let imageUrl;
@@ -504,8 +520,8 @@ function createTabStoryViewer(config) {
         },
 
         createCategoryCard(categoryId, item) {
-            const card = this.createInteractiveCard(`${this.config.type}-card`, item.title, () => {
-                this.playStory(categoryId, item.id, item.title);
+            const card = this.createInteractiveCard('child-card', item.title, () => {
+                this.playStory(categoryId, item.id);
             });
 
             const imageUrl = item.icon
@@ -523,7 +539,7 @@ function createTabStoryViewer(config) {
 
         createPolaroidCard(polaroid) {
             const title = polaroid.title || 'Untitled';
-            const card = this.createInteractiveCard(`${this.config.type}-card polaroid-card`, title, () => {
+            const card = this.createInteractiveCard('child-card polaroid-card', title, () => {
                 this.showPolaroidDetail(polaroid);
             });
 
@@ -555,7 +571,7 @@ function createTabStoryViewer(config) {
             const card = document.createElement('div');
             card.className = 'photo-card';
 
-            const imageUrl = `${this.config.imageUrls.photo || this.config.imageUrls.base}${filename}.webp`;
+            const imageUrl = `${this.config.imageUrls.photo}${filename}.webp`;
 
             const img = document.createElement('img');
             img.src = imageUrl;
@@ -605,11 +621,8 @@ function createTabStoryViewer(config) {
         },
 
         // ===== Story Playback =====
-        playStory(category, id, title) {
-            this.currentCategory = category;
-            this.currentStoryId = id;
-            this.updateUrl(category, id);
-            this.playStoryById(category, id, false);
+        playStory(category, id) {
+            this.playStoryById(category, id);
         },
 
         /**
@@ -635,9 +648,6 @@ function createTabStoryViewer(config) {
                 return;
             }
 
-            this.currentCategory = category;
-            this.currentStoryId = storyId;
-
             if (updateUrl) {
                 this.updateUrl(category, storyId);
             }
@@ -650,7 +660,6 @@ function createTabStoryViewer(config) {
 
             if (window.StoryViewer) {
                 const viewer = window.StoryViewer;
-                if (viewer.elements.fadeOverlay) viewer.elements.fadeOverlay.classList.remove('visible');
                 const memories = eventData.child;
                 const index = memories.findIndex(m => m.id === storyId);
                 viewer.beginScript({
@@ -668,12 +677,10 @@ function createTabStoryViewer(config) {
             window.StoryViewer?.hideUpNext();
             window.StoryViewer?.cancelAutoAdvance();
             if (window.StoryViewer && window.StoryViewer.audio) {
+                clearTimeout(window.StoryViewer._bgmDelayTimer);
                 window.StoryViewer.audio.pause();
                 window.StoryViewer.currentBgm = null;
             }
-
-            this.currentCategory = null;
-            this.currentStoryId = null;
 
             if (updateUrl) {
                 this.updateUrl(null, null, true);
@@ -763,56 +770,30 @@ function createTabStoryViewer(config) {
         initStoryViewer() {
             const viewerConfig = {
                 viewerType: this.config.type,
-                dataPaths: [],
-                processLoadedData: (storyViewer, dataArray) => {
-                    storyViewer.storylineData = this.convertedStorylineData;
-                    storyViewer.shipgirlData = this.shipgirlData;
-                    storyViewer.nameCodeData = this.nameCodeData;
-                },
                 getEventMemories: (eventData) => eventData?.child,
                 findMemory: (eventData, storyId) => {
                     const numericStoryId = parseInt(storyId, 10);
                     return eventData?.child?.find(mem => mem.id === numericStoryId);
                 },
                 getMemoryStory: (memoryData) => memoryData?.story,
-                getEventIconPath: () => null,
-                populateMemoryGridExtras: () => {},
             };
 
             if (window.StoryViewer) {
                 // Capture by value so the overridden function doesn't capture `this`
                 const convertedData = this.convertedStorylineData;
                 const shipgirlData = this.shipgirlData;
-                const nameCodeData = this.nameCodeData;
                 const returnToTabsFn = this.returnToTabs.bind(this);
 
                 window.StoryViewer.loadData = async function() {
                     this.storylineData = convertedData;
                     this.shipgirlData = shipgirlData;
-                    this.nameCodeData = nameCodeData;
-
-                    for (const id in this.shipgirlData) {
-                        this.shipgirlNameMap[this.shipgirlData[id].name] = id;
-                    }
-
-                    return Promise.resolve();
                 };
 
                 window.StoryViewer.returnToMemorySelection = returnToTabsFn;
+                window.StoryViewer.setupBrowserBackButton = () => {}; // this viewer has its own
 
                 window.StoryViewer.init(viewerConfig);
                 window.StoryViewer.populateEventGrid = () => {};
-            }
-        },
-
-        // ===== Cleanup & Optimization =====
-        cleanup() {
-            this.cardClickHandlers = [];
-            this.boundImageErrorHandler = null;
-
-            if (window.StoryViewer && window.StoryViewer.audio) {
-                window.StoryViewer.audio.pause();
-                window.StoryViewer.audio.src = '';
             }
         },
 
@@ -841,13 +822,9 @@ function createTabStoryViewer(config) {
         },
     };
 
-    // Cleanup on page unload
-    window.addEventListener('beforeunload', () => {
-        if (viewer) viewer.cleanup();
-    });
-
     return viewer;
 }
 
-// Export for use in page-specific scripts
-window.createTabStoryViewer = createTabStoryViewer;
+document.addEventListener('DOMContentLoaded', () => {
+    createTabStoryViewer(document.getElementById('tab-navigation-view').dataset.child).init();
+});

@@ -3,8 +3,8 @@
  * Page script for the secretary story viewer, layered on top of the shared
  * StoryViewer engine. Adds per-shipgirl completion tracking (localStorage),
  * a three-state completion filter, multi-select faction + rarity chip filters,
- * a visible-count indicator, and Fuse.js search with highlight. Uses a
- * MutationObserver to wire checkboxes whenever the engine re-renders the grid.
+ * a visible-count indicator, and Fuse.js search with highlight. Draws the grid
+ * itself through the engine's config.renderEventGrid hook.
  */
 import { getStorageItem, setStorageItem, createSearchIndex, ensureFuse, makeKeyboardActivatable, renderStatus, DATA_FOR_TOY_BASE, dataForToyUrl } from '../utils.js';
 
@@ -41,7 +41,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ===== State =====
   let currentFilter = 'all'; // 'all' | 'completed' | 'unmarked'
-  let initialHydrateDone = false;
   const selectedFactions = new Set(); // empty = no faction filter
   const selectedRarities = new Set(); // empty = no rarity filter
   let chipsBuilt = false;
@@ -52,6 +51,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const grid = document.getElementById('event-grid');
     if (!grid) return;
     grid.textContent = '';
+    const done = getCompletionData();
 
     entries.forEach(([id, event]) => {
       const eventId = event.id || id;
@@ -76,26 +76,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
+      addCompletionBox(card, String(eventId), !!done[String(eventId)]);
       grid.appendChild(card);
     });
 
-    setupCompletionTracking();
     updateVisibleCount(entries.length);
   }
 
   // ===== Filter =====
 
   /**
-   * Re-render the event grid filtered by the active completion state,
-   * faction chips, and rarity chips. Reads a fresh completion snapshot each
+   * Re-render the event grid filtered by the search text, the active completion
+   * state, faction chips, and rarity chips. Reads a fresh completion snapshot each
    * call so toggles since the last render are reflected. Chip sets being
    * empty means "no constraint" for that dimension.
    */
   function applyFilter() {
     const done = getCompletionData();
     const allEntries = Object.entries(window.StoryViewer.storylineData || {});
+    const term = (document.getElementById('search-bar')?.value || '').toLowerCase();
 
     const entries = allEntries.filter(([id, ev]) => {
+      if (!ev.name.toLowerCase().includes(term)) return false;
       if (currentFilter === 'completed' && !done[String(id)]) return false;
       if (currentFilter === 'unmarked' && done[String(id)]) return false;
 
@@ -258,63 +260,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ===== Completion Tracking =====
 
-  function setupCompletionTracking() {
-    const grid = document.getElementById('event-grid');
-    if (!grid) return;
+  function addCompletionBox(card, shipgirlId, isDone) {
+    const checkbox = document.createElement('div');
+    checkbox.className = 'card-checkbox';
+    const show = (value) => {
+      checkbox.classList.toggle('completed', value);
+      card.classList.toggle('completed-card', value);
+      checkbox.setAttribute('aria-checked', String(value));
+    };
+    show(isDone);
 
-    const cards = grid.querySelectorAll('.grid-card');
-    const completionData = getCompletionData();
-    const nameMap =
-      (window.StoryViewer && window.StoryViewer.shipgirlNameMap) || {};
+    makeKeyboardActivatable(checkbox, (e) => {
+      e.stopPropagation();
+      const fresh = getCompletionData();
+      fresh[shipgirlId] = !fresh[shipgirlId];
+      setCompletionData(fresh);
+      show(fresh[shipgirlId]);
+      if (currentFilter !== 'all') applyFilter();
+    }, { role: 'checkbox' });
 
-    cards.forEach((card) => {
-      if (!card.dataset.id) {
-        const titleEl = card.querySelector('.card-title');
-        const name = titleEl ? titleEl.textContent.trim() : '';
-        let derivedId = nameMap[name];
-        if (!derivedId && name === '아카시') derivedId = '0';
-        if (derivedId) card.dataset.id = String(derivedId);
-      }
-
-      const shipgirlIdRaw = card.dataset.id || card.dataset.eventId || '';
-      const shipgirlId = String(shipgirlIdRaw);
-      if (!shipgirlId) return;
-
-      const existingCheckbox = card.querySelector('.card-checkbox');
-      if (existingCheckbox) {
-        const isComplete = !!completionData[String(shipgirlId)];
-        card.classList.toggle('completed-card', isComplete);
-        existingCheckbox.classList.toggle('completed', isComplete);
-        existingCheckbox.setAttribute('aria-checked', String(isComplete));
-        return;
-      }
-
-      const checkbox = document.createElement('div');
-      checkbox.className = 'card-checkbox';
-
-      if (completionData[String(shipgirlId)]) {
-        checkbox.classList.add('completed');
-        card.classList.add('completed-card');
-      }
-      checkbox.setAttribute('aria-checked', String(checkbox.classList.contains('completed')));
-
-      makeKeyboardActivatable(checkbox, (e) => {
-        e.stopPropagation();
-
-        const fresh = getCompletionData();
-        const key = String(shipgirlId);
-        fresh[key] = !fresh[key];
-        setCompletionData(fresh);
-
-        checkbox.classList.toggle('completed');
-        card.classList.toggle('completed-card');
-        checkbox.setAttribute('aria-checked', String(checkbox.classList.contains('completed')));
-
-        applyFilter();
-      }, { role: 'checkbox' });
-
-      card.appendChild(checkbox);
-    });
+    card.appendChild(checkbox);
   }
 
   // ===== Search =====
@@ -376,7 +341,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } else {
         searchResults.style.display = 'none';
-        applyFilter();
       }
     });
 
@@ -410,14 +374,16 @@ document.addEventListener('DOMContentLoaded', () => {
     dataPaths: [
       'data/story-viewer/secretary_task_groups.json',
       'data/story-viewer/secretary_task_data.json',
-      'data/story-viewer/secretary_story_data.json',
       'data/ship_group_data.json',
       'data/story-viewer/shipgirl_data.json',
       'data/mapping/nationality_mapping.json'
     ],
 
+    // One file per card: { memory_id, stories: { taskId: story } } (scripts/split_story_data.mjs).
+    chapterDataPath: 'data/story-viewer/secretary_story_chapters/chapter_{id}.json',
+
     processLoadedData(viewer, jsonDataArray) {
-      const [taskGroups, taskData, storyData, shipgirlGroupData, shipgirlStoryData, nationalityMap] =
+      const [taskGroups, taskData, shipgirlGroupData, shipgirlStoryData, nationalityMap] =
         jsonDataArray;
 
       const shipgirlData = {};
@@ -431,10 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
       for (const taskId in taskData) {
         const task = taskData[taskId];
         if (task.story_id) {
-          viewer.secretaryMemories[taskId] = {
-            ...task,
-            story: storyData[task.story_id.toLowerCase()]
-          };
+          viewer.secretaryMemories[taskId] = task;
         }
       }
 
@@ -474,13 +437,15 @@ document.addEventListener('DOMContentLoaded', () => {
           };
         }
       }
+    },
 
-      viewer.shipgirlNameMap = viewer.shipgirlNameMap || {};
-      for (const id in viewer.shipgirlData) {
-        const n = viewer.shipgirlData[id]?.name;
-        if (n) viewer.shipgirlNameMap[n] = id;
+    // Runs once the data is in and again on every search input (debounced by the engine).
+    renderEventGrid() {
+      if (!chipsBuilt) {
+        buildChipRows();
+        setupSearch();
       }
-      viewer.shipgirlNameMap['아카시'] = '0';
+      applyFilter();
     },
 
     getEventIconPath(event) {
@@ -509,7 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
           title: memory.title || memory.name || memory.task_name,
           condition: memory.condition || memory.desc || '',
           icon,
-          story: memory.story
+          story: eventData.stories?.[taskId]
         });
       });
 
@@ -527,51 +492,4 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   window.StoryViewer.init(secretaryStoryConfig);
-
-  // ===== MutationObserver Wiring =====
-
-  const observer = new MutationObserver((mutationsList) => {
-    for (const m of mutationsList) {
-      if (m.type === 'childList' && m.addedNodes.length > 0) {
-        if (!window.StoryViewer.searchInitialized) {
-          setupSearch();
-          window.StoryViewer.searchInitialized = true;
-        }
-
-        buildChipRows();
-
-        if (!initialHydrateDone) {
-          initialHydrateDone = true;
-          applyFilter();
-        } else {
-          setupCompletionTracking();
-        }
-        break;
-      }
-    }
-  });
-
-  const eventGrid = document.getElementById('event-grid');
-  if (eventGrid) {
-    observer.observe(eventGrid, { childList: true });
-
-    if (eventGrid.children.length > 0 && !initialHydrateDone) {
-      initialHydrateDone = true;
-      buildChipRows();
-      applyFilter();
-    }
-  }
-
-  window.addEventListener('pagehide', () => observer.disconnect(), { once: true });
-
-  if (
-    window.StoryViewer &&
-    window.StoryViewer.storylineData &&
-    Object.keys(window.StoryViewer.storylineData).length &&
-    !initialHydrateDone
-  ) {
-    initialHydrateDone = true;
-    buildChipRows();
-    applyFilter();
-  }
 });

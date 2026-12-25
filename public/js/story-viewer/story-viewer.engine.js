@@ -20,7 +20,7 @@ import { setupReaderSettings } from './story.settings-ui.js';
 import { createReadLogStore } from './story.readlog.js';
 import { clearLineEffects, handleLineShake, handleLineDialogShake, handleLinePaintingShake, handleLineFlashN, handleLineSoundEffect, clearFlashOverlay, handleLineFlash, playFlashoutCover } from './story.effects.js';
 import { correctKrNameColor } from './story.text.js';
-import { collectTranscriptLines, transcriptToPlainText, buildTranscriptFragment, extractSequenceLines, formatSequenceLine } from './story.transcript.js';
+import { collectTranscriptLines, transcriptToPlainText, buildTranscriptFragment, extractSequenceLines } from './story.transcript.js';
 import { resolveAudioCueUrl } from './story.bgm.js';
 import { ensureExpressionManifest as loadExpressionManifest } from '../expression-manifest.js';
 document.addEventListener('DOMContentLoaded', () => {
@@ -30,7 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
         storylineData: {},
         storylineSummaryData: {}, // Only used by world viewer
         shipgirlData: {},
-        shipgirlNameMap: {},
         expressionManifest: null, // Painting/expression data, loaded on first story playback
         paintingFrames: null, // painting_frames.json duihua rects, loaded with the manifest
         typewriter: null, // story.typewriter.js reveal for the current line (created in init)
@@ -60,12 +59,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // views share it; key = 'story:<memoryId>' / 'group:<eventId>')
         cachedTranscript: null,
 
-        // Performance cache for background state
-        cachedBackground: {
-            url: null,
-            isBlack: false,
-            lastIndex: -1
-        },
+        backgroundIndex: -1, // script line the background was last set for
 
         BASE_URL: `${DATA_FOR_TOY_BASE}/`,
 
@@ -92,7 +86,6 @@ document.addEventListener('DOMContentLoaded', () => {
             viewerContainer: document.getElementById('viewer-container'),
             errorContainer: document.getElementById('error-container'),
             memoryViewTitle: document.getElementById('memory-view-title'),
-            themeToggles: document.querySelectorAll('.theme-toggle'),
             viewScriptBtn: document.getElementById('view-script-btn'),
             groupScriptBtn: document.getElementById('group-script-btn'),
             scriptModalOverlay: document.getElementById('script-modal-overlay'),
@@ -102,7 +95,6 @@ document.addEventListener('DOMContentLoaded', () => {
             fullScriptContent: document.getElementById('full-script-content'),
             infoScreen: document.getElementById('info-screen'),
             infoScreenText: document.getElementById('info-screen-text'),
-            fadeOverlay: document.getElementById('fade-overlay'),
             summaryModalOverlay: document.getElementById('summary-modal-overlay'),
             closeSummaryModalBtn: document.getElementById('close-summary-modal-btn'),
             summaryModalContent: document.getElementById('summary-modal-content'),
@@ -146,7 +138,6 @@ document.addEventListener('DOMContentLoaded', () => {
         paintingsBySide: new Map(), // Map<side:number, {actorId, element, expression, side, dir, placeKey, want}>
         stageNeed: null,     // stage px the painting layer fits across the viewer (story.painting.js fitStage)
         stageObserver: null, // re-crops on resize when the fit pad moves
-        activeSpeakerSide: null,
         PAINTING_FADE_OUT_MS: 150, // game fadeOutPaintingTime default (dialoguestep.lua:71)
 
         // Effect tuning. Shake "speed" in game data is a small-int tier; we map
@@ -189,18 +180,14 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * Fetch the boot data paths declared by config, delegate to
-         * config.processLoadedData, and populate the shipgirl name map.
+         * Fetch the boot data paths declared by config and delegate to
+         * config.processLoadedData.
          */
         async loadData() {
             const fetchPromises = this.config.dataPaths.map(path => fetchJSONWithCache(path));
             const jsonDataArray = await Promise.all(fetchPromises);
 
             this.config.processLoadedData(this, jsonDataArray);
-
-            for (const id in this.shipgirlData) {
-                this.shipgirlNameMap[this.shipgirlData[id].name] = id;
-            }
         },
 
         /**
@@ -344,7 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const hasOptions = this.elements.optionsBox?.children.length > 0;
 
                 if (this.settingsPanel?.isOpen() && e.key === 'Escape') { e.preventDefault(); this.settingsPanel.close(); return; }
-                if (this.isBgmPopOpen() && e.key === 'Escape') { e.preventDefault(); this.setBgmPopOpen(false); el.bgmBtn?.focus(); return; }
+                if (this.isBgmPopOpen() && e.key === 'Escape') { e.preventDefault(); this.setBgmPopOpen(false); this.elements.bgmBtn?.focus(); return; }
                 if (this.uiHidden && (e.key === 'Escape' || e.code === 'KeyH')) { e.preventDefault(); this.setUiHidden(false); return; }
                 // e.code names the physical key, so the letters work with the Korean IME on.
                 switch (e.code) {
@@ -446,30 +433,13 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * Handle browser back/forward navigation via the History API popstate event.
-         * Restores story or memory-selection state from the history entry's state object.
+         * Browser back/forward: show whatever the restored URL names.
          */
         setupBrowserBackButton() {
-            window.addEventListener('popstate', async (e) => {
-                if (e.state) {
-                    // User pressed back with saved state
-                    const { eventId, storyId } = e.state;
-                    if (eventId && storyId) {
-                        // Restore story view
-                        await this.selectEvent(eventId, false);
-                        const eventData = this.storylineData[eventId];
-                        const memoryData = this.config.findMemory(eventData, storyId);
-                        if (memoryData) {
-                            this.startStory(memoryData, false);
-                        }
-                    } else if (eventId) {
-                        // Restore memory selection view
-                        await this.selectEvent(eventId, false);
-                    }
-                } else {
-                    // User pressed back to initial state
-                    this.switchView(this.elements.eventSelectionView);
-                }
+            window.addEventListener('popstate', () => {
+                this.hideUpNext();
+                if (getUrlParam('eventid')) this.handleUrlParameters();
+                else this.switchView(this.elements.eventSelectionView);
             });
         },
 
@@ -546,6 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (viewToShow !== this.elements.storyViewerView) {
+                clearTimeout(this._bgmDelayTimer); // a delayed track must not start on the list
                 this.audio.pause();
                 hideElement(this.elements.audioPlayerContainer);
                 this.cancelAutoAdvance();
@@ -580,7 +551,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         /**
          * Render the event/chapter grid, optionally filtered by a search term.
-         * Shows skeleton cards while data is loading (empty storylineData).
          * Called on init and on search input; also called by the secretary-story
          * page's filter logic after it re-renders via renderEventEntries.
          */
@@ -599,14 +569,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const filteredEvents = Object.entries(this.storylineData)
                 .filter(([key, event]) => event.name.toLowerCase().includes((searchTerm || '').toLowerCase())
                     && extraFilter(event));
-
-            if (filteredEvents.length === 0 && Object.keys(this.storylineData).length === 0) {
-                for (let i = 0; i < 6; i++) {
-                    const skeletonCard = this.createSkeletonCard();
-                    this.elements.eventGrid.appendChild(skeletonCard);
-                }
-                return;
-            }
 
             filteredEvents.forEach(([key, event]) => {
                 const eventId = event.id || key;
@@ -635,23 +597,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.decorateReadCount(card, eventId, Number(event.memoryCount) || this.config.getEventMemories(event)?.length || 0);
                 this.elements.eventGrid.appendChild(card);
             });
-        },
-
-        /** Return a CSS-animated skeleton placeholder card for the loading state. */
-        createSkeletonCard() {
-            const card = document.createElement('div');
-            card.className = 'grid-card skeleton-card';
-            const thumbnail = document.createElement('div');
-            thumbnail.className = 'card-thumbnail skeleton-thumbnail';
-            const content = document.createElement('div');
-            content.className = 'card-content';
-            const title = document.createElement('div');
-            title.className = 'skeleton-title';
-            const subtitle = document.createElement('div');
-            subtitle.className = 'skeleton-subtitle';
-            content.append(title, subtitle);
-            card.append(thumbnail, content);
-            return card;
         },
 
         /**
@@ -726,12 +671,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // Group transcript button (markup opt-in per page): show only when
-            // at least one entry actually carries a sync script — deeplink /
-            // index-only events and Promise-based getMemoryStory pages don't.
+            // at least one entry actually carries a script — deeplink /
+            // index-only events don't.
             if (this.elements.groupScriptBtn) {
                 const hasScripts = Array.isArray(memories) && memories.some(m => {
-                    const s = this.config.getMemoryStory(m);
-                    return !!(s && typeof s === 'object' && Array.isArray(s.scripts) && s.scripts.length);
+                    return !!this.getStory(m)?.scripts?.length;
                 });
                 toggleElement(this.elements.groupScriptBtn, hasScripts);
             }
@@ -766,94 +710,30 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        // ===== Navigation Cache =====
+        // ===== Line Navigation =====
 
         /**
-         * Precompute next/prev reachable line indices for every (index, flagContext)
-         * pair in the current story script. Stored in this.scriptNavCache so that
-         * advanceStory, goBackStory, and hasReachableNextDisplayable are O(1)
-         * lookups instead of per-render linear scans.
+         * Index of the nearest displayable line before (step -1) or after (step 1)
+         * the current one that the reader can reach: an unflagged line, or one in
+         * the given option branch. -1 when there is none.
          */
-        buildNavigationCache() {
-            // First pass: collect metadata and find all unique flags
-            const flagSet = new Set();
-            const lineMetadata = [];
-
-            this.currentStoryScript.forEach((line, idx) => {
-                const isDisplayable = this.isLineDisplayable(line);
-                const hasOptions = line.options && line.options.length > 0;
-                const flag = line.optionFlag;
-
-                lineMetadata.push({ flag, isDisplayable, hasOptions });
-
-                if (flag !== undefined) {
-                    flagSet.add(flag);
-                }
-                // Also track flags introduced by option buttons — these are the
-                // flags the user can select, and handleOptionSelect will use them
-                // as the navigation context key.
-                if (hasOptions) {
-                    for (const opt of line.options) {
-                        if (opt && opt.flag !== undefined) flagSet.add(opt.flag);
-                    }
-                }
-            });
-
-            // Flag contexts: null (outside branch) + all unique flags
-            const flagContexts = [null, ...Array.from(flagSet)];
-
-            // Second pass: for each (index, flagContext) pair, compute navigation
-            const navigation = {};
-
-            for (let i = 0; i < this.currentStoryScript.length; i++) {
-                for (const flagContext of flagContexts) {
-                    const key = `${i}_${flagContext}`;
-
-                    // Find next displayable line reachable from this position in this flag context
-                    let next = null;
-                    for (let j = i + 1; j < this.currentStoryScript.length; j++) {
-                        const targetMeta = lineMetadata[j];
-                        if (!targetMeta.isDisplayable) continue;
-
-                        // Check if reachable based on flag context
-                        const reachable = (flagContext === null)
-                            ? (targetMeta.flag === undefined)  // Outside branch: only unflagged
-                            : (targetMeta.flag === undefined || targetMeta.flag === flagContext); // Inside: same flag or unflagged
-
-                        if (reachable) {
-                            next = j;
-                            break;
-                        }
-                    }
-
-                    // Find previous displayable line reachable to this position in this flag context
-                    let prev = null;
-                    for (let j = i - 1; j >= 0; j--) {
-                        const targetMeta = lineMetadata[j];
-                        if (!targetMeta.isDisplayable) continue;
-
-                        // For going back, check if we could have reached current position from j
-                        const reachable = (flagContext === null)
-                            ? (targetMeta.flag === undefined)
-                            : (targetMeta.flag === undefined || targetMeta.flag === flagContext);
-
-                        if (reachable) {
-                            prev = j;
-                            break;
-                        }
-                    }
-
-                    navigation[key] = {
-                        next,
-                        prev
-                    };
-                }
+        findLine(step, flag) {
+            const lines = this.currentStoryScript;
+            for (let i = this.scriptIndex + step; i >= 0 && i < lines.length; i += step) {
+                if (this.isLineDisplayable(lines[i]) && (lines[i].optionFlag ?? flag) === flag) return i;
             }
+            return -1;
+        },
 
-            this.scriptNavCache = {
-                lineMetadata,
-                navigation
-            };
+        /**
+         * A memory's story with `scripts` always an array. A few game scripts close a
+         * brace early, so one step's fields land beside the steps and the data comes
+         * out as {1: …, 2: …, flashin: …}; the game walks the numbered ones only.
+         */
+        getStory(memory) {
+            const story = this.config.getMemoryStory(memory);
+            if (!story?.scripts || Array.isArray(story.scripts)) return story;
+            return { ...story, scripts: Object.entries(story.scripts).filter(([key]) => /^\d+$/.test(key)).map(([, line]) => line) };
         },
 
         // ===== Story Player Logic =====
@@ -861,34 +741,14 @@ document.addEventListener('DOMContentLoaded', () => {
         /**
          * Initialize and begin playing a memory (story script). Resets all per-
          * story state (script index, paintings, background cache, auto-play),
-         * preloads the first background image, builds the navigation cache, and
-         * switches to the story viewer pane.
+         * preloads the first background image, and switches to the story viewer pane.
          */
         async startStory(memory, updateUrl = true) {
-            let story;
-            try {
-                const result = this.config.getMemoryStory(memory);
-                if (result instanceof Promise) {
-                    // Show loading state (reuse fade overlay or a specific spinner if available)
-                    showElement(this.elements.fadeOverlay, true);
-                    story = await result;
-                    hideElement(this.elements.fadeOverlay, true);
-                } else {
-                    story = result;
-                }
-            } catch (error) {
-                console.error("Failed to load story:", error);
-                this.showError("Failed to load story data.");
-                hideElement(this.elements.fadeOverlay, true);
-                return;
-            }
-
+            const story = this.getStory(memory);
             if (!story?.scripts) {
                 this.showError("This story is not available.");
                 return;
             }
-
-            hideElement(this.elements.fadeOverlay, true);
 
             const event = this.storylineData[this.currentEventId];
             const memories = this.config.getEventMemories(event);
@@ -939,13 +799,11 @@ document.addEventListener('DOMContentLoaded', () => {
             this.activeOptionFlag = null;
             this.lastOptionIndex = -1;
             this.currentStoryDefaultBgUrl = mask ? `${this.BASE_URL}${mask}.webp` : null;
-            this.cachedBackground = { url: null, isBlack: false, lastIndex: -1 };
-            this.scriptNavCache = null;
+            this.backgroundIndex = -1;
             this.cachedTranscript = null;
             this.nextMemory = nextMemory || null;
             this.clearPaintings();
             this.elements.storyTitle.textContent = title;
-            this.buildNavigationCache();
             this.renderScriptLine();
             this.refreshReadMarks(this.elements.storyViewerView);
         },
@@ -953,7 +811,7 @@ document.addEventListener('DOMContentLoaded', () => {
         /**
          * Return true if a script line should be presented as a navigable step.
          * Lines with no visible content and no scene transition are skipped by
-         * the nav cache so the user never lands on a blank dialogue state.
+         * findLine so the user never lands on a blank dialogue state.
          */
         isLineDisplayable(line) {
             if (!line) return false;
@@ -983,13 +841,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (this._flashTransition) return;
             if (this.scriptIndex >= this.currentStoryScript.length - 1) return;
 
-            const currentLine = this.currentStoryScript[this.scriptIndex];
-            const flagContext = (currentLine && currentLine.optionFlag !== undefined) ? currentLine.optionFlag : null;
-            const key = `${this.scriptIndex}_${flagContext}`;
-            const navInfo = this.scriptNavCache.navigation[key];
-
-            if (navInfo && navInfo.next !== null) {
-                this.scriptIndex = navInfo.next;
+            const next = this.findLine(1, this.currentStoryScript[this.scriptIndex]?.optionFlag);
+            if (next !== -1) {
+                this.scriptIndex = next;
                 // Only forward advance replays flash curtains — backward nav,
                 // resume, and jumps should NOT re-trigger blackouts.
                 this._playFlashOnNextRender = true;
@@ -1041,25 +895,14 @@ document.addEventListener('DOMContentLoaded', () => {
         goBackStory() {
             if (this.scriptIndex <= 0) return;
 
-            const currentLine = this.currentStoryScript[this.scriptIndex];
-            let flagContext;
-
-            if (this.activeOptionFlag !== null) {
-                flagContext = this.activeOptionFlag;
-            } else {
-                flagContext = (currentLine && currentLine.optionFlag !== undefined) ? currentLine.optionFlag : null;
-            }
-
-            const key = `${this.scriptIndex}_${flagContext}`;
-            const navInfo = this.scriptNavCache.navigation[key];
-
-            if (navInfo && navInfo.prev !== null) {
-                if (this.activeOptionFlag !== null && navInfo.prev <= this.lastOptionIndex) {
+            const prev = this.findLine(-1, this.activeOptionFlag ?? this.currentStoryScript[this.scriptIndex]?.optionFlag);
+            if (prev !== -1) {
+                if (this.activeOptionFlag !== null && prev <= this.lastOptionIndex) {
                     // Crossed the decision point — exit branch mode and land on the options line.
                     this.activeOptionFlag = null;
                     this.scriptIndex = this.lastOptionIndex;
                 } else {
-                    this.scriptIndex = navInfo.prev;
+                    this.scriptIndex = prev;
                 }
                 this.renderScriptLine();
             }
@@ -1257,7 +1100,7 @@ document.addEventListener('DOMContentLoaded', () => {
             this.audio.muted = s.volume === 0;
         },
 
-        /** The E2 ending card. Countdown + read marking arrive in Tasks C6/C7. */
+        /** The E2 ending card. */
         showUpNext(atEnd) {
             const el = this.elements;
             if (!atEnd || !el.upNext) return;
@@ -1353,25 +1196,19 @@ document.addEventListener('DOMContentLoaded', () => {
          * flag context, and navigate to the first reachable line in the chosen branch.
          */
         handleOptionSelect(chosenFlag) {
-            const currentLineIndex = this.scriptIndex;
-            const currentLine = this.currentStoryScript[currentLineIndex];
-            const optionCount = currentLine.options ? currentLine.options.length : 0;
+            this.lastOptionIndex = this.scriptIndex;
+            // A few choices carry no flag: they open no branch, the story just goes on.
+            this.activeOptionFlag = chosenFlag ?? null;
 
-            this.lastOptionIndex = currentLineIndex;
-            this.activeOptionFlag = (optionCount >= 1) ? chosenFlag : null;
-
-            const key = `${currentLineIndex}_${this.activeOptionFlag}`;
-            const navInfo = this.scriptNavCache?.navigation?.[key];
-
-            if (navInfo && navInfo.next !== null) {
-                this.scriptIndex = navInfo.next;
+            const next = this.findLine(1, chosenFlag);
+            if (next !== -1) {
+                this.scriptIndex = next;
                 // Treat option selection as a forward advance so flash curtains baked
                 // into the first line of the chosen branch play on the natural path.
                 this._playFlashOnNextRender = true;
                 this.renderAfterFlashCover();
             } else {
                 // No reachable line — this branch ends immediately; render to show end state.
-                this.scriptIndex = currentLineIndex;
                 this.renderScriptLine();
             }
         },
@@ -1495,16 +1332,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        formatSequenceLine(rawText) { return formatSequenceLine(rawText); },
-
 
         // ===== Helpers: Visual & Audio =====
 
         /**
          * Resolve display info (id, name) for a script line's speaker.
-         * Handles the many ways the game identifies actors: numeric IDs, string
-         * names, actorName overrides, Commander (actor 0), world-viewer Narrator,
-         * {namecode:N} placeholders, and pure narration lines with no speaker.
+         * Handles the many ways the game identifies actors: numeric IDs,
+         * actorName overrides, Commander (actor 0), world-viewer Narrator,
+         * and pure narration lines with no speaker.
          */
         getActorInfo(line) {
             const isKorean = (text) => /[\uAC00-\uD7AF]/.test(text || '');
@@ -1522,17 +1357,8 @@ document.addEventListener('DOMContentLoaded', () => {
             let actorInfo = { id: null, name: '' };
 
             // Step 1: Base actor from line.actor
-            let baseActorId = null;
-            if (typeof line.actor === 'number') {
-                baseActorId = line.actor;
-            } else if (typeof line.actor === 'string') {
-                baseActorId = this.shipgirlNameMap[line.actor] || null;
-            }
-
-            if (this.shipgirlData[baseActorId]) {
-                const char = this.shipgirlData[baseActorId];
-                actorInfo = { id: baseActorId, name: char.name };
-            }
+            const char = this.shipgirlData[line.actor];
+            if (char) actorInfo = { id: line.actor, name: char.name };
 
             // Step 2: actorName overrides
             if (line.actorName) {
@@ -1556,17 +1382,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 actorInfo.name = 'Narrator';
             }
 
-            // Step 4: Translate {namecode:N} placeholders
-            const nameCodeMatch = String(actorInfo.name).match(/{namecode:(\d+)}/);
-            if (nameCodeMatch && this.nameCodeData) {
-                const code = nameCodeMatch[1];
-                if (this.nameCodeData[code]) {
-                    actorInfo.name = this.nameCodeData[code].name;
-                }
-            }
-
-            // Step 5: Numeric-only names are raw IDs with no translation — show as Narrator
-            if (!isNaN(parseInt(actorInfo.name, 10)) && String(actorInfo.name).indexOf('{') === -1) {
+            // Step 4: Numeric-only names are raw IDs with no translation — show as Narrator
+            if (!isNaN(parseInt(actorInfo.name, 10))) {
                 actorInfo.name = 'Narrator';
             }
 
@@ -1588,7 +1405,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const backgroundElement = this.elements.storyBackground;
 
             // Short-circuit if we're rendering the same index we just rendered.
-            if (this.cachedBackground.lastIndex === this.scriptIndex) {
+            if (this.backgroundIndex === this.scriptIndex) {
                 return;
             }
 
@@ -1621,11 +1438,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 backgroundImageUrl = `url('${this.currentStoryDefaultBgUrl}')`;
             }
 
-            this.cachedBackground = {
-                url: backgroundImageUrl,
-                isBlack: isBlackBackground,
-                lastIndex: this.scriptIndex
-            };
+            this.backgroundIndex = this.scriptIndex;
 
             if (isBlackBackground) {
                 backgroundElement.style.backgroundColor = 'black';
@@ -1746,10 +1559,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return true;
             }
 
-            const currFlag = (curr && curr.optionFlag !== undefined) ? curr.optionFlag : null;
-            const key = `${this.scriptIndex}_${currFlag}`;
-            const navInfo = this.scriptNavCache.navigation[key];
-            return navInfo ? navInfo.next !== null : false;
+            return this.findLine(1, curr?.optionFlag) !== -1;
         },
 
         // ===== Line Effects (shake / dialog-shake / painting-shake / flash / flashN / SFX) =====
@@ -1940,9 +1750,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const key = `group:${this.currentEventId}`;
             if (this.cachedTranscript?.key !== key) {
                 const sections = memories.map(memory => {
-                    const story = this.config.getMemoryStory(memory);
-                    const scripts = (story && typeof story === 'object' && Array.isArray(story.scripts))
-                        ? story.scripts : null;
+                    const scripts = this.getStory(memory)?.scripts;
                     return {
                         title: memory.title || memory.name || '',
                         lines: scripts
