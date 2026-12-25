@@ -16,6 +16,19 @@ const pathFor = (sub) => {
     return hit.path;
 };
 
+const HOME = './'; // resolves to the '/altoy/' homepage, as in pages.spec.mjs
+
+// A check() only reads: any probe element it injects is gone again in the same evaluate().
+// Checks on the same page and theme therefore share one load (see the bottom of the file).
+// Anything that moves the mouse, resizes, or leaves the page changed stays a plain test().
+const groups = new Map();
+function check(path, title, read, theme) {
+    const key = `${path} (${theme ?? 'default'} theme)`;
+    if (!groups.has(key)) groups.set(key, { path, theme, checks: [] });
+    groups.get(key).checks.push({ title, read });
+}
+const checkLight = (path, title, read) => check(path, title, read, 'light');
+
 const bodyBgImage = (page) =>
     page.evaluate(() => getComputedStyle(document.body).backgroundImage);
 const bodyVar = (page, name) =>
@@ -28,15 +41,13 @@ const DEFAULT_PAGES = ['shipgirl-stats', 'equip-viewer', 'wiki'];
 const OVERRIDE_PAGES = ['skin-list-viewer', 'dorm3d', 'main-storyline', 'juustagram'];
 
 for (const sub of DEFAULT_PAGES) {
-    test(`default page ${sub} resolves the shared body gradient`, async ({ page }) => {
-        await page.goto(pathFor(sub), { waitUntil: 'load' });
+    check(pathFor(sub), `default page ${sub} resolves the shared body gradient`, async (page) => {
         expect(await bodyBgImage(page)).toContain('gradient');
     });
 }
 
 for (const sub of OVERRIDE_PAGES) {
-    test(`override page ${sub} does not inherit the global gradient`, async ({ page }) => {
-        await page.goto(pathFor(sub), { waitUntil: 'load' });
+    check(pathFor(sub), `override page ${sub} does not inherit the global gradient`, async (page) => {
         const bg = await bodyBgImage(page);
         // These pages set a flat color (skin/chat/story/juus) → backgroundImage 'none'.
         // If the global gradient bleeds through a background-color override, this fails.
@@ -44,11 +55,9 @@ for (const sub of OVERRIDE_PAGES) {
     });
 }
 
-test('mainpage keeps its scoped glass --card-bg after token scoping', async ({ page }) => {
+checkLight(HOME, 'mainpage keeps its scoped glass --card-bg after token scoping', async (page) => {
     // The app defaults to dark mode (getStorageItem('theme','dark') in global.script.js).
     // Force light via localStorage so the light-value assertion is deterministic.
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto('./', { waitUntil: 'load' }); // '/altoy/' homepage, as pages.spec.mjs does
     // Glass card token from mainpage.core.css (light): rgba(255, 255, 255, 0.6).
     // CSS minification may strip the leading zero (0.6 -> .6), so normalize before asserting.
     const cardBg = (await bodyVar(page, '--card-bg')).replace(/\b0(\.\d)/g, '$1');
@@ -86,22 +95,19 @@ const resolveColor = (page, expr) =>
 // THE decoupling invariant. RED before the refactor (sim-weapon imports
 // skin.common.css, which sets .filter-container { display: flex }); GREEN after
 // (sim-weapon imports common.css only; sim.common.css has no .filter-container).
-test('A7: sim-weapon no longer receives the skin-only .filter-container rule', async ({ page }) => {
-    await page.goto(pathFor('sim-weapon'), { waitUntil: 'load' });
+check(pathFor('sim-weapon'), 'A7: sim-weapon no longer receives the skin-only .filter-container rule', async (page) => {
     expect(await probeStyle(page, 'filter-container', 'display')).toBe('block');
 });
 
 // Base layer still reaches a non-skin importer: .main-container is defined only
 // by common.css among sim-weapon's imports (sim.common.css does not set it).
-test('A7: sim-weapon still receives the shared base layer (common.css)', async ({ page }) => {
-    await page.goto(pathFor('sim-weapon'), { waitUntil: 'load' });
+check(pathFor('sim-weapon'), 'A7: sim-weapon still receives the shared base layer (common.css)', async (page) => {
     expect(await probeStyle(page, 'main-container', 'maxWidth')).toBe('1200px'); // 75rem
 });
 
 // .card relocated into common.css and still reaches a skin page (skin-detail
 // does NOT import sim.common.css, so common.css's gradient .card wins).
-test('A7: skin-detail-viewer keeps the shared .card (now in common.css)', async ({ page }) => {
-    await page.goto(pathFor('skin-detail-viewer'), { waitUntil: 'load' });
+check(pathFor('skin-detail-viewer'), 'A7: skin-detail-viewer keeps the shared .card (now in common.css)', async (page) => {
     expect(await probeStyle(page, 'card', 'backgroundImage')).toContain('gradient');
 });
 
@@ -113,21 +119,18 @@ test('A7: skin-detail-viewer keeps the shared .card (now in common.css)', async 
 // spinner CSS is deleted, so the injected element resolves to the canonical
 // animation. RED before migration (local stats-spin / 1s / no .spin rule).
 
-test('spinner: canonical .spinner reaches a default-theme page (shipgirl-stats)', async ({ page }) => {
-    await page.goto(pathFor('shipgirl-stats'), { waitUntil: 'load' });
+check(pathFor('shipgirl-stats'), 'spinner: canonical .spinner reaches a default-theme page (shipgirl-stats)', async (page) => {
     expect(await probeStyle(page, 'spinner', 'animationName')).toBe('spin');
     expect(await probeStyle(page, 'spinner', 'animationDuration')).toBe('0.8s');
 });
 
-test('spinner: canonical .spinner reaches an accent-theme page (expression-viewer)', async ({ page }) => {
-    await page.goto(pathFor('expression-viewer'), { waitUntil: 'load' });
+check(pathFor('expression-viewer'), 'spinner: canonical .spinner reaches an accent-theme page (expression-viewer)', async (page) => {
     expect(await probeStyle(page, 'spinner', 'animationName')).toBe('spin');
     // RED before migration: expression's local .spinner uses 1s; canonical is 0.8s.
     expect(await probeStyle(page, 'spinner', 'animationDuration')).toBe('0.8s');
 });
 
-test('spinner: canonical .spin icon-utility reaches island', async ({ page }) => {
-    await page.goto(pathFor('island/'), { waitUntil: 'load' });
+check(pathFor('island/'), 'spinner: canonical .spin icon-utility reaches island', async (page) => {
     expect(await probeStyle(page, 'spin', 'animationName')).toBe('spin');
 });
 
@@ -135,14 +138,12 @@ test('spinner: canonical .spin icon-utility reaches island', async ({ page }) =>
 // status.css is imported globally via Layout.astro, so the canonical state
 // component must resolve on ANY page without a per-page import.
 
-test('status: canonical .page-status is delivered globally (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'status: canonical .page-status is delivered globally (homepage)', async (page) => {
     expect(await probeStyle(page, 'page-status', 'display')).toBe('flex');
     expect(await probeStyle(page, 'page-status', 'flexDirection')).toBe('column');
 });
 
-test('status: a migrated page dropped its old local loading rule (map-viewer)', async ({ page }) => {
-    await page.goto(pathFor('map-viewer'), { waitUntil: 'load' });
+check(pathFor('map-viewer'), 'status: a migrated page dropped its old local loading rule (map-viewer)', async (page) => {
     // .map-loading was deleted (→ canonical .page-status); an injected element
     // now falls back to the default block display. RED before migration (flex).
     expect(await probeStyle(page, 'map-loading', 'display')).toBe('block');
@@ -164,24 +165,20 @@ const probeFocusRing = (page) =>
         return value;
     });
 
-test('focus-ring: canonical blue ring resolves in light mode (shipgirl-stats)', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto(pathFor('shipgirl-stats'), { waitUntil: 'load' });
+checkLight(pathFor('shipgirl-stats'), 'focus-ring: canonical blue ring resolves in light mode (shipgirl-stats)', async (page) => {
     const ring = await probeFocusRing(page);
     expect(ring, `expected light blue ring, got: ${ring}`).toContain('0, 113, 235'); // accent-blue light
     expect(ring).toContain('3px'); // canonical spread
 });
 
-test('focus-ring: auto-adapts to dark mode (shipgirl-stats, default dark)', async ({ page }) => {
-    await page.goto(pathFor('shipgirl-stats'), { waitUntil: 'load' }); // site defaults to dark
+check(pathFor('shipgirl-stats'), 'focus-ring: auto-adapts to dark mode (shipgirl-stats, default dark)', async (page) => {
+    // site defaults to dark
     const ring = await probeFocusRing(page);
     expect(ring, `expected dark blurple ring, got: ${ring}`).toContain('114, 137, 218'); // accent-blue dark
     expect(ring).toContain('3px');
 });
 
-test('focus-ring: identical on an accent-theme page (expression-viewer, light)', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto(pathFor('expression-viewer'), { waitUntil: 'load' });
+checkLight(pathFor('expression-viewer'), 'focus-ring: identical on an accent-theme page (expression-viewer, light)', async (page) => {
     const ring = await probeFocusRing(page);
     // Accent theme does NOT override --primary-alpha-*, so the ring is the same blue.
     expect(ring, `expected same blue ring on accent page, got: ${ring}`).toContain('0, 113, 235');
@@ -195,28 +192,23 @@ test('focus-ring: identical on an accent-theme page (expression-viewer, light)',
 // before migration (no global badge component → display:block, radius 0px) and on
 // pages that had a local OVAL `.badge` (event-timeline was 1.25rem).
 
-test('badge: canonical rectangular .badge is delivered globally (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'badge: canonical rectangular .badge is delivered globally (homepage)', async (page) => {
     expect(await probeStyle(page, 'badge', 'display')).toBe('inline-flex');
     // --radius-sm = 0.25rem = 4px; never the old 1.25rem/999px pill.
     expect(await probeStyle(page, 'badge', 'borderRadius')).toBe('4px');
 });
 
-test('badge: a previously-oval page now resolves the rectangular canonical (event-timeline)', async ({ page }) => {
-    await page.goto(pathFor('event-timeline'), { waitUntil: 'load' });
+check(pathFor('event-timeline'), 'badge: a previously-oval page now resolves the rectangular canonical (event-timeline)', async (page) => {
     // RED before migration: event-timeline's local `.badge` was border-radius 1.25rem (20px).
     expect(await probeStyle(page, 'badge', 'borderRadius')).toBe('4px');
 });
 
-test('badge: --count bubble is accent-blue, not a red alert (homepage, light)', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto('./', { waitUntil: 'load' });
+checkLight(HOME, 'badge: --count bubble is accent-blue, not a red alert (homepage, light)', async (page) => {
     const bg = await probeStyle(page, 'badge badge--count', 'backgroundColor');
     expect(bg, `expected accent-blue count, got: ${bg}`).toBe('rgb(0, 113, 235)');
 });
 
-test('badge: the hidden attribute still hides a badge (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'badge: the hidden attribute still hides a badge (homepage)', async (page) => {
     // Regression: the author `display:inline-flex` on .badge beats the UA
     // [hidden]{display:none} rule, so a count bubble toggled via el.hidden (e.g.
     // equip-viewer's 0-count tag filter) leaked an empty circle. .badge[hidden]
@@ -241,8 +233,7 @@ test('badge: the hidden attribute still hides a badge (homepage)', async ({ page
 // card lifts by the single canonical amount. RED before migration: no --card-lift
 // token (empty) and pages carried bespoke -3/-5/-7px lifts.
 
-test('card-hover: --card-lift token is delivered globally (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'card-hover: --card-lift token is delivered globally (homepage)', async (page) => {
     expect(await bodyVar(page, '--card-lift')).toBe('-2px');
 });
 
@@ -288,43 +279,35 @@ test('card-hover: canonical lift is identical on an accent-theme page (expressio
 // migration: no global .btn (display:block) and the old sim base filled
 // --primary-color (= silver #4a4a4a on the default light theme).
 
-test('button: canonical .btn is delivered globally (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'button: canonical .btn is delivered globally (homepage)', async (page) => {
     expect(await probeStyle(page, 'btn', 'display')).toBe('inline-flex');
 });
 
-test('button: .btn-primary fills accent-blue on a default-theme page (shipgirl-stats, light)', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto(pathFor('shipgirl-stats'), { waitUntil: 'load' });
+checkLight(pathFor('shipgirl-stats'), 'button: .btn-primary fills accent-blue on a default-theme page (shipgirl-stats, light)', async (page) => {
     const bg = await probeStyle(page, 'btn btn-primary', 'backgroundColor');
     // accent-blue light = #0071eb; NEVER the grayscale --primary-color (#4a4a4a).
     expect(bg, `expected accent-blue primary, got: ${bg}`).toBe('rgb(0, 113, 235)');
 });
 
-test('button: .btn-primary auto-adapts to dark (shipgirl-stats, default dark)', async ({ page }) => {
-    await page.goto(pathFor('shipgirl-stats'), { waitUntil: 'load' }); // site defaults to dark
+check(pathFor('shipgirl-stats'), 'button: .btn-primary auto-adapts to dark (shipgirl-stats, default dark)', async (page) => {
+    // site defaults to dark
     const bg = await probeStyle(page, 'btn btn-primary', 'backgroundColor');
     expect(bg, `expected dark accent-blue, got: ${bg}`).toBe('rgb(114, 137, 218)'); // #7289da
 });
 
-test('button: segmented .btn.is-active fills accent-blue on an accent page (expression-viewer, light)', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto(pathFor('expression-viewer'), { waitUntil: 'load' });
+checkLight(pathFor('expression-viewer'), 'button: segmented .btn.is-active fills accent-blue on an accent page (expression-viewer, light)', async (page) => {
     const bg = await probeStyle(page, 'btn is-active', 'backgroundColor');
     // Accent theme inherits --accent-blue from :root → same blue as default.
     expect(bg, `expected accent-blue active, got: ${bg}`).toBe('rgb(0, 113, 235)');
 });
 
-test('button: .btn-close is borderless (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'button: .btn-close is borderless (homepage)', async (page) => {
     // Distinguishes .btn-close from bordered .btn-icon: transparent border resolves
     // to rgba(0, 0, 0, 0). The base .btn supplies `border: 1px solid transparent`.
     expect(await probeStyle(page, 'btn btn-close', 'borderTopColor')).toBe('rgba(0, 0, 0, 0)');
 });
 
-test('button: a segmented .btn-secondary carries a visible fill (sim-weapon, light)', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto(pathFor('sim-weapon'), { waitUntil: 'load' });
+checkLight(pathFor('sim-weapon'), 'button: a segmented .btn-secondary carries a visible fill (sim-weapon, light)', async (page) => {
     // Regression: speed/pagination segments were bare .btn (transparent) → invisible
     // until selected. The neutral segment look comes from .btn-secondary, which must
     // resolve to a real surface (--bg-elevated), never the transparent base.
@@ -341,15 +324,13 @@ test('button: a segmented .btn-secondary carries a visible fill (sim-weapon, lig
 // RED before migration: no global .card-grid (display:block); the consumer had
 // no card-grid class and no --grid-min custom property.
 
-test('grid: canonical .card-grid is delivered globally (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'grid: canonical .card-grid is delivered globally (homepage)', async (page) => {
     expect(await probeStyle(page, 'card-grid', 'display')).toBe('grid');
     // Default --grid-gap is var(--spacing-md) = 1rem = 16px (theme-stable on default pages).
     expect(await probeStyle(page, 'card-grid', 'rowGap')).toBe('16px');
 });
 
-test('grid: a real consumer resolves the canonical var-hook (shipgirl-info)', async ({ page }) => {
-    await page.goto(pathFor('shipgirl-info'), { waitUntil: 'load' });
+check(pathFor('shipgirl-info'), 'grid: a real consumer resolves the canonical var-hook (shipgirl-info)', async (page) => {
     const probe = await page.evaluate(() => {
         const el = document.querySelector('.shipgirl-grid');
         if (!el) return null;
@@ -369,8 +350,7 @@ test('grid: a real consumer resolves the canonical var-hook (shipgirl-info)', as
     expect(probe.gridMin, `expected a --grid-min length, got: "${probe.gridMin}"`).toMatch(/\d/);
 });
 
-test('grid: a --fit consumer carries the auto-fit modifier (shipgirl-build-sim)', async ({ page }) => {
-    await page.goto(pathFor('shipgirl-build-sim'), { waitUntil: 'load' });
+check(pathFor('shipgirl-build-sim'), 'grid: a --fit consumer carries the auto-fit modifier (shipgirl-build-sim)', async (page) => {
     const probe = await page.evaluate(() => {
         const el = document.querySelector('.stats-grid');
         if (!el) return null;
@@ -388,23 +368,20 @@ test('grid: a --fit consumer carries the auto-fit modifier (shipgirl-build-sim)'
 // RED before migration: no global .section-title (display:block, no border); the
 // equip type header had its own local flex+border rule, not the canonical class.
 
-test('section-title: canonical base is delivered globally (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'section-title: canonical base is delivered globally (homepage)', async (page) => {
     expect(await probeStyle(page, 'section-title', 'display')).toBe('flex');
     expect(await probeStyle(page, 'section-title', 'borderBottomWidth')).toBe('2px');
     expect(await probeStyle(page, 'section-title', 'borderBottomStyle')).toBe('solid');
 });
 
-test('section-title: the --sm variant drops the underline (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'section-title: the --sm variant drops the underline (homepage)', async (page) => {
     // Compact label keeps the base flex row but loses the rule and goes 600.
     expect(await probeStyle(page, 'section-title section-title--sm', 'display')).toBe('flex');
     expect(await probeStyle(page, 'section-title section-title--sm', 'borderBottomStyle')).toBe('none');
     expect(await probeStyle(page, 'section-title section-title--sm', 'fontWeight')).toBe('600');
 });
 
-test('section-title: a real consumer adopts the canonical class (equip-viewer)', async ({ page }) => {
-    await page.goto(pathFor('equip-viewer'), { waitUntil: 'load' });
+check(pathFor('equip-viewer'), 'section-title: a real consumer adopts the canonical class (equip-viewer)', async (page) => {
     await page.waitForSelector('.type-section-header', { timeout: 15_000 });
     const probe = await page.evaluate(() => {
         const el = document.querySelector('.type-section-header');
@@ -430,22 +407,18 @@ test('section-title: a real consumer adopts the canonical class (equip-viewer)',
 // real emitted consumer adopts the row class. RED before migration: no global
 // .page-header-title (display:block); the equip header used .header-title-container only.
 
-test('page-header: canonical title row is delivered globally (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'page-header: canonical title row is delivered globally (homepage)', async (page) => {
     expect(await probeStyle(page, 'page-header-title', 'display')).toBe('flex');
     expect(await probeStyle(page, 'page-header-title', 'alignItems')).toBe('center');
 });
 
-test('page-header: --boxed modifier carries the card surface (homepage, light)', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto('./', { waitUntil: 'load' });
+checkLight(HOME, 'page-header: --boxed modifier carries the card surface (homepage, light)', async (page) => {
     // --boxed must resolve a real card surface (not the transparent default container).
     const bg = await probeStyle(page, 'page-header page-header--boxed', 'backgroundColor');
     expect(bg, `expected a card surface, got: ${bg}`).not.toBe('rgba(0, 0, 0, 0)');
 });
 
-test('page-header: a real consumer adopts the canonical row class (equip-viewer)', async ({ page }) => {
-    await page.goto(pathFor('equip-viewer'), { waitUntil: 'load' });
+check(pathFor('equip-viewer'), 'page-header: a real consumer adopts the canonical row class (equip-viewer)', async (page) => {
     await page.waitForSelector('.header-title-container', { timeout: 15_000 });
     const probe = await page.evaluate(() => {
         const el = document.querySelector('.header-title-container');
@@ -476,8 +449,7 @@ test('page-header: a real consumer adopts the canonical row class (equip-viewer)
 for (const { key, btnId } of [
     { key: 'expression-viewer', btnId: 'info-button' },
 ]) {
-    test(`page-header: ${key} title + action button share one row (no wrap)`, async ({ page }) => {
-        await page.goto(pathFor(key), { waitUntil: 'load' });
+    check(pathFor(key), `page-header: ${key} title + action button share one row (no wrap)`, async (page) => {
         const probe = await page.evaluate((id) => {
             const btn = document.getElementById(id);
             const h1 = document.querySelector('.controls-header h1');
@@ -508,8 +480,7 @@ for (const { key, btnId } of [
 //
 // It regresses the moment anyone reintroduces a band between the navbar and the
 // stage, which is exactly what this round spent its effort deleting.
-test('skin-detail-viewer: nothing but the navbar sits above the art', async ({ page }) => {
-    await page.goto(pathFor('skin-detail-viewer'), { waitUntil: 'load' });
+check(pathFor('skin-detail-viewer'), 'skin-detail-viewer: nothing but the navbar sits above the art', async (page) => {
     const probe = await page.evaluate(() => {
         const ids = ['info-button', 'character-search-input', 'skin-browse-btn'];
         const head = document.querySelector('.sdv-rail-head');
@@ -606,9 +577,8 @@ test('skin-detail-viewer: the drawer handle is hittable and clear of the 일러 
 // filter-bar is a flex row that wraps. Light mode is seeded via localStorage so
 // the --accent-blue assertion hits the deterministic light value (#0071eb).
 
-test('chip canonical: rectangular + accent-blue active fill', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto('./', { waitUntil: 'load' }); // any page — chip.css is global
+checkLight(HOME, 'chip canonical: rectangular + accent-blue active fill', async (page) => {
+    // any page — chip.css is global
     const radius = await probeStyle(page, 'chip', 'border-radius');
     expect(radius, `chip must be rectangular, got: ${radius}`).not.toMatch(/9999?px|1\.25rem|50%/);
     const activeBg = await probeStyle(page, 'chip active', 'background-color');
@@ -625,8 +595,7 @@ test('chip canonical: rectangular + accent-blue active fill', async ({ page }) =
     expect(activeBg, `chip.active must fill accent-blue, got: ${activeBg}`).toBe(accentBlue);
 });
 
-test('filter-bar canonical: flex row that wraps', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'filter-bar canonical: flex row that wraps', async (page) => {
     expect(await probeStyle(page, 'filter-bar', 'display')).toBe('flex');
     expect(await probeStyle(page, 'filter-bar', 'flex-wrap')).toBe('wrap');
 });
@@ -662,17 +631,14 @@ test('chip rarity bridge: a real UR chip fills with the tier colour (shipgirl-st
     expect(chipBg, `UR chip.active must fill --rarity-ur, got: ${chipBg}`).toBe(urToken);
 });
 
-test('chip rarity bridge: delivered to secretary-story (newly opted into rarity.css)', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto(pathFor('secretary-story'), { waitUntil: 'load' });
+checkLight(pathFor('secretary-story'), 'chip rarity bridge: delivered to secretary-story (newly opted into rarity.css)', async (page) => {
     const ssrBg = await probeStyle(page, 'chip chip--rarity rarity-SSR active', 'background-color');
     const ssrToken = await resolveColor(page, 'var(--rarity-ssr)');
     expect(ssrBg, `bridge must resolve --rarity-ssr on secretary-story, got: ${ssrBg}`).toBe(ssrToken);
 });
 
-test('chip rarity bridge: stays opt-in — no rarity leak without rarity.css (homepage)', async ({ page }) => {
-    await page.addInitScript(() => { localStorage.setItem('theme', 'light'); });
-    await page.goto('./', { waitUntil: 'load' });   // homepage does not import rarity.css
+checkLight(HOME, 'chip rarity bridge: stays opt-in — no rarity leak without rarity.css (homepage)', async (page) => {
+    // homepage does not import rarity.css
     const leakedBg = await probeStyle(page, 'chip chip--rarity rarity-UR active', 'background-color');
     const accentBlue = await resolveColor(page, 'var(--accent-blue)');
     // --r is undefined here, so --chip-accent is invalid → .chip.active falls back to --accent-blue.
@@ -685,21 +651,18 @@ test('chip rarity bridge: stays opt-in — no rarity leak without rarity.css (ho
 // .drawer-backdrop to the scrim at --z-drawer-backdrop (997). RED before: no
 // global drawer component (position:static, z-index:auto).
 
-test('drawer: canonical .drawer shell is delivered globally (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'drawer: canonical .drawer shell is delivered globally (homepage)', async (page) => {
     expect(await probeStyle(page, 'drawer', 'position')).toBe('fixed');
     expect(await probeStyle(page, 'drawer', 'zIndex')).toBe('998');
     expect(await probeStyle(page, 'drawer-backdrop', 'zIndex')).toBe('997');
 });
 
-test('drawer: --z-drawer token resolves on the page (homepage)', async ({ page }) => {
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, 'drawer: --z-drawer token resolves on the page (homepage)', async (page) => {
     expect((await bodyVar(page, '--z-drawer'))).toBe('998');
     expect((await bodyVar(page, '--z-drawer-backdrop'))).toBe('997');
 });
 
-test('drawer: a real consumer adopts the canonical class (equip-viewer)', async ({ page }) => {
-    await page.goto(pathFor('equip-viewer'), { waitUntil: 'load' });
+check(pathFor('equip-viewer'), 'drawer: a real consumer adopts the canonical class (equip-viewer)', async (page) => {
     await page.waitForSelector('#detailPanel', { timeout: 15_000 });
     const probe = await page.evaluate(() => {
         const el = document.getElementById('detailPanel');
@@ -713,8 +676,7 @@ test('drawer: a real consumer adopts the canonical class (equip-viewer)', async 
     expect(probe.zIndex).toBe('998');
 });
 
-test('drawer: tracker detail panel uses the canonical drawer', async ({ page }) => {
-    await page.goto(pathFor('shipgirl-tracker'), { waitUntil: 'load' });
+check(pathFor('shipgirl-tracker'), 'drawer: tracker detail panel uses the canonical drawer', async (page) => {
     await page.waitForSelector('#tk-panel', { timeout: 15_000 });
     const probe = await page.evaluate(() => {
         const el = document.getElementById('tk-panel');
@@ -730,8 +692,7 @@ test('drawer: tracker detail panel uses the canonical drawer', async ({ page }) 
 // canonical modal layer). Fixed to var(--z-modal) = 2000 so it stacks correctly
 // with other modals and the z-scale is respected.
 
-test('modal: equip-upgrade matModal sits on the --z-modal token (was hardcoded 1100)', async ({ page }) => {
-    await page.goto(pathFor('equip-upgrade'), { waitUntil: 'load' });
+check(pathFor('equip-upgrade'), 'modal: equip-upgrade matModal sits on the --z-modal token (was hardcoded 1100)', async (page) => {
     // Bespoke path: the .mat-modal-overlay shell now resolves z-index 2000 (--z-modal).
     // Full-migration path: replace this probe with a `.c-modal` presence assertion.
     expect(await probeStyle(page, 'mat-modal-overlay', 'zIndex')).toBe('2000');
@@ -743,8 +704,7 @@ test('modal: equip-upgrade matModal sits on the --z-modal token (was hardcoded 1
 // the wrapper carries .btn-group, each segment carries .btn, and exactly ONE
 // segment holds .is-active in the default (grid) state.
 
-test('tabs fold: shipgirl-info view-toggle adopts the canonical .btn segmented control', async ({ page }) => {
-    await page.goto(pathFor('shipgirl-info'), { waitUntil: 'load' });
+check(pathFor('shipgirl-info'), 'tabs fold: shipgirl-info view-toggle adopts the canonical .btn segmented control', async (page) => {
     await page.waitForSelector('#gridViewBtn', { timeout: 15_000 });
     const probe = await page.evaluate(() => {
         const grid = document.getElementById('gridViewBtn');
@@ -768,8 +728,7 @@ test('tabs fold: shipgirl-info view-toggle adopts the canonical .btn segmented c
 // shipgirl-info.cards.css adopted --overlay-06/40/60/intense. Assert the tokens
 // resolve to their exact literal value on the page (no local override drift). The
 // values are theme-invariant, so this holds in the default (dark) theme too.
-test('4a: overlay ladder tokens resolve to their literal on shipgirl-info', async ({ page }) => {
-    await page.goto(pathFor('shipgirl-info'), { waitUntil: 'load' });
+check(pathFor('shipgirl-info'), '4a: overlay ladder tokens resolve to their literal on shipgirl-info', async (page) => {
     const v = async (expr) => (await resolveColor(page, expr)).replace(/\b0(\.\d)/g, '$1');
     expect(await v('var(--overlay-40)')).toBe('rgba(0, 0, 0, .4)');
     expect(await v('var(--overlay-60)')).toBe('rgba(0, 0, 0, .6)');
@@ -779,8 +738,7 @@ test('4a: overlay ladder tokens resolve to their literal on shipgirl-info', asyn
 
 // 4a: minted tokens are NOT locally overridden on overrider/accent pages.
 for (const sub of ['island/', 'expression-viewer', 'sim-weapon']) {
-    test(`4a: overlay/highlight ladder resolves cleanly on ${sub}`, async ({ page }) => {
-        await page.goto(pathFor(sub), { waitUntil: 'load' });
+    check(pathFor(sub), `4a: overlay/highlight ladder resolves cleanly on ${sub}`, async (page) => {
         const v = async (e) => (await resolveColor(page, e)).replace(/\b0(\.\d)/g, '$1');
         expect(await v('var(--overlay-40)')).toBe('rgba(0, 0, 0, .4)');
         expect(await v('var(--highlight-85)')).toBe('rgba(255, 255, 255, .85)');
@@ -789,36 +747,28 @@ for (const sub of ['island/', 'expression-viewer', 'sim-weapon']) {
 
 // --- Phase 4b: minted flipping alpha tokens (electric-blue light / blurple dark) ---
 for (const [theme, rgb] of [['light', '0, 113, 235'], ['dark', '114, 137, 218']]) {
-    test(`4b: --primary-alpha-25/40/50 resolve ${rgb} in ${theme}`, async ({ page }) => {
-        await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
-        await page.goto('./', { waitUntil: 'load' });
+    check(HOME, `4b: --primary-alpha-25/40/50 resolve ${rgb} in ${theme}`, async (page) => {
         for (const stop of ['--primary-alpha-25', '--primary-alpha-40', '--primary-alpha-50']) {
             expect(await bodyVar(page, stop), stop).toContain(rgb);
         }
-    });
+    }, theme);
 }
 
 // 4b #3: the active nav-link glow must track the theme (dark-block already flips
 // its fill+border; the box-shadow was the orphaned electric-blue literal).
-test('4b #3: .nav-links.active glow is blurple in dark', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
-    await page.goto('./', { waitUntil: 'load' });
+check(HOME, '4b #3: .nav-links.active glow is blurple in dark', async (page) => {
     expect(await probeStyle(page, 'nav-links active', 'boxShadow')).toContain('114, 137, 218');
-});
+}, 'dark');
 
 // 4b #9: the active-ship outline must match its sibling .global-search-item.active
 // (which already uses var(--primary-alpha-30)) — electric-blue in light, not blurple.
-test('4b #9: .global-search-ship.active outline is electric-blue in light', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('theme', 'light'));
-    await page.goto(pathFor('shipgirl-stats'), { waitUntil: 'load' });
+checkLight(pathFor('shipgirl-stats'), '4b #9: .global-search-ship.active outline is electric-blue in light', async (page) => {
     expect(await probeStyle(page, 'global-search-ship active', 'outlineColor')).toContain('0, 113, 235');
 });
 
 // 4b #11: the floating back-to-tabs button was missed by child-story's dark pass
 // (white-glass bg on a dark page). --bg-glass flips it to black-glass in dark.
-test('4b #11: #back-to-tabs background is dark-glass in dark', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
-    await page.goto(pathFor('tb-story'), { waitUntil: 'load' });
+check(pathFor('tb-story'), '4b #11: #back-to-tabs background is dark-glass in dark', async (page) => {
     const bg = await page.evaluate(() => {
         const el = document.createElement('div');
         el.id = 'back-to-tabs';
@@ -828,16 +778,14 @@ test('4b #11: #back-to-tabs background is dark-glass in dark', async ({ page }) 
         return v;
     });
     expect(bg).toContain('0, 0, 0'); // rgba(0, 0, 0, 0.95)
-});
+}, 'dark');
 
 // 4b #12: collapsing the .lightbox-modal light/dark pair to var(--bg-glass) must
 // preserve both theme values (white-glass light, black-glass dark).
 for (const [theme, rgb] of [['light', '255, 255, 255'], ['dark', '0, 0, 0']]) {
-    test(`4b #12: .lightbox-modal background unchanged in ${theme}`, async ({ page }) => {
-        await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
-        await page.goto(pathFor('expression-viewer'), { waitUntil: 'load' });
+    check(pathFor('expression-viewer'), `4b #12: .lightbox-modal background unchanged in ${theme}`, async (page) => {
         expect(await probeStyle(page, 'lightbox-modal', 'backgroundColor')).toContain(rgb);
-    });
+    }, theme);
 }
 
 // Base text color is NOT global: global.base.css sets only background + margin,
@@ -861,8 +809,7 @@ for (const [label, selector] of [
     ['drawer title', '#bossDetailTitle'],
     ['drawer stat value', '.boss-row-stats dd'],
 ]) {
-    test(`boss-viewer ${label} resolves --text-primary, not the UA default`, async ({ page }) => {
-        await page.goto(`${pathFor('boss-viewer')}?boss=wuzang`, { waitUntil: 'load' });
+    check(`${pathFor('boss-viewer')}?boss=wuzang`, `boss-viewer ${label} resolves --text-primary, not the UA default`, async (page) => {
         await page.waitForSelector('#bossDetailPanel.open');
         const got = await readableColor(page, selector);
         expect(got, `${selector} is missing`).not.toBeNull();
@@ -896,3 +843,19 @@ test('visual-log: an empty log collapses, a filled one still renders (sim-weapon
     expect(probe.filledH, 'a real log line must still render').toBeGreaterThan(0);
     expect(probe.filledW).toBeGreaterThan(0);
 });
+
+// One load per page and theme; every check above is still its own test. After a failure
+// Playwright starts a fresh worker, so the rest of the group gets a newly loaded page.
+for (const [name, { path, theme, checks }] of groups) {
+    test.describe(name, () => {
+        test.describe.configure({ mode: 'default' }); // keep the group in one worker
+        let page;
+        test.beforeAll(async ({ browser }) => {
+            page = await browser.newPage();
+            if (theme) await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
+            await page.goto(path, { waitUntil: 'load' });
+        });
+        test.afterAll(() => page?.close());
+        for (const { title, read } of checks) test(title, () => read(page));
+    });
+}
