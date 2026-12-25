@@ -33,6 +33,16 @@ test('default list, search, and selection render memories', async ({ page }) => 
     expect(await page.locator('.story-search-memory').count()).toBe(total);
 });
 
+test('a name typed before the index arrives still opens its memories', async ({ page }) => {
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route('**/story_actor_index.json', async (route) => { await gate; await route.continue(); });
+    await page.goto(PAGE);
+    await page.fill('#ship-search', '엔터프라이즈');
+    release();
+    await expect(page.locator('.story-search-results-title')).toContainText('엔터프라이즈');
+});
+
 test('?gid= restores a selection and highlights it in the list', async ({ page }) => {
     await page.goto(`${PAGE}?gid=10706`);
     await expect(page.locator('.story-search-results-title')).toContainText('엔터프라이즈');
