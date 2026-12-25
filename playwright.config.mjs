@@ -18,6 +18,9 @@ export default defineConfig({
     // below, instead of letting the whole suite silently test the dev pipeline.
     globalSetup: './tests/smoke/assert-built-server.mjs',
     fullyParallel: true,
+    // The default (half the cores) opened 16 browsers and 328 processes on the dev
+    // machine and was no faster than 8. CI keeps Playwright's own default.
+    workers: process.env.CI ? undefined : 8,
     forbidOnly: !!process.env.CI,
     // One retry absorbs transient flake (slow first paint, OS hiccup);
     // a page that genuinely fails to boot still blocks the deploy.
