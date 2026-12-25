@@ -48,6 +48,7 @@
 
 .patch-notes-content {
   flex-grow: 1;
+  overflow-y: auto;
 }
 
 .patch-notes-content ul {
@@ -277,6 +278,7 @@ body.dark-mode .patch-notes-content ul {
   content: "";
   position: absolute;
   inset: 0;
+  pointer-events: none;
   background: linear-gradient(
     135deg,
     var(--primary-alpha-10),
