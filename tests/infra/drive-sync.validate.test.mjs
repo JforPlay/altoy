@@ -66,6 +66,13 @@ test('a synced key with no validator entry is accepted (size-capped only)', () =
     assert.equal(validateSyncedValue('some-future-synced-key', 'x'.repeat(MAX_VALUE_BYTES + 1)), false);
 });
 
+test('육성트래커 lists sync and summarize', () => {
+    const raw = '{"v":1,"d":{"lists":[{"id":"a","name":"1함대","gids":["10102"]}],"filters":[]}}';
+    assert.ok(validateSyncedValue('shipgirlTrackerLists', raw));
+    assert.deepEqual(summarize({ shipgirlTrackerLists: raw }), ['함순이 목록 1개']);
+    assert.deepEqual(summarize({ shipgirlTrackerLists: '{"v":1,"d":{"lists":[],"filters":[]}}' }), []);
+});
+
 test('한해 돌아보기 picks sync and summarize across years', () => {
     assert.ok(SYNCED_KEYS.has('recapPicks'));
     assert.ok(validateSyncedValue('recapPicks', '{"v":1,"d":{"2026":["U03"]}}'));

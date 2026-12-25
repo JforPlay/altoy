@@ -5,7 +5,7 @@
    vertical placement via hooks so section-themed drawers (birthday =
    --calendar-*; below-navbar) keep their look. Backdrop converges to the
    Modal.astro scrim (blur 4px). Toggle: .drawer.open + .drawer-backdrop.visible.
-   Consumers: shipgirl-tracker (.st-drawer), shipgirl-birthday (.upcoming-panel),
+   Consumers: shipgirl-tracker (.tk-panel, .drawer--sheet), shipgirl-birthday (.upcoming-panel),
    equip-viewer (.equip-detail-panel), story reader settings (.reader-settings,
    + .drawer--sheet: a bottom sheet on phones). Exceptions (bespoke): dorm (docked desktop
    + bottom-peek mobile), see dev/active/2026-06-17-css-wave3-interactive-design.md.

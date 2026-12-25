@@ -1,6 +1,6 @@
 /* ==========================================================================
    SHIPGIRL TRACKER — SCORES
-   Score tables rendered inside #score-modal-body
+   Score tables rendered inside #score-modal by tracker-scores.js
    ========================================================================== */
 
 /* --- Score Table Wrapper --- */
@@ -216,3 +216,12 @@ body.dark-mode .score-table-wrapper::before {
   opacity: 0.5;
 }
 
+/* --- Phones --- */
+
+@media (max-width: 768px) {
+  .faction-level-row { gap: 6px; }
+  .faction-level-card { min-width: 0; padding: 8px; }
+  .faction-bonus-table { font-size: 0.7rem; }
+  .faction-bonus-table th { font-size: 0.65rem; padding: 4px 5px; }
+  .faction-bonus-table td { font-size: 0.7rem; padding: 4px 5px; }
+}

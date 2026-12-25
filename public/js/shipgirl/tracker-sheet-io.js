@@ -4,7 +4,7 @@
  * lifecycle; all parsing/mapping lives in the pure tracker-sheet-codec.js, and
  * applying goes back through the page's own whole-store-replaced path.
  *
- * Kept out of shipgirl-tracker.js, which is already ~2,300 lines.
+ * Loaded by shipgirl-tracker.js the first time the menu item is used.
  *
  * SECURITY: everything shown in the preview comes from a pasted file — ship
  * names, memos, error text quoting the offending cell. It is rendered with
@@ -21,10 +21,10 @@ const PREVIEW_PROBLEM_LIMIT = 50;
  * @param {() => {progress: object, investment: object}} ctx.getStores - current state
  * @param {(next: {progress: object, investment: object}) => void} ctx.onApply
  *   Receives fresh store objects; the page persists + re-renders from these.
+ * @returns {(() => void)|null} opens the modal
  */
 export function setupSheetImport(ctx) {
     const els = {
-        openBtn: document.getElementById('sheet-import-btn'),
         modal: document.getElementById('sheet-modal'),
         file: document.getElementById('sheet-file'),
         paste: document.getElementById('sheet-paste'),
@@ -32,14 +32,10 @@ export function setupSheetImport(ctx) {
         preview: document.getElementById('sheet-preview'),
         applyBtn: document.getElementById('sheet-apply-btn'),
     };
-    // The modal is markup opt-in: a page without it simply has no import.
-    if (!els.openBtn || !els.modal) return;
-    // But a PARTIAL adoption is a markup bug, not an opt-out — say so instead of
-    // throwing on the first click.
     const missing = Object.entries(els).filter(([, el]) => !el).map(([key]) => key);
     if (missing.length) {
         console.error(`[tracker-sheet-io] 시트 모달 마크업 누락: ${missing.join(', ')}`);
-        return;
+        return null;
     }
 
     setupModal('sheet-modal');
@@ -153,11 +149,6 @@ export function setupSheetImport(ctx) {
         }
     }
 
-    els.openBtn.addEventListener('click', () => {
-        openModal('sheet-modal');
-        ensureShips();
-    });
-
     els.paste.addEventListener('input', previewDebounced);
 
     els.file.addEventListener('change', async () => {
@@ -191,4 +182,8 @@ export function setupSheetImport(ctx) {
     });
 
     resetPreview();
+    return () => {
+        openModal('sheet-modal');
+        ensureShips();
+    };
 }

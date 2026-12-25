@@ -6,14 +6,6 @@
   "findings": {
     "multiModuleRoutes": [
       {
-        "id": "multi-module-route:src/pages/shipgirl/shipgirl-tracker.astro",
-        "path": "src/pages/shipgirl/shipgirl-tracker.astro",
-        "modules": [
-          "/js/shipgirl/shipgirl-tracker-utils.js",
-          "/js/shipgirl/shipgirl-tracker.js"
-        ]
-      },
-      {
         "id": "multi-module-route:src/pages/story-viewer/event-story.astro",
         "path": "src/pages/story-viewer/event-story.astro",
         "modules": [

@@ -224,3 +224,20 @@ export function applyMaskChange(mask, cap, changedType, nowChecked) {
     if (changedType === 'get' && !nowChecked) c = 0;
     return { mask: m, cap: c };
 }
+
+/**
+ * One press on a 보유 / 풀돌 / 120 / 125 button. Each is a toggle over what it shows:
+ * 125 off leaves 120, 120 off clears 125 with it, 보유 off clears everything.
+ * 풀돌 is only added when a ship climbs into Lv120 from below; a ship already there
+ * keeps whatever 풀돌 it had (same rule as stepRung).
+ * @param {'get'|'upgrade'|'120'|'125'} step
+ */
+export function toggleStep(mask, cap, step) {
+    const rung = progressRung(mask, cap);
+    if (step === 'get') return rung > 0 ? { mask: 0, cap: 0 } : { mask: mask | GET, cap: 0 };
+    if (step === 'upgrade') return { mask: mask & UPGRADE ? mask & ~UPGRADE : mask | UPGRADE | GET, cap };
+    const target = step === '125' ? (rung >= 3 ? 4 : 5) : (rung >= 2 ? 0 : 4);
+    const next = applyCapChange(mask | GET, target);
+    if (rung >= 2) next.mask = (next.mask & ~UPGRADE) | (mask & UPGRADE);
+    return next;
+}

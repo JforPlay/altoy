@@ -1,144 +1,237 @@
 /**
- * Deep-polish regressions guard for /shipgirl/shipgirl-tracker/:
- * 320px action visibility, no horizontal overflow, drawer below navbar,
- * direct status-menu selection + focus return, view-switch state
- * preservation, desktop sticky stacking.
+ * Layout and state guard for /shipgirl/shipgirl-tracker/: no horizontal overflow,
+ * every action reachable at 320px, only nearby cards drawn, the detail panel, the
+ * 스작/호감작 menu, the 풀돌 rule and the facet filters.
  */
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
 
-test.describe.configure({ mode: 'serial' });
 test.setTimeout(60_000);
 
 const TRACKER_PATH = PAGE_CATALOG.find(({ key }) => key === 'SHIPGIRL_TRACKER')?.path;
 if (!TRACKER_PATH) throw new Error('shipgirl-tracker-polish: SHIPGIRL_TRACKER missing from PAGE_CATALOG');
 
-async function boot(page, viewport) {
-    if (viewport) await page.setViewportSize(viewport);
+const cards = (page) => page.locator('#ship-list-container .ship-card');
+const setView = (page, view) => page.locator(`#view-group [data-key="${view}"]`).click();
+
+async function boot(page, viewport = { width: 1440, height: 900 }) {
+    await page.setViewportSize(viewport);
     await page.goto(TRACKER_PATH);
-    await expect(page.locator('#ship-list-container .ship-card').first()).toBeVisible();
+    await expect(cards(page).first()).toBeVisible();
 }
 
-function bodyOverflow(page) {
-    return page.evaluate(() =>
-        document.documentElement.scrollWidth - document.documentElement.clientWidth);
-}
-
-test('no horizontal overflow at reviewed widths', async ({ page }) => {
+test('no horizontal overflow at reviewed widths, in every view', async ({ page }) => {
     for (const width of [1440, 1024, 768, 390, 320]) {
         await boot(page, { width, height: 900 });
-        expect(await bodyOverflow(page), `${width}px`).toBeLessThanOrEqual(0);
-        // 요약 is the one full-bleed layout — the other two are width-capped —
-        // and its 지표 bar wraps rather than shrinking, so it gets its own read.
-        // The view is a stored pref, so the previous width left it on 요약:
-        // cycle rather than assuming one click lands there.
-        const container = page.locator('#ship-list-container');
-        for (let i = 0; i < 3 && await container.getAttribute('data-view') !== 'wall'; i++) {
-            await page.locator('#view-toggle-btn').click();
+        for (const view of ['cards', 'ledger', 'wall']) {
+            await setView(page, view);
+            await expect(page.locator('#ship-list-container')).toHaveAttribute('data-view', view);
+            const over = await page.evaluate(() => {
+                const main = document.getElementById('tk-main');
+                return Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, main.scrollWidth - main.clientWidth);
+            });
+            expect(over, `${width}px ${view}`).toBeLessThanOrEqual(0);
         }
-        await expect(container).toHaveAttribute('data-view', 'wall');
-        expect(await bodyOverflow(page), `${width}px wall`).toBeLessThanOrEqual(0);
     }
 });
 
-test('320px: all toolbar actions visible, name track non-zero', async ({ page }) => {
+test('320px: title and actions are visible and do not overlap', async ({ page }) => {
     await boot(page, { width: 320, height: 800 });
-    for (const id of ['view-toggle-btn', 'filter-drawer-btn', 'score-modal-btn', 'goal-modal-btn']) {
+    const title = await page.locator('.tk-title h1').boundingBox();
+    for (const id of ['score-modal-btn', 'goal-modal-btn', 'more-btn', 'filter-btn', 'view-group']) {
         const box = await page.locator(`#${id}`).boundingBox();
         expect(box, id).not.toBeNull();
         expect(box.x, id).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width, id).toBeLessThanOrEqual(320);
+        expect(box.y >= title.y + title.height || box.x >= title.x + title.width, `${id} clears the title`).toBe(true);
     }
-    const name = await page.locator('.ship-card .lr-nm-text').first().boundingBox();
-    expect(name.width).toBeGreaterThan(40);
 });
 
-test('drawer header and close sit below the navbar and close by pointer', async ({ page }) => {
-    await boot(page, { width: 1440, height: 900 });
-    await page.locator('#filter-drawer-btn').click();
-    const close = page.locator('#filter-drawer .st-drawer-close');
-    await expect(close).toBeVisible();
-    const navH = await page.evaluate(() =>
-        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navbar-height')) || 65);
-    const box = await close.boundingBox();
-    expect(box.y).toBeGreaterThanOrEqual(navH - 1);
-    await close.click();
-    await expect(page.locator('#filter-drawer')).not.toHaveClass(/open/);
+test('only cards near the viewport are drawn, and scrolling draws the rest', async ({ page }) => {
+    await boot(page);
+    const total = Number((await page.locator('#shown-count').textContent()).replace(/\D/g, ''));
+    expect(total).toBeGreaterThan(800);
+    expect(await cards(page).count()).toBeLessThan(100);
+    const heightBefore = await page.locator('#tk-main').evaluate((el) => el.scrollHeight);
+    await page.locator('#tk-main').evaluate((el) => el.scrollTo(0, 5000));
+    await expect.poll(() => cards(page).count()).toBeGreaterThan(48);
+    // The spacer already held the full height, so the scrollbar did not jump.
+    const heightAfter = await page.locator('#tk-main').evaluate((el) => el.scrollHeight);
+    expect(Math.abs(heightAfter - heightBefore) / heightBefore).toBeLessThan(0.05);
+});
+
+test('detail panel opens below the navbar, saves the memo and returns focus', async ({ page }) => {
+    await boot(page);
+    const first = cards(page).first();
+    await first.locator('[data-action="memo"]').click();
+    const panel = page.locator('#tk-panel');
+    await expect(panel).toHaveClass(/open/);
+    await expect(page.locator('#tk-memo')).toBeFocused();
+    const navH = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navbar-height')) || 65);
+    expect((await panel.boundingBox()).y).toBeGreaterThanOrEqual(navH - 1);
+
+    await page.fill('#tk-memo', '<b>다음 이벤트</b>');
+    await page.keyboard.press('Escape');
+    await expect(panel).not.toHaveClass(/open/);
+    await expect(first.locator('[data-action="memo"]')).toContainText('<b>다음 이벤트</b>'); // literal text
+    await expect(first.locator('[data-action="open"]').first()).toBeFocused();
+    await page.reload();
+    await expect(cards(page).first().locator('[data-action="memo"]')).toContainText('다음 이벤트');
 });
 
 test('status menu selects an exact value and returns focus', async ({ page }) => {
-    await boot(page, { width: 1440, height: 900 });
-    const chip = page.locator('.ship-card [data-action="aff"]').first();
-    await chip.click();
+    await boot(page);
+    const aff = cards(page).first().locator('[data-action="aff"]');
+    await aff.click();
     const menu = page.locator('.st-status-menu');
     await expect(menu).toBeVisible();
     await menu.locator('[data-value="2"]').click();
-    await expect(page.locator('.ship-card [data-action="aff"]').first()).toContainText('100 완료');
-    await expect(page.locator('.ship-card [data-action="aff"]').first()).toBeFocused();
+    await expect(aff).toContainText('100 완료');
+    await expect(aff).toBeFocused();
 });
 
-test('cards is the default view and switching preserves state', async ({ page }) => {
-    await boot(page, { width: 1440, height: 900 });
+test('cards is the default view and switching keeps the records', async ({ page }) => {
+    await boot(page);
     await expect(page.locator('#ship-list-container')).toHaveAttribute('data-view', 'cards');
-    // stat bonuses read on the card face, not behind the detail toggle
-    await expect(page.locator('.ship-card .lr-stats').first()).toBeVisible();
-    const toggle = page.locator('.ship-card .lr-detail-toggle').first();
-    await toggle.click();
-    await expect(page.locator('.ship-card .lr-detail').first()).toBeVisible();
-
-    await page.locator('.ship-card [data-type="get"]').first().check();
-    // The toggle cycles 카드 → 요약 → 목록; state has to survive both hops,
-    // since all three are presentations of one card DOM.
-    await page.locator('#view-toggle-btn').click();
-    await expect(page.locator('#ship-list-container')).toHaveAttribute('data-view', 'wall');
-    await page.locator('#view-toggle-btn').click();
-    await expect(page.locator('#ship-list-container')).toHaveAttribute('data-view', 'ledger');
-    await expect(page.locator('.ship-card [data-type="get"]').first()).toBeChecked();
+    const get = cards(page).first().locator('[data-key="get"]');
+    await get.click();
+    await expect(get).toBeFocused(); // the button was repainted under the pointer
+    await expect(page.locator('#owned-count')).toHaveText('1');
+    await setView(page, 'wall');
+    await expect(cards(page).first()).toHaveAttribute('data-wall', '1');
+    await setView(page, 'ledger');
+    await expect(cards(page).first().locator('[data-key="get"]')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('sticky surface and ledger head do not overlap on desktop', async ({ page }) => {
-    await boot(page, { width: 1440, height: 900 });
-    // cards -> wall -> ledger (the toggle cycles all three views)
-    await page.locator('#view-toggle-btn').click();
-    await page.locator('#view-toggle-btn').click();
-    await expect(page.locator('#ledger-head')).toBeVisible();
-    await page.mouse.wheel(0, 1500);
-    await page.waitForTimeout(300);
-    const surface = await page.locator('.st-control-surface').boundingBox();
-    const head = await page.locator('#ledger-head').boundingBox();
-    expect(head.y).toBeGreaterThanOrEqual(surface.y + surface.height - 1);
+test('unchecking 풀돌 leaves Lv120 standing, also after a reload', async ({ page }) => {
+    // META / UR / research ships reach Lv120 without 한계돌파.
+    await boot(page);
+    const step = (key) => cards(page).first().locator(`[data-key="${key}"]`);
+    await step('120').click();
+    await expect(step('upgrade')).toHaveAttribute('aria-pressed', 'true'); // forward rule
+    await step('upgrade').click();
+    for (let round = 0; round < 2; round++) {
+        await expect(step('upgrade')).toHaveAttribute('aria-pressed', 'false');
+        await expect(step('120')).toHaveAttribute('aria-pressed', 'true');
+        await page.reload();
+        await expect(cards(page).first()).toBeVisible();
+    }
 });
 
-test('호감작 filter ORs its selected values', async ({ page }) => {
-    await boot(page, { width: 1440, height: 900 });
+test('bulk check asks first and touches only what is shown', async ({ page }) => {
+    await boot(page);
+    await page.fill('#search-bar', '라피,');
+    await expect(page.locator('#shown-count')).toHaveText('1');
+    await page.locator('#more-btn').click();
+    await page.locator('.tk-pop [data-pop="level"]').click();
+    await expect(page.locator('#modal-text')).toContainText('1척');
+    await expect(page.locator('#owned-count')).toHaveText('0');
+    await page.locator('#modal-confirm-btn').click();
+    await expect(page.locator('#owned-count')).toHaveText('1');
+    await expect(cards(page).first().locator('[data-key="120"]')).toHaveAttribute('aria-pressed', 'true');
+});
 
-    // Seed three known 호감작 states on real gids: 1 × 100 예정, 2 × 100 완료.
-    // Without a seed the counts are all zero and the sum assertion is vacuous.
-    const ids = await page.locator('#ship-list-container .ship-card')
-        .evaluateAll(cards => cards.slice(0, 3).map(c => c.dataset.shipId));
-    expect(ids).toHaveLength(3);
+test('점수판 and 연구 목표 load on first use', async ({ page }) => {
+    await boot(page);
+    await cards(page).nth(5).locator('[data-key="get"]').click();
+    await page.locator('#score-modal-btn').click();
+    await expect(page.locator('#fleet-tech-container table')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.locator('#goal-modal-btn').click();
+    await expect(page.locator('#goal-modal .goal-card')).toBeVisible();
+});
+
+test('a facet ORs its values and a chip removes just one', async ({ page }) => {
+    await boot(page);
+    const ids = await cards(page).evaluateAll((els) => els.slice(0, 3).map((c) => c.dataset.shipId));
     await page.evaluate(([a, b, c]) => {
-        localStorage.setItem('shipgirlInvestment', JSON.stringify({
-            v: 1, d: { [a]: { aff: 1 }, [b]: { aff: 2 }, [c]: { aff: 2 } },
-        }));
-        localStorage.removeItem('shipgirlTrackerFilters');
+        localStorage.setItem('shipgirlInvestment', JSON.stringify({ v: 1, d: { [a]: { aff: 1 }, [b]: { aff: 2 }, [c]: { aff: 2 } } }));
     }, ids);
     await boot(page);
+    const count = page.locator('#shown-count');
+    await page.locator('#filter-facets summary[data-key="aff"]').click();
+    await page.locator('#filter-facets [data-key="aff:1"]').click(); // 100 예정
+    await expect(count).toHaveText('1');
+    await page.locator('#filter-facets [data-key="aff:2"]').click(); // 100 완료
+    await expect(count).toHaveText('3'); // the union, not the last click
+    await expect(page.locator('#filter-chips .tk-chip')).toHaveCount(2);
+    await page.locator('#filter-chips .tk-chip').first().click();
+    await expect(count).toHaveText('2');
+});
 
-    await page.locator('#filter-drawer-btn').click();
-    const count = page.locator('#drawer-count');
-    const planned = page.locator('#aff-filter .chip[data-value="1"]');   // 100 예정
-    const done = page.locator('#aff-filter .chip[data-value="2"]');      // 100 완료
+test('filter groups remember being folded or opened', async ({ page }) => {
+    await boot(page);
+    const group = (key) => page.locator(`#filter-facets details:has(> summary[data-key="${key}"])`);
+    await expect(page.locator('#filter-facets details').first()).toHaveAttribute('data-facets', 'getAttr');
+    await group('getAttr').locator('summary').click();   // folded by default
+    await group('rarities').locator('summary').press('Enter'); // open by default
+    for (let round = 0; round < 2; round++) {
+        await expect(group('getAttr')).toHaveAttribute('open', '');
+        await expect(group('rarities')).not.toHaveAttribute('open');
+        await page.reload();
+        await expect(cards(page).first()).toBeVisible();
+    }
+});
 
-    await planned.click();
-    await expect(count).toHaveText('1척');
-    await done.click();
-    await expect(count).toHaveText('3척');           // the union, not the last click
-    await expect(page.locator('#filter-chips .st-chip')).toHaveCount(2);
+test('desktop: the sidebar folds, stays folded and still says what is applied', async ({ page }) => {
+    await boot(page);
+    const btn = page.locator('#side-btn');
+    const side = page.locator('#tk-side-body');
+    const place = await btn.boundingBox();
+    await page.locator('#filter-facets [data-key="rarities:SR"]').click();
+    await page.locator('#tk-main').evaluate((el) => el.scrollTo(0, 3000));
+    await btn.click();
+    await expect(side).toBeHidden();
+    await expect(btn).toBeFocused();
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    expect(await btn.boundingBox()).toEqual(place); // same spot: fold and unfold without moving the pointer
+    await expect(page.locator('#rail-badge')).toHaveText('1');
+    // The new width is filled with cards, not left short.
+    await expect.poll(() => page.evaluate(() => document.getElementById('tk-spacer').getBoundingClientRect().top > innerHeight)).toBe(true);
+    await page.reload();
+    await expect(cards(page).first()).toBeVisible();
+    await expect(side).toBeHidden();
+    await page.locator('.tk-rail [data-key="filters"]').click();
+    await expect(side).toBeVisible();
+    await expect(page.locator('#tk-side-filters h2')).toBeInViewport();
+    await expect(btn).toBeFocused();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+});
 
-    // Removing one chip leaves the other filter standing (chips row sits under
-    // the drawer backdrop, so close the drawer first).
-    await page.locator('#filter-drawer .st-drawer-close').click();
-    await page.locator('#filter-chips .st-chip').first().click();
-    await expect(count).toHaveText('2척');
+test('jumping past the drawn cards stays where it was asked to go', async ({ page }) => {
+    await boot(page);
+    const main = page.locator('#tk-main');
+    await main.evaluate((el) => el.scrollTo(0, 5000));
+    await expect.poll(() => page.evaluate(() => document.getElementById('tk-spacer').getBoundingClientRect().top > innerHeight)).toBe(true);
+    expect(await main.evaluate((el) => el.scrollTop)).toBe(5000);
+    expect(await cards(page).count()).toBeLessThan(200);
+});
+
+test('folding the sidebar keeps the card being looked at in view', async ({ page }) => {
+    await boot(page);
+    await page.locator('#tk-main').evaluate((el) => el.scrollTo(0, 3000));
+    await expect.poll(() => page.evaluate(() => document.getElementById('tk-spacer').getBoundingClientRect().top > innerHeight)).toBe(true);
+    const topCard = () => page.evaluate(() => {
+        const edge = document.getElementById('tk-tools').getBoundingClientRect().bottom;
+        const el = [...document.querySelectorAll('.ship-card')].find((c) => c.getBoundingClientRect().bottom > edge);
+        return el.dataset.shipId;
+    });
+    const gid = await topCard();
+    await page.locator('#side-btn').click();
+    await page.waitForTimeout(300);
+    const box = await page.locator(`.ship-card[data-ship-id="${gid}"]`).boundingBox();
+    expect(box.y + box.height).toBeGreaterThan(150);
+    expect(box.y).toBeLessThan(900);
+});
+
+test('phone: the filter sheet filters and closes back to the results', async ({ page }) => {
+    await boot(page, { width: 390, height: 844 });
+    await expect(page.locator('#tk-side')).toBeHidden();
+    await page.locator('#filter-btn').click();
+    await expect(page.locator('#tk-side')).toBeVisible();
+    await page.locator('#filter-facets [data-key="rarities:UR"]').click();
+    await page.locator('#show-results').click();
+    await expect(page.locator('#tk-side')).toBeHidden();
+    await expect(page.locator('#filter-badge')).toHaveText('1');
+    await expect(cards(page).first()).toHaveClass(/rarity-UR/);
 });

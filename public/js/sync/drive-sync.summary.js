@@ -31,6 +31,13 @@ function countInvestment(raw) {
     return count > 0 ? `함순이 ${count}명 육성 기록` : '';
 }
 
+function countTrackerLists(raw) {
+    const d = tryParse(raw)?.d;
+    const lists = Array.isArray(d?.lists) ? d.lists.length : 0;
+    const filters = Array.isArray(d?.filters) ? d.filters.length : 0;
+    return [lists && `함순이 목록 ${lists}개`, filters && `저장한 필터 ${filters}개`].filter(Boolean).join(', ');
+}
+
 function describeGoal(raw) {
     if (!raw || typeof raw !== 'string') return '';
     return `목표 함순이: ${raw}`;
@@ -138,6 +145,7 @@ const SUMMARIZERS = {
     shipgirlTrackerSelectedGoal: describeGoal,
     researchTrackerPinned: countPinned,
     shipgirlInvestment: countInvestment,
+    shipgirlTrackerLists: countTrackerLists,
     secretaryStoryCompletion: countSecretaryCompletion,
     storyReadLog: countReadLog,
     skinCollection: countCollection,

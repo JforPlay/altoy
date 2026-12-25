@@ -1,0 +1,39 @@
+/* ==========================================================================
+   SHIPGIRL TRACKER — DETAIL PANEL
+   Content of #tk-panel (shell: components/drawer.css). Strip, tiles and bonus rows
+   come from shipgirl-tracker.cards.css.
+   ========================================================================== */
+.tk-panel { --drawer-top: var(--tk-nav); --drawer-height: calc(100% - var(--tk-nav)); --drawer-width: 23rem; --drawer-bg: var(--bg-secondary); color: var(--text-primary); font-size: 0.875rem; line-height: 1.5; }
+.tk-panel-head { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--tk-hair); }
+.tk-panel-head b { min-width: 0; overflow: hidden; font-size: 1.15rem; text-overflow: ellipsis; white-space: nowrap; }
+.tk-panel-head button { margin-left: auto; padding: 4px 8px; border: 0; background: none; font-size: 1rem; }
+.tk-panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 18px 24px; }
+.tk-panel .who { display: flex; align-items: center; gap: 13px; }
+.tk-panel .who > img { width: 72px; height: 72px; border-radius: var(--radius-lg); box-shadow: 0 0 0 2px var(--r); }
+.tk-panel .who small { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 0.8rem; }
+.tk-panel .tk-marks { margin-top: 4px; }
+.tk-panel .tk-marks button { width: 32px; height: 32px; font-size: 0.9rem; background: var(--tk-soft); }
+.tk-panel h3 { display: flex; justify-content: space-between; margin: 18px 0 7px; font-size: 0.8rem; font-weight: 700; color: var(--text-primary); }
+.tk-panel h3 label { font-weight: inherit; }
+.tk-panel .tk-strip { margin-bottom: 7px; }
+.tk-panel .goal { margin: 0 0 9px; font-size: 0.8rem; color: var(--text-secondary); }
+.tk-panel .tk-bonus > div { align-items: baseline; white-space: normal; font-size: 0.8rem; }
+.tk-panel .tk-bonus > div > span:nth-child(2) { flex: none; }
+.tk-panel .tk-bonus .hulls { display: inline; margin-left: 4px; color: var(--text-secondary); word-break: keep-all; overflow-wrap: anywhere; }
+.tk-panel .lists { display: flex; flex-wrap: wrap; gap: 6px; }
+.tk-panel .lists button { max-width: 100%; overflow: hidden; padding: 5px 10px; border: 1px solid var(--tk-hair); border-radius: var(--radius-md); background: none; font-size: 0.78rem; text-overflow: ellipsis; white-space: nowrap; }
+.tk-panel .lists button:hover { border-color: var(--primary-color); }
+.tk-panel .lists i { margin-right: 6px; font-size: 0.65rem; color: var(--text-secondary); }
+.tk-panel .lists .on { border-color: transparent; background: var(--primary-alpha-20); color: var(--accent-blue-text); font-weight: 700; }
+.tk-panel .lists .on i { color: inherit; }
+.tk-panel textarea { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid var(--tk-hair); border-radius: var(--radius-md); background: var(--bg-input); font-size: 1rem; line-height: 1.5; resize: vertical; }
+@media (min-width: 901px) { .tk-panel textarea { font-size: 0.875rem; } }
+.tk-panel ul { margin: 0; padding-left: 18px; font-size: 0.82rem; color: var(--text-secondary); }
+
+@media (max-width: 900px) {
+  .tk-panel h3 { font-size: 0.92rem; }
+  .tk-panel :is(.who small, .goal, ul) { font-size: 0.9rem; }
+  .tk-panel .tk-bonus > div { font-size: 0.88rem; }
+  .tk-panel .lists button { min-height: 38px; font-size: 0.88rem; }
+  .tk-panel .tk-marks button { width: 38px; height: 38px; }
+}

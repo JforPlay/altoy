@@ -38,6 +38,7 @@ export const VALUE_KINDS = {
     shipgirlTrackerSelectedGoal: 'string',
     researchTrackerPinned: 'array',
     shipgirlInvestment: 'object',
+    shipgirlTrackerLists: 'object',
     secretaryStoryCompletion: 'object',
     storyReadLog: 'object',
     skinCollection: 'object-or-array',

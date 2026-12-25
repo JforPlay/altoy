@@ -1,251 +1,203 @@
 ---
 /**
- * Shipgirl Tracker
- * Converted from pages/shipgirl/shipgirl-tracker.html
+ * 함순이 육성트래커 — progress and 육성 records of every 함순이, with named lists, saved
+ * filters and multi-name search in a sidebar + results layout (2026-12 rework).
+ * JS entry: public/js/shipgirl/shipgirl-tracker.js.
+ * CSS: shipgirl-tracker.{layout,cards,panel,dialogs,scores,goal}.css.
  */
 import Layout from '../../layouts/Layout.astro';
 import Modal from '../../components/Modal.astro';
+import '../../styles/common.css';
 import '../../styles/rarity.css';
-import '../../styles/shipgirl/shipgirl-tracker.core.css';
-import '../../styles/shipgirl/shipgirl-tracker.filters.css';
+import '../../styles/shipgirl/shipgirl-tracker.layout.css';
 import '../../styles/shipgirl/shipgirl-tracker.cards.css';
+import '../../styles/shipgirl/shipgirl-tracker.panel.css';
+import '../../styles/shipgirl/shipgirl-tracker.dialogs.css';
 import '../../styles/shipgirl/shipgirl-tracker.scores.css';
-import '../../styles/shipgirl/shipgirl-tracker.controls.css';
-import '../../styles/shipgirl/shipgirl-tracker.responsive.css';
 import '../../styles/shipgirl/shipgirl-tracker.goal.css';
-import '../../styles/shipgirl/shipgirl-tracker.ledger.css';
-import '../../styles/shipgirl/shipgirl-tracker.wall.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<Layout title="함순이 육성트래커" {base}>
-    <!-- Page Header -->
-    <header class="st-page-header">
-        <div class="header-title-container page-header-title">
-            <span class="material-symbols-outlined">checklist</span>
-            <h1>함순이 육성트래커</h1>
-            <button class="info-button" id="info-button" title="사용법 보기">
-                <i class="fas fa-info-circle"></i>
-            </button>
-        </div>
-        <p class="st-page-sub">육성 현황과 함대 기술 점수를 한 곳에서 관리</p>
-    </header>
+<Layout title="함순이 육성트래커" theme="accent" {base}>
+    <div id="tracker" class="tk">
+        <!-- Sidebar; a bottom sheet on phones. Navs and facets are filled by JS. -->
+        <aside id="tk-side" class="tk-side" aria-label="목록과 필터">
+            <div class="tk-side-head">
+                <b>필터</b>
+                <button type="button" id="tk-side-close" data-action="sheet" data-key="close" aria-label="필터 닫기"><i class="fas fa-times" aria-hidden="true"></i></button>
+            </div>
+            <!-- Desktop: the toggle keeps its place whether the panel is open or folded to the rail. -->
+            <div class="tk-side-bar">
+                <button type="button" id="side-btn" data-action="side" aria-controls="tk-side-body" aria-label="목록과 필터 패널"><svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><rect x="1" y="1" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect class="pane" x="3.4" y="3.4" width="4.6" height="9.2" rx="1" fill="currentColor"/></svg></button>
+                <span>목록 · 필터</span>
+            </div>
+            <div class="tk-rail">
+                <button type="button" data-action="side" data-key="lists" title="내 목록" aria-label="내 목록 펼치기"><i class="fas fa-bookmark" aria-hidden="true"></i></button>
+                <button type="button" data-action="side" data-key="filters" title="필터" aria-label="필터 펼치기"><i class="fas fa-sliders-h" aria-hidden="true"></i><em id="rail-badge" class="hidden"></em></button>
+            </div>
+            <div class="tk-side-body scroll-styled" id="tk-side-body">
+                <section class="tk-side-lists">
+                    <h2><i class="fas fa-bookmark" aria-hidden="true"></i>내 목록
+                        <button type="button" data-action="new-list">+ 새 목록</button></h2>
+                    <div id="list-nav"></div>
+                </section>
+                <section>
+                    <h2><i class="fas fa-bolt" aria-hidden="true"></i>저장한 필터</h2>
+                    <div id="saved-nav"></div>
+                </section>
+                <section id="tk-side-filters">
+                    <h2><i class="fas fa-sliders-h" aria-hidden="true"></i>필터
+                        <button type="button" id="reset-filters-btn" data-action="clear-filter">초기화</button></h2>
+                    <div id="filter-facets"></div>
+                </section>
+            </div>
+            <div class="tk-side-foot"><button type="button" id="show-results" data-action="sheet" data-key="close"></button></div>
+        </aside>
+        <div id="tk-backdrop" class="tk-backdrop" data-action="sheet" data-key="close"></div>
 
-    <!-- Info Popup -->
+        <div id="tk-main" class="tk-main scroll-styled">
+            <header id="tk-head" class="tk-head">
+                <span class="tk-mark" aria-hidden="true"><i class="fas fa-tasks"></i></span>
+                <div class="tk-title">
+                    <h1>함순이 육성트래커</h1>
+                    <button type="button" class="info-button info-button-inline" id="info-button" title="사용법 보기" aria-label="사용법 보기"><i class="fas fa-info-circle" aria-hidden="true"></i></button>
+                </div>
+                <div class="tk-acts">
+                    <button type="button" class="tk-btn" id="score-modal-btn" data-action="scores"><i class="fas fa-chart-bar" aria-hidden="true"></i>점수판</button>
+                    <button type="button" class="tk-btn" id="goal-modal-btn" data-action="goal"><i class="fas fa-flag" aria-hidden="true"></i>연구 목표</button>
+                    <button type="button" class="tk-btn" id="more-btn" data-action="more" aria-label="더보기" title="시트 가져오기, 일괄 체크"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
+                </div>
+                <!-- .pct and the --p bar width are written by renderSummary -->
+                <dl class="tk-stats" id="tracker-summary">
+                    <div title="보유 함순이 / 전체 함순이"><dt>보유</dt><dd><b id="owned-count">0</b> / <span id="owned-total">0</span></dd><dd class="pct" id="owned-pct"></dd></div>
+                    <div title="현재 기술 Pt / 최대 기술 Pt"><dt>기술 Pt</dt><dd><b id="total-score-value">0</b> / <span id="total-score-max">0</span></dd><dd class="pct"></dd></div>
+                    <div title="Lv100→120 육성에 쓴 성정 유닛 / 전체 함순이 기준 필요량"><dt>성정 유닛 I <small>100→120</small></dt><dd><b id="unit1-120-invested">0</b> / <span id="unit1-120-total">0</span></dd><dd class="pct"></dd></div>
+                    <div title="Lv120→125 돌파에 쓴 성정 유닛 / 전체 함순이 기준 필요량"><dt>성정 유닛 I <small>120→125</small></dt><dd><b id="unit1-125-invested">0</b> / <span id="unit1-125-total">0</span></dd><dd class="pct"></dd></div>
+                    <div title="Lv120→125 돌파에 쓴 성정 유닛 II / 전체 함순이 기준 필요량"><dt>성정 유닛 II <small>120→125</small></dt><dd><b id="unit2-125-invested">0</b> / <span id="unit2-125-total">0</span></dd><dd class="pct"></dd></div>
+                </dl>
+            </header>
+
+            <!-- Phones scroll this whole column with the page and pin only .tk-bar. -->
+            <div id="tk-tools" class="tk-tools" inert>
+                <div id="list-tabs" class="tk-tabs"></div>
+                <div class="tk-bar">
+                    <div class="tk-field">
+                        <div id="search-box" class="tk-box">
+                            <i class="fas fa-search" aria-hidden="true"></i>
+                            <span id="search-terms"></span>
+                            <input type="text" id="search-bar" role="combobox" aria-label="이름 검색" aria-autocomplete="list" aria-controls="search-dropdown" aria-expanded="false" autocomplete="off" enterkeyhint="search">
+                        </div>
+                        <div id="search-dropdown" class="tk-suggest" role="listbox" aria-label="함순이 이름"></div>
+                    </div>
+                    <button type="button" class="tk-btn tk-filter-btn" id="filter-btn" data-action="sheet" data-key="open"><i class="fas fa-sliders-h" aria-hidden="true"></i>필터<em id="filter-badge" class="hidden"></em></button>
+                    <div class="tk-seg" id="view-group" role="group" aria-label="보기 방식">
+                        <button type="button" data-action="view" data-key="cards">카드</button>
+                        <button type="button" data-action="view" data-key="ledger">목록</button>
+                        <button type="button" data-action="view" data-key="wall">요약</button>
+                    </div>
+                </div>
+                <div class="tk-line">
+                    <span class="tk-count" role="status"><b id="shown-count">0</b>척</span>
+                    <div id="filter-chips" class="tk-chips"></div>
+                </div>
+                <div class="tk-line hidden" id="wall-metric-row">
+                    <div class="tk-seg sm" id="wall-metric-group" role="group" aria-label="요약 지표">
+                        <button type="button" data-action="metric" data-key="lv">육성 레벨</button>
+                        <button type="button" data-action="metric" data-key="skl">스작</button>
+                        <button type="button" data-action="metric" data-key="aff">호감작</button>
+                    </div>
+                    <button type="button" class="tk-link" id="wall-sort-btn" data-action="sort">높은 순으로 재정렬</button>
+                    <div class="tk-mode">
+                        <span id="wall-mode-label">함순이 <span class="pointer">클릭</span><span class="touch">터치</span> 시</span>
+                        <div class="tk-seg sm" id="wall-mode-group" role="group" aria-labelledby="wall-mode-label">
+                            <button type="button" data-action="mode" data-key="step">한 단계 올리기</button>
+                            <button type="button" data-action="mode" data-key="info">정보 보기</button>
+                        </div>
+                    </div>
+                    <span class="tk-hint" id="wall-hint"><span class="pointer">Shift+클릭이나 우클릭으로 한 단계 내리기</span><span class="touch">길게 누르면 한 단계 내리기</span></span>
+                </div>
+            </div>
+
+            <div class="tk-results">
+                <div id="ship-list-container" data-view="cards"></div>
+                <div id="tk-spacer" aria-hidden="true"></div>
+                <div id="tracker-empty" class="tk-empty hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- One 함순이: every record, its lists, memo and 입수 방법. Filled by JS. -->
+    <div id="tk-panel-backdrop" class="drawer-backdrop"></div>
+    <aside id="tk-panel" class="drawer drawer--sheet tk-panel" role="dialog" aria-modal="true" aria-labelledby="tk-panel-title" inert>
+        <div class="tk-panel-head">
+            <b id="tk-panel-title"></b>
+            <button type="button" id="tk-panel-close" data-action="close-panel" aria-label="닫기"><i class="fas fa-times" aria-hidden="true"></i></button>
+        </div>
+        <div id="tk-panel-body" class="tk-panel-body scroll-styled"></div>
+    </aside>
+
     <div id="info-popup" class="info-popup" role="dialog" aria-labelledby="popup-title" aria-hidden="true">
         <div class="info-popup-content">
             <div class="popup-header">
                 <h2 id="popup-title">초간단 설명서</h2>
-                <button class="close-popup-btn" aria-label="닫기">
-                    <i class="fas fa-times"></i>
-                </button>
+                <button class="close-popup-btn" aria-label="닫기"><i class="fas fa-times"></i></button>
             </div>
             <div class="popup-body">
                 <div class="info-step">
                     <div class="info-icon"><i class="fas fa-check-square"></i></div>
                     <div class="info-content">
-                        <h3>보유 체크</h3>
-                        <p>상단 <strong>보기 전환</strong>을 누를 때마다 <strong>목록형 → 카드형 → 요약형</strong> 순으로 바뀝니다. 보유·풀돌·Lv120 체크박스를 누르면 기술/진영 점수에 반영되고, 육성 레벨(성정 유닛)·개장·호감작·스작 같은 육성 기록도 함께 남길 수 있습니다.</p>
-                        <p><strong>요약형 보기</strong>는 모든 함순이를 작은 타일로 한눈에 봅니다. <strong>지표</strong>를 육성 레벨 / 스작 / 호감작 중에서 고르면 타일 아래 막대가 그 지표의 진행도를 나타내고, 타일을 <strong>누르면 한 단계 위</strong>로 올라갑니다. <strong>Shift+클릭</strong>·<strong>우클릭</strong>(모바일은 <strong>길게 누르기</strong>)은 한 단계 내립니다. 미획득 함순이는 어떤 지표에서든 흑백으로 표시됩니다. 정렬은 지표를 바꿀 때와 <strong>재정렬</strong>을 누를 때만 다시 계산되므로, 연속으로 표시하는 동안 타일이 움직이지 않습니다.</p>
+                        <h3>기록하기</h3>
+                        <p>카드의 <strong>보유 · 풀돌 · 120 · 125</strong>를 누르면 기록되고, 기술/진영 점수와 성정 유닛 합계에 바로 반영됩니다. 120을 켜면 풀돌도 함께 켜지며, 한계돌파 없이 120인 함순이는 풀돌만 따로 끄면 됩니다.</p>
+                        <p><strong>스작 · 호감작 · 개장 · 전장</strong>도 눌러서 바꿉니다. 이름이나 <strong>입수 정보</strong>를 누르면 입수 방법, 다음 목표까지 필요한 성정 유닛, 메모를 볼 수 있습니다.</p>
                     </div>
                 </div>
                 <div class="info-step">
-                    <div class="info-icon"><i class="fas fa-heart"></i></div>
+                    <div class="info-icon"><i class="fas fa-search"></i></div>
                     <div class="info-content">
-                        <h3>육성 기록</h3>
-                        <p><strong>호감작</strong>과 <strong>스작</strong> 버튼을 누르면 전체 단계 메뉴가 열려 원하는 상태를 바로 선택할 수 있습니다. <strong>육성 레벨</strong> 바의 <strong>120 / 125</strong>는 각각 토글입니다. 125를 켜면 120도 함께 켜지고, 120을 끄면 125도 함께 꺼집니다. Lv120 달성 체크와도 서로 연동됩니다.</p>
+                        <h3>여러 명 검색</h3>
+                        <p>이름을 <strong>쉼표</strong>로 이어 쓰거나, 줄바꿈으로 된 명단을 그대로 붙여넣으면 한 번에 찾습니다. 이름을 끝까지 쓰거나 추천에서 고르면 그 함순이만, 일부만 쓰면 그 글자가 들어간 모두를 찾습니다.</p>
                     </div>
                 </div>
                 <div class="info-step">
-                    <div class="info-icon"><i class="fas fa-filter"></i></div>
+                    <div class="info-icon"><i class="fas fa-bookmark"></i></div>
                     <div class="info-content">
-                        <h3>필터</h3>
-                        <p>상단 툴바의 <strong>필터</strong> 버튼으로 등급, 진영, 함종 등 다양한 조건으로 필터링할 수 있습니다.</p>
+                        <h3>내 목록과 저장한 필터</h3>
+                        <p><strong>책갈피</strong>를 누르면 원하는 목록에 담깁니다. 목록은 몇 개든 만들 수 있고, 목록을 연 상태에서도 검색과 필터가 그대로 적용됩니다. 자주 쓰는 필터는 <strong>이 필터 저장</strong>으로 남겨 두세요.</p>
                     </div>
                 </div>
                 <div class="info-step">
-                    <div class="info-icon"><i class="fas fa-chart-bar"></i></div>
+                    <div class="info-icon"><i class="fas fa-th"></i></div>
                     <div class="info-content">
-                        <h3>점수판 & 목표</h3>
-                        <p><strong>점수판</strong>에서 현재 기술/진영 점수를 확인하고, <strong>목표</strong>에서 달성 현황을 추적할 수 있습니다.</p>
+                        <h3>요약 보기</h3>
+                        <p>타일 아래 막대가 고른 지표의 진행도입니다. 타일을 <strong>누르면 한 단계 위</strong>로, <strong>Shift+클릭 · 우클릭</strong>(모바일은 <strong>길게 누르기</strong>)은 한 단계 아래로 갑니다. 순서는 <strong>재정렬</strong>을 누르거나 지표를 바꿀 때만 다시 계산됩니다.</p>
+                    </div>
+                </div>
+                <div class="info-step">
+                    <div class="info-icon"><i class="fas fa-ellipsis-h"></i></div>
+                    <div class="info-content">
+                        <h3>점수판, 연구 목표, 더보기</h3>
+                        <p><strong>점수판</strong>에서 기술/진영 점수를, <strong>연구 목표</strong>에서 연구함 해금 조건을 확인합니다. <strong>더보기(…)</strong>에는 시트 가져오기와, 지금 보이는 함순이 모두에게 적용하는 일괄 체크가 있습니다.</p>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="st-sticky-sentinel" aria-hidden="true"></div>
-    <div class="st-control-surface" id="control-surface">
-        <!-- Toolbar -->
-        <div class="st-toolbar">
-            <div class="st-toolbar-left">
-                <div class="st-search-wrapper">
-                    <span class="material-symbols-outlined st-search-icon">search</span>
-                    <input type="text" id="search-bar" class="st-search-input" placeholder="이름으로 검색..." autocomplete="off">
-                    <div class="dropdown-content" id="search-dropdown"></div>
-                </div>
-            </div>
-            <div class="st-toolbar-right">
-                <!-- Initial state matches the cards default in shipgirl-tracker.js -->
-                <button class="st-toolbar-btn" id="view-toggle-btn" aria-label="보기 전환">
-                    <span class="material-symbols-outlined" id="view-toggle-icon">view_list</span>
-                    <span id="view-toggle-label">목록형 보기</span>
-                </button>
-                <button class="st-toolbar-btn" id="filter-drawer-btn">
-                    <span class="material-symbols-outlined">tune</span>
-                    <span>필터</span>
-                    <span class="badge badge--count hidden" id="filter-badge">0</span>
-                </button>
-                <button class="st-toolbar-btn" id="score-modal-btn">
-                    <span class="material-symbols-outlined">leaderboard</span>
-                    <span>점수판</span>
-                </button>
-                <button class="st-toolbar-btn" id="goal-modal-btn">
-                    <span class="material-symbols-outlined">flag</span>
-                    <span>연구 목표</span>
-                </button>
-                <button class="st-toolbar-btn" id="sheet-import-btn">
-                    <span class="material-symbols-outlined">table_view</span>
-                    <span>시트 가져오기</span>
-                </button>
-            </div>
-        </div>
+    <Modal id="score-modal" title="점수 현황" maxWidth="56rem">
+        <div id="fleet-tech-container"></div>
+        <div id="stat-tech-container"></div>
+        <div id="faction-tech-container"></div>
+    </Modal>
 
-        <!-- Score / investment summary strip -->
-        <div class="st-summary" id="tracker-summary">
-            <div class="st-sum-item" title="필터 조건에 맞는 함순이 / 전체 함순이">
-                <span class="st-sum-label">표시 중</span>
-                <span class="st-sum-value"><b id="shown-count">0</b> <small>/ <span id="shown-total">0</span></small></span>
-            </div>
-            <div class="st-sum-item" title="현재 기술 Pt / 최대 기술 Pt">
-                <span class="st-sum-label">기술 Pt</span>
-                <span class="st-sum-value"><b id="total-score-value">0</b> <small>/ <span id="total-score-max">0</span></small></span>
-            </div>
-            <div class="st-sum-item" title="보유 함순이 / 전체 함순이">
-                <span class="st-sum-label">보유 함순이</span>
-                <span class="st-sum-value"><b id="owned-count">0</b> <small>/ <span id="owned-total">0</span><span id="owned-pct"></span></small></span>
-            </div>
-            <div class="st-sum-item" title="Lv100→120 육성에 쓴 성정 유닛 / 전체 함순이 기준 필요량">
-                <span class="st-sum-label">성정 유닛 I <small>(Lv100→120)</small></span>
-                <span class="st-sum-value"><b id="unit1-120-invested">0</b> <small>/ <span id="unit1-120-total">0</span></small></span>
-            </div>
-            <div class="st-sum-item" title="Lv120→125 돌파에 쓴 성정 유닛 / 전체 함순이 기준 필요량">
-                <span class="st-sum-label">성정 유닛 I <small>(Lv120→125)</small></span>
-                <span class="st-sum-value"><b id="unit1-125-invested">0</b> <small>/ <span id="unit1-125-total">0</span></small></span>
-            </div>
-            <div class="st-sum-item" title="Lv120→125 돌파에 쓴 성정 유닛II / 전체 함순이 기준 필요량">
-                <span class="st-sum-label">성정 유닛 II <small>(Lv120→125)</small></span>
-                <span class="st-sum-value"><b id="unit2-125-invested">0</b> <small>/ <span id="unit2-125-total">0</span></small></span>
-            </div>
-        </div>
+    <Modal id="goal-modal" title="목표 달성 현황" maxWidth="36rem">
+        <div id="goal-modal-body"></div>
+    </Modal>
 
-        <!-- Active filter chips -->
-        <div class="st-chips-row" id="filter-chips"></div>
-    </div>
-
-    <!-- 요약 wall 지표 selector. Deliberately OUTSIDE .st-control-surface: a row
-         inside that sticky panel pushes its bottom edge down over the summary
-         strip. It belongs with the grid it drives, exactly like #ledger-head.
-         Visibility is owned by showElement/hideElement only (see applyView) —
-         never set inline display on this element. -->
-    <div class="st-wall-metrics hidden" id="wall-metric-row">
-        <span class="st-wall-metrics-label">지표</span>
-        <div class="btn-group" id="wall-metric-group" role="group" aria-label="요약 지표 선택">
-            <button type="button" class="btn btn-secondary btn-sm is-active" data-metric="lv" aria-pressed="true">육성 레벨</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-metric="skl" aria-pressed="false">스작</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-metric="aff" aria-pressed="false">호감작</button>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm" id="wall-sort-btn">
-            <span class="material-symbols-outlined">swap_vert</span>
-            <span>높은 순으로 재정렬</span>
-        </button>
-        <span class="st-wall-hint st-wall-hint--pointer">타일을 누르면 한 단계 올라가고, Shift+클릭·우클릭은 내려갑니다</span>
-        <span class="st-wall-hint st-wall-hint--touch">타일을 누르면 한 단계 올라가고, 길게 누르면 내려갑니다</span>
-    </div>
-
-    <!-- Ship list. Cards is the default view, so the ledger head starts hidden —
-         its visibility is owned by inline style.display only (see applyView). -->
-    <div id="ledger-head" aria-hidden="true" style="display:none">
-        <div></div><div class="lh-name">함순이</div><div>보유</div><div>풀돌</div><div>Lv120</div>
-        <div>기술 Pt</div><div>육성 레벨</div><div>기타 육성</div><div>메모</div>
-    </div>
-    <div id="ship-list-container" class="card-grid" data-view="cards"></div>
-    <div id="tracker-empty" class="hidden" aria-live="polite"></div>
-
-    <!-- Filter Drawer (right side) -->
-    <div class="st-drawer-backdrop drawer-backdrop" id="filter-drawer-backdrop"></div>
-    <aside class="st-drawer drawer" id="filter-drawer">
-        <div class="st-drawer-header">
-            <h2>필터 <span class="st-drawer-count" id="drawer-count"></span></h2>
-            <div class="st-drawer-head-actions">
-                <button type="button" class="btn btn-ghost btn-sm" id="reset-filters-btn">초기화</button>
-                <button class="st-drawer-close" aria-label="닫기">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-        </div>
-        <div class="st-drawer-body scroll-styled" id="filter-drawer-body">
-            <!-- Filter controls rendered by JS -->
-        </div>
-    </aside>
-
-    <!-- Score Modal -->
-    <div class="st-modal hidden" id="score-modal">
-        <div class="st-modal-content st-modal-lg scroll-styled">
-            <div class="st-modal-header">
-                <h2>점수 현황</h2>
-                <button class="st-modal-close modal-close" aria-label="닫기">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-            <div class="st-modal-body" id="score-modal-body">
-                <div id="fleet-tech-container"></div>
-                <div id="stat-tech-container"></div>
-                <div id="faction-tech-container"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Goal Modal -->
-    <div class="st-modal hidden" id="goal-modal">
-        <div class="st-modal-content st-modal-md scroll-styled">
-            <div class="st-modal-header">
-                <h2>목표 달성 현황</h2>
-                <button class="st-modal-close modal-close" aria-label="닫기">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-            <div class="st-modal-body" id="goal-modal-body">
-                <!-- Goal tracker rendered by JS -->
-            </div>
-        </div>
-    </div>
-
-    <!-- Confirmation Modal -->
-    <div class="st-modal hidden" id="confirmation-modal">
-        <div class="st-modal-content st-modal-sm scroll-styled">
-            <div class="st-modal-header">
-                <h2>확인</h2>
-                <button class="st-modal-close modal-close" aria-label="닫기">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-            <div class="st-modal-body">
-                <p id="modal-text" class="confirm-message"></p>
-                <div class="modal-actions">
-                    <button type="button" class="btn btn-primary" id="modal-confirm-btn">당장 진행시켜</button>
-                    <button type="button" class="btn btn-secondary" id="modal-cancel-btn">잘못 눌렀어요</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <Modal id="memo-modal" maxWidth="26rem">
-        <h2 class="c-modal-title" id="memo-modal-ship"></h2>
-        <textarea id="memo-input" class="scroll-styled" rows="5" maxlength="500"
-                  placeholder="자유 코멘트 (입수처, 육성 계획 등)"></textarea>
+    <Modal id="confirmation-modal" title="확인" maxWidth="26rem">
+        <p id="modal-text" class="confirm-message"></p>
         <div class="modal-actions" slot="footer">
-            <button type="button" class="btn btn-primary" id="memo-save-btn">저장</button>
+            <button type="button" class="btn btn-secondary" id="modal-cancel-btn">취소</button>
+            <button type="button" class="btn btn-primary" id="modal-confirm-btn"></button>
         </div>
     </Modal>
 
@@ -280,6 +232,5 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </div>
     </Modal>
 
-    <script is:inline type="module" src={`${base}/js/shipgirl/shipgirl-tracker-utils.js`}></script>
     <script is:inline type="module" src={`${base}/js/shipgirl/shipgirl-tracker.js`}></script>
 </Layout>

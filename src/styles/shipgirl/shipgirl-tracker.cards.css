@@ -1,205 +1,180 @@
-/* ===== Card view (container[data-view="cards"]) =====
-   Same .ship-card DOM as the ledger row (shipgirl-tracker.ledger.css) — this
-   file lays those nodes out as a vertical card grid, glance-first: portrait,
-   name, 보유/풀돌/Lv120 progress rows, labeled cap-bar / 육성 / memo / Pt
-   groups on the face, with 입수 방법 / 스탯 / 다음 돌파 collapsed behind a
-   detail toggle. Every rule is scoped under [data-view="cards"] so it never
-   leaks into the ledger layout. Rarity edge moves from the ledger's left
-   border to a top border. */
+/* ==========================================================================
+   SHIPGIRL TRACKER — SHIPS
+   #ship-list-container[data-view]: cards (.tk-card) | ledger (.tk-row) | wall (.tk-tile).
+   The strip, tiles, bonus rows and marks are shared with the detail panel.
+   ========================================================================== */
+.tk-results { padding: 20px 24px 40px; }
+#ship-list-container { display: grid; }
+#ship-list-container:has(> .page-status) { display: block; min-height: 70vh; }
+#ship-list-container[data-view='cards'] { grid-template-columns: repeat(auto-fill, minmax(166px, 1fr)); gap: 20px 16px; }
+#ship-list-container[data-view='ledger'] { grid-template-columns: minmax(0, 1fr); }
+#ship-list-container[data-view='wall'] { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 7px; }
 
-#ship-list-container[data-view="cards"] {
-  --grid-min: 190px;
-  --grid-gap: 12px;
-  padding: 1rem;
-  /* Ships without stat bonuses have shorter cards — stretching them to the
-     row's tallest left a block of dead space under the last control. */
-  align-items: start;
+/* ----- shared parts ----- */
+.tk-rar { padding: 1px 7px; border-radius: var(--radius-sm); background: var(--r); color: var(--r-text); font-size: 0.69rem; font-weight: 700; line-height: 1.5; }
+.tk-rar.rarity-UR { background: var(--rarity-ur-light); color: var(--rarity-ur-text); }
+.tk-pt { font-weight: 400; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tk-pt b { color: var(--accent-blue-text); font-size: 0.82rem; }
+
+.tk-strip { display: grid; grid-template-columns: repeat(4, 1fr); overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--section-bg); }
+.tk-strip button { min-width: 0; height: 38px; padding: 0; border: 0; background: none; font-size: 0.75rem; line-height: 1.35; color: var(--tk-dim); }
+.tk-strip button + button { border-left: 1px solid var(--border-color); }
+.tk-strip small { display: block; font-size: 0.69rem; }
+.tk-strip button:hover { background: var(--primary-alpha-10); }
+.tk-strip .on { background: var(--primary-alpha-20); color: var(--accent-blue-text); font-weight: 700; }
+.tk-strip button:focus-visible { outline-offset: -2px; }
+
+.tk-bonus { display: grid; gap: 4px; font-size: 0.75rem; }
+.tk-bonus > div { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.tk-bonus .t { flex: none; width: 34px; color: var(--tk-dim); font-size: 0.69rem; }
+.tk-bonus b { color: var(--accent-blue-text); }
+.tk-bonus .got b { color: var(--tk-done-text); }
+.tk-bonus .hulls { display: flex; gap: 2px; margin-left: auto; }
+.tk-bonus .hulls img { width: auto; height: 11px; border-radius: 2px; opacity: 0.6; transition: opacity 140ms; }
+.ship-card:hover .tk-bonus .hulls img { opacity: 1; }
+
+/* Untouched values stay plain; a filled box and colour mean something was recorded. */
+.tk-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.tk-tiles > * { min-width: 0; padding: 4px 8px 5px; border: 0; border-radius: var(--radius-md); background: color-mix(in srgb, var(--text-primary) 3%, transparent); text-align: left; }
+.tk-tiles button:hover { background: var(--primary-alpha-15); }
+.tk-tiles small { display: block; font-size: 0.69rem; line-height: 1.35; color: var(--tk-dim); }
+.tk-tiles b { display: block; font-size: 0.78rem; line-height: 1.35; font-weight: 400; color: var(--tk-dim); white-space: nowrap; }
+.tk-tiles .na { background: none; opacity: 0.45; }
+.tk-tiles .mid { background: color-mix(in srgb, var(--accent-amber) 9%, var(--section-bg)); }
+.tk-tiles .mid b { color: var(--tk-mid-text); font-weight: 600; }
+.tk-tiles .done { background: var(--tk-done-bg); }
+.tk-tiles .done b { color: var(--tk-done-text); font-weight: 700; }
+
+.tk-marks { display: flex; gap: 4px; }
+.tk-marks button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--text-secondary); font-size: 0.75rem; }
+.tk-marks button:hover { background: var(--tk-soft); }
+.tk-marks .star.on { color: var(--warning-color); }
+.tk-marks .mark.on { color: var(--accent-blue-text); }
+
+/* ----- card ----- */
+.tk-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--card-bg); box-shadow: 0 4px 12px var(--shadow-color); transition: transform 160ms, border-color 160ms; }
+.tk-card:hover { transform: translateY(-3px); border-color: var(--r); }
+.tk-card .art { position: relative; aspect-ratio: 3 / 4; background: color-mix(in srgb, var(--accent-slate) 40%, black); }
+.tk-card .art > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tk-card .art::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, var(--overlay-80) 80%); pointer-events: none; }
+/* dark: the art melts into the card instead of ending on a hard line */
+body.dark-mode .tk-card .art::after { background: linear-gradient(transparent, color-mix(in srgb, var(--card-bg) 80%, transparent) 60%, var(--card-bg)); }
+.tk-card.un .art > img, .tk-row.un .pic, .tk-tile.un > img { filter: grayscale(1); opacity: 0.5; }
+.tk-card .tk-rar { position: absolute; z-index: 2; top: 7px; right: 7px; }
+.tk-card .tk-marks { position: absolute; z-index: 3; top: 7px; left: 7px; }
+.tk-card .tk-marks button { width: 25px; height: 25px; background: var(--overlay-60); color: #fff; font-size: 0.63rem; opacity: 0; transition: opacity 140ms; }
+.tk-card .tk-marks .star.on { color: var(--warning-color); }
+.tk-card .tk-marks .mark.on { background: var(--accent-blue); color: #fff; }
+.tk-card :is(.tk-marks .on, .tk-marks button:focus-visible), .tk-card:hover .tk-marks button { opacity: 1; }
+@media (hover: none) { .tk-card .tk-marks button { opacity: 1; } }
+.tk-card .who { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; padding: 0 10px 7px; border: 0; background: none; color: #fff; text-align: left; text-shadow: 0 1px 3px var(--overlay-80); }
+.tk-card .who:focus-visible { outline-offset: -3px; }
+.tk-card .nm { max-width: 100%; overflow: hidden; font-size: 0.94rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.tk-card .who small { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+.tk-card .who small img { width: auto; height: 12px; }
+.tk-card .in { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 0; }
+.tk-card .hd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; font-size: 0.75rem; font-weight: 600; }
+.tk-card .foot { display: flex; margin: auto -10px 0; border-top: 1px solid var(--tk-hair); }
+.tk-card .foot button { flex: none; padding: 7px 10px; border: 0; background: none; color: var(--tk-dim); font-size: 0.72rem; white-space: nowrap; }
+.tk-card .foot button:hover { background: var(--section-bg); color: var(--text-primary); }
+.tk-card .foot button:focus-visible { outline-offset: -2px; }
+.tk-card .foot .m { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; }
+.tk-card .foot .m i { margin-right: 6px; }
+.tk-card .foot .has { color: var(--text-primary); }
+
+/* ----- row ----- */
+.tk-row { display: grid; grid-template-columns: 44px minmax(120px, 1fr) minmax(0, max-content) auto; align-items: center; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--tk-hair); border-left: 3px solid var(--r); background: var(--bg-secondary); }
+.tk-row:hover { background: var(--bg-elevated); }
+.tk-row .pic { display: block; width: 44px; height: 44px; border-radius: var(--radius-md); }
+.tk-row .who { min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
+.tk-row .nm { display: block; overflow: hidden; font-size: 0.88rem; text-overflow: ellipsis; white-space: nowrap; }
+.tk-row .who:hover .nm { color: var(--accent-blue-text); }
+.tk-row .who small { display: block; overflow: hidden; color: var(--text-secondary); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
+.tk-row .who .tk-rar { margin-right: 5px; }
+.tk-row .in { display: grid; grid-template-columns: 200px 332px 62px 28px; align-items: center; gap: 12px; }
+.tk-row .tk-tiles { grid-template-columns: repeat(4, 1fr); }
+.tk-row .ptc { text-align: right; }
+.tk-row .m { position: relative; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--text-secondary); font-size: 0.75rem; }
+.tk-row .m:hover { background: var(--tk-soft); }
+.tk-row .m.has { color: var(--accent-blue-text); background: var(--primary-alpha-15); }
+@media (max-width: 1320px) and (min-width: 901px) {
+  .tk-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .tk-row .in { grid-column: 1 / -1; grid-row: 2; grid-template-columns: 200px 332px 1fr 28px; }
 }
 
-[data-view="cards"] .ship-card {
-  /* One knob for the space between the card's information groups. .lr-pt
-     cancels it (it joins the box above), so both must read the same value. */
-  --card-row-gap: 10px;
-  background-color: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-top: 3px solid transparent; /* rarity edge fill, set per .lr-rar-* below */
-  border-radius: 8px;
-  padding: 0.7rem;
-  display: flex;
-  flex-direction: column;
-  gap: var(--card-row-gap);
-  box-shadow: 0 1px 3px var(--overlay-12), 0 1px 2px var(--overlay-lighter);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
+/* ----- tile: one hue per ladder, so the colour says which one is shown ----- */
+[data-wall-metric='lv'] { --tk-wall: var(--accent-blue); }
+[data-wall-metric='skl'] { --tk-wall: var(--accent-purple); }
+[data-wall-metric='aff'] { --tk-wall: var(--accent-pink); }
+#wall-metric-group button[aria-pressed='true'] { background: var(--tk-wall); }
+.tk-tile { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: var(--radius-md); background: var(--bg-secondary); }
+.tk-tile > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tk-tile .hit { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: inherit; background: linear-gradient(transparent 55%, var(--overlay-80)); touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; }
+.tk-tile .hit:hover { box-shadow: inset 0 0 0 2px var(--tk-wall); }
+.tk-tile .hit:focus-visible { outline-offset: -2px; }
+.tk-tile .tk-rar { position: absolute; top: 3px; left: 3px; padding: 0 5px; font-size: 0.56rem; }
+.tk-tile .nm { position: absolute; inset: auto 5px 8px; overflow: hidden; color: #fff; font-size: 0.69rem; font-weight: 700; line-height: 1.3; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.tk-tile .bar { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--tk-wall); transition: width 180ms; }
+.tk-tile.top .hit { box-shadow: inset 0 0 0 2px var(--tk-wall); }
 
-[data-view="cards"] .ship-card:hover {
-  transform: translateY(var(--card-lift));
-  box-shadow: var(--card-hover-shadow);
+/* ----- phones ----- */
+@media (max-width: 900px) {
+  .tk-results { padding: 12px 12px 40px; }
+  #ship-list-container[data-view='cards'] { grid-template-columns: repeat(auto-fill, minmax(min(166px, calc(50% - 5px)), 1fr)); gap: 10px; }
+  #ship-list-container[data-view='wall'] { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); }
+  .tk-rar { font-size: 0.8rem; }
+  .tk-pt { font-size: 0.84rem; }
+  .tk-pt b { font-size: 0.95rem; }
+  .tk-strip button { height: 48px; font-size: 0.88rem; line-height: 1.3; }
+  .tk-strip small { font-size: 0.76rem; }
+  .tk-bonus { gap: 5px; font-size: 0.82rem; }
+  .tk-bonus .t { width: 38px; font-size: 0.75rem; }
+  .tk-tiles > * { padding: 6px 7px; }
+  .tk-tiles small { font-size: 0.78rem; }
+  .tk-tiles b { font-size: 0.9rem; letter-spacing: -0.02em; }
+  .tk-tile .nm { font-size: 0.78rem; }
+  .tk-tile .tk-rar { font-size: 0.65rem; }
+  .tk-card { border-radius: 14px; }
+  .tk-card .tk-rar { top: 9px; right: 9px; }
+  .tk-card .tk-marks { top: 9px; left: 9px; }
+  .tk-card .tk-marks button { width: 32px; height: 32px; font-size: 0.8rem; }
+  .tk-card .who { padding: 0 10px 9px; }
+  .tk-card .nm { font-size: 1.08rem; }
+  .tk-card .who small { font-size: 0.82rem; }
+  .tk-card .hd { font-size: 0.85rem; }
+  .tk-card .in { gap: 10px; padding: 9px 9px 0; }
+  .tk-card .foot { margin: auto -9px 0; }
+  .tk-card .foot button { min-height: 42px; padding: 9px; font-size: 0.84rem; }
+  .tk-row .nm { font-size: 1rem; }
+  .tk-row .who small { font-size: 0.82rem; }
+  .tk-row .m { width: 32px; height: 32px; font-size: 0.85rem; }
+  .tk-row { position: relative; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 7px 10px; }
+  .tk-row:has(.tk-pt) .nm { padding-right: 62px; } /* room for the Pt beside it */
+  .tk-row .ptc { position: absolute; top: 8px; right: 80px; }
+  .tk-row .in { grid-column: 1 / -1; grid-row: 2; grid-template-columns: minmax(0, 1fr) 32px; gap: 6px; }
+  .tk-row .tk-strip { grid-column: 1 / -1; }
+  .tk-row .tk-tiles > * { padding: 5px 6px; }
 }
-
-/* ledger.css's .lr-rar-* sets border-left-color with !important (needed there
-   to beat the ledger row's own ID-qualified border-left reset) — resetting it
-   back to transparent here needs matching !important + higher specificity
-   ([data-view="cards"] beats the bare class) to actually win. Without this the
-   left edge stays tinted alongside the new top edge. */
-[data-view="cards"] .lr-rar-n   { border-top-color: var(--rarity-n);   border-left-color: transparent !important; }
-[data-view="cards"] .lr-rar-r   { border-top-color: var(--rarity-r);   border-left-color: transparent !important; }
-[data-view="cards"] .lr-rar-sr  { border-top-color: var(--rarity-sr);  border-left-color: transparent !important; }
-[data-view="cards"] .lr-rar-ssr { border-top-color: var(--rarity-ssr); border-left-color: transparent !important; }
-[data-view="cards"] .lr-rar-ur  { border-top-color: var(--rarity-ur);  border-left-color: transparent !important; }
-
-/* --- Portrait + identity --- */
-[data-view="cards"] .lr-icon { align-self: center; }
-[data-view="cards"] .ship-icon { width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--border-color); }
-[data-view="cards"] .lr-name { width: 100%; }
-[data-view="cards"] .lr-nm { justify-content: center; }
-[data-view="cards"] .lr-sub { justify-content: center; margin-top: 5px; }
-[data-view="cards"] .lr-expander { display: none; }
-
-/* --- DOM group labels (replace the old ::before content) --- */
-[data-view="cards"] .lr-cell-label {
-  display: block;
-  flex-basis: 100%;
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-primary);
+/* two cards per row on the narrowest phones: the stat rows and long 진영 names give way first */
+@media (max-width: 380px) {
+  .tk-results { padding-inline: 10px; }
+  #ship-list-container[data-view='cards'] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tk-card .in { padding-inline: 8px; }
+  .tk-card .foot { margin-inline: -8px; }
+  .tk-card .who small { font-size: 0.78rem; }
+  .tk-card .tk-bonus > div { gap: 4px; }
+  .tk-card .tk-bonus .t { width: 34px; font-size: 0.72rem; }
+  .tk-card .tk-bonus .hulls { gap: 1px; }
+  .tk-card .tk-bonus .hulls img { height: 10px; }
 }
-
-/* .lr-stats is DOM-last — the ledger's expanded strip has to follow every
-   column cell — so the card hoists it under the name with flex order. */
-[data-view="cards"] .ship-card > * { order: 2; }
-[data-view="cards"] .lr-icon,
-[data-view="cards"] .lr-name { order: 0; }
-[data-view="cards"] .lr-stats { order: 1; }
-
-/* --- Progress rows: one line each, label left / box right ---
-   One bordered group with hairline dividers rather than three separate filled
-   slabs: --section-bg over --card-bg measures 1.06:1 in light mode, so the
-   fills carried no grouping there at all, and in dark they made the three
-   toggles read as three unrelated blocks. */
-[data-view="cards"] .lr-progress {
-  display: flex; flex-direction: column; gap: 0; width: 100%;
-  border: 1px solid var(--border-color);
-  border-radius: 4px 4px 0 0;
-  border-bottom: 0; /* .lr-pt closes the box — see the Pt rule below */
+@media (max-width: 345px) {
+  .tk-card .who small img { display: none; }
+  .tk-card .tk-bonus { font-size: 0.75rem; }
+  .tk-card .tk-bonus .hulls img { height: 8px; }
+  .tk-tiles > *, .tk-row .tk-tiles > * { padding-inline: 5px; }
+  .tk-tiles b { font-size: 0.8rem; }
 }
-[data-view="cards"] .lr-ck {
-  flex-direction: row-reverse;
-  justify-content: space-between;
-  width: 100%;
-  padding: 5px 8px;
-  background: none;
-  transition: background-color var(--transition-fast);
+@media (prefers-reduced-motion: reduce) {
+  .tk-card, .tk-card .tk-marks button, .tk-tile .bar, .tk-bonus .hulls img { transition: none; }
+  .tk-card:hover { transform: none; }
 }
-[data-view="cards"] .lr-ck + .lr-ck { border-top: 1px solid var(--border-color); }
-[data-view="cards"] .lr-ck:first-child { border-radius: 3px 3px 0 0; }
-[data-view="cards"] .lr-ck:last-child { border-radius: 0; }
-[data-view="cards"] .lr-ck input { width: 16px; height: 16px; }
-[data-view="cards"] .lr-ck:hover { background: var(--border-color); }
-[data-view="cards"] .lr-ck-label {
-  display: inline;
-  font-size: 0.75rem;
-  color: var(--text-primary);
-}
-
-/* --- Labeled control groups --- */
-[data-view="cards"] .lr-cap,
-[data-view="cards"] .lr-chips { justify-content: flex-start; flex-wrap: wrap; row-gap: 6px; }
-/* Opens the 상한 해제 + 육성 pair the way .lr-memo closes it below. */
-[data-view="cards"] .lr-cap { border-top: 1px solid var(--border-color); padding-top: 10px; }
-/* max-width matches the ledger fold: at a 1-column mobile card the three
-   stops stretched to ~110px each and out-shouted the toggles above them. */
-[data-view="cards"] .lr-cap button { flex: 1; width: auto; max-width: 88px; }
-[data-view="cards"] .lr-chip-ghost { display: none; }
-/* Card width is the constraint here, not the ledger's 340px track — a smaller
-   face lets the three chips hold one line without stretching the boxes. */
-[data-view="cards"] .lr-chip { font-size: 0.7rem; padding: 3px 7px; min-height: 24px; }
-[data-view="cards"] .lr-chip-caret { font-size: 14px; }
-
-/* --- Memo row: first of the two footer actions, split off by one rule --- */
-[data-view="cards"] .lr-memo {
-  text-align: left; width: 100%;
-  border-top: 1px solid var(--border-color);
-  padding-top: 8px;
-}
-[data-view="cards"] .lr-memo-btn {
-  display: flex; align-items: center; gap: 6px;
-  width: 100%; padding: 5px 8px; border-radius: 4px;
-  background: none;
-  font-size: 0.8rem; color: var(--text-secondary);
-  transition: background-color var(--transition-fast);
-}
-[data-view="cards"] .lr-memo-btn:hover { background: var(--border-color); }
-[data-view="cards"] .lr-memo-btn .material-symbols-outlined { font-size: 18px; }
-[data-view="cards"] .lr-memo-txt { display: inline; }
-
-/* --- Pt: the footer row of the progress box, not a line floating under it ---
-   It is the sum of the three toggles above, so it joins their group and reuses
-   their row grammar (label left / value right). The negative margin closes the
-   card's own row gap — a single gap can't be zeroed on a flex container. */
-[data-view="cards"] .lr-pt {
-  display: flex; align-items: baseline;
-  margin-top: calc(var(--card-row-gap) * -1);
-  padding: 5px 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 0 0 4px 4px;
-  text-align: left; font-size: 0.75rem;
-}
-[data-view="cards"] .lr-pt .lr-cell-label { display: inline; flex: 1 1 auto; margin-right: 6px; }
-
-/* --- Fleet-tech stat bonuses: always on the face, not behind the toggle --- */
-[data-view="cards"] .lr-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 100%;
-  padding: 5px 8px;
-  border-radius: 4px;
-  background: var(--section-bg);
-  border: 1px solid var(--border-color);
-  font-size: 0.72rem;
-  line-height: 1.35;
-}
-
-/* One line per stat, always: the field label and the gain hold their width, the
-   hull list absorbs what is left and ellipsizes (full list on hover). Wrapping
-   dropped "내구 +1" onto its own line, where it read as a separate fact. */
-[data-view="cards"] .lr-stat { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
-[data-view="cards"] .lr-stat .lr-dk { flex: none; margin-right: 0; }
-[data-view="cards"] .lr-stat-types {
-  flex: 1 1 auto; min-width: 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-[data-view="cards"] .lr-stat-types,
-[data-view="cards"] .lr-stat-val { font-size: 0.64rem; }
-[data-view="cards"] .lr-stat-val { flex: none; white-space: nowrap; }
-
-/* --- Collapsed detail behind the labeled toggle (glance-first card) --- */
-[data-view="cards"] .lr-detail-toggle {
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  width: 100%; padding: 5px 8px; border-radius: 4px;
-  background: none; border: 0; cursor: pointer;
-  font-size: 0.8rem; color: var(--text-secondary);
-}
-[data-view="cards"] .lr-detail-toggle:hover { background: var(--border-color); }
-[data-view="cards"] .lr-detail-toggle .material-symbols-outlined { font-size: 18px; transition: transform var(--transition-fast); }
-[data-view="cards"] .lr-expanded .lr-detail-toggle .material-symbols-outlined { transform: rotate(180deg); }
-[data-view="cards"] .lr-detail { display: none; }
-[data-view="cards"] .lr-expanded .lr-detail {
-  display: block;
-  border-top: 1px solid var(--border-color);
-  padding-top: 6px;
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-}
-[data-view="cards"] .lr-detail > span { display: block; margin-top: 6px; }
-[data-view="cards"] .lr-detail > span:first-child { margin-top: 0; }
-[data-view="cards"] .lr-detail .lr-dk { display: block; margin: 0 0 2px; }
-[data-view="cards"] .lr-desc { display: block; }
-[data-view="cards"] .lr-desc li { display: block; padding: 1px 0; margin: 0; }
-
-/* ===== Dark Mode ===== */
-body.dark-mode [data-view="cards"] .ship-card { box-shadow: 0 2px 4px var(--shadow-color); }
-/* .lr-stats is the only face element still carrying a fill; the rest are
-   hairline-grouped now and share the light-mode hover below. */
-body.dark-mode [data-view="cards"] .lr-stats { background: var(--highlight-subtle); }

@@ -32,11 +32,12 @@ const SAMPLE = rows(
 async function openImport(page) {
     await page.goto(URL);
     await page.waitForSelector('.ship-card', { timeout: 20000 });
-    await page.click('#sheet-import-btn');
+    await page.click('#more-btn');
+    await page.click('.tk-pop [data-pop="sheet"]');
     await expect(page.locator('#sheet-modal')).toBeVisible();
 }
 
-test('import modal opens from the toolbar', async ({ page }) => {
+test('import modal opens from the 더보기 menu', async ({ page }) => {
     await openImport(page);
     await expect(page.locator('#sheet-apply-btn')).toBeDisabled();
 });
@@ -67,13 +68,11 @@ test('applying writes through to the cards and the summary', async ({ page }) =>
     await expect(page.locator('#sheet-modal')).toBeHidden();
 
     const card = page.locator('.ship-card[data-ship-id="10000"]');
-    // 125 → all three progress bits set and the cap bar at its top stop.
-    await expect(card.locator('input[data-type="get"]')).toBeChecked();
-    await expect(card.locator('input[data-type="upgrade"]')).toBeChecked();
-    await expect(card.locator('input[data-type="level"]')).toBeChecked();
-    await expect(card.locator('.lr-cap button[data-break="5"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(card.locator('.lr-chip[data-action="skl"]')).toContainText('스작 완료');
-    await expect(card.locator('.lr-star')).toHaveAttribute('aria-pressed', 'true');
+    for (const key of ['get', 'upgrade', '120', '125']) {
+        await expect(card.locator(`[data-key="${key}"]`), key).toHaveAttribute('aria-pressed', 'true');
+    }
+    await expect(card.locator('[data-action="skl"]')).toContainText('완료');
+    await expect(card.locator('[data-action="fav"]')).toHaveAttribute('aria-pressed', 'true');
 
     // The 성정 유닛 counters recompute from the imported caps.
     await expect(page.locator('#unit1-120-invested')).not.toHaveText('0');
@@ -88,8 +87,8 @@ test('imported state survives a reload', async ({ page }) => {
     await page.reload();
     await page.waitForSelector('.ship-card');
     const card = page.locator('.ship-card[data-ship-id="10000"]');
-    await expect(card.locator('input[data-type="get"]')).toBeChecked();
-    await expect(card.locator('.lr-chip[data-action="aff"]')).toContainText('200 완료');
+    await expect(card.locator('[data-key="get"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(card.locator('[data-action="aff"]')).toContainText('200 완료');
 });
 
 test('a bad ID is rejected by line without blocking the good rows', async ({ page }) => {
