@@ -1,22 +1,6 @@
 /**
- * scaffold-remaster-notes.mjs — lays out src/data/remaster_banner_notes.json so
- * every 선택 복각 banner, and each of its 함순이 and 장비, has an empty slot to type a
- * note into (no slots for skins / furniture / frames / medals — not needed; a note
- * written for one by hand is still kept and shown):
- *
- *     "6": {
- *         "name": "높은 탑의 장미",
- *         "lines": [],
- *         "items": {
- *             "ship:20516": { "name": "라이온", "lines": [] },
- *
- * `name` is a read-only label, refreshed from the data on every run; the page
- * shows only non-empty `lines`. Written text is never dropped: an extra slot, or
- * one whose banner or reward is gone, stays only while it holds something (the notes
- * integrity test then flags it), and misspelled keys are carried over as-is.
- *
- * Run: npm run data:remaster-notes (also run by the WSL pipeline's deploy, right
- * after it copies a fresh event-timeline/remaster_banners.json).
+ * Written text is never dropped: an extra slot, or one whose banner or reward is gone, stays while it holds
+ * something, and misspelled keys are carried over as-is.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -32,19 +16,16 @@ const plain = v => (v !== null && typeof v === 'object' && !Array.isArray(v) ? v
 const extra = v => Object.fromEntries(Object.entries(plain(v)).filter(([k]) => !SLOT_KEYS.includes(k)));
 /** A slot's lines; an old bare-array item slot counts as its lines. */
 const linesOf = slot => (Array.isArray(slot) ? slot : (plain(slot).lines ?? []));
-/** Holds something worth keeping: any line (or a malformed value) or a stray key. */
 const holdsText = slot => {
     const lines = linesOf(slot);
     return !(Array.isArray(lines) && lines.length === 0) || Object.keys(extra(slot)).length > 0;
 };
 const itemSlot = (prev, name) => ({ name: name ?? plain(prev).name ?? '', lines: linesOf(prev), ...extra(prev) });
 
-/** The rewards that get a slot, in view order: 함순이, then 장비. */
 function slotRewards(rewards) {
     return ['ship', 'equip'].flatMap(kind => rewards.filter(r => r.kind === kind));
 }
 
-/** Notes with a slot for every banner and reward in `data`, keeping what was written. */
 export function scaffoldRemasterNotes(notes, data) {
     const old = plain(notes?.banners);
     const banners = {};
@@ -76,7 +57,6 @@ const j = v => (Array.isArray(v) ? `[${v.map(x => JSON.stringify(x)).join(', ')}
 const pad = n => ' '.repeat(n);
 const inline = slot => `{ ${Object.entries(slot).map(([k, v]) => `${j(k)}: ${j(v)}`).join(', ')} }`;
 
-/** The notes file text: one banner field per line, one item slot per line. */
 export function formatRemasterNotes(notes) {
     const banners = Object.entries(notes.banners).map(([id, entry]) => {
         const { items = {}, ...fields } = entry;

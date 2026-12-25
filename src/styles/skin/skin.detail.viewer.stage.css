@@ -1,28 +1,8 @@
-/* =============================================================================
-   skin.detail.viewer.stage.css
-   The art stage of the renewed skin detail viewer: the full-bleed art surface,
-   the vertical 일러 column, the folding 표정 dock, the 전체 표정 overlay and the
-   fullscreen viewer. Built by public/js/skin/skin.detail.stage.js — every
-   selector here is either created by that module or (#skin-stage, #stage-assets,
-   #asset-rail, #stage-dock, #stage-tools, #stage-art-label) handed to it by markup.
+/* Dark in BOTH themes on purpose: face patches are overwhelmingly light and vanish on a light tile. Text on
+   it is #fff-class, not --text-*. */
 
-   NOTHING here is a band. The caption, the 일러 column and the 표정 dock all float
-   over the art, because every horizontal strip on this page was costing more
-   screen than it was worth (2026-09-21 polish round). Measured against the
-   rendered image at 1920×1080: caption ~5.4%, 일러 ~1.4%, folded dock ~0.5%.
-
-   The stage is deliberately dark in BOTH themes: face patches are overwhelmingly
-   light (white uniforms) so they vanish on a light tile. Text sitting on it is
-   therefore #fff-class rather than --text-*; everything outside it keeps the page
-   tokens. The shared radius / hairline / glass scale lives in
-   skin.detail.viewer.console.css so all three panes agree.
-============================================================================= */
-
-/* --- Local palette -----------------------------------------------------------
-   Scoped to the dark roots so nothing leaks onto the page. Held as a bare RGB
-   triple because the glow and the rail fade need real alpha stops: a gradient
-   into the `transparent` keyword fades through grey, and `var(--token)NN` is not
-   an alpha suffix (it voids the whole declaration). --------------------------- */
+/* A bare RGB triple because the glow and the rail fade need alpha stops: a gradient into `transparent` fades
+   through grey. */
 .sdv-art,
 .sdv-assets,
 .sdv-dock,
@@ -33,18 +13,11 @@
     --sdv-tile-bg: rgba(255, 255, 255, 0.055);
     --sdv-on-dark: #f2f6f8;
     --sdv-on-dark-dim: #a9b8c2;
-    /* The rail tile row, and the scrollport around it. The 10px gutter is where
-       the horizontal scrollbar goes — see .sdv-face-rail. */
     --sdv-face-strip-h: 76px;
     --sdv-face-rail-h: calc(var(--sdv-face-strip-h) + 10px);
-    /* Restated, not inherited: the radius/glass/ink scale is declared on
-       .sdv-page.main-container (console.css), and #stage-viewer / #face-grid are
-       body-level SIBLINGS of that element, not descendants — so inside them those
-       tokens resolve to nothing and every declaration reading one is voided
-       outright. The dock is MOVED into the viewer's foot, so it loses them too:
-       .sdv-glass's border and background, .sdv-dock-group's radius, .sdv-face-all's
-       ink. check:css-tokens cannot see this — the tokens ARE defined on the page,
-       just not on an ancestor of the consumer. Values track console.css:36-52. */
+    /* Restated, not inherited: console.css declares these on .sdv-page.main-container, and #stage-viewer /
+       #face-grid (and the dock when moved into the viewer) are not inside it, so there they resolve to
+       nothing. check:css-tokens cannot see this. */
     --sdv-r-sm: 8px;
     --sdv-r-md: 12px;
     --sdv-r-lg: 16px;
@@ -54,26 +27,8 @@
     --sdv-lift-1: rgba(255, 255, 255, 0.06);
 }
 
-
-/* =============================================================================
-   ART SURFACE
-   Full bleed: no border, no radius, no padding. It used to be a rounded, inset
-   frame inside a padded column — four nested rectangles between the navbar and
-   the first pixel of artwork, which is what read as "a cascaded box".
-
-   `flex: 1 0 auto` + centring makes it fill the stage for a small sprite (a
-   150×150 SD chibi sits in the middle of a lightbox rather than at the top of a
-   grey void) and grow past the fold for a large painting, since the fit below is
-   WIDTH-driven.
-============================================================================= */
-
-/* A neutral studio surface, and deliberately not an image. This used to paint a
-   blurred, scaled copy of the skin's own art — but the cheapest art a skin has is
-   its 아이콘, which is a cropped FACE, so the letterbox read as a second, blurry
-   portrait behind the first. A coloured (e.g. rarity-tinted) wash is no better:
-   mixed into this near-black it goes muddy, and every hue it could take collides
-   with some painting. The soft top lift is the whole effect — it keeps the panel
-   from reading as a dead rectangle and never competes with the art. */
+/* Deliberately not a blurred copy of the art: the cheapest art is the 아이콘, a cropped FACE, which reads as a
+   second portrait behind the first. */
 .sdv-art {
     position: relative;
     display: flex;
@@ -87,13 +42,8 @@
         var(--sdv-shelf);
 }
 
-/* NO z-index. A child already paints above its own parent's background, so the
-   `z-index: 1` this carried bought nothing — while costing the voice drawer's
-   collapse handle entirely: a positive z-index puts an element in the root
-   stacking context's positive layer, above every `z-index: auto` positioned
-   element regardless of DOM order, and this box spans the full stage width. The
-   handle (sealed inside .sdv-voice's sticky stacking context) was painted under
-   the artwork and could not be clicked at all. */
+/* NO z-index: a positive one paints this box over the voice drawer's collapse handle (sealed inside
+   .sdv-voice's stacking context) and makes it unclickable. */
 .sdv-art-view {
     position: relative;
     display: flex;
@@ -101,13 +51,8 @@
     justify-content: center;
 }
 
-/* The never-upscale fit. JS sets `width` to
-   `min(100%, <native>px, var(--sdv-art-cap) * <native ratio>)`, so the art takes
-   the WHOLE column width it is given — capped by its own native size, and by a
-   height ceiling so a 1:3 portrait cannot turn the page into a mile of scroll.
-   Fitting by height instead is what made the art look small: a 3002 × 2800
-   painting in a 1500px-wide stage was rendered 928px wide because the frame was
-   pinned to one viewport. There is no cover mode on purpose. */
+/* JS sets `width` to `min(100%, <native>px, var(--sdv-art-cap) * <native ratio>)`: never upscaled, fitted by
+   width. Fitting by height makes the art small in a wide stage. There is no cover mode on purpose. */
 .sdv-art-fit {
     width: 100%;
     max-width: 100%;
@@ -116,8 +61,6 @@
     justify-content: center;
 }
 
-/* The composite <canvas> carries inline width:100%/height:auto from
-   buildOverlayContainer, so the wrapper only has to match the fit box. */
 .sdv-art-fit > .face-overlay-container {
     position: relative;
     width: 100%;
@@ -125,14 +68,8 @@
     line-height: 0;
 }
 
-/* `width: auto` + `max-width: 100%`, NOT `width: 100%`. The fit box is sized from
-   the art's native dimensions, and those are only known once a plain <img> has
-   loaded — so for one frame every asset was stretched to the full column. On a
-   116px 아이콘 in a 1244px stage that is a 10x upscale flashing past before the
-   `load` handler snaps it back, which is the "flash of an image from memory" (the
-   image IS in cache — `load` still fires a frame late). Capping instead of
-   stretching makes the unsized first paint correct by construction, and once
-   applyFit has the real numbers the two agree exactly. */
+/* NOT `width: 100%`: the native size is known only after `load`, so for one frame a 116px 아이콘 would be
+   stretched to the full column. */
 .sdv-art-img {
     display: block;
     width: auto;
@@ -140,16 +77,11 @@
     height: auto;
 }
 
-/* The fullscreen viewer fits by BOTH axes inside one screen (it is a lightbox,
-   it never scrolls), so there the image keeps the contain behaviour the stage
-   gave up. applyFit() sizes the wrapper to match — see its `mode` argument. */
+/* The fullscreen viewer never scrolls, so here the image fits by BOTH axes. applyFit() sizes the wrapper to
+   match (its `mode` argument). */
 .sdv-viewer-body .sdv-art-img {
     max-height: 100%;
 }
-
-/* --- Caption-row members (#stage-art-label, #stage-tools) -------------------
-   The last, dimmest rung of the caption's ink ramp; the leading dot separates it
-   from the release date without a second divider element. */
 
 .sdv-art-label {
     flex: 0 0 auto;
@@ -166,8 +98,6 @@
     margin-right: 9px;
 }
 
-/* Carries .sdv-glass from the console sheet — same material as the 일러 column
-   and the 표정 dock, so the three float as one set rather than three widgets. */
 .sdv-art-full,
 .sdv-art-hx,
 .sdv-art-db {
@@ -190,12 +120,8 @@
     transition: background var(--transition-fast), border-color var(--transition-fast);
 }
 
-/* Hover styling is gated on a pointer that can actually hover. A tap sets :hover
-   on a touch device and it STICKS until the next tap somewhere else, so the
-   fullscreen nav disc stayed filled over the artwork long after it had stepped
-   the illustration. Every hover rule in this sheet is gated the same way — the
-   discs are just the one that sits on top of the picture. :focus-visible is
-   untouched, so keyboard users keep their affordance on every device. */
+/* Every hover rule in this sheet is gated like this: on a touch device a tap sets :hover and it STICKS until
+   the next tap elsewhere. */
 @media (hover: hover) {
     .sdv-art-full:hover,
     .sdv-art-hx:hover,
@@ -212,29 +138,14 @@
     box-shadow: var(--focus-ring);
 }
 
-/* 검열판 on — the one caption button that is a toggle. */
 .sdv-art-hx[aria-pressed="true"] {
     background: var(--highlight-medium);
     border-color: var(--highlight-strong);
     color: #fff;
 }
 
-/* =============================================================================
-   일러 COLUMN  (#stage-assets)
-   Six cards at most, stacked VERTICALLY on the art's right edge. Vertical because
-   it then costs zero viewport height — the complaint this whole round exists to
-   fix — and because its position stops depending on the art's height: the
-   horizontal version sat at the bottom of a viewport-tall stage and ended up a
-   screen below a 150×150 SD sprite.
-
-   It HANGS FROM THE TOP, just under the caption, rather than being centred on the
-   art. Centred, it shared the vertical middle of the right edge with the voice
-   drawer's collapse handle — the two ended up 1px apart. Anchoring it to a
-   constant offset also makes its extent predictable, which is the whole basis of
-   the handle's own clearance rule (--sdv-assets-span in the console sheet):
-   a centred column's bottom edge moves with the viewport, so nothing could be
-   positioned clear of it.
-============================================================================= */
+/* HANGS FROM THE TOP, not centred: centred, it meets the voice drawer's collapse handle, whose clearance
+   (--sdv-assets-span in the console sheet) needs a constant extent. */
 
 .sdv-assets {
     position: absolute;
@@ -251,12 +162,8 @@
     gap: 4px;
 }
 
-/* Thumbnails, not text chips. Two of the six assets are hole-punched base
-   paintings, so their preview shows a transparent gap where the face belongs —
-   accepted deliberately (user call, 2026-09-21): at this size the gap reads as a
-   detail, and seeing the art beats reading its name. `object-fit: contain` on a
-   tile, never a crop: the six assets run from a 3000px painting to a 116px icon
-   and a crop rect would cut a face off one of them. */
+/* `object-fit: contain`, never a crop: the assets run from a 3000px painting to a 116px icon. Two of them
+   show a transparent gap where the face belongs, accepted deliberately (user call). */
 .sdv-asset {
     flex: 0 0 auto;
     width: 46px;
@@ -317,31 +224,12 @@
     outline-offset: 1px;
 }
 
-/* =============================================================================
-   표정 DOCK  (#stage-dock)
-   A glass card floating just above the stage's bottom edge, holding the
-   expression picker and nothing else — the 일러 picker moved to its own column
-   and 전체화면 · 저장 to the caption, so the one bar left over the art is only ever
-   about 표정.
+/* Folded by default; opens on hover, keyboard focus or the pin (touch has no hover). FIXED, not sticky: in
+   flow, unfolding grows the page and drags the artwork with it. --sdv-voice-w re-resolves to 0 when the
+   drawer collapses, so the card stays centred on the ART. */
 
-   FOLDED by default: the control row alone (‹ 표정 3 / 21 › · 전체 표정 · pin) covers
-   ~0.5% of the rendered image, against ~7.9% unfolded. The thumbnail row appears
-   on hover (with an intent delay owned by the module), on keyboard focus, or when
-   pinned. The pin is not a nicety — touch has no hover, so without it the strip
-   could never be opened at all.
-
-   FIXED, not sticky. Sticky kept it in flow, so unfolding it grew the page by
-   89px and — because .sdv-art is centred inside a flex column that the dock
-   shares — dragged the artwork with it every time the pointer crossed the card.
-   Out of flow, the fold cannot move a single pixel of the page. The offsets come
-   from the console's own column tokens (--sdv-voice-w re-resolves to 0 when the
-   drawer collapses), so the card is centred on the ART, not on the viewport.
-============================================================================= */
-
-/* A positioning FRAME spanning the stage's column band, not the card itself:
-   `pointer-events: none` so a full-width fixed strip can never swallow a click
-   meant for the art. The glass, the padding and the fit-content width all belong
-   to the card below, which is what the module tags .sdv-glass. */
+/* A positioning FRAME, not the card: `pointer-events: none` so a full-width fixed strip never swallows a
+   click meant for the art. */
 .sdv-dock {
     position: fixed;
     left: var(--sdv-rail-w);
@@ -355,18 +243,9 @@
                 visibility var(--transition-base);
 }
 
-/* Scrolled clear of the artwork. A card that exists to point at a picture has no
-   business floating over the empty page below it — which is exactly what a fixed
-   dock does once the art has scrolled off. The module sets this from an
-   IntersectionObserver on .sdv-art.
-   `pointer-events` has to be killed on the GROUP, not here: the frame is already
-   transparent to the pointer and the group re-enables it, so opacity alone would
-   leave an invisible, fully clickable card parked at the bottom of the viewport —
-   the same trap the navbar's mega-menu had. `visibility` takes the keyboard half
-   (the tiles stay focusable while folded, on purpose — tabbing into them is what
-   opens the strip) and rides the transition on purpose: it interpolates
-   DISCRETELY, so it holds `visible` through the fade out and flips instantly on
-   the way back in. */
+/* pointer-events must be killed on the GROUP, which re-enables it: opacity alone leaves an invisible,
+   clickable card. `visibility` takes the keyboard half; it interpolates discretely, so it holds through the
+   fade out. */
 .sdv-dock.is-away:not(.is-fullscreen) {
     opacity: 0;
     visibility: hidden;
@@ -377,52 +256,24 @@
     pointer-events: none;
 }
 
-/* Padding is CONSTANT across folded and open. It used to grow with the fold, and
-   on a card anchored by its bottom edge every extra pixel of padding shoved the
-   control row upward — out from under the cursor that was reaching for it. */
+/* Padding is CONSTANT across folded and open: the card is anchored by its bottom edge, so extra padding
+   shoves the control row out from under the cursor. */
 .sdv-dock-group {
     pointer-events: auto;
     display: flex;
     flex-direction: column;
     gap: 6px;
     width: fit-content;
-    /* percentages resolve against the frame, which IS the band */
     max-width: calc(100% - 28px);
     min-width: 0;
     padding: 7px 8px;
     border-radius: var(--sdv-r-lg);
 }
 
-/* --- Folding (pointer layouts only) -----------------------------------------
-   Folded is a ZERO BOX, not `display: none`, so both axes can be animated: the
-   card is `width: fit-content`, so a strip that measures 0 wide contributes
-   nothing and the card hugs its control row exactly as a hidden strip did — while
-   a `height: 0` strip that still had its natural width would keep the folded pill
-   as wide as the open one, which is why the first cut used display at all.
-
-   The open width is a MEASURED length (--sdv-face-strip-w, set per skin by the
-   module from the rail's own scrollWidth) rather than `auto`: `width` only
-   interpolates between two lengths, and the tiles are inline-sized from each
-   patch's box ratio, so the number cannot be derived in CSS. `max-width` keeps it
-   inside the band when the strip is wider than the stage.
-
-   `.is-open` is set by the module on a hover-intent timer, NOT by `:hover` here —
-   a bare :hover folded the instant the pointer slipped off the card, which made
-   the whole thing feel like it was fleeing the mouse.
-
-   GATED ON min-width, not merely overridden in the single-column block below.
-   The open rules are three classes (0,3,0) and that block's reset was two
-   (0,2,0), so the reset LOST and the measured desktop strip (815px) applied on a
-   412px phone: the first real tap fires mouseenter → .is-open → the dock becomes
-   829px wide, and Chrome answers a document wider than the viewport by dropping
-   the page scale, so the whole page zoomed out to ~0.5 and snapped back when the
-   fold timed out ~2s later. It read as "the overlay opens as if this weren't a
-   phone". @media adds no specificity (CLAUDE.md), so the durable fix is to keep
-   these rules away from mobile entirely rather than to out-specify them. */
-/* 1099.02, not 1100: the single-column block below is max-width 1099, so a plain
-   1100 leaves 1099 < w < 1100 — reachable under browser zoom — matching neither.
-   The fold is the POINTER-LAYOUT exception and lives behind a min-width for it,
-   which is what lets the single-column layout need no reset at all. */
+/* Folded is a ZERO BOX, not `display: none`, so both axes animate; the module measures --sdv-face-strip-w
+   because `width` only interpolates between lengths. Keep these rules behind min-width: they out-specify the
+   single-column reset, and the desktop strip would make a phone zoom the page out. */
+/* 1099.02, not 1100: the single-column block is max-width 1099, and browser zoom can land between the two. */
 @media (min-width: 1099.02px) {
     .sdv-dock .sdv-face-rail-wrap {
         width: 0;
@@ -430,12 +281,6 @@
         max-width: 100%;
         opacity: 0;
         overflow: hidden;
-        /* --slow (350ms), not --base: this is the one transition on the page that
-           moves a whole card's worth of box, and at 250ms it still read as a pop.
-           The fade is one rung shorter so the tiles are legible before the slide
-           ends, never after. Folding borrows the same pair, which is unhurried on
-           purpose — it only ever runs after the 420ms hover-intent delay has
-           already elapsed. */
         transition: width var(--transition-slow), height var(--transition-slow),
                     opacity var(--transition-base);
     }
@@ -447,13 +292,8 @@
         opacity: 1;
     }
 
-    /* The keyboard path, and it is :focus-VISIBLE on purpose. Under :focus-within
-       a mouse click on a tile or on the pin left the card held open by the focus
-       the click itself put there — it only folded once something else was
-       clicked. A pointer click sets no :focus-visible, so the hover-intent timer
-       stays in charge of the mouse and this rule serves tabbing alone.
-       Kept in its OWN rule: :has() is unsupported in old engines, and one unknown
-       selector invalidates every selector in the list it appears in. */
+    /* :focus-VISIBLE, not :focus-within: a mouse click would hold the card open. Kept in its OWN rule: one
+       unknown selector (:has() in old engines) invalidates the whole list. */
     .sdv-dock-group:has(:focus-visible) .sdv-face-rail-wrap {
         width: var(--sdv-face-strip-w, 100%);
         height: var(--sdv-face-rail-h);
@@ -461,19 +301,8 @@
     }
 }
 
-/* --- In the fullscreen viewer -----------------------------------------------
-   The module MOVES this element into the viewer's foot rather than building a
-   second strip, so there is one rail and one set of 21 thumbnails on the page.
-   Always open: a lightbox has the room and there is nothing left to cover.
-
-   FULL WIDTH of the lightbox, and every box in the chain needs `min-width: 0` to
-   get there. The foot is a flex row, so the dock lands in it as a shrink-to-fit
-   item — and a scroll container still contributes its CONTENT's max-content size
-   to that, so a 815px strip made the dock 843px wide inside a 412px phone
-   (measured at x=-215: the art and the strip both ran off BOTH edges, because the
-   foot centres what it cannot fit). Pinning the width also answers the desktop
-   half of the same complaint: the strip used to stop at its measured 831px in a
-   1920px viewer instead of using the room a lightbox has. */
+/* The module MOVES the dock here, so there is one rail. Every box in the chain needs `min-width: 0`: a scroll
+   container still contributes its content's max-content size, which makes the dock wider than a phone. */
 .sdv-dock.is-fullscreen {
     position: static;
     width: 100%;
@@ -494,16 +323,9 @@
     opacity: 1;
 }
 
-/* Nothing to pin to — the dock cannot fold in here. */
 .sdv-dock.is-fullscreen .sdv-face-pin {
     display: none;
 }
-
-/* =============================================================================
-   EXPRESSION SHELF (inside the dock)
-   The control row is what stays visible when the dock is folded, so it has to
-   read on its own — hence 「표정」 inside the counter rather than a label beside it.
-============================================================================= */
 
 .sdv-face-head {
     display: flex;
@@ -597,21 +419,15 @@
     outline-offset: 1px;
 }
 
-/* The DEFAULT is open, and the fold above is the pointer-layout exception. That
-   way the single-column layout — which has no hover to unfold with — needs no
-   reset at all, and cannot lose one to a higher-specificity desktop rule. Also
-   the positioning context for the scroll-hint fade. */
+/* The DEFAULT is open and the fold above is the pointer-layout exception, so the single-column layout needs
+   no reset. */
 .sdv-face-rail-wrap {
     position: relative;
     height: var(--sdv-face-rail-h);
 }
 
-/* The scrollbar lives INSIDE the scrollport, so a rail exactly as tall as its
-   tiles hands the bottom 6px of every face to it — which is what clipped the
-   chins off a strip that scrolls. The wrap is a tile row PLUS a gutter, the tiles
-   stay pinned to the top by `align-items: flex-start`, and the bar gets the
-   gutter to itself. `scroll-styled` (6px, the global utility) is what makes 10px
-   enough; a native bar would need three times that. */
+/* The scrollbar lives INSIDE the scrollport, so the wrap is a tile row PLUS a 10px gutter; without it the bar
+   covers the bottom of every face. */
 .sdv-face-rail {
     display: flex;
     align-items: flex-start;
@@ -621,8 +437,6 @@
     overflow-y: hidden;
 }
 
-/* A hint that the rail scrolls, so it drops once the end is reached. Fades to the
-   dock's own glass tint, not to the opaque shelf colour. */
 .sdv-face-fade {
     position: absolute;
     top: 0;
@@ -639,13 +453,8 @@
     opacity: 1;
 }
 
-/* The tile's WIDTH is set inline from the manifest box aspect ratio, so the
-   patch fills it edge to edge: no object-fit, no letterbox, no crop. A
-   629x1042 patch squeezed into a square becomes an invisible sliver — which is
-   also why this strip cannot be vertical like the 일러 column: at a fixed width
-   each tile runs 80-100px tall and 21 of them overflow the screen. The active
-   ring is an inset shadow, not a border, so picking a face cannot shift the rail
-   by 1px. */
+/* The tile's WIDTH is set inline from the manifest box aspect ratio, so the patch fills it with no crop. The
+   active ring is an inset shadow, not a border, so picking a face cannot shift the rail. */
 .sdv-face-tile {
     flex: 0 0 auto;
     height: var(--sdv-face-strip-h);
@@ -674,11 +483,6 @@
     box-shadow: inset 0 0 0 2px #fff;
 }
 
-/* =============================================================================
-   FULL-SCREEN OVERLAYS  (#face-grid, #stage-viewer)
-   Both start .hidden (display:none !important), which always beats these rules.
-============================================================================= */
-
 .sdv-facegrid,
 .sdv-viewer {
     position: fixed;
@@ -686,26 +490,13 @@
     z-index: var(--z-modal);
     display: flex;
     flex-direction: column;
-    /* Fully opaque, not 0.97: these overlays exist to look at artwork, and even 3%
-       of a light page behind them is enough to read the navbar and the voice rows
-       through the expression patches. */
+    /* Fully opaque, not 0.97: even 3% of a light page reads through the expression patches. */
     background: var(--sdv-shelf);
     color: var(--sdv-on-dark);
 }
 
-/* 전체 표정 is reachable FROM the fullscreen viewer (the module lends it the live
-   표정 dock, 전체 표정 button included), so the two overlays do stack after all —
-   and at equal z-index the later sibling wins, which is the viewer. The grid
-   opened underneath it and only appeared once the lightbox was closed. One rung
-   up rather than a new token: they are the same modal layer, and this says only
-   "grid over viewer".
-
-   Single class, NOT `.sdv-overlay.sdv-facegrid`: `ensureOverlay` builds these two
-   with `node.className = '<one class>'`, so the markup's `sdv-overlay` is gone by
-   the time anything is shown and a two-class selector never matches. That is how
-   this rule silently stopped working — the grid was buried again with the fix
-   still sitting in the sheet. Guarded by the hit-test in
-   tests/smoke/skin-detail-console.spec.mjs. */
+/* One rung over the viewer: 전체 표정 opens from inside it, and at equal z-index the later sibling (the viewer)
+   wins. Single class only: `ensureOverlay` assigns className, so `.sdv-overlay.sdv-facegrid` never matches. */
 .sdv-facegrid {
     z-index: calc(var(--z-modal) + 1);
 }
@@ -758,7 +549,6 @@
     }
 }
 
-/* Roughly 4x the rail size, which is what makes a 629x1042 patch legible. */
 .sdv-facegrid-body {
     flex: 1;
     min-height: 0;
@@ -819,8 +609,6 @@
     line-height: 1.3;
 }
 
-/* --- Fullscreen viewer ---------------------------------------------------- */
-
 .sdv-viewer-name {
     font-size: 1.05rem;
     font-weight: 700;
@@ -832,14 +620,8 @@
     color: var(--sdv-on-dark-dim);
 }
 
-/* 일러스트 stepper — 전체 › 확대 › 깔끔 › SD … without leaving the lightbox. Two
-   discs at the edges of the ART, which is the shape the old gallery lightbox used
-   and the one people already reach for; the first cut put 26px chevrons in the
-   head, where they read as chrome beside the title rather than as navigation.
-   The wrapper spans the art area and is INERT, so it does not roof the picture
-   (a full-bleed overlay with pointer-events would swallow every click meant for
-   the art beneath it); only the buttons take the pointer back. Hidden by the
-   module when the skin has a single art object. */
+/* The wrapper spans the art area and is INERT, so it does not swallow clicks meant for the art; only the
+   buttons take the pointer back. */
 .sdv-viewer-nav {
     position: absolute;
     inset: 0;
@@ -858,7 +640,6 @@
     height: 3rem;
     padding: 0;
     border: 0;
-    /* One of the three shapes --radius-full is for: a round control, not a chip. */
     border-radius: var(--radius-full);
     background: var(--sdv-glass);
     color: var(--sdv-on-dark);
@@ -895,7 +676,6 @@
     outline-offset: 2px;
 }
 
-/* Out of the art's way on a phone, where the picture uses the full width. */
 @media (max-width: 640px) {
     .sdv-viewer-step {
         width: 2.5rem;
@@ -919,9 +699,7 @@
 .sdv-viewer-body {
     flex: 1;
     min-height: 0;
-    /* The positioning context for .sdv-viewer-nav, which centres its two discs on
-       the ART rather than on the whole overlay — the head's buttons and the 표정
-       dock in the foot are then unreachable by them at any viewport height. */
+    /* The positioning context for .sdv-viewer-nav, which centres its two discs on the ART. */
     position: relative;
     display: flex;
     align-items: center;
@@ -929,11 +707,8 @@
     padding: 12px;
 }
 
-/* `width: auto`, overriding the stage's `width: 100%`: as a flex item with a
-   definite height, an auto width is content-based, which is what lets the inline
-   `aspect-ratio` applyFit('contain') sets derive the width and keep the art
-   inside one screen. At `width: 100%` the ratio drives the HEIGHT instead and the
-   art runs off the bottom of the lightbox, taking the 표정 stepper with it. */
+/* `width: auto`, not the stage's 100%: applyFit('contain') sets an inline `aspect-ratio` that must derive the
+   width. At 100% it drives the HEIGHT and the art runs off the bottom of the lightbox. */
 .sdv-viewer-body > .sdv-art-fit {
     width: auto;
     max-width: 100%;
@@ -951,32 +726,18 @@
     border-top: 1px solid var(--highlight-soft);
 }
 
-/* No .sdv-viewer-count here: the viewer's own stepper was dropped when the live
-   표정 dock started moving into its foot, and that card already prints the count. */
-
 .sdv-viewer-note {
     margin-left: 6px;
     font-size: 0.76rem;
     color: var(--sdv-on-dark-dim);
 }
 
-/* =============================================================================
-   RESPONSIVE
-   Below the console breakpoint the page scrolls naturally, so the frame stops
-   pretending to fill a fixed-height column.
-============================================================================= */
-
-/* 1099, matching skin.detail.viewer.console.css. It was 1100 here, so at exactly
-   1100px the console was already a three-column grid while the stage still drew
-   its single-column dock. */
+/* 1099 must match skin.detail.viewer.console.css. */
 @media (max-width: 1099px) {
     .sdv-art {
         flex: 0 0 auto;
     }
 
-    /* A phone has no spare width for a column beside the art, so the 일러 picker
-       goes back into flow as a horizontal strip under it — and stops being glass,
-       because nothing is floating over anything any more. */
     .sdv-assets {
         position: static;
         transform: none;
@@ -1004,11 +765,8 @@
         height: 50px;
     }
 
-    /* Always open and full width: there is no hover to unfold it with, and a
-       fit-content card centred on a 390px screen would be a sliver. Back into
-       flow, so the frame stops being a frame and the card stops being glass.
-       These resets live HERE and not in console.css's media block because @media
-       adds no specificity and stage.css is bundled last. */
+    /* These resets live HERE and not in console.css's media block: @media adds no specificity and stage.css
+       is bundled last. */
     .sdv-dock {
         position: static;
         display: block;
@@ -1028,9 +786,7 @@
         box-shadow: none;
     }
 
-    /* Nothing floats, so nothing can be stranded over empty page: the dock scrolls
-       with the art like any other block. Same specificity as the rule it undoes —
-       @media adds none, and `:not()` counts. */
+    /* Same specificity as the rule it undoes: @media adds none, and `:not()` counts. */
     .sdv-dock.is-away:not(.is-fullscreen) {
         opacity: 1;
         visibility: visible;
@@ -1041,9 +797,6 @@
         pointer-events: auto;
     }
 
-    /* Controls back ABOVE the strip. Tiles-over-controls is a consequence of the
-       desktop card growing upward from a pinned bottom edge; in normal flow it
-       just reads backwards. */
     .sdv-face-head {
         order: -1;
     }
@@ -1062,10 +815,6 @@
         text-align: center;
     }
 }
-
-/* =============================================================================
-   MOTION
-============================================================================= */
 
 @media (prefers-reduced-motion: reduce) {
     .sdv-art,
@@ -1086,11 +835,8 @@
     }
 }
 
-/* --- Status host --------------------------------------------------------------
-   The controller cannot render a status straight into #skin-stage: initStage()
-   does stage.replaceChildren(art) and keeps a live reference to that art frame,
-   so writing into the container would detach it permanently. It appends this box
-   instead, and loadPageData / the empty state render their .page-status here. */
+/* Never render a status straight into #skin-stage: initStage() keeps a live reference to the art frame inside
+   it, and replacing the content detaches it permanently. The controller appends this box instead. */
 .sdv-stage-status {
     display: flex;
     flex: 1 1 auto;

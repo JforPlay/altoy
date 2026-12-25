@@ -1,23 +1,16 @@
-/**
- * bgm-misc.player.js
- * Player controller for /misc/bgm-misc. Single owner of the audio element
- * and queue state. The DOM (rows, sticky bar, drawer) talks to this player
- * via actions + events — no component touches <audio> directly.
- */
-
 export function trackId(stem, cue) {
     return `${stem}::${cue}`;
 }
 
 export function createPlayer({ audioEl, storage = null, resolveTrack = null }) {
     const state = {
-        queue: [],          // [{ id, stem, cue, url }]
-        currentIndex: null, // index into queue when mode='queue'
-        previewTrack: null, // {id, stem, cue, url} when mode='preview'
-        mode: 'idle',       // 'idle' | 'preview' | 'queue'
-        repeat: 'off',      // 'off' | 'all' | 'single'
+        queue: [],
+        currentIndex: null,
+        previewTrack: null,
+        mode: 'idle',
+        repeat: 'off',
         shuffle: false,
-        shufflePerm: null,  // array of indices, only when shuffle=true
+        shufflePerm: null,
     };
 
     const target = new EventTarget();
@@ -87,9 +80,6 @@ export function createPlayer({ audioEl, storage = null, resolveTrack = null }) {
         });
     }
 
-    // Build a fresh Fisher-Yates permutation over the current queue indices.
-    // Used both when shuffle is toggled on and whenever the queue mutates
-    // while shuffle is already active (favorites added/removed).
     function shufflePermutation() {
         const perm = state.queue.map((_, i) => i);
         for (let i = perm.length - 1; i > 0; i--) {
@@ -99,8 +89,6 @@ export function createPlayer({ audioEl, storage = null, resolveTrack = null }) {
         return perm;
     }
 
-    // Rehydrate from storage if available. Drops ids the host can't resolve
-    // (renamed files, deleted stems) instead of holding broken entries.
     if (storage && typeof resolveTrack === 'function') {
         const loaded = storage.load();
         if (loaded && Array.isArray(loaded.queue)) {
@@ -111,9 +99,6 @@ export function createPlayer({ audioEl, storage = null, resolveTrack = null }) {
             if (loaded.repeat === 'all' || loaded.repeat === 'single' || loaded.repeat === 'off') {
                 state.repeat = loaded.repeat;
             }
-            // Restore shuffle flag and regenerate a fresh permutation over the
-            // rehydrated queue. We don't persist the permutation itself —
-            // only the bool — so this is the first time it exists this session.
             if (typeof loaded.shuffle === 'boolean') {
                 state.shuffle = loaded.shuffle;
                 if (state.shuffle && state.queue.length > 0) {
@@ -165,18 +150,12 @@ export function createPlayer({ audioEl, storage = null, resolveTrack = null }) {
             if (i >= 0) {
                 state.queue.splice(i, 1);
                 if (state.mode === 'queue' && state.currentIndex != null) {
-                    // Keep currentIndex pointing at the same track after splice:
-                    // shift left if a track before us was removed; detach if our
-                    // own track was removed (playback continues but is now orphaned).
                     if (i < state.currentIndex) state.currentIndex--;
                     else if (i === state.currentIndex) state.currentIndex = null;
                 }
             } else {
                 state.queue.push({ id: track.id, stem: track.stem, cue: track.cue, url: track.url });
             }
-            // Queue length/indices just changed — any existing shuffle permutation
-            // is now stale (missing the new index, or referencing a removed one).
-            // Rebuild against the new queue so next/prev keep cycling correctly.
             if (state.shuffle) {
                 state.shufflePerm = state.queue.length > 0 ? shufflePermutation() : null;
             }
@@ -208,7 +187,6 @@ export function createPlayer({ audioEl, storage = null, resolveTrack = null }) {
 
         togglePlayPause() {
             if (state.mode === 'idle') {
-                // Nothing loaded — start the queue from the top if it has items.
                 if (state.queue.length > 0) {
                     state.currentIndex = 0;
                     state.mode = 'queue';

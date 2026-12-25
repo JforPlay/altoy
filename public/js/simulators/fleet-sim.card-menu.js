@@ -1,17 +1,7 @@
-/**
- * Fleet Build Simulator — the one floating panel behind a card's config chip,
- * its ⋯ menu and the toolbar's 일괄 button.
- *
- * It lives outside the cards (native popover: Esc, outside click and top layer come
- * free) because every edit re-renders the card, which would destroy a panel inside it.
- * Its controls carry the same data-action hooks, so fleet-sim.main.js handles them.
- */
-
 import { escapeHtml } from '../utils.js';
 import { getShipForSlot } from './fleet-sim.data.js';
 import { hasFateSimulation } from './fleet-sim.skills.js';
 
-/** Affinity option labels (value → Korean display) */
 const AFFINITY_OPTIONS = [
     { value: 'other',    label: '기타' },
     { value: 'friendly', label: '호감' },
@@ -23,7 +13,6 @@ const AFFINITY_OPTIONS = [
 
 let state;
 let pop = null;
-/** What the panel shows while open: { kind: 'config'|'menu'|'bulk', slot }. */
 let current = null;
 
 export function setup(stateRef) {
@@ -35,7 +24,6 @@ export function setup(stateRef) {
     pop.addEventListener('toggle', (e) => { if (e.newState === 'closed') current = null; });
 }
 
-/** The card chip's text: `Lv125 · 사랑 · 개장`. */
 export function configLabel(ship, cfg) {
     const affinity = AFFINITY_OPTIONS.find((o) => o.value === (cfg.affinity || 'love'));
     return [
@@ -46,7 +34,6 @@ export function configLabel(ship, cfg) {
     ].filter(Boolean).join(' · ');
 }
 
-/** Open for a card, or close when the same trigger is clicked again. */
 export function toggleCardPop(event, anchor, kind, slot = null, bulk = null) {
     // The triggers carry popovertarget so an outside-click dismiss does not fire
     // on them; the toggling itself is done here.
@@ -59,7 +46,6 @@ export function toggleCardPop(event, anchor, kind, slot = null, bulk = null) {
     _place(anchor);
 }
 
-/** Repaint after a fleet render, so the stepper and toggles show the new state. */
 export function refreshCardPop() {
     if (!current || current.kind !== 'config') return;
     if (!state.getSlot(current.slot)) { pop.hidePopover(); return; }
@@ -75,10 +61,6 @@ export function readBulk() {
 
 export const closeCardPop = () => { if (current) pop.hidePopover(); };
 
-/**
- * Rewrite `root` without dropping the keyboard out of it: whatever control had focus
- * is found again by its data attributes, half-typed value included.
- */
 export function keepFocus(root, write) {
     const el = document.activeElement;
     const attrs = root.contains(el) && el.dataset.action
@@ -93,8 +75,7 @@ export function keepFocus(root, write) {
     if (typed !== null) next.value = typed;
 }
 
-/** Below the trigger, right edges aligned, kept on screen. Document coordinates, so
- *  the panel scrolls with the card it belongs to. */
+/** Document coordinates, so the panel scrolls with the card it belongs to. */
 function _place(anchor) {
     const a = anchor.getBoundingClientRect();
     const p = pop.getBoundingClientRect();
@@ -135,12 +116,9 @@ function _configHTML(slot, ship, cfg) {
     let toggles = '';
     if (ship.retrofit) {
         const on = cfg.retrofit !== false;
-        // Only the 개조 form deploys in the 주력 row, so there is nothing to switch off.
         const locked = on && ship.type === ship.retrofit.rear?.type;
         toggles += toggle('toggle-retrofit', on, '개장', locked ? '주력 배치는 개장 후에만 가능합니다.' : '개장 적용', locked);
     }
-    // 운명 시뮬레이션 — none vs. all five steps. Only the 33 research ships that have
-    // one show it; its whole stat payload is 행운, the rest is the skill upgrades.
     if (hasFateSimulation(ship)) {
         toggles += toggle('toggle-fate', cfg.fate !== false, '용골 max', '운명 시뮬레이션 5단계(용골 max) 적용');
     }

@@ -12,7 +12,7 @@ test('EffectBulletUnit: extends BulletUnit movement (calcSpeed + Update advances
   b.InitSpeed();
   b.timeElapsed += TICK_SECONDS;
   b.Update();
-  assert.equal(b.position.x, 10);            // 50 * 0.2
+  assert.equal(b.position.x, 10);
 });
 
 test('EffectBulletUnit: hit_type.time removes only a shell that does not move', () => {
@@ -28,7 +28,6 @@ test('EffectBulletUnit: hit_type.time removes only a shell that does not move', 
 });
 
 test('EffectBulletUnit: range expiry still applies when no lifetime cap', () => {
-  // hitTypeTime null -> only range expiry. range 5 -> sqrRange 25, speed 10/tick.
   const b = new EffectBulletUnit({
     velocity: 50, yAngle: 0, range: 5, rangeOffset: 0,
     spawnX: 0, spawnY: 0,
@@ -37,12 +36,11 @@ test('EffectBulletUnit: range expiry still applies when no lifetime cap', () => 
   b.FixRange();
   b.InitSpeed();
   b.timeElapsed += TICK_SECONDS;
-  b.Update();                                 // x=10, sqrDist 100 > 25 -> expire
+  b.Update();
   assert.equal(b.reachDestFlag, true);
 });
 
 test('EffectBulletUnit: long-lifetime + short-range expires by range', () => {
-  // hitTypeTime way out (100 ticks) but range 5 -> expires by range first.
   const b = new EffectBulletUnit({
     velocity: 50, yAngle: 0, range: 5, rangeOffset: 0,
     spawnX: 0, spawnY: 0,
@@ -56,9 +54,7 @@ test('EffectBulletUnit: long-lifetime + short-range expires by range', () => {
 });
 
 test('EffectBulletUnit: hitTypeTime <= 0 is treated as no cap (range-only)', () => {
-  // The data uses `hit_type.time: -1` as an "infinite lifetime" sentinel
-  // (17 templates, 1 reached: bullet 19010). Without the <= 0 guard the
-  // cap would be -1 and `timeElapsed >= -1` would fire on tick 1.
+  // The data uses `hit_type.time: -1` as "no time limit" (bullet 19010).
   const negCap = new EffectBulletUnit({
     velocity: 1, yAngle: 0, range: 1000, rangeOffset: 0,
     spawnX: 0, spawnY: 0,
@@ -72,7 +68,6 @@ test('EffectBulletUnit: hitTypeTime <= 0 is treated as no cap (range-only)', () 
   }
   assert.equal(negCap.reachDestFlag, false, '-1 cap is treated as no cap');
 
-  // Zero is also "no cap" by the same rule.
   const zeroCap = new EffectBulletUnit({
     velocity: 1, yAngle: 0, range: 1000, rangeOffset: 0,
     spawnX: 0, spawnY: 0,

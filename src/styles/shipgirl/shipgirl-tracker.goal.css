@@ -1,10 +1,3 @@
-/* ==========================================================================
-   SHIPGIRL TRACKER — GOAL
-   Goal tracker content rendered inside #goal-modal-body
-   ========================================================================== */
-
-/* --- Goal Selection Container (Hybrid UI) --- */
-
 .goal-selection-container {
   padding: var(--spacing-md);
   background-color: var(--card-bg);
@@ -13,8 +6,6 @@
   flex-direction: column;
   gap: var(--spacing-md);
 }
-
-/* --- Dropdown Wrapper --- */
 
 .goal-dropdown-wrapper {
   display: flex;
@@ -60,7 +51,6 @@
   box-shadow: var(--focus-ring);
 }
 
-/* Dropdown options styling */
 .goal-select-dropdown option,
 .goal-select-dropdown optgroup {
   background-color: var(--card-bg);
@@ -94,8 +84,6 @@ body.dark-mode .goal-select-dropdown optgroup {
 body.dark-mode .goal-select-dropdown optgroup {
   background-color: var(--section-bg);
 }
-
-/* --- Quick Buttons --- */
 
 .goal-quick-buttons-wrapper {
   display: flex;
@@ -143,13 +131,9 @@ body.dark-mode .goal-select-dropdown optgroup {
   box-shadow: var(--shadow-sm);
 }
 
-/* --- Goal Detail Container --- */
-
 .goal-detail-container {
   padding: var(--spacing-md);
 }
-
-/* --- Individual Goal Card --- */
 
 .goal-card {
   background-color: var(--card-bg);
@@ -174,8 +158,6 @@ body.dark-mode .goal-select-dropdown optgroup {
     rgba(39, 174, 96, 0.05) 100%
   );
 }
-
-/* --- Detailed Goal Card (with image) --- */
 
 .goal-card-detailed {
   display: flex;
@@ -224,8 +206,6 @@ body.dark-mode .goal-select-dropdown optgroup {
   opacity: 0.3;
 }
 
-/* --- Goal Card Header --- */
-
 .goal-card-header {
   display: flex;
   justify-content: space-between;
@@ -259,8 +239,6 @@ body.dark-mode .goal-select-dropdown optgroup {
   color: #fff;
 }
 
-/* --- Goal Requirements --- */
-
 .goal-requirements {
   display: flex;
   flex-direction: column;
@@ -278,8 +256,6 @@ body.dark-mode .goal-select-dropdown optgroup {
   font-weight: 600;
   color: var(--text-secondary);
 }
-
-/* --- Goal Progress Bar --- */
 
 .goal-progress-bar {
   width: 100%;
@@ -319,8 +295,6 @@ body.dark-mode .goal-select-dropdown optgroup {
   font-size: 1rem;
 }
 
-/* --- Goal Complete Label --- */
-
 .goal-complete-label {
   margin-top: 0.75rem;
   padding: 0.5rem;
@@ -336,8 +310,6 @@ body.dark-mode .goal-select-dropdown optgroup {
   color: var(--success-color);
   font-size: 0.9rem;
 }
-
-/* --- Faction Tech Bonuses (rendered inside score modal) --- */
 
 .faction-tech-wrapper {
   width: 100%;
@@ -391,9 +363,7 @@ body.dark-mode .goal-select-dropdown optgroup {
   color: var(--text-secondary);
 }
 
-.faction-tech-wrapper:empty { display: none; } /* no 진영 at Lv1 yet */
-
-/* --- Phones --- */
+.faction-tech-wrapper:empty { display: none; }
 
 @media (max-width: 768px) {
   .goal-card-detailed { flex-direction: column-reverse; gap: 1rem; }

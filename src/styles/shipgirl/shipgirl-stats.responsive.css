@@ -1,9 +1,3 @@
-/* =============================================================================
-   shipgirl-stats.responsive.css
-   Part of the shipgirl-stats style split (formerly shipgirl-stats.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* -- Responsive -- */
 @media (max-width: 768px) {
     .stats-app {
         padding: var(--spacing-sm);

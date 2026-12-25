@@ -1,8 +1,4 @@
 ---
-/**
- * Main landing page
- * Converted from index.html
- */
 import Layout from '../layouts/Layout.astro';
 import '../styles/mainpage/mainpage.core.css';
 import '../styles/mainpage/mainpage.navbar.css';
@@ -12,10 +8,6 @@ import '../styles/mainpage/mainpage.responsive.css';
 import updatesRaw from '../data/updates.txt?raw';
 import utilsSource from '../../public/js/utils.js?raw';
 
-// 안내사항 card: the ONLY hand-maintained part is src/data/updates.txt (one Korean
-// bullet per line, '#' lines ignored). Version + date are derived at build time so a
-// release never touches this — version regexed from utils.js DATA_VERSION (imported as
-// raw source, no execution), date = deploy day (KST).
 const updateItems = updatesRaw
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -26,8 +18,7 @@ const deployDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seou
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const path = (value: string) => `${base}/${value}`;
 
-// Build-time hrefs so anchors render with correct URLs at first paint.
-// Mirror of LINKS in public/js/global.script.js — keep in sync if either is edited.
+// Mirrors LINKS in public/js/global.script.js so the links are right at first paint: keep them in step.
 const hrefs = {
     SKIN_LIST: path('skin/skin-list-viewer/'),
     EQUIP_VIEWER: path('equip/equip-viewer/'),
@@ -53,11 +44,9 @@ const hrefs = {
         <link rel="preload" as="image" href={`${base}/assets/img/islandplanner.webp`} fetchpriority="high">
     </Fragment>
     <main class="home-container">
-        <!-- Hero Carousel Section -->
         <section class="hero-carousel">
             <div class="carousel-track" style="--initial-slide-index: 3;">
 
-                <!-- Slide 1: Skin Gallery -->
                 <div class="carousel-slide" data-slide="2">
                     <div class="slide-background">
                         <img src={`${base}/assets/img/main_page_skin.webp`} alt="Gallery Background"
@@ -79,7 +68,6 @@ const hrefs = {
                     </div>
                 </div>
 
-                <!-- Slide 2: Equip DB -->
                 <div class="carousel-slide" data-slide="3">
                     <div class="slide-background">
                         <img src={`${base}/assets/img/equip_page_skin.webp`} alt="Equip DB Background"
@@ -99,7 +87,6 @@ const hrefs = {
                     </div>
                 </div>
 
-                <!-- Slide 3: Research Tracker -->
                 <div class="carousel-slide" data-slide="4">
                     <div class="slide-background">
                         <img src={`${base}/assets/img/research_tracker.webp`} alt="Research Tracker Background"
@@ -119,7 +106,6 @@ const hrefs = {
                     </div>
                 </div>
 
-                <!-- Slide 4: island planner -->
                 <div class="carousel-slide active" data-slide="0">
                     <div class="slide-background">
                         <img src={`${base}/assets/img/islandplanner.webp`}
@@ -140,7 +126,6 @@ const hrefs = {
                     </div>
                 </div>
 
-                <!-- Slide 5: Juustagram -->
                 <div class="carousel-slide" data-slide="1">
                     <div class="slide-background">
                         <img src="https://line3-patch-blhx.bilibiligame.net/pic/251218_boteB8R5oh3g1KImYkrV.png" alt="Juustagram Background"
@@ -163,7 +148,6 @@ const hrefs = {
 
             </div>
 
-            <!-- Carousel Controls -->
             <button class="btn btn-icon carousel-nav prev" aria-label="Previous slide">
                 <i class="fas fa-chevron-left"></i>
             </button>
@@ -171,7 +155,6 @@ const hrefs = {
                 <i class="fas fa-chevron-right"></i>
             </button>
 
-            <!-- Carousel Indicators -->
             <!-- Active indicator must match the .active slide's DOM index (4th here, the Featured slide). -->
             <div class="carousel-indicators">
                 <button class="indicator pagination-dot" data-slide="0" aria-label="Go to slide 1"></button>
@@ -182,9 +165,7 @@ const hrefs = {
             </div>
         </section>
 
-        <!-- Info and Events Section -->
         <section class="info-and-events-section">
-            <!-- Birthday Section (spans 4 rows on left) -->
             <div class="birthday-container">
                 <div class="birthday-header">
                     <h3>
@@ -208,7 +189,6 @@ const hrefs = {
                 </div>
             </div>
 
-            <!-- Event Carousel Section -->
             <div class="event-carousel-container">
                 <div class="event-carousel-header">
                     <h2>
@@ -224,7 +204,6 @@ const hrefs = {
                 </div>
                 <div class="event-carousel">
                     <div class="event-carousel-track">
-                        <!-- Banners will be loaded here dynamically -->
                     </div>
                     <button class="btn btn-icon event-carousel-nav prev" aria-label="Previous event">
                         <i class="fas fa-chevron-left"></i>
@@ -236,7 +215,6 @@ const hrefs = {
                 </div>
             </div>
 
-            <!-- Patch Notes Section -->
             <div class="patch-notes-container">
                 <div class="patch-notes-header">
                     <h3>
@@ -258,7 +236,6 @@ const hrefs = {
                 </div>
             </div>
 
-            <!-- CN preview (took the skin poll's slot; deliberately off the navbar until KR gets the content) -->
             <a href={hrefs.CN_PREVIEW} class="bento-card medium featured">
                 <div class="card-header">
                     <div class="card-icon">
@@ -272,7 +249,6 @@ const hrefs = {
                 </div>
             </a>
 
-            <!-- Event Timeline (promoted from bento grid) -->
             <a href={hrefs.EVENT_TIMELINE} class="bento-card medium">
                 <div class="card-header">
                     <div class="card-icon">
@@ -284,7 +260,6 @@ const hrefs = {
             </a>
         </section>
 
-        <!-- Bento Grid -->
         <div class="bento-grid">
             <a href={hrefs.MAIN_STORY} class="bento-card medium">
                 <div class="card-header">
@@ -297,7 +272,6 @@ const hrefs = {
                     메인스토리를 감상해보세요</p>
             </a>
 
-            <!-- Small Cards -->
             <a href={hrefs.CHAT_JUUS} class="bento-card small">
                 <div class="card-header">
                     <div class="card-icon">
@@ -334,7 +308,6 @@ const hrefs = {
                 </div>
             </a>
 
-            <!-- External Links Section (Auto new row) -->
             <div class="external-links-section">
                 <div class="bento-card small external-link dual-external">
                     <span class="badge badge--info external-badge">외부</span>
@@ -364,9 +337,7 @@ const hrefs = {
             </div>
         </div>
 
-        <!-- About ALtoy — keeps the "app purpose" text on the homepage for
-             OAuth verification re-audits, positioned at the bottom so it
-             doesn't dominate the landing view. -->
+        <!-- Keeps the "app purpose" text on the homepage for Google's OAuth verification audits. -->
         <section class="about-altoy" aria-label="About ALtoy">
             <h1 class="about-altoy-title">ALtoy</h1>
             <p class="about-altoy-desc">
@@ -386,11 +357,8 @@ const hrefs = {
 </Layout>
 
 <style>
-    /* The .bento-grid above uses grid-auto-rows: 90px while its nested
-       .external-links-section uses 120px rows, so those cards visually
-       overflow the grid's computed height. We render the About section
-       below both with explicit clearing and a generous top margin so
-       it can't overlap the overflowing content. */
+    /* The nested .external-links-section (120px rows) overflows the computed height of .bento-grid (90px
+       rows); clear and the top margin keep this section off it. */
     .about-altoy {
         clear: both;
         position: relative;

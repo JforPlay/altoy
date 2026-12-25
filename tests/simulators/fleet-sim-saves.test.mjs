@@ -1,14 +1,3 @@
-/**
- * fleet-sim-saves.test.mjs
- * Pure save-envelope helpers (public/js/simulators/fleet-sim.saves.js).
- * fleetSimSaves migrates from a bare array (legacy) to the syncedStorage
- * {v:1, d} envelope; these helpers are the parse/migrate contract.
- *
- * The same module owns the ?fleet= share codec. Its two load-bearing claims:
- * a single fleet still emits the legacy {s} payload so links in the wild keep
- * working, and an absent sp field stays distinguishable from an explicit null
- * (fill the 전용 back in vs. leave it removed).
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -80,8 +69,6 @@ test('deserializeFleet: non-numeric ids are dropped, not passed through', () => 
     assert.equal(out[1].spWeapon, null);
 });
 
-// ===== 전용 특수 장비: absent vs. deliberately emptied =====
-
 test('serializeFleet always writes spWeapon, null included', () => {
     const [slot] = serializeFleet([{ gid: 1, level: 1, affinity: 'love', equips: [], spWeapon: null }]);
     assert.equal('spWeapon' in slot, true);
@@ -89,8 +76,6 @@ test('serializeFleet always writes spWeapon, null included', () => {
 });
 
 test('deserializeFleet: explicit null stays null, an absent field stays undefined', () => {
-    // undefined is the signal main.js's _fillDedicatedSP acts on. Collapsing the
-    // two resurrects a 전용 장비 the user removed.
     const [emptied, legacy] = deserializeFleet([
         { gid: 1, level: 1, equips: [], spWeapon: null },
         { gid: 2, level: 1, equips: [] },
@@ -98,8 +83,6 @@ test('deserializeFleet: explicit null stays null, an absent field stays undefine
     assert.equal(emptied.spWeapon, null);
     assert.equal(legacy.spWeapon, undefined);
 });
-
-// ===== ?fleet= share codec =====
 
 const shipAt = (gid) => ({
     gid, level: 120, affinity: 'oath',
@@ -112,8 +95,6 @@ const payloadOf = (encoded) => JSON.parse(decodeURIComponent(escape(atob(encoded
 test('encode/decode round-trips a single fleet, and keeps the legacy {s} shape', () => {
     const state = { fleets: [fleetOf(20516)], activeFleet: 0, damageTarget: null };
     const encoded = encodeFleetConfig(state);
-    // Existing links in the wild are {s}; single-fleet links must not grow an
-    // {f} wrapper (older builds would decode nothing).
     assert.deepEqual(Object.keys(payloadOf(encoded)), ['s']);
 
     const out = decodeFleetConfig(encoded);
@@ -142,7 +123,6 @@ test('a pre-multi-fleet {s} link decodes to one fleet', () => {
     assert.equal(out.fleets.length, 1);
     assert.equal(out.fleets[0].length, 6);
     assert.equal(out.fleets[0][0].gid, 20516);
-    // No sp field at all: undefined, so main.js fills the 전용 back in.
     assert.equal(out.fleets[0][0].spWeapon, undefined);
 });
 
@@ -229,16 +209,12 @@ test('preset difficulty round-trips; a payload older than the field reads 하드
     });
     assert.equal(decodeFleetConfig(encoded).target.difficulty, 'normal');
 
-    // Every link shared before the toggle existed meant the hardcoded stats,
-    // which were 하드 for two of the three presets.
+    // A link without the difficulty field means the hardcoded stats, 하드 for two of the three presets.
     const legacy = btoa(JSON.stringify({ s: [], t: { k: 'preset', p: 'medium', ad: 'base' } }));
     assert.equal(decodeFleetConfig(legacy).target.difficulty, 'hard');
-    // Untrusted input: anything that is not 'normal' is 하드, never undefined.
     const junk = btoa(JSON.stringify({ s: [], t: { k: 'preset', p: 'medium', df: { x: 1 } } }));
     assert.equal(decodeFleetConfig(junk).target.difficulty, 'hard');
 });
-
-// ===== 잠수함대 / 지원함대 =====
 
 const subOf = (gid) => [shipAt(gid), null, null];
 

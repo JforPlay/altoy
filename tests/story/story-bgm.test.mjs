@@ -1,11 +1,3 @@
-/**
- * story-bgm.test.mjs
- * Tests for the story viewer's pure audio-cue resolution
- * (cueToUrl in public/js/story-viewer/story.bgm.js):
- *   - cue lookup is lowercased (game data casing is unreliable)
- *   - FMOD event:/ paths and unknown cues resolve to null
- *   - paths are percent-encoded per segment (CJK / spaces in filenames)
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cueToUrl } from '../../public/js/story-viewer/story.bgm.js';

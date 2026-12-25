@@ -1,7 +1,3 @@
-/**
- * Tests for the pure core of scripts/sync-skin-labels.mjs.
- * No network — main() is CLI-guarded and never runs on import.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -30,8 +26,6 @@ import { parseCsv } from '../../public/js/csv.js';
 
 const HEADER = '클뜯 id,이름,아이웨어,자세,방향,강조부위,머리색,머리 다중색,눈색,수인특징,검수';
 const sheet = (...rows) => parseCsv([HEADER, ...rows].join('\n') + '\n');
-
-// --- mapRows ---
 
 test('mapRows reads columns by header name and returns raw strings', () => {
     const [row] = mapRows(sheet('100002,부린,안경,서기,정면,없음,분홍,그라데이션,청색,동물귀,TRUE'));
@@ -67,12 +61,10 @@ test('mapRows drops a row with no id', () => {
 });
 
 test('mapRows drops a prefilled row that carries no information', () => {
-    // No attribute values and not checked — nothing to record, keeps output sparse.
     assert.equal(mapRows(sheet('100002,부린,,,,,,,,,FALSE')).length, 0);
 });
 
 test('mapRows keeps a checked row even when every attribute is blank', () => {
-    // "a human looked and could not determine anything" is real information.
     assert.equal(mapRows(sheet('100002,부린,,,,,,,,,TRUE')).length, 1);
 });
 
@@ -83,8 +75,6 @@ test('mapRows throws when a required header is missing', () => {
 test('mapRows throws on an empty sheet', () => {
     assert.throws(() => mapRows([]), /empty/);
 });
-
-// --- validateRows ---
 
 const IDS = new Set(['100002', '100012']);
 
@@ -128,8 +118,6 @@ import {
     buildWorklist, buildWorklistCsv, WORKLIST_FEED_HEADER,
 } from '../../scripts/sync-skin-labels.mjs';
 
-// --- parseAutoCsv / mergeLayers ---
-
 const AUTO_CSV = '클뜯 id,아이웨어,자세,방향,강조부위,머리색,머리 다중색,눈색,수인특징\n'
     + '100002,없음,기타,정면,없음,분홍,단색,청색,없음\n';
 
@@ -153,7 +141,7 @@ test('mergeLayers lets a human cell override one attribute and inherit the rest'
     const auto = parseAutoCsv(AUTO_CSV, IDS).entries;
     const human = validateRows(mapRows(sheet('100002,부린,,서기,,,,,,,TRUE')), IDS).entries;
     const merged = mergeLayers(auto, human, IDS);
-    assert.equal(merged['100002'].posture, '서기');   // human wins
+    assert.equal(merged['100002'].posture, '서기');
     assert.equal(merged['100002'].hairColor, '분홍');  // blank cell falls through to the model
     assert.equal(merged['100002'].checked, true);
 });
@@ -174,8 +162,6 @@ test('mergeLayers reports checked only from the human layer', () => {
     const merged = mergeLayers({ 100002: { posture: '서기', checked: true } }, {}, IDS);
     assert.equal(merged['100002'].checked, false);
 });
-
-// --- inheritSiblingTraits ---
 
 const traitRow = (over) => ({
     hairColor: null, hairMultiTone: null, eyeColor: null, beastFeatures: null, ...over,
@@ -213,8 +199,6 @@ test('inheritSiblingTraits leaves beastFeatures alone: it is per-skin, not a cha
     assert.equal(entries['100002'].beastFeatures, null);
 });
 
-// --- buildWorklist ---
-
 const full = (over) => ({
     eyewear: '없음', posture: '서기', facing: '정면', emphasis: '없음', hairColor: '분홍',
     hairMultiTone: '단색', eyeColor: '청색', beastFeatures: ['없음'], checked: false, ...over,
@@ -240,8 +224,6 @@ test('buildWorklist sorts numerically, not lexicographically', () => {
 });
 
 test('buildWorklist drops a checked entry from the blank and conflict queues', () => {
-    // A human already looked — 검수 is the whole meaning of "done", even when a
-    // blank or a genuine sibling difference remains.
     const entries = {
         100000: full({ hairColor: '분홍', posture: null, checked: true }),
         100002: full({ hairColor: '금발' }),
@@ -250,8 +232,6 @@ test('buildWorklist drops a checked entry from the blank and conflict queues', (
     assert.deepEqual(work.incomplete, []);
     assert.deepEqual(work.conflicted, ['100002']);
 });
-
-// --- buildWorklistCsv ---
 
 const WORK_IDS = new Set(['100000', '100002']);
 
@@ -266,14 +246,11 @@ test('buildWorklistCsv joins name, wsrv-wrapped painting url and prefill values 
     const work = buildWorklist(entries, WORK_IDS, []);
     const [, unlabelledRow, incompleteRow] = buildWorklistCsv(work, entries, SKINS).trimEnd().split('\n');
 
-    // 100000: unlabelled — 신규, name/image from the skin master, every prefill blank.
     assert.ok(unlabelledRow.startsWith('100000,신규,범용형 부린,'));
     assert.ok(unlabelledRow.includes('https://wsrv.nl/?w=400&output=jpg&bg=white&url='
         + encodeURIComponent('https://example.test/skin_shipyard/100000.webp')));
     assert.ok(unlabelledRow.endsWith(',,,,,,,,'));
 
-    // 100002: blank posture — 공란, painting preferred over the shipyard crop,
-    // multi values comma-joined (and therefore quoted).
     assert.ok(incompleteRow.startsWith('100002,공란,'));
     assert.ok(incompleteRow.includes(encodeURIComponent('painting.png')));
     assert.ok(incompleteRow.includes('"동물귀, 꼬리"'));
@@ -295,8 +272,6 @@ test('inheritSiblingTraits ignores skin-only attributes', () => {
     assert.equal(entries['100002'].posture, null);
 });
 
-// --- buildLabelsJson ---
-
 test('buildLabelsJson stamps counts and the sync date', () => {
     const out = buildLabelsJson({
         100002: { posture: '서기', checked: true },
@@ -312,8 +287,6 @@ test('buildLabelsJson carries no model name — the sync never runs the model', 
     assert.ok(!('model' in buildLabelsJson({}, '2026-07-26')._meta));
 });
 
-// --- diffSummary ---
-
 test('diffSummary counts added, changed and removed entries', () => {
     const prev = { 1: { posture: '서기' }, 2: { posture: '눕기' }, 3: { posture: '기타' } };
     const next = { 1: { posture: '서기' }, 2: { posture: '앉기·무릎꿇기' }, 4: { posture: '서기' } };
@@ -323,8 +296,6 @@ test('diffSummary counts added, changed and removed entries', () => {
 test('diffSummary treats an empty previous file as all-added', () => {
     assert.deepEqual(diffSummary({}, { 1: { posture: '서기' } }), { added: 1, changed: 0, removed: 0 });
 });
-
-// --- siblingConflicts ---
 
 test('siblingConflicts flags a character trait that disagrees across one shipgirl', () => {
     // 100000..100009 are all skins of gid 10000.

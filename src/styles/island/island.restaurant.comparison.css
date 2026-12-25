@@ -1,12 +1,3 @@
-/* =============================================================================
-   island.restaurant.comparison.css
-   Part of the island.restaurant style split (formerly island.restaurant.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   5. EXPANDABLE RANK COMPARISON
-   ========================================================================== */
-
 .menu-details {
     border-top: 2px solid var(--island-border);
     padding-top: var(--island-spacing-md);
@@ -47,7 +38,6 @@
     margin-bottom: var(--island-spacing-sm);
 }
 
-/* Rank Comparison Table */
 .rank-comparison-table {
     display: flex;
     flex-direction: column;
@@ -87,8 +77,6 @@
 .rank-label .material-symbols-outlined {
     font-size: var(--island-icon-sm);
 }
-
-/* `.current-badge` migrated to `.badge.badge--success` (CSS unification Wave 1). */
 
 .rank-sell-price {
     font-size: var(--island-text-sm);
@@ -135,7 +123,6 @@
     text-align: right;
 }
 
-/* Cost Breakdown List */
 .cost-breakdown-details {
     margin-top: var(--island-spacing-md);
 }
@@ -182,7 +169,3 @@
     outline: 2px solid var(--island-accent);
     box-shadow: 0 0 0 6px rgba(var(--island-accent-rgb), 0.12);
 }
-
-/* Planner command buttons migrated to canonical .btn variants
-   (.btn-secondary reset / .btn-primary calculate); see button.css. */
-

@@ -1,16 +1,3 @@
-/**
- * css-tokens.test.mjs
- * Gates `var(--token)` references that resolve to nothing on the pages that use them.
- *
- * The failure this prevents is silent: an undefined custom property makes the
- * whole declaration invalid at computed-value time, so the element inherits
- * instead. A `color:` becomes the UA black — invisible on a dark page — while
- * the build, the type checks and the smoke suite all stay green. Only a human
- * looking at the page catches it.
- *
- * `scripts/css-token-baseline.json` records the pre-existing offenders so this
- * fails on NEW ones. The baseline is a ratchet: it must shrink, never grow.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -42,8 +29,6 @@ test('the baseline has no stale entries — it only ratchets down', () => {
         `Fixed token reference(s) still listed as debt. Remove them from\n`
         + `scripts/css-token-baseline.json so the ratchet holds:\n  ${fixed.join('\n  ')}`);
 });
-
-// ===== Unit coverage for the scanner itself =====
 
 test('a reference with a fallback is not reported — that is the component hook contract', () => {
     assert.deepEqual([...extractUnguardedTokenUses('a{gap:var(--x, 1rem);color:var(--y)}')], ['--y']);

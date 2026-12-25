@@ -1,18 +1,7 @@
 /**
- * `mounts` vs `base_list` — the 포좌 / 주포 장전 상한 split.
- *
- * base_list is the per-slot weapon-UNIT count setWeapon instantiates, but
- * battleplayerunit.lua AddWeapon files those units by weapon_property.type:
- * types 1/2/3 and aircraft go to AddAutoWeapon (every mount fires each reload,
- * so base_list IS the 포좌), while type 23 POINT_HIT_AND_LOCK goes to
- * _chargeList, where ManualWeaponQueue._maxCount == parallel_max[0] gates how
- * many reload at once. On a 전함 주포, base_list is therefore the charge-stack
- * cap (주포 장전 상한) and never multiplies bullets.
- *
- * WSL ship_info_process.py build_mounts emits `mounts` from the
- * ship_data_breakout weapon_ids ladder for exactly those slots. These tests
- * guard the properties that make that substitution safe, against the committed
- * roster (never a data:split artifact).
+ * base_list is a per-slot weapon-UNIT count. Types 1/2/3 and aircraft fire every mount each reload
+ * (AddAutoWeapon), so there it IS the 포좌. Type 23 goes to _chargeList, where parallel_max[0] gates the
+ * reloads: on a 전함 주포 it is the 주포 장전 상한 and never multiplies bullets, so `mounts` carries the 포좌.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -95,14 +84,9 @@ test('hand-checked 포좌 counts at max limit break', () => {
 });
 
 test('both 가스코뉴 resolve to the same 포좌 — the case that forces max(), not a product', () => {
-    // 가스코뉴 is the game's only 「주포 2회 발사」 ship: parallel_max[0] == 2, so two
-    // charge units reload together and she fires twice per cycle. Her μ변형's LB1
-    // grants 「주포 발사 수 +1」 (moving base_list AND parallel_max 1 -> 2) and her LB3
-    // then grows weapon_ids 1 -> 2 with NO grant in its text — the art catching up
-    // with the same grant. Multiplying the two encodings would give her 4 against
-    // research 가스코뉴's 2; they describe one quantity, so build_mounts takes the
-    // larger. If this ever fails, the two encodings have genuinely diverged and the
-    // rule needs re-deriving rather than patching.
+    // 가스코뉴 is the game's only 「주포 2회 발사」 ship (parallel_max[0] == 2). Her μ변형 states one grant in two
+    // encodings, base_list at LB1 and weapon_ids at LB3, so build_mounts takes the larger, not the product.
+    // If this fails, re-derive the rule rather than patching.
     const a = maxLB(byName('가스코뉴').mounts)[0];
     const b = maxLB(byName('가스코뉴(μ장비)').mounts)[0];
     assert.equal(a, 2);
@@ -110,12 +94,8 @@ test('both 가스코뉴 resolve to the same 포좌 — the case that forces max(
 });
 
 test('the LB table is resolved by ID — 안샨 with 개조 off keeps her own 포좌', () => {
-    // 안샨/푸슌/창춘/타이위안 carry SIX tables: four of their own, then two 改 forms
-    // (미구-전열 `retrofit.id`, 미구-후열 one higher). The old positional rule read
-    // "second to last" with 개조 off and landed on the 改 전열 table, handing her the
-    // 改 포좌 [2,1,1] instead of her own [1,2,1] — main gun doubled, torpedoes halved.
-    // Only this class can see the regression through mounts: 카스미's 개조-off bug
-    // moves her base stats (LB2 instead of MLB) while her 포좌 stay [1,2,1].
+    // SIX tables: four of their own, then two 改 forms (미구-전열 `retrofit.id`, 미구-후열 one higher). A positional
+    // pick lands on the 改 전열 포좌 [2,1,1] instead of her own [1,2,1].
     for (const name of ['안샨', '푸슌', '창춘', '타이위안']) {
         const ship = byName(name);
         assert.equal(Object.keys(ship.base).length, 6, `${name}: expected 6 LB tables`);
@@ -130,7 +110,7 @@ test('getShipBaseList prefers mounts and falls back to base_list', () => {
     const goetz = byName('괴츠 폰 베를리힝겐');
     assert.equal(getShipBaseList(goetz, true)[0], 3);
     const legacy = { ...goetz };
-    delete legacy.mounts;                      // a visitor on cached pre-1.74 ship data
+    delete legacy.mounts;  // a visitor on older cached ship data
     assert.equal(getShipBaseList(legacy, true)[0], 2);
     assert.equal(getShipBaseList({}, true), null);
 });

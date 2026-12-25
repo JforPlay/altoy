@@ -1,5 +1,3 @@
-/* ===== Stat Controls ===== */
-
 .stats-section {
   margin-top: 1.25rem;
 }
@@ -52,8 +50,6 @@
   box-shadow: 0 2px 4px var(--shadow-color);
 }
 
-/* 개조 switch: a field the size of the selects beside it. The checkbox itself covers the
-   whole box, so all of it is the click target and the native focus/keyboard stay. */
 .retrofit-switch {
   position: relative;
   display: flex;
@@ -188,11 +184,7 @@
   background: var(--input-focus);
 }
 
-/* ===== Stats Section ===== */
-
 .section-title {
-  /* Structure now from the global section-title.css base; shipgirl keeps its
-     silver --primary-color accent + larger heading size via the hooks. */
   --section-title-accent: var(--primary-color);
   --section-title-color: var(--primary-color);
   font-size: 1.3em;
@@ -204,7 +196,6 @@
 }
 
 .stats-grid {
-  /* MODIFIED: Reduced minmax width and gap to make it more compact */
   --grid-min: 8.75rem;
   --grid-gap: var(--spacing-sm);
 }
@@ -277,7 +268,6 @@
   color: var(--accent-blue-text);
 }
 
-/* The 개조 switch marks the totals it moved. */
 .stat-item--moved .stat-calculated,
 .stat-item--moved .stat-retrofit {
   animation: stat-moved 0.45s ease-out;
@@ -310,7 +300,6 @@ body.dark-mode .stat-enhance {
   opacity: 0.6;
 }
 
-/* Phones run the controls two across; an odd last one takes the full row. */
 @media (max-width: 30rem) {
   .control-row .control-group:last-child:nth-child(odd) {
     grid-column: 1 / -1;

@@ -1,12 +1,7 @@
-/* ==========================================================================
-   SHIPGIRL TRACKER — LAYOUT
-   Sidebar (a bottom sheet at 900px and below), title row, sticky search tools.
-   Ships: shipgirl-tracker.cards.css. The aliases below are shared by all sheets.
-   ========================================================================== */
 body {
   --tk-hair: color-mix(in srgb, var(--text-primary) 12%, transparent);
   --tk-soft: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  --tk-dim: color-mix(in srgb, var(--text-primary) 66%, transparent); /* labels and untouched values */
+  --tk-dim: color-mix(in srgb, var(--text-primary) 66%, transparent);
   --tk-nav: var(--navbar-height, 64px);
   --tk-done-bg: color-mix(in srgb, var(--accent-green) 9%, var(--section-bg));
   --tk-done-text: color-mix(in srgb, var(--accent-green-text) 88%, black);
@@ -26,7 +21,6 @@ body.dark-mode {
 :where(.tk, .tk-panel) :where(button) { cursor: pointer; }
 .tk .grow { flex: 1; }
 
-/* ----- sidebar ----- */
 .tk-side { display: flex; flex-direction: column; min-height: 0; background: var(--bg-secondary); border-right: 1px solid var(--tk-hair); }
 .tk-side-head, .tk-side-foot, .tk-side-bar, .tk-rail { display: none; }
 .tk-side-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 14px 20px; }
@@ -71,7 +65,6 @@ body.dark-mode {
 .tk-opts.rar .tk-opt:not([aria-pressed='true'], :hover) { background: var(--tk-soft); }
 .tk-opts.rar small { margin: 0; font-size: 0.68rem; font-weight: 400; }
 
-/* ----- title row + totals (scroll away) ----- */
 .tk-main { position: relative; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .tk-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 10px; padding: 14px 24px 2px; background: var(--bg-secondary); }
 .tk-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--primary-color) 15%, transparent); color: var(--primary-color); font-size: 0.95rem; }
@@ -79,7 +72,6 @@ body.dark-mode {
 .tk-title h1 { margin: 0; font-size: 1.4rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.03em; white-space: nowrap; }
 .tk-title #info-button { padding: 4px; font-size: 1rem; }
 .tk-acts { display: flex; gap: 6px; }
-/* one panel, five totals: label and share on top, amount below, progress along the base */
 .tk-stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; overflow: hidden; border: 1px solid var(--tk-hair); border-radius: var(--radius-lg); background: var(--bg-tertiary); font-variant-numeric: tabular-nums; }
 .tk-stats > div { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; padding: 8px 14px 11px; color: var(--text-secondary); font-size: 0.75rem; white-space: nowrap; }
 .tk-stats > div + div { border-left: 1px solid var(--tk-hair); }
@@ -92,7 +84,6 @@ body.dark-mode {
 .tk-stats > div::after { width: var(--p, 0%); background: var(--accent-blue); transition: width 200ms; }
 .tk-stats .full::after { background: var(--accent-green); }
 .tk-stats .full .pct { color: var(--accent-green-text); }
-/* too narrow for five seven-digit totals: 보유 and 기술 Pt above, the three units below */
 @media (min-width: 901px) and (max-width: 1280px) {
   .tk-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .tk-stats > div { grid-column: span 2; }
@@ -105,7 +96,6 @@ body.dark-mode {
 .tk-btn.sm { padding: 3px 9px; font-size: 0.76rem; font-weight: 600; }
 .tk-btn.sm i { font-size: 0.68rem; }
 
-/* ----- sticky tools ----- */
 .tk-tools { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 24px; background: var(--bg-secondary); border-bottom: 1px solid var(--tk-hair); }
 .tk-tabs { display: none; }
 .tk-bar { display: flex; align-items: flex-start; gap: 8px; }
@@ -130,7 +120,6 @@ body.dark-mode {
 @keyframes tk-rail { from { opacity: 0; } }
 .tk-filter-btn, .tk-chip.scope { display: none; }
 @media (min-width: 901px) {
-  /* The panel keeps its width and place; the main column slides over it, down to a 48px rail. */
   .tk { overflow: hidden; }
   .tk.side-folded { grid-template-columns: 48px minmax(0, 1fr); }
   .tk-main { position: relative; z-index: 1; background: var(--bg-primary); }
@@ -163,7 +152,6 @@ body.dark-mode {
 .tk-link { padding: 3px 6px; border: 0; background: none; color: var(--accent-blue-text) !important; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
 .tk-link:hover { text-decoration: underline; }
 .tk-mode { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
-/* Never the scroll anchor: jumping past the drawn cards would otherwise be pushed down by every batch, to the very end. */
 #tk-spacer { overflow-anchor: none; }
 .tk :is(.tk-hint, .tk-mode) .touch { display: none; }
 @media (hover: none) { .tk :is(.tk-hint, .tk-mode) .touch { display: inline; } .tk :is(.tk-hint, .tk-mode) .pointer { display: none; } }
@@ -174,7 +162,6 @@ body.dark-mode {
 .tk-empty p { flex-basis: 100%; margin: 0 0 4px; text-align: center; }
 .tk-backdrop { display: none; }
 
-/* ----- 900px and below: the page scrolls, the search bar sticks, sidebar = bottom sheet ----- */
 @media (max-width: 900px) {
   .tk { display: block; height: auto; min-height: calc(100dvh - var(--tk-nav)); }
   .tk-main { overflow: visible; }
@@ -182,7 +169,6 @@ body.dark-mode {
   .tk-mark { display: none; }
   .tk-title h1 { font-size: 1.2rem; }
   .tk-acts .tk-btn { min-height: 36px; padding: 6px 9px; font-size: 0.82rem; }
-  /* no panel here: 보유 and 기술 Pt share a line, then one line per unit, amounts on the right */
   .tk-stats { grid-template-columns: auto auto; justify-content: space-between; gap: 2px 10px; border: 0; border-radius: 0; background: none; }
   .tk-stats > div { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; padding: 0; font-size: 0.82rem; }
   .tk-stats > div:nth-child(-n + 2) { grid-column: auto; }
@@ -215,7 +201,7 @@ body.dark-mode {
   .tk-suggest { font-size: 0.95rem; }
   .tk-line { align-items: flex-start; padding: 0 12px 8px; background: var(--bg-secondary); }
   .tk-chips .sep { display: none; }
-  .tk-chips .grow { flex: 0 0 100%; } /* the open list's own tools get their own row */
+  .tk-chips .grow { flex: 0 0 100%; }
   .tk-results { border-top: 1px solid var(--tk-hair); }
 
   .tk-side { position: fixed; z-index: var(--z-modal); inset: auto 0 0; height: 82dvh; border: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-xl); transform: translateY(102%); visibility: hidden; transition: transform 200ms, visibility 200ms; }

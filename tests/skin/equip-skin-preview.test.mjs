@@ -17,7 +17,6 @@ const data = {
     bulletData: read('sim/bullet_template.json'),
 };
 
-/** What one weapon puts on the stage: shells (with their launch time) and planes. */
 function fire(weaponId, delay) {
     const preview = new EquipSkinPreview(node(), data);
     const shells = [];

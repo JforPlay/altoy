@@ -1,5 +1,4 @@
-// Fires a weapon through the real weapon-sim modules on a stepped clock and records every shell.
-// Used by barrage-golden.test.mjs and by dev/barrage-audit (the full comparison with the game's Lua).
+// Also used by dev/barrage-audit (the full comparison with the game's Lua).
 
 const el = new Proxy(function () {}, {
     get: (t, k) => k === Symbol.toPrimitive ? () => 0
@@ -107,9 +106,8 @@ export function parseShell(line) {
 const near = (a, b, e) => Math.abs(a - b) <= e;
 
 /**
- * Pair the game's shells with ours (same bullet, closest launch) and name what differs.
- * Shells the game resolves on the spot ('direct') have no flight to compare.
- * @returns {{ kinds: Set<string>, pairs: Array<[game, ours, string[]]> }}
+ * Pairs by same bullet, closest launch. Shells the game resolves on the spot ('direct') have no flight to
+ * compare.
  */
 export function compareShells(game, ours) {
     const flying = game.filter((s) => s.why !== 'direct');

@@ -1,9 +1,3 @@
-/**
- * Fleet Build Simulator — Ship & Equipment Picker Module
- * Manages two picker modals: ship selection and equipment selection.
- * Both support fuzzy search (Fuse.js) and filter chips (type, rarity, nationality).
- */
-
 import { createSearchIndex, ensureFuse, debounce, setupModal, openModal, closeModal, fetchJSONWithCache, IMG_FALLBACKS, RARITY_TIERS_DESC as RARITY_ORDER, renderStatus } from '../utils.js';
 import {
     getShipForSlot,
@@ -23,27 +17,21 @@ import {
 import { SLOT_COUNT, ROW, slotRow } from './fleet-sim.saves.js';
 import { ARMOR_PRESETS } from '../engine/damage/index.js';
 
-// ===== State =====
 let state;
 let callbacks;
 
-// ===== Active Picker Context =====
 let activeSlotIndex = -1;
 let activeEquipIndex = -1;
 
-// ===== Search Indexes =====
 let shipSearchIndex = null;
 let equipSearchIndex = null;
 
-// 별명 for the equip picker's search — fetched on first picker open, never at boot.
-let equipAliases = null;      // equipId → hearing entry, once the fetch lands
+let equipAliases = null;
 let equipAliasPromise = null;
 
-// ===== Current Data Lists =====
 let currentShipList = [];
 let currentEquipList = [];
 
-// ===== Active Filters =====
 let shipFilters = { type: null, rarity: null, nation: null, query: '' };
 let equipFilters = { rarity: null, query: '' };
 let bossFilters = { category: null, query: '' };
@@ -53,7 +41,6 @@ let bossSearchInput = null;
 let bossCategoryChips = null;
 let bossGrid = null;
 
-// ===== DOM Cache =====
 let shipSearchInput = null;
 let shipTypeChips = null;
 let shipRarityChips = null;
@@ -63,28 +50,16 @@ let equipSearchInput = null;
 let equipRarityChips = null;
 let equipGrid = null;
 
-// ===== Setup =====
-
-/**
- * Initialize the picker module.
- * @param {object} stateRef - Shared state reference
- * @param {object} cbs - Callbacks: { onShipSelected, onEquipSelected }
- */
 export function setup(stateRef, cbs) {
     state = stateRef;
     callbacks = cbs;
     _cacheDOM();
     _setupModals();
     _setupEventListeners();
-    // Picker functions (openShipPicker / openEquipPicker / openSPWeaponPicker) are
-    // synchronous event handlers that build a Fuse index per picker open. Kick off
-    // the lazy Fuse load now so the indexes are ready by the time a picker opens.
-    // If the user opens a picker before Fuse loads, createSearchIndex returns null
-    // and the picker's substring filter fallback handles it until next open.
+    // Start the lazy Fuse load now: createSearchIndex returns null until it lands, and a picker opened
+    // earlier uses its substring filter until the next open.
     ensureFuse();
 }
-
-// ===== Public API =====
 
 /** ship_type_mapping `position` per slot row (fleet-sim.saves.js ROW). 잠수 covers
  *  잠수함 / 잠수모함 / 범선-잠수 (템페스타), so the MOT sailboats come with it. */
@@ -95,56 +70,41 @@ const ROW_POSITION = {
 /** 지원함대 항모 row: 경항모 / 항모 only. */
 const SUPPORT_CARRIER_TYPES = new Set([6, 7]);
 
-/** Every 함순이 the given card slot accepts. */
 export function shipsForSlot(slotIndex) {
     const row = slotRow(slotIndex);
     const ships = getShipsByPosition(ROW_POSITION[row]);
     return row === ROW.SUPPORT_CARRIER ? ships.filter((s) => SUPPORT_CARRIER_TYPES.has(s.type)) : ships;
 }
 
-/**
- * Open the ship picker for a given card slot (layout: fleet-sim.saves.js slotRef).
- * @param {number} slotIndex - card slot index (0-14)
- */
 export function openShipPicker(slotIndex) {
     activeSlotIndex = slotIndex;
 
-    // Get filtered ship list for this slot's row
     currentShipList = shipsForSlot(slotIndex);
 
-    // Create search index
     shipSearchIndex = currentShipList.length > 0
         ? createSearchIndex(currentShipList, { keys: ['name'], threshold: 0.3 })
         : null;
 
-    // Reset filters
     shipFilters = { type: null, rarity: null, nation: null, query: '' };
 
-    // Populate filter chips
     _fillChips(shipTypeChips, 'type', _idChips(currentShipList, 'type', _getShipTypeName));
     _fillChips(shipRarityChips, 'rarity', _rarityChips(currentShipList, 'rarity'));
     _fillChips(shipNationChips, 'nation', _idChips(currentShipList, 'nationality', _getNationalityName));
 
-    // Clear search input
     if (shipSearchInput) shipSearchInput.value = '';
 
-    // Render grid and open modal
     _renderShipGrid();
     openModal('shipPickerModal');
 
-    // Focus search input after modal opens
     if (shipSearchInput) {
         requestAnimationFrame(() => shipSearchInput.focus());
     }
 }
 
 /**
- * Fetch 별명 once, lazily. Resolves even on failure — losing the hearing file
- * must cost nicknames, never the picker's own search.
- *
- * ponytail: reuses the 123 KB hearing file for its 3.6 KB of aliases. It is the
- * same cached URL 장비 DB and Ctrl+K already fetch through, so most visitors pay
- * nothing; split out an alias-only artifact if a cold visit ever measures badly.
+ * Resolves even on failure: losing the hearing file must cost nicknames, never the picker's own search.
+ * ponytail: reuses the 123 KB hearing file for its 3.6 KB of aliases; split out an alias-only artifact if a
+ * cold visit ever measures badly.
  */
 function _ensureEquipAliases() {
     if (!equipAliasPromise) {
@@ -156,10 +116,8 @@ function _ensureEquipAliases() {
 }
 
 /**
- * (Re)build the search index over currentEquipList, folding 별명 onto each entry
- * as an ARRAY — 30 of them are comma-joined ("황탄, 노탄"), and left joined the
- * second nickname matches at neither position 0 nor most of the string, so it
- * scores badly. SP weapons are skipped: equip_hearing is keyed by equip id.
+ * 별명 fold in as an ARRAY: 30 of them are comma-joined ("황탄, 노탄"), and left joined the second nickname scores
+ * badly. SP weapons are skipped: equip_hearing is keyed by equip id.
  */
 function _buildEquipSearchIndex() {
     if (currentEquipList.length === 0) {
@@ -181,22 +139,13 @@ function _buildEquipSearchIndex() {
     });
 }
 
-/**
- * Open the equipment picker for a given fleet slot and equipment index.
- * @param {number} slotIndex - Fleet slot index (0-5)
- * @param {number} equipIndex - Equipment slot index within the ship (0-4)
- */
 export function openEquipPicker(slotIndex, equipIndex) {
     activeSlotIndex = slotIndex;
     activeEquipIndex = equipIndex;
 
-    // Get the ship at this slot
     const slotConfig = state.getSlot(slotIndex);
     const ship = slotConfig && slotConfig.gid ? getShipForSlot(slotConfig.gid, slotIndex) : null;
 
-    // Determine allowed equip types from ship's equip_X field, honoring the retrofit
-    // toggle — retrofits sometimes change a slot's allowed types and/or the ship type
-    // (which feeds ship_type_forbidden filtering).
     let filteredEquips = [];
     if (ship) {
         const isRetrofit = slotConfig?.retrofit !== false && !!ship.retrofit;
@@ -206,18 +155,14 @@ export function openEquipPicker(slotIndex, equipIndex) {
         if (allowedTypes.length > 0) {
             filteredEquips = getEquipsByAllowedTypes(allowedTypes, effectiveType);
         } else {
-            // Fallback: show all equips (equip_X field not yet available)
             filteredEquips = state.equipLiteData || [];
         }
     } else {
-        // No ship in slot — show all equips
         filteredEquips = state.equipLiteData || [];
     }
 
     currentEquipList = filteredEquips;
 
-    // Index with whatever is on hand now; 별명 fold in when the lazy fetch lands,
-    // so a slow network delays nickname matching but never the picker itself.
     _buildEquipSearchIndex();
     if (!equipAliases) {
         _ensureEquipAliases().then(() => {
@@ -227,39 +172,27 @@ export function openEquipPicker(slotIndex, equipIndex) {
         });
     }
 
-    // Reset filters
     equipFilters = { rarity: null, query: '' };
 
-    // Both pickers share this modal, so restore the title the SP picker
-    // overwrites — otherwise every equip picker after one SP open is headed
-    // 특수 장비 선택.
+    // Both pickers share this modal: restore the title the SP picker overwrites.
     const header = document.getElementById('equipPickerModal-title');
     if (header) header.textContent = '장비 선택';
 
-    // Populate rarity chips
     _fillChips(equipRarityChips, 'rarity', _rarityChips(currentEquipList, 'rarity_name'));
 
-    // Clear search input
     if (equipSearchInput) equipSearchInput.value = '';
 
-    // Render grid and open modal
     _renderEquipGrid();
     openModal('equipPickerModal');
 
-    // Focus search input after modal opens
     if (equipSearchInput) {
         requestAnimationFrame(() => equipSearchInput.focus());
     }
 }
 
-/**
- * Open the SP weapon picker for a given fleet slot.
- * Reuses the equip picker modal with SP weapon data.
- * @param {number} slotIndex - Fleet slot index (0-5)
- */
 export function openSPWeaponPicker(slotIndex) {
     activeSlotIndex = slotIndex;
-    activeEquipIndex = -1; // Flag: SP weapon mode
+    activeEquipIndex = -1;
 
     const slotConfig = state.getSlot(slotIndex);
     const ship = slotConfig && slotConfig.gid ? getShipForSlot(slotConfig.gid, slotIndex) : null;
@@ -268,19 +201,15 @@ export function openSPWeaponPicker(slotIndex) {
     if (ship) {
         const isRetrofit = slotConfig?.retrofit !== false && !!ship.retrofit;
         spWeapons = getGenericSPWeapons(getEffectiveShipType(ship, isRetrofit));
-        // The ship's own 전용 장비 leads the list — it is a normal, selectable
-        // weapon now. It goes through the SAME projection as the generics so it
-        // carries rarity_name; the rarity chips filter on that field, and an
-        // unmapped entry would vanish the moment any chip is active.
+        // The 전용 장비 goes through the SAME projection as the generics: the rarity chips filter on rarity_name,
+        // and an entry without it vanishes once any chip is active.
         const dedicated = ship.sp_weapon ? getDedicatedSPWeapon(ship.gid) : null;
         if (dedicated) spWeapons = [dedicated, ...spWeapons];
     }
 
-    // Map SP weapons to equip-like objects for grid rendering
     currentEquipList = spWeapons.map(w => ({
         id: w.id,
-        // Prefix, not suffix: the picker caption ellipsises at ~10 characters,
-        // which ate a trailing "(전용)" whole.
+        // Prefix, not suffix: the picker caption ellipsises at ~10 characters.
         name: w.unique ? `[전용] ${w.name}` : w.name,
         rarity: w.rarity,
         rarity_name: SP_RARITY_REVERSE[w.rarity] || '',
@@ -296,7 +225,6 @@ export function openSPWeaponPicker(slotIndex) {
 
     if (equipSearchInput) equipSearchInput.value = '';
 
-    // Update modal title (Modal.astro shell renders it as #<id>-title)
     const header = document.getElementById('equipPickerModal-title');
     if (header) header.textContent = '특수 장비 선택';
 
@@ -308,10 +236,6 @@ export function openSPWeaponPicker(slotIndex) {
     }
 }
 
-/**
- * Open the target (boss/preset) picker. Lists the 3 generic armor presets plus
- * all META bosses; selecting one fires callbacks.onTargetSelected.
- */
 export function openBossPicker() {
     const presets = Object.entries(ARMOR_PRESETS).map(([key, p]) => ({
         _kind: 'preset', presetKey: key, name: p.name, sub: p.shipClass,
@@ -336,10 +260,8 @@ export function openBossPicker() {
     if (bossSearchInput) requestAnimationFrame(() => bossSearchInput.focus());
 }
 
-/** Reverse rarity map for SP weapons (shifted by 1 vs regular equip: 2=R, 3=SR, 4=SSR) */
+/** Shifted by 1 vs regular equips: 2=R, 3=SR, 4=SSR. */
 const SP_RARITY_REVERSE = { 2: 'R', 3: 'SR', 4: 'SSR', 5: 'UR' };
-
-// ===== Internal: DOM Cache =====
 
 function _cacheDOM() {
     shipSearchInput = document.getElementById('ship-picker-search');
@@ -366,17 +288,11 @@ function _cacheDOM() {
     bossGrid = document.getElementById('boss-picker-grid');
 }
 
-// ===== Internal: Modal Setup =====
-
 function _setupModals() {
-    // Modal.astro shell: setupModal's defaults cover the .modal-close button
-    // and .modal-backdrop clicks; ESC/backdrop close default to enabled.
     setupModal('shipPickerModal', { restoreFocus: true });
     setupModal('equipPickerModal', { restoreFocus: true });
     setupModal('bossPickerModal', { restoreFocus: true });
 }
-
-// ===== Internal: Event Listeners =====
 
 function _setupEventListeners() {
     _wireSearch(shipSearchInput, () => shipFilters, _renderShipGrid);
@@ -389,7 +305,6 @@ function _setupEventListeners() {
     _wireChips(equipRarityChips, 'rarity', () => equipFilters, _renderEquipGrid);
     _wireChips(bossCategoryChips, 'category', () => bossFilters, _renderBossGrid);
 
-    // Boss grid click → onTargetSelected
     if (bossGrid) {
         bossGrid.addEventListener('click', (e) => {
             const item = e.target.closest('.picker-item');
@@ -406,7 +321,6 @@ function _setupEventListeners() {
         });
     }
 
-    // Ship grid item click (event delegation)
     if (shipGrid) {
         shipGrid.addEventListener('click', (e) => {
             const item = e.target.closest('.picker-item');
@@ -420,7 +334,6 @@ function _setupEventListeners() {
         });
     }
 
-    // Equip grid item click (event delegation)
     if (equipGrid) {
         equipGrid.addEventListener('click', (e) => {
             const item = e.target.closest('.picker-item');
@@ -439,8 +352,6 @@ function _setupEventListeners() {
     }
 }
 
-// ===== Internal: Search + Filter Chips =====
-
 function _wireSearch(input, filters, render) {
     input?.addEventListener('input', debounce(() => {
         filters().query = input.value.trim();
@@ -448,7 +359,6 @@ function _wireSearch(input, filters, render) {
     }, 200));
 }
 
-/** Fill a filter row with one toggle chip per [value, label, class?]. */
 function _fillChips(container, attr, chips) {
     container?.replaceChildren(...chips.map(([value, label, cls]) => {
         const btn = document.createElement('button');
@@ -461,7 +371,6 @@ function _fillChips(container, attr, chips) {
     }));
 }
 
-/** A chip sets `filters()[attr]` to its value; clicking the active one clears it. */
 function _wireChips(container, attr, filters, render) {
     container?.addEventListener('click', (e) => {
         const chip = e.target.closest('.chip');
@@ -476,26 +385,21 @@ function _wireChips(container, attr, filters, render) {
     });
 }
 
-/** Chips for the ids present under `key`, in id order; an id without a name gets none. */
 function _idChips(list, key, nameOf) {
     const ids = [...new Set(list.map((x) => x[key]).filter((id) => id != null))].sort((a, b) => a - b);
     return ids.map((id) => [String(id), nameOf(id)]).filter(([, name]) => name);
 }
 
-/** Chips for the rarities present, rarest first. rarity.css colors the active one; the filters compare lowercase. */
 function _rarityChips(list, key) {
     const present = new Set(list.map((x) => String(x[key] || '').toUpperCase()));
     return RARITY_ORDER.filter((r) => present.has(r)).map((r) => [r.toLowerCase(), r, `chip--rarity rarity-${r}`]);
 }
-
-// ===== Internal: Ship Grid Rendering =====
 
 function _renderShipGrid() {
     if (!shipGrid) return;
 
     let ships = currentShipList;
 
-    // Apply search query
     if (shipFilters.query) {
         if (shipSearchIndex) {
             const results = shipSearchIndex.search(shipFilters.query);
@@ -505,33 +409,28 @@ function _renderShipGrid() {
         }
     }
 
-    // Apply type filter
     if (shipFilters.type != null) {
         const typeNum = Number(shipFilters.type);
         ships = ships.filter(s => s.type === typeNum);
     }
 
-    // Apply rarity filter (stored as lowercase to match CSS data-rarity)
     if (shipFilters.rarity != null) {
         ships = ships.filter(s =>
             s.rarity && s.rarity.toLowerCase() === shipFilters.rarity
         );
     }
 
-    // Apply nationality filter
     if (shipFilters.nation != null) {
         const natNum = Number(shipFilters.nation);
         ships = ships.filter(s => s.nationality === natNum);
     }
 
-    // Build set of already-assigned ship gids for marking
     const assignedGids = new Set();
     for (let i = 0; i < SLOT_COUNT; i++) {
         const slot = state.getSlot(i);
         if (slot && slot.gid != null) assignedGids.add(slot.gid);
     }
 
-    // Render
     if (ships.length === 0) {
         _renderEmptyState(shipGrid, '검색 결과가 없습니다.');
         return;
@@ -573,14 +472,11 @@ function _renderShipGrid() {
     shipGrid.appendChild(frag);
 }
 
-// ===== Internal: Equip Grid Rendering =====
-
 function _renderEquipGrid() {
     if (!equipGrid) return;
 
     let equips = currentEquipList;
 
-    // Apply search query
     if (equipFilters.query) {
         if (equipSearchIndex) {
             const results = equipSearchIndex.search(equipFilters.query);
@@ -590,7 +486,6 @@ function _renderEquipGrid() {
         }
     }
 
-    // Apply rarity filter (stored as lowercase to match CSS data-rarity)
     if (equipFilters.rarity != null) {
         equips = equips.filter(e =>
             e.rarity_name && e.rarity_name.toLowerCase() === equipFilters.rarity
@@ -599,7 +494,6 @@ function _renderEquipGrid() {
 
     const hasEquipped = _slotHasEquip(activeSlotIndex, activeEquipIndex);
 
-    // Render
     if (equips.length === 0 && !hasEquipped) {
         _renderEmptyState(equipGrid, '검색 결과가 없습니다.');
         return;
@@ -607,7 +501,6 @@ function _renderEquipGrid() {
 
     const frag = document.createDocumentFragment();
 
-    // Unequip option: show when the slot already has equipment
     if (hasEquipped) {
         const unequipDiv = document.createElement('button');
         unequipDiv.className = 'picker-item picker-item-unequip';
@@ -633,16 +526,13 @@ function _renderEquipGrid() {
         div.dataset.equipId = equip.id;
         div.dataset.rarity = rarityLower;
 
-        // Equips cap by rarity (ENHANCE_CAP); SP weapons do NOT — they run to
-        // levels.length - 1, i.e. +10 for all but 슈퍼 레인보우 망치 1호, which has
-        // a single level. The SP rarity scale is shifted by one, so putting SP
-        // weapons through ENHANCE_CAP capped R/SR generics at +3/+6.
+        // SP weapons do NOT go through ENHANCE_CAP: their rarity scale is shifted by one, so it would cap
+        // R/SR generics at +3/+6. They run to levels.length - 1.
         const maxLevel = equip._isSPWeapon
             ? Math.max(0, (equip.level_count || 1) - 1)
             : getMaxEnhanceLevel(equip);
         div.dataset.maxLevel = maxLevel;
 
-        // SP weapons use different icon URL
         if (equip._isSPWeapon) {
             const iconUrl = getSPWeaponIconUrl(equip.icon);
             const spBgUrl = getRarityBgUrl(equip.rarity + 1);
@@ -660,9 +550,6 @@ function _renderEquipGrid() {
     equipGrid.appendChild(frag);
 }
 
-// ===== Internal: Boss/Target Grid Rendering =====
-
-/** Render the boss/preset picker grid with active search + category filters. */
 function _renderBossGrid() {
     if (!bossGrid) return;
 
@@ -709,20 +596,12 @@ function _renderBossGrid() {
     bossGrid.appendChild(frag);
 }
 
-// ===== Internal: Helpers =====
-
-/**
- * Get ship type display name from type ID.
- */
 function _getShipTypeName(typeId) {
     if (!state.shipTypeData) return '';
     const typeInfo = state.shipTypeData[String(typeId)];
     return typeInfo ? typeInfo.type_name : '';
 }
 
-/**
- * Get nationality display name from nationality ID.
- */
 function _getNationalityName(natId) {
     if (!state.nationalityData) return '';
     const natInfo = state.nationalityData[String(natId)];
@@ -734,8 +613,6 @@ function _filterByQuery(items, query) {
     if (!normalized) return items;
     return items.filter(item =>
         String(item.name || '').toLowerCase().includes(normalized)
-        // 별명 match on the no-Fuse path too, so a CDN outage costs ranking
-        // rather than the nickname feature itself.
         || (item._alias || []).some(a => a.toLowerCase().includes(normalized))
     );
 }
@@ -778,17 +655,11 @@ function _createEquipIcon(bgUrl, iconUrl, altText) {
     return wrapper;
 }
 
-/**
- * Check if a given slot already has equipment equipped.
- * For SP weapons (activeEquipIndex === -1), checks spWeapon.
- * For regular equips, checks equips[equipIndex].
- */
 function _slotHasEquip(slotIndex, equipIndex) {
     const slotConfig = state.getSlot(slotIndex);
     if (!slotConfig) return false;
 
     if (equipIndex === -1) {
-        // SP weapon mode
         return !!(slotConfig.spWeapon && slotConfig.spWeapon.id);
     }
     return !!(slotConfig.equips && slotConfig.equips[equipIndex] && slotConfig.equips[equipIndex].id);

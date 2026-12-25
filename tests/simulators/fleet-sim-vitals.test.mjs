@@ -1,7 +1,6 @@
 /**
- * pickVitalStats decides what the always-on card strip shows. The load-bearing
- * claim is that it is an explicit offensive subset, NOT "first N non-zero" —
- * DISPLAY_STATS leads with 내구, which would otherwise take a slot on every card.
+ * An explicit offensive subset, NOT "first N non-zero": DISPLAY_STATS leads with 내구, which would take a slot
+ * on every card.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,14 +34,12 @@ test('all five vitals survive the default cap, 장전 included', () => {
         firepower: 96, aviation: 120, torpedo: 402, antiair: 145, reload: 189,
     }));
     assert.equal(out.length, 5);
-    // reload is last in VITAL_STATS, so a cap below 5 drops 장전 specifically —
-    // the number this page exists to help you read.
+    // reload is last in VITAL_STATS, so a cap below 5 drops 장전 specifically.
     assert.ok(out.some((v) => v.key === 'reload'));
 });
 
 test('negligible offensive stats are dropped so the strip stays on one line', () => {
-    // 차파예프: 항공 32 / 뇌장 13 next to 대공 391 are stats she never attacks with,
-    // and the two of them pushed the reload chips onto a second row.
+    // 차파예프: 항공 32 / 뇌장 13 next to 대공 391 are stats she never attacks with.
     const out = pickVitalStats(stats({
         firepower: 357, aviation: 32, torpedo: 13, antiair: 391, reload: 204,
     }));

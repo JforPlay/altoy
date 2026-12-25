@@ -1,11 +1,3 @@
-/**
- * drive-sync.engine.js
- * Four-case sync algorithm. Compares local dirty flag vs remote
- * modified time, dispatches to upload / download / in-sync / conflict.
- * Caller (UI module) handles conflict by showing a modal and calling
- * resolveConflict() with the user's choice.
- */
-
 import { SYNCED_KEYS, getStorageItem } from '../utils.js';
 import { STORAGE_KEYS, SCHEMA_VERSION } from './drive-sync.config.js';
 import { validateSyncedValue } from './drive-sync.validate.js';
@@ -19,10 +11,6 @@ export const SYNC_OUTCOMES = {
     CONFLICT: 'conflict',
 };
 
-/**
- * Collect current values of all synced keys from localStorage.
- * Missing keys are omitted (not stored as null).
- */
 function collectLocalData() {
     const data = {};
     for (const key of SYNCED_KEYS) {
@@ -33,22 +21,11 @@ function collectLocalData() {
 }
 
 /**
- * Apply a remote data map to localStorage and fire storage events
- * so open tabs (shipgirl-tracker, research-tracker) refresh.
- *
- * Removes any currently-set synced keys that are NOT in the remote
- * payload — required for "delete propagation" to work correctly.
- *
- * Writes only keys in SYNCED_KEYS whose value passes per-key shape
- * validation (drive-sync.validate.js). Entries outside the allowlist,
- * non-strings, and values whose root shape can't be what the consumer
- * writes are dropped, so a malformed or malicious import file can't
- * overwrite unrelated localStorage keys or plant junk in synced ones.
+ * Removes synced keys the payload lacks, so deletions propagate. Writes only SYNCED_KEYS entries that pass
+ * drive-sync.validate.js, so a malformed or malicious import cannot touch other localStorage keys.
  */
 function applyRemoteData(data) {
-    // Browsers only fire 'storage' events in OTHER tabs, not the one making
-    // the change. Dispatch manually so listeners in THIS tab (tracker pages)
-    // also react when we pull from Drive.
+    // Browsers fire 'storage' only in OTHER tabs, so dispatch it here for the listeners in this one.
     for (const key of SYNCED_KEYS) {
         if (!(key in data) && localStorage.getItem(key) !== null) {
             const oldValue = localStorage.getItem(key);
@@ -108,18 +85,10 @@ async function doDownload(fileId, modifiedTime) {
     return SYNC_OUTCOMES.DOWNLOADED;
 }
 
-/**
- * Main entry. Acquires token if needed, evaluates the four cases,
- * and either executes the action or returns a CONFLICT state that
- * the UI resolves by calling resolveConflict().
- */
 export async function runSync() {
     if (!hasToken()) {
-        // If user has signed in before on this device, request silently —
-        // GIS restores the token without a popup when Google session is
-        // valid, and falls back to a popup triggered by this user click if
-        // needed (user gesture means the popup isn't blocked). First-time
-        // sign-in uses the default consent flow.
+        // GIS restores the token without a popup while the Google session is valid. If it needs one, this
+        // click is the user gesture that keeps it from being blocked.
         const wasSignedIn = getStorageItem(STORAGE_KEYS.everSignedIn, '') === '1';
         await requestToken({ silent: wasSignedIn });
     }
@@ -133,8 +102,7 @@ export async function runSync() {
     const remoteEmpty = file === null;
 
     if (!localChanged && !remoteChanged) {
-        // Update lastSyncedAt so the popover's "마지막 동기화" reflects
-        // "last time the user clicked Sync", not "last data exchange".
+        // "마지막 동기화" means the last time the user clicked Sync, not the last data exchange.
         localStorage.setItem(STORAGE_KEYS.lastSyncedAt, String(Date.now()));
         return { outcome: SYNC_OUTCOMES.IN_SYNC };
     }
@@ -145,10 +113,8 @@ export async function runSync() {
         return { outcome: await doDownload(file.id, cloudModified) };
     }
     if (localChanged && remoteEmpty) {
-        // No conflict — local has edits, cloud file doesn't exist yet
         return { outcome: await doUpload(null) };
     }
-    // Both changed and remote exists — genuine conflict
     const cloudContent = await getContent(file.id);
     return {
         outcome: SYNC_OUTCOMES.CONFLICT,
@@ -159,20 +125,11 @@ export async function runSync() {
     };
 }
 
-/**
- * Build a payload of current local data, ready to be written to a JSON file.
- * Uses the same format Drive sync stores so the resulting file is importable
- * back and interoperable with altoy-sync.json downloaded from Drive.
- */
+/** Same format as the Drive file, so either one can be imported. */
 export function exportPayload() {
     return buildPayload(collectLocalData());
 }
 
-/**
- * Apply an imported payload to localStorage. Validates schema; throws on
- * malformed or future-schema files. Marks localDirty so the next Drive sync
- * pushes the imported data up.
- */
 export function importPayload(payload) {
     if (!payload || typeof payload !== 'object') {
         throw new Error('Invalid payload');
@@ -191,20 +148,10 @@ export function importPayload(payload) {
     localStorage.setItem(STORAGE_KEYS.localDirtyAt, String(Date.now()));
 }
 
-/**
- * Returns true if the user has any synced-key data in localStorage.
- * Used to decide whether an import will overwrite existing progress.
- */
 export function hasLocalData() {
     return Object.keys(collectLocalData()).length > 0;
 }
 
-/**
- * Apply the user's conflict resolution. `choice` is one of:
- * 'keep-local' — upload local to Drive (overwrites cloud)
- * 'keep-cloud' — download cloud to localStorage (overwrites local)
- * 'cancel' — no-op, leaves both sides unchanged
- */
 export async function resolveConflict(choice, conflictState) {
     if (choice === 'keep-local') {
         return { outcome: await doUpload(conflictState.cloudFileId) };
@@ -214,8 +161,6 @@ export async function resolveConflict(choice, conflictState) {
         markSynced(conflictState.cloudModifiedTime);
         return { outcome: SYNC_OUTCOMES.DOWNLOADED };
     }
-    // 'cancel' — no state change. Return IN_SYNC so UI proceeds to cooldown
-    // without a follow-up action. The UI knows it passed 'cancel' and can
-    // show a neutral toast (or none) rather than "Already in sync".
+    // 'cancel' also returns IN_SYNC: the UI knows it passed 'cancel' and picks the toast.
     return { outcome: SYNC_OUTCOMES.IN_SYNC };
 }

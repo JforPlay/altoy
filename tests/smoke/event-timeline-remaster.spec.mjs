@@ -1,13 +1,3 @@
-/**
- * Event timeline 선택 복각 view: the 4th view button lists every 선택형 경량화 복각
- * banner (data/event-timeline/remaster_banners.json), only the search box filters
- * it, the #510/#521 timeline cards link into it, and the stored view survives a
- * reload. The last case feeds tampered responses to prove a ship missing from
- * ship_group_data, an unknown reward type, and a failed 별명 fetch all degrade
- * instead of breaking the view.
- *
- * Fixtures come from the committed banners file, never build artifacts.
- */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
@@ -30,9 +20,6 @@ test('선택 복각 view lists every banner and disables the non-search filters'
     await expect(page.locator('#viewRemasterBtn')).toHaveClass(/is-active/);
 });
 
-// The 6-ship 높은 탑의 장미 lineup must not stack one ship per line (too much scroll).
-// Notes are served empty: a memo'd row takes a full line, and the committed notes
-// file is the curator's to fill, so it must not decide this test.
 test.describe('layout', () => {
     test.use({ serviceWorkers: 'block' });
     test.beforeEach(async ({ page }) => {
@@ -232,14 +219,12 @@ test.describe('degraded data', () => {
         await openView(page);
         const card = page.locator('.remaster-card').filter({ hasText: rose.name });
         const grid = card.locator('.remaster-section .remaster-rows').first();
-        // Config order kept; the memo'd row stays one grid cell wide.
         await expect(grid.locator('.remaster-row-name').first()).toHaveText(ships[0].name);
         const longRow = grid.locator('.remaster-row').filter({ hasText: long.name });
         const shortRow = grid.locator('.remaster-row').filter({ hasText: short.name });
         const widths = await grid.evaluate(g => [...g.children].map(r => Math.round(r.getBoundingClientRect().width)));
         expect(new Set(widths).size).toBe(1);
 
-        // Each memo'd row is tagged under its icon; the short memo needs no 더보기.
         await expect(card.locator('.remaster-note-tag')).toHaveCount(2);
         await expect(longRow.locator('.remaster-note-tag')).toHaveText('한줄평');
         await expect(shortRow.getByRole('button', { name: '더보기' })).toBeHidden();
@@ -253,7 +238,7 @@ test.describe('degraded data', () => {
     });
 });
 
-// The page used to empty its data on pagehide, so after Back every search found nothing.
+// The page must not empty its data on pagehide: after Back every search would find nothing.
 test('search still works on a page restored from the back/forward cache', async ({ page }) => {
     await page.goto('event-timeline/', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#viewRemasterBtn')).toBeEnabled();

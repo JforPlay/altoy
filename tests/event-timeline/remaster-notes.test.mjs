@@ -1,13 +1,3 @@
-/**
- * remaster-notes.test.mjs
- * Safety net over the hand-kept src/data/remaster_banner_notes.json: every note
- * must attach to a banner / reward that the generated
- * public/data/event-timeline/remaster_banners.json still lists, and every
- * timelineRows ID must exist in kr_event_timeline.json. Notes match by ID only,
- * so a drifted ID would otherwise vanish silently from the 선택 복각 view.
- * If the game ever drops an old banner, this fails on its notes — that failure
- * is the cue to decide what happens to them (design: dev/archive/event-timeline-remaster/).
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

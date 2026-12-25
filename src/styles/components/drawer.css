@@ -1,15 +1,8 @@
-/* =========================================================================
-   drawer.css — right-anchored slide-in overlay drawer + backdrop (Wave 3).
-   SHELL ONLY: fixed position, right-edge translateX slide, scrim. Inner
-   header/body/footer stay per-page. Color token-only. Palette + size +
-   vertical placement via hooks so section-themed drawers (birthday =
-   --calendar-*; below-navbar) keep their look. Backdrop converges to the
-   Modal.astro scrim (blur 4px). Toggle: .drawer.open + .drawer-backdrop.visible.
-   Consumers: shipgirl-tracker (.tk-panel, .drawer--sheet), shipgirl-birthday (.upcoming-panel),
-   equip-viewer (.equip-detail-panel), story reader settings (.reader-settings,
-   + .drawer--sheet: a bottom sheet on phones). Exceptions (bespoke): dorm (docked desktop
-   + bottom-peek mobile), see dev/archive/css-unify/2026-06-17-css-wave3-interactive-design.md.
-   ========================================================================= */
+/* Right-anchored overlay drawer + backdrop. Shell only: inner header / body / footer belong to the page.
+   Toggle .open on .drawer and .visible on .drawer-backdrop.
+   .drawer--sheet  bottom sheet on phones
+   Hooks: --drawer-top (0), --drawer-height (100%), --drawer-width (26rem), --drawer-bg, --drawer-border,
+   --drawer-shadow */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -49,7 +42,6 @@
   .drawer { width: 100%; }
 }
 
-/* Bottom sheet on phones (story reader settings). Desktop keeps the right drawer. */
 @media (max-width: 768px) {
   .drawer.drawer--sheet {
     top: auto;

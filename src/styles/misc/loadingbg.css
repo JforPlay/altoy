@@ -1,5 +1,3 @@
-/* ===== CSS Variables ===== */
-
 * {
   margin: 0;
   padding: 0;
@@ -22,8 +20,6 @@
   --page-highlight-medium: rgba(255, 255, 255, 0.3);
 }
 
-/* ===== Dark Mode Overrides ===== */
-
 body.dark-mode {
   --bg-dark: #0f172a;
   --bg-medium: #1e293b;
@@ -38,8 +34,6 @@ body.dark-mode {
   --page-highlight-soft: rgba(255, 255, 255, 0.14);
   --page-highlight-medium: rgba(255, 255, 255, 0.28);
 }
-
-/* ===== Base / Header ===== */
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
@@ -80,8 +74,6 @@ body {
   color: var(--text-muted);
 }
 
-/* ===== Controls / Search ===== */
-
 .controls {
   display: flex;
   justify-content: center;
@@ -107,8 +99,6 @@ body {
 .search-box input:focus {
   outline: none;
   border-color: var(--primary);
-  /* Canonical focus ring from theme.css (loaded site-wide via Layout), even
-     though this page keeps its own indigo --primary palette elsewhere. */
   box-shadow: var(--focus-ring);
 }
 
@@ -127,8 +117,6 @@ body {
 .gallery-status.error {
   color: var(--danger-color);
 }
-
-/* ===== Gallery Grid ===== */
 
 .gallery {
   max-width: 1400px;
@@ -231,8 +219,6 @@ body {
   transform: translateY(0);
 }
 
-/* ===== Lightbox ===== */
-
 .lightbox {
   display: none;
   position: fixed;
@@ -332,11 +318,6 @@ body {
   color: white;
   font-size: 1rem;
 }
-
-/* ===== Loading State ===== */
-/* #loading → canonical .page-status--overlay (components/status.css) */
-
-/* ===== Responsive / Media Queries ===== */
 
 @media (max-width: 768px) {
   .gallery {

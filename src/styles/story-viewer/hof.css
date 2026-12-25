@@ -1,14 +1,3 @@
-/* =============================================================================
-   HALL OF FAME - CUSTOM GALLERY STYLES
-   =============================================================================
-
-   This file contains ONLY HOF-specific styles for the character gallery.
-   All common story viewer styles are in the story-viewer.common.* siblings.
-
-   Design: Modern, sleek gallery with timeline-style year separators
-============================================================================= */
-
-/* --- Page Background Enhancement --- */
 #event-selection-view {
   background: linear-gradient(180deg,
     var(--bg-color) 0%,
@@ -19,7 +8,6 @@
   padding-bottom: 6rem; /* Space for floating info box + footer */
 }
 
-/* --- Hero Section Styling --- */
 #event-selection-view .viewer-header {
   padding: 2rem 1.5rem 1.5rem;
   text-align: center;
@@ -42,8 +30,6 @@
   margin-bottom: 0.5rem;
 }
 
-/* --- Footer Integration --- */
-/* Override default footer margin to integrate with page background */
 body:has(#event-selection-view) .site-footer {
   margin-top: 0;
   background: transparent;
@@ -55,38 +41,35 @@ body:has(#event-selection-view) {
   background: var(--bg-color);
 }
 
-/* --- HOF Gallery Container --- */
 .hof-gallery-container {
-  max-width: 60rem; /* Wider to accommodate 3 cards side-by-side */
+  max-width: 60rem;
   margin: 0 auto;
   padding: 0 1.5rem 3rem;
   position: relative;
   z-index: 1;
   display: flex;
-  flex-direction: column; /* Force vertical stacking */
+  flex-direction: column;
 }
 
-/* --- Gallery Groups (Year-based sections) --- */
 .hof-gallery-group {
   display: flex;
   flex-direction: column;
-  align-items: center; /* Center year badges and cards */
+  align-items: center;
   width: 100%;
-  margin-bottom: 0; /* No gap - sections connected */
+  margin-bottom: 0;
   position: relative;
-  padding-top: 5rem; /* Space above for timeline segment and marker */
-  flex-shrink: 0; /* Prevent shrinking */
+  padding-top: 5rem;
+  flex-shrink: 0;
 }
 
 .hof-gallery-group:first-child {
-  padding-top: 2rem; /* Less space for first group (no timeline above) */
+  padding-top: 2rem;
 }
 
 .hof-gallery-group:last-child {
-  padding-bottom: 3rem; /* Extra space at bottom of page */
+  padding-bottom: 3rem;
 }
 
-/* Timeline segment ABOVE year badge (connecting from previous section to marker) */
 .hof-gallery-group::before {
   content: '';
   position: absolute;
@@ -94,25 +77,22 @@ body:has(#event-selection-view) {
   top: 0;
   transform: translateX(-50%);
   width: 4px;
-  height: 3.5rem; /* Connects to the marker above badge */
+  height: 3.5rem;
   background: var(--accent-color);
   opacity: 0.5;
   z-index: 0;
 }
 
-/* Decorative timeline above first group */
 .hof-gallery-group:first-child::before {
-  top: -1rem; /* Start higher up */
-  height: 3rem; /* Extended decorative line reaching to marker */
-  opacity: 0.3; /* More subtle */
+  top: -1rem;
+  height: 3rem;
+  opacity: 0.3;
 }
 
-/* No timeline segment needed below - sections are directly connected */
 .hof-gallery-group::after {
   display: none;
 }
 
-/* Year Title with Badge Style */
 .hof-group-title {
   font-size: 1.1rem;
   font-weight: 800;
@@ -123,9 +103,8 @@ body:has(#event-selection-view) {
   position: relative;
   text-align: center;
   padding: 0.75rem 1.5rem;
-  width: fit-content; /* Don't stretch full width */
+  width: fit-content;
 
-  /* Badge background */
   background: linear-gradient(135deg,
     color-mix(in srgb, var(--accent-color) 15%, transparent),
     color-mix(in srgb, var(--accent-color) 5%, transparent)
@@ -134,7 +113,6 @@ body:has(#event-selection-view) {
   border-radius: 3.125rem;
 }
 
-/* Distinguished styling for "찐빠" (flawed/dummy) section */
 .hof-gallery-group.dummy-section .hof-group-title {
   background: linear-gradient(135deg,
     color-mix(in srgb, var(--accent-coral) 15%, transparent),
@@ -160,7 +138,6 @@ body:has(#event-selection-view) {
   opacity: 0.4;
 }
 
-/* Timeline node/dot ABOVE the badge */
 .hof-group-title::before {
   content: '';
   position: absolute;
@@ -176,7 +153,6 @@ body:has(#event-selection-view) {
   z-index: 1;
 }
 
-/* Timeline segment from badge to character grid */
 .hof-group-title::after {
   content: '';
   position: absolute;
@@ -190,10 +166,9 @@ body:has(#event-selection-view) {
   z-index: 0;
 }
 
-/* --- Character Grid --- */
 .hof-character-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);  /* 3 cards side-by-side on desktop */
+  grid-template-columns: repeat(3, 1fr);
   gap: 1.5rem;
   padding: 0 1rem;
   position: relative;
@@ -201,7 +176,6 @@ body:has(#event-selection-view) {
   max-width: 30rem;
 }
 
-/* Subtle background card behind character grid */
 .hof-character-grid::before {
   content: '';
   position: absolute;
@@ -216,7 +190,6 @@ body:has(#event-selection-view) {
   opacity: 0.4;
 }
 
-/* --- Character Cards --- */
 .hof-character-card {
   background-color: var(--card-bg);
   border-radius: 1rem;
@@ -281,7 +254,6 @@ body:has(#event-selection-view) {
   letter-spacing: 0.02em;
 }
 
-/* Card entrance animation - staggered fade-in */
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -301,7 +273,6 @@ body:has(#event-selection-view) {
 .hof-character-card:nth-child(2) { animation-delay: 0.2s; }
 .hof-character-card:nth-child(3) { animation-delay: 0.3s; }
 
-/* --- Responsive Adjustments --- */
 @media (max-width: 768px) {
   #event-selection-view .header-title {
     font-size: 1.75rem;
@@ -349,7 +320,7 @@ body:has(#event-selection-view) {
   }
 
   .hof-gallery-group {
-    margin-bottom: 0; /* Remove gap on mobile too */
+    margin-bottom: 0;
   }
 
   .hof-character-grid {

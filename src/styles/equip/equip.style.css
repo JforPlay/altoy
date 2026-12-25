@@ -1,7 +1,3 @@
-/* ============================================
-   Equipment Viewer - Main Styles
-   ============================================ */
-
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
@@ -16,7 +12,6 @@ body {
     padding: 1.25rem;
 }
 
-/* ===== Header ===== */
 .equip-header {
     margin-bottom: 1.5rem;
 }
@@ -29,8 +24,6 @@ body {
 }
 
 .header-title-container {
-    /* structure (flex/align/gap) now from the global .page-header-title; keep the
-       page's tighter gap + secondary-icon accent via hooks, and the popover context. */
     position: relative;   /* positioning context for the credits popover (equip.hearing.css) */
     --page-header-gap: 0.5rem;
     --page-header-accent: var(--text-secondary);
@@ -46,10 +39,6 @@ body {
     color: var(--text-primary);
 }
 
-/* Right-side cluster: stats (총 장비 / 표시 중) + the view-toggle (toggle at the
-   right end). Grouped so the two ride together on one row — including mobile,
-   where .header-top stacks the title above this row. align-items: center is fine
-   here (the toggle sits beside similarly-sized stats text, not the big title). */
 .header-controls {
     display: flex;
     align-items: center;
@@ -79,7 +68,6 @@ body {
     text-align: right;
 }
 
-/* ===== Search & Filters ===== */
 .search-filter-container {
     display: flex;
     flex-wrap: wrap;
@@ -121,7 +109,6 @@ body {
     border-color: var(--input-focus);
 }
 
-/* ===== Sort Controls ===== */
 .sort-container {
     display: flex;
     align-items: center;
@@ -163,7 +150,6 @@ body {
     color: var(--text-primary);
 }
 
-/* ===== Reload Stat on Card ===== */
 .equip-stat-reload {
     color: var(--accent-blue);
 }
@@ -172,7 +158,6 @@ body {
     color: var(--accent-blue);
 }
 
-/* ===== Rarity Filter Chips (inline in filter row) ===== */
 .rarity-chips-container {
     display: flex;
     align-items: center;
@@ -183,24 +168,12 @@ body {
     background: var(--input-bg);
 }
 
-/* Rarity tier hook map — injects per-tier tokens into the canonical .chip active state.
-   Active fill: solid rarity color (matches other rarity-chip consumers, e.g. secretary-story Task 3).
-   Resting state: canonical .chip defaults (--input-bg bg / --border-color border).
-   Deliberate deltas vs old local rules — noted for review:
-     · UR (rarity-chip-6) resting: was transparent bg + transparent border → now --input-bg / --border-color.
-     · UR (rarity-chip-6) active: was --rarity-ur-light bg + --rarity-ur border → now solid --rarity-ur
-       (intentional unification with secretary-story Task 3 solid UR treatment).
-     · All chips resting: were transparent bg → now --input-bg (canonical). */
 .chip.rarity-chip-6 { --chip-accent: var(--rarity-ur);  --chip-accent-text: var(--rarity-ur-text); }
 .chip.rarity-chip-5 { --chip-accent: var(--rarity-ssr); --chip-accent-text: var(--rarity-ssr-text); }
 .chip.rarity-chip-4 { --chip-accent: var(--rarity-sr);  --chip-accent-text: var(--rarity-sr-text); }
 .chip.rarity-chip-3 { --chip-accent: var(--rarity-r);   --chip-accent-text: var(--rarity-r-text); }
 .chip.rarity-chip-2 { --chip-accent: var(--rarity-n);   --chip-accent-text: var(--rarity-n-text); }
 
-/* ===== Label Tag Filter (collapsible) ===== */
-/* Collapsed by default to keep the (long) tag list out of the way; the toggle
-   surfaces an active-count badge so applied filters stay visible while folded.
-   Idiom mirrors shipgirl-stats' threshold-section: .open on the wrapper. */
 .label-filter {
     margin-bottom: 1rem;
 }
@@ -228,12 +201,9 @@ body {
 
 .label-filter-toggle .material-symbols-outlined { font-size: 1.1rem; }
 
-/* Active-filter count → canonical round .badge--count (accent-blue, components/badge.css). */
-
 .label-filter-chevron { transition: transform var(--transition-fast); }
 .label-filter.open .label-filter-chevron { transform: rotate(180deg); }
 
-/* chip tray — hidden until the section is expanded */
 .label-chips-container {
     display: none;
     flex-wrap: wrap;
@@ -242,20 +212,14 @@ body {
 }
 .label-filter.open .label-chips-container { display: flex; }
 
-/* Label chips use canonical .chip (no local overrides needed:
-   canonical .chip.active already fills with --accent-blue + #fff, matching the old .label-chip.active). */
-
-/* ===== Equipment Grid ===== */
 .equip-grid {
     display: flex;
     flex-direction: column;
     gap: 0;
 }
 
-/* Reserve the grid before the first render — #app went 285px -> 842px once the
-   1,141 cards landed and shoved the footer out of the viewport (CLS 1.017,
-   measured 2026-08-25). :empty releases as soon as cards OR the "장비를 찾을 수
-   없습니다" status render, so no blank tail either way. */
+/* Reserve the grid before the first render, or the cards shove the footer out of the viewport. :empty
+   releases as soon as cards or a status render. */
 .equip-grid:empty {
     min-height: 70vh;
 }
@@ -270,8 +234,6 @@ body {
 }
 
 .type-section-header {
-    /* underline + flex + spacing from the global .section-title base;
-       keep only the page-specific top padding. */
     padding: 0.5rem 0;
 }
 
@@ -293,7 +255,6 @@ body {
     gap: 0.75rem;
 }
 
-/* ===== Equipment Card ===== */
 .equip-card {
     flex: 1 1 280px;
     max-width: 380px;
@@ -317,14 +278,12 @@ body {
     border-color: var(--primary-color);
 }
 
-/* Rarity border accent */
 .equip-card.rarity-6 { border-left: 3px solid var(--rarity-ur); }
 .equip-card.rarity-5 { border-left: 3px solid var(--rarity-ssr); }
 .equip-card.rarity-4 { border-left: 3px solid var(--rarity-sr); }
 .equip-card.rarity-3 { border-left: 3px solid var(--rarity-r); }
 .equip-card.rarity-2 { border-left: 3px solid var(--rarity-n); }
 
-/* ===== Card Icon ===== */
 .equip-icon-wrapper {
     position: relative;
     width: 56px;
@@ -352,7 +311,6 @@ body {
     padding: 2px;
 }
 
-/* ===== Card Info ===== */
 .equip-card-info {
     flex: 1;
     min-width: 0;
@@ -377,9 +335,6 @@ body {
     flex-wrap: wrap;
 }
 
-/* Type/level metadata badges migrated to the shared .badge .badge--neutral
-   component (src/styles/components/badge.css). */
-
 .equip-rarity-badge {
     font-size: 0.7rem;
     font-weight: 600;
@@ -388,8 +343,6 @@ body {
     white-space: nowrap;
 }
 
-/* The site-wide rarity fill/text pairs (rarity.css uses the same tokens); this page
-   keeps numeric classes because the equip data carries the numeric rarity. */
 .equip-rarity-badge.rarity-6 { background: var(--rarity-ur);  color: var(--rarity-ur-text); }
 .equip-rarity-badge.rarity-5 { background: var(--rarity-ssr); color: var(--rarity-ssr-text); }
 .equip-rarity-badge.rarity-4 { background: var(--rarity-sr);  color: var(--rarity-sr-text); }
@@ -411,7 +364,7 @@ body {
 
 .equip-stat-item {
     display: flex;
-    align-items: baseline;   /* CJK name + Latin value share a text baseline (was center → digits floated high) */
+    align-items: baseline;  /* center makes the Latin digits float higher than the CJK name */
     gap: 0.2rem;
 }
 
@@ -424,10 +377,6 @@ body {
     color: var(--text-primary);
 }
 
-/* Loading + empty states use the canonical .page-status component
-   (src/styles/components/status.css, loaded globally). */
-
-/* ===== Compare Mode Card States ===== */
 .equip-card.compare-ineligible {
     opacity: 0.3;
     pointer-events: none;
@@ -438,7 +387,6 @@ body {
     box-shadow: 0 0 0 2px var(--primary-color);
 }
 
-/* ===== Responsive ===== */
 @media (max-width: 768px) {
     #app {
         padding: 0.75rem;
@@ -450,7 +398,6 @@ body {
         gap: 0.5rem;
     }
 
-    /* Stats get their own row when narrow; controls wrap instead of widening the page. */
     .header-controls {
         width: 100%;
         justify-content: flex-start;

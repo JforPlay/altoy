@@ -1,21 +1,11 @@
-/**
- * map.grid.js
- * Grid and legend renderers for the map viewer.
- * Part of the map module group (viewer + data + detail + grid + compare).
- * setup() receives the node click callback from map.viewer.js.
- * renderGrid is also called from map.compare.js to show mini grids inside the compare modal.
- */
-
 import { createMaterialIcon, renderStatus } from '../utils.js';
 
 let onNodeClick = null;
 
-/** Receive the node click handler from map.viewer.js. */
 export function setup(nodeClickHandler) {
     onNodeClick = nodeClickHandler;
 }
 
-/** Attachment type → CSS class + icon */
 const NODE_TYPES = {
     0:   { cls: 'sea', icon: '·', label: '바다', clickable: false },
     1:   { cls: 'spawn', icon: 'directions_boat', label: '출격', clickable: false, material: true },
@@ -47,11 +37,6 @@ function appendNodeIcon(targetEl, info) {
     }
 }
 
-/**
- * Render a standard chapter grid (main, hard, event, archive) into the target element.
- * Builds a cell lookup map, then renders bottom-to-top to match in-game grid orientation.
- * Clickable nodes (enemy, boss, etc.) get data attributes and delegate clicks via targetEl.onclick.
- */
 export function renderGrid(chapter, targetEl) {
     if (!chapter || !chapter.grids || chapter.grids.length === 0) {
         renderEmptyGrid(targetEl, '그리드 데이터가 없습니다');
@@ -60,14 +45,12 @@ export function renderGrid(chapter, targetEl) {
 
     const grids = chapter.grids;
 
-    // Determine grid dimensions
     let maxRow = 0, maxCol = 0;
     for (const cell of grids) {
         if (cell[0] > maxRow) maxRow = cell[0];
         if (cell[1] > maxCol) maxCol = cell[1];
     }
 
-    // Build cell lookup: "row_col" -> cell data
     const cellMap = new Map();
     for (const cell of grids) {
         cellMap.set(`${cell[0]}_${cell[1]}`, cell);
@@ -77,7 +60,6 @@ export function renderGrid(chapter, targetEl) {
 
     const fragment = document.createDocumentFragment();
 
-    // Render bottom-to-top (lowest row first) to match in-game orientation
     for (let row = 0; row <= maxRow; row++) {
         for (let col = 0; col <= maxCol; col++) {
             const cell = cellMap.get(`${row}_${col}`);
@@ -91,10 +73,8 @@ export function renderGrid(chapter, targetEl) {
             }
 
             if (!cell) {
-                // Cell not in grid data — void
                 el.classList.add('map-cell--void');
             } else if (!cell[2]) {
-                // Not walkable
                 el.classList.add('map-cell--void');
             } else {
                 if (attach === 0) {
@@ -111,7 +91,6 @@ export function renderGrid(chapter, targetEl) {
                     }
 
                     if (nodeType.noBadge) {
-                        // Render icon directly in cell without badge circle
                         el.classList.add(`map-cell--${nodeType.cls}`);
                         appendNodeIcon(el, nodeType);
                     } else {
@@ -129,7 +108,6 @@ export function renderGrid(chapter, targetEl) {
 
     targetEl.replaceChildren(fragment);
 
-    // Click delegation
     targetEl.onclick = (e) => {
         const clickable = e.target.closest('.map-cell--clickable');
         if (clickable && onNodeClick) {
@@ -139,9 +117,7 @@ export function renderGrid(chapter, targetEl) {
     };
 }
 
-/** Render a legend row showing only node types present in this grid. */
 export function renderLegend(chapter, targetEl) {
-    // Collect which node types are present in this grid
     const presentTypes = new Set();
     for (const cell of (chapter.grids || [])) {
         if (cell[2] && cell[3]) presentTypes.add(cell[3]);
@@ -150,7 +126,7 @@ export function renderLegend(chapter, targetEl) {
     const fragment = document.createDocumentFragment();
     for (const [type, info] of Object.entries(NODE_TYPES)) {
         const t = parseInt(type, 10);
-        if (t === 0 || t === 5) continue; // Skip sea and ambush
+        if (t === 0 || t === 5) continue;
         if (!presentTypes.has(t)) continue;
         const item = document.createElement('div');
         item.className = 'map-legend-item';
@@ -179,10 +155,6 @@ export function renderLegend(chapter, targetEl) {
     targetEl.replaceChildren(fragment);
 }
 
-/**
- * Render a world chapter grid — simpler than renderGrid: only walkable vs. void cells.
- * Node types are not distinguished; no click delegation.
- */
 export function renderWorldGrid(chapter, targetEl) {
     if (!chapter || !chapter.grids || chapter.grids.length === 0) {
         renderEmptyGrid(targetEl, '그리드 데이터가 없습니다');

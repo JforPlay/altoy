@@ -1,13 +1,3 @@
-/**
- * event-story.css
- * Event-archive-specific layout on top of the shared story-viewer + global
- * component primitives (.card-grid / .chip / .section-title / .badge) and the
- * shared faction-filter dropdown (story-viewer.faction-filter.css). Chip
- * active fill comes from the components — only the hooks and page layout
- * live here.
- */
-
-/* Subtype chips + search + 진영 필터 share the sticky title bar. */
 .event-subtype-chips {
     display: flex;
     flex-wrap: wrap;
@@ -23,20 +13,16 @@
     margin-bottom: 0.75rem;
 }
 
-/* Coverless events get a chibi placeholder — letterboxed on the engine's
-   .is-placeholder backdrop, never cropped/stretched (square art in a wide box). */
 .card-thumbnail.cover-placeholder {
     background-size: contain;
     background-repeat: no-repeat;
 }
 
-/* Subtype badge sits under the card title. */
 .event-subtype-badge {
     margin-top: 0.35rem;
     align-self: flex-start;
 }
 
-/* Deep-link (→메인스토리) cards read as reference, not inline-playable. */
 .grid-card.event-deeplink {
     opacity: 0.92;
 }

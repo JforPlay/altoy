@@ -1,31 +1,16 @@
-/**
- * equip.data.js
- * Data loading and lookup helpers for the equipment viewer.
- * Part of the equip viewer module group (viewer + data + detail + compare + upgrade).
- * State is shared via a ref passed to setup() from equip.viewer.js.
- * Exports all data-layer functions used by detail, compare, and upgrade modules.
- */
-
 import { fetchJSONWithCache, DATA_FOR_TOY_BASE } from '../utils.js';
 import { combinedSurfaceDps } from './equip.compare.logic.js';
 import { weaponSalvoDuration } from '../engine/damage/salvo-timing.js';
 
-// State reference (set via setup)
 let state;
 let upgradeTemplatePromise = null;
 
 const DATA_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
 
-/** Receive shared state from equip.viewer.js. */
 export function setup(stateRef) {
     state = stateRef;
 }
 
-// ===== Data Loading =====
-
-// Lite data is blocking at init. Detail/compare data is fetched lazily on demand.
-
-/** Fetch `url` once into state[stateKey]; a failure clears the promise so the next call retries. */
 function loadJsonState(stateKey, promiseKey, url, warningMessage, onLoad = null) {
     if (state[stateKey]) return Promise.resolve(state[stateKey]);
     if (state[promiseKey]) return state[promiseKey];
@@ -45,13 +30,11 @@ function loadJsonState(stateKey, promiseKey, url, warningMessage, onLoad = null)
     return state[promiseKey];
 }
 
-/** Load the lite equipment list (blocking at init). Populates state.equipData and state.filteredData. */
 export async function loadLiteData() {
     state.equipData = await fetchJSONWithCache('data/equip/equip_data_lite.json', { maxAge: DATA_CACHE_MAX_AGE });
     state.filteredData = [...state.equipData];
 }
 
-/** Load the full equipment detail JSON (cached 24h). Returns null on failure. */
 export async function loadFullData() {
     return loadJsonState(
         'fullEquipData',
@@ -61,7 +44,6 @@ export async function loadFullData() {
     );
 }
 
-/** Load anti-siren statistics keyed by level ID (cached 24h). Returns null on failure. */
 export async function loadStatisticsData() {
     return loadJsonState(
         'statisticsData',
@@ -71,10 +53,7 @@ export async function loadStatisticsData() {
     );
 }
 
-/**
- * Load curator commentary (별명/한줄평) keyed by equip id (string) into
- * state.hearing. Soft-fail: missing commentary must never blank the equip list.
- */
+/** Soft-fail on purpose: missing commentary must never blank the equip list. */
 export async function loadHearingData() {
     if (state.hearingLoaded) return state.hearing;
     if (state.hearingPromise) return state.hearingPromise;
@@ -95,7 +74,6 @@ export async function loadHearingData() {
     return state.hearingPromise;
 }
 
-/** Commentary entry { alias, reviews:string[] } for an equip id, or null. */
 export function getHearingEntry(id) {
     return state.hearing?.[String(id)] || null;
 }
@@ -104,20 +82,12 @@ export async function loadEquipCodeData() {
     return loadJsonState('equipCodeData', 'equipCodeDataPromise', 'data/mapping/equip_data_code.json', 'Failed to load equipment code data:');
 }
 
-/**
- * Weapon, barrage, bullet, aircraft and skill rows the equipment pages can reach,
- * cut from the full data/sim tables by scripts/split_simulator_data.mjs.
- */
 export async function loadWeaponData() {
     return loadJsonState('weaponData', 'weaponDataPromise', 'data/sim/weapon_chunks/equips.json', 'Failed to load weapon data:', clearResolvedWeapons);
 }
 
 let upgradeEquipIds = null;
 
-/**
- * Load the upgrade tree template and build a Set of all equipment IDs that appear in any tree.
- * Used by the card grid to show a "in research tree" badge without loading full upgrade data.
- */
 export async function loadUpgradeTemplateData() {
     if (upgradeEquipIds) return upgradeEquipIds;
     if (upgradeTemplatePromise) return upgradeTemplatePromise;
@@ -143,7 +113,6 @@ export async function loadUpgradeTemplateData() {
     return upgradeTemplatePromise;
 }
 
-/** Check if equipment appears in any research tree */
 export function isInUpgradeTree(equipId) {
     return upgradeEquipIds ? upgradeEquipIds.has(equipId) : false;
 }
@@ -165,29 +134,23 @@ export async function ensureDetailData() {
     ]);
 }
 
-// ===== URL Helpers =====
-
 const EQUIP_BASE_URL = `${DATA_FOR_TOY_BASE}/equips`;
 const SP_WEAPON_BASE_URL = `${DATA_FOR_TOY_BASE}/spweapon`;
 
-/** Get equipment icon URL from icon ID */
 export function getEquipIconUrl(iconId) {
     if (!iconId || iconId === '1') return '';
     return `${EQUIP_BASE_URL}/${iconId}.webp`;
 }
 
-/** Get SP weapon icon URL */
 export function getSPWeaponIconUrl(iconId) {
     if (!iconId) return '';
     return `${SP_WEAPON_BASE_URL}/${iconId}.webp`;
 }
 
-/** Get rarity background image URL (N=1, R=2, SR=3, SSR=4, UR=5) */
 export function getRarityBgUrl(rarity) {
     return `${DATA_FOR_TOY_BASE}/weaponframes/bg${rarity - 1}.webp`;
 }
 
-/** Get all unique equipment types from loaded data */
 export function getUniqueTypes() {
     if (!state.equipData) return [];
     const types = new Map();
@@ -203,7 +166,6 @@ export function getUniqueTypes() {
     return [...types.values()].sort((a, b) => a.id - b.id);
 }
 
-/** Get all unique nationalities from loaded data */
 export function getUniqueNationalities() {
     if (!state.equipData) return [];
     const nations = new Map();
@@ -219,7 +181,6 @@ export function getUniqueNationalities() {
     return [...nations.values()].sort((a, b) => a.id - b.id);
 }
 
-/** Get all unique labels from loaded data */
 export function getUniqueLabels() {
     if (!state.equipData) return [];
     const labelSet = new Set();
@@ -233,7 +194,6 @@ export function getUniqueLabels() {
     return [...labelSet].sort();
 }
 
-/** Get full equipment data by ID, with async loading fallback */
 export async function getFullEquipData(equipId) {
     if (!state.fullEquipData) {
         await loadFullData();
@@ -242,13 +202,11 @@ export async function getFullEquipData(equipId) {
     return state.fullEquipData[String(equipId)] || null;
 }
 
-/** Get statistics entry by level ID (returns null if not loaded or not found) */
 export function getLevelStatistics(levelId) {
     if (!state.statisticsData) return null;
     return state.statisticsData[String(levelId)] || null;
 }
 
-/** Get weapon property by weapon ID */
 export function getWeaponProperty(weaponId) {
     if (!state.weaponData) return null;
     return resolveWeaponProperty(weaponId);
@@ -260,11 +218,6 @@ export function clearResolvedWeapons() {
     resolvedWeaponPropertyCache.clear();
 }
 
-/**
- * Resolve a weapon_property row through its own base chain.
- * Some max-enhance synthetic weapon IDs only override a few fields and inherit
- * reload/damage data from another max-level weapon_property row.
- */
 function resolveWeaponProperty(weaponId, seen = new Set()) {
     const key = String(weaponId);
     if (resolvedWeaponPropertyCache.has(key)) {
@@ -294,27 +247,21 @@ function resolveWeaponProperty(weaponId, seen = new Set()) {
     return resolved;
 }
 
-/** Get bullet template by bullet ID */
 export function getBulletTemplate(bulletId) {
     return state.weaponData?.bullets[String(bulletId)] || null;
 }
 
-/** Get aircraft template by aircraft ID */
 export function getAircraftTemplate(aircraftId) {
     return state.weaponData?.aircraft[String(aircraftId)] || null;
 }
 
-/** Get barrage template by barrage ID */
 export function getBarrageTemplate(barrageId) {
     return state.weaponData?.barrages[String(barrageId)] || null;
 }
 
 /**
- * Build a Korean firing-pattern description for a weapon from its barrage(s).
- * A barrage fires (senior_repeat+1) waves of (primal_repeat+1) bullets each;
- * `delay` spaces bullets within a wave, `senior_delay` spaces the waves.
- * Returns null when there is nothing meaningful to describe (single shot only).
- * For multi-barrage weapons, distinct per-barrage phrases are joined with " + ".
+ * A barrage fires (senior_repeat+1) waves of (primal_repeat+1) bullets each; `delay` spaces bullets within a
+ * wave, `senior_delay` spaces the waves.
  */
 export function getFiringPattern(weaponProperty) {
     if (!weaponProperty || !Array.isArray(weaponProperty.barrage_ID)) return null;
@@ -331,7 +278,6 @@ export function getFiringPattern(weaponProperty) {
 
         const delay = barrage.delay || 0;
         const seniorDelay = barrage.senior_delay || 0;
-        // A spacing only matters when there is more than one item to space.
         const intraMatters = bulletsPerWave > 1 && delay > 0;
         const interMatters = waves > 1 && seniorDelay > 0;
 
@@ -354,11 +300,6 @@ export function getFiringPattern(weaponProperty) {
     return [...new Set(phrases)].join(' + ');
 }
 
-/**
- * Bullets fired per reload cycle: Σ (primal_repeat+1)×(senior_repeat+1) over the
- * weapon's barrages (min 1). The per-volley multiplier in the 이론 DPS formula —
- * shared by the compare modal and the detail panel. Returns 1 for a plain single shot.
- */
 export function getBulletCount(weaponProperty) {
     const ids = weaponProperty && weaponProperty.barrage_ID;
     if (!Array.isArray(ids)) return 1;
@@ -370,33 +311,21 @@ export function getBulletCount(weaponProperty) {
     return total || 1;
 }
 
-// ===== Enhance Levels =====
-
 /** Rarity → max enhance level index. Some equips carry synthetic max-enhance
  *  level entries beyond the real cap; those must not be selectable. */
 const ENHANCE_CAP = { 2: 3, 3: 6, 4: 11, 5: 13, 6: 13 };
 
-/** Number of selectable enhance levels for an equip, capped by rarity. */
 export function getVisibleLevelCount(equip) {
     const rarityCap = (ENHANCE_CAP[equip.rarity] ?? 13) + 1;
     return Math.min(equip.levels.length, rarityCap);
 }
 
-/** Format an enhance level index for display: 0 → "0", 1+ → "+1", "+2", etc. */
 export function formatLevel(index) {
     return index === 0 ? '0' : `+${index}`;
 }
 
-// ===== Weapon / Aircraft Resolution =====
-
-// Two-path model — see CLAUDE.md "Aircraft Equipment Data Resolution".
-// Standard equipment resolves weapon_id → weapon_property directly; aircraft
-// types resolve weapon_id → aircraft_template → weapon_ID[] → weapon_property.
-
-/** Equipment types that use aircraft_template for bullet resolution */
 export const AIRCRAFT_TYPES = new Set([7, 8, 9, 12, 15]);
 
-/** Merge base and current weapon properties, skipping null overrides */
 export function getMergedWeaponProperty(baseWpId, currentWpId) {
     const baseWp = baseWpId ? getWeaponProperty(baseWpId) : null;
     const currentWp = currentWpId ? getWeaponProperty(currentWpId) : null;
@@ -412,7 +341,6 @@ export function getMergedWeaponProperty(baseWpId, currentWpId) {
     return merged;
 }
 
-/** Merge base and current aircraft template properties, skipping null overrides */
 export function getMergedAircraftTemplate(baseAcId, currentAcId) {
     const baseAc = baseAcId ? getAircraftTemplate(baseAcId) : null;
     const currentAc = currentAcId ? getAircraftTemplate(currentAcId) : null;
@@ -428,9 +356,6 @@ export function getMergedAircraftTemplate(baseAcId, currentAcId) {
     return merged;
 }
 
-/** Get merged weapon properties for all weapon_ids in a level.
- *  For aircraft types (7,8,9,12,15): weapon_id → aircraft_template → weapon_ID → weapon_property
- *  For others: weapon_id → weapon_property directly */
 export function getMergedWeaponProperties(equip, level) {
     const weaponIds = level.weapon_id;
     if (!weaponIds || !weaponIds.length) return [];
@@ -438,8 +363,6 @@ export function getMergedWeaponProperties(equip, level) {
     const baseIds = equip.levels[0].weapon_id || [];
 
     if (AIRCRAFT_TYPES.has(equip.type)) {
-        // Aircraft path: each weapon_id maps to aircraft_template → weapon_ID list
-        // Deduplicate by base weapon ID since multiple aircraft slots can share weapons
         const results = [];
         const seen = new Set();
         for (let i = 0; i < weaponIds.length; i++) {
@@ -462,7 +385,6 @@ export function getMergedWeaponProperties(equip, level) {
         return results;
     }
 
-    // Standard path
     return weaponIds.map((wid, i) => {
         const baseWpId = baseIds[i] || baseIds[0];
         const merged = getMergedWeaponProperty(baseWpId, wid);
@@ -471,8 +393,6 @@ export function getMergedWeaponProperties(equip, level) {
     }).filter(Boolean);
 }
 
-/** Get the weapon_property for the primary (first) weapon_id of a level.
- *  Always uses weapon_id → weapon_property directly (not through aircraft chain). */
 export function getPrimaryWeaponProperty(equip, level) {
     const weaponIds = level.weapon_id;
     if (!weaponIds || !weaponIds.length) return null;
@@ -481,17 +401,12 @@ export function getPrimaryWeaponProperty(equip, level) {
     return getMergedWeaponProperty(baseWid, weaponIds[0]);
 }
 
-// ===== Theoretical surface DPS (이론 DPS) =====
-
-/** weapon_property.reload_max → 사속 seconds (the viewer's baseline cadence), or null. */
 export function reloadMaxToSeconds(reloadMax) {
     return reloadMax != null ? Math.floor((reloadMax / 150) * 100) / 100 : null;
 }
 
-/** Aircraft strafing/AA autocannon weapon type — excluded from surface 이론 DPS (it's anti-air). */
 const AIRCRAFT_GUN_WEAPON_TYPE = 4;
 
-/** First bullet's armor-mod triple [경장,중형,중장] for a weapon, or null. */
 function weaponArmorMods(wp) {
     for (const bid of (wp.bullet_ID || [])) {
         const bullet = getBulletTemplate(bid);
@@ -500,22 +415,11 @@ function weaponArmorMods(wp) {
     return null;
 }
 
-/**
- * Combined "이론 DPS" for an equip at a level → `{ dps:[경장,중형,중장], mods }` or null.
- * Sums every surface weapon via the pure `combinedSurfaceDps`: AIRCRAFT drop ordnance only (the
- * strafing gun, weapon type 4, is excluded) over the airstrike cadence × 2.2 — matching the AL
- * wiki's Surface DPS (verified vs 와이번 / 시제형 스피어피쉬); surface mounts divide by the full fire
- * cycle = 사속 + 일제사 발사시간(salvo) + 발사 후 경직(auto_aftercast), also verified to the cent vs the
- * wiki (100mm 98식改 / 127mm 5식 / 138.6mm Mle1934). `mods` carries the lone ordnance weapon's armor triple when exactly one weapon contributes
- * (drives the compare cell's sub-label), else null (a multi-weapon sum has no single mod). A
- * RELATIVE figure — excludes ship firepower/reload stats. See getDpsCell / renderWeaponParams.
- */
 export function getTheoreticalSurfaceDps(equip, level) {
     const weapons = getMergedWeaponProperties(equip, level);
     if (!weapons.length) return null;
 
     const isAircraft = AIRCRAFT_TYPES.has(equip.type);
-    // Aircraft volley rate is the launcher's 사속 (the airstrike cadence), NOT each ordnance's reload.
     const airstrikeReload = isAircraft ? reloadMaxToSeconds(getPrimaryWeaponProperty(equip, level)?.reload_max) : null;
 
     const descriptors = weapons.map(wp => ({
@@ -524,8 +428,6 @@ export function getTheoreticalSurfaceDps(equip, level) {
         bullets: getBulletCount(wp),
         mods: weaponArmorMods(wp),
         reloadSeconds: reloadMaxToSeconds(wp.reload_max),
-        // Surface fire cycle adds the salvo firing time + 발사 후 경직 to the reload (the wiki's
-        // gun cycle); aircraft ignore this (combinedSurfaceDps divides ordnance by airstrike ×2.2).
         cycleExtra: weaponSalvoDuration(wp.barrage_ID, getBarrageTemplate) + (wp.auto_aftercast || 0),
         isGun: wp.type === AIRCRAFT_GUN_WEAPON_TYPE,
     }));
@@ -537,12 +439,10 @@ export function getTheoreticalSurfaceDps(equip, level) {
     return { dps, mods: contributing.length === 1 ? contributing[0].mods : null };
 }
 
-/** Load weapon name data (maps weapon_property IDs to Korean names) */
 export async function loadWeaponNameData() {
     return loadJsonState('weaponNameData', 'weaponNameDataPromise', 'data/equip/weapon_name.json', 'Failed to load weapon name data:');
 }
 
-/** Get weapon name by weapon ID (resolves base references) */
 export function getWeaponName(weaponId) {
     if (!state.weaponNameData) return null;
     const entry = state.weaponNameData[String(weaponId)];
@@ -555,42 +455,31 @@ export function getWeaponName(weaponId) {
     return null;
 }
 
-/** Get skill data by skill ID */
 export function getSkillData(skillId) {
     return state.weaponData?.skills[String(skillId)] || null;
 }
 
-// ===== SP Weapon Data =====
-
-// SP weapons are a separate data source (spweapon_data.json) normalized to equip-lite format
-// for unified grid rendering. Type IDs use 900+ offset to avoid collision with regular types.
-
-/** SP weapon rarity is shifted: 2=R, 3=SR, 4=SSR (also the equip CSS rarity class) */
 export const SP_RARITY_TO_EQUIP = { 2: 3, 3: 4, 4: 5 };
 export const SP_RARITY_NAMES = { 2: 'R', 3: 'SR', 4: 'SSR' };
 
-/** SP weapon type → display name mapping */
 const SP_TYPE_NAMES = {
     1: '듀얼 소드/해머', 2: '철검', 3: '크로스보우', 4: '대검', 5: '랜스/쿠나이',
     6: '지휘도/보건', 7: '헌팅 보우/셉터', 8: '단검/쿠나이', 9: '특수(순양)', 10: '특수(풍범)',
 };
 
-/** Attr key → Korean display name */
 export const SP_ATTR_NAMES = {
     cannon: '포격', torpedo: '뇌장', antiaircraft: '대공', air: '항공',
     reload: '장전', hit: '명중', dodge: '기동', durability: '내구',
     speed: '속력', luck: '행운', antisub: '대잠',
 };
 
-/** Load the SP weapon dataset (cached 24h). Returns null on failure. */
 export async function loadSPWeaponData() {
     return loadJsonState('spWeaponData', 'spWeaponDataPromise', 'data/sim/spweapon_data.json', 'Failed to load SP weapon data:');
 }
 
 /**
- * Normalize SP weapons to equip-lite format for unified grid rendering.
- * Uses type offset 900+ to avoid collision with regular equip types.
- * Only includes base entries (unique=0 for generic, unique>0 for dedicated).
+ * `unique` is 0 for a generic SP weapon, above 0 for a dedicated one. The 900+ type offset avoids collision
+ * with regular equip types.
  */
 export function normalizeSPWeapons() {
     if (!state.spWeaponData || !state.spWeaponData.weapons) return [];
@@ -634,13 +523,11 @@ export function normalizeSPWeapons() {
     return result;
 }
 
-/** Get raw SP weapon data by original ID */
 export function getSPWeaponRawData(spId) {
     if (!state.spWeaponData || !state.spWeaponData.weapons) return null;
     return state.spWeaponData.weapons[String(spId)] || null;
 }
 
-/** Replace <[CODE]> patterns in text using equip_data_code.json mapping */
 export function replaceEquipCodes(text) {
     if (!text || !state.equipCodeData) return text || '';
     return String(text).replace(/<\[([A-Z]+)\]>/g, (match, code) => {

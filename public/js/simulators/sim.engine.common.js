@@ -1,9 +1,3 @@
-/**
- * sim.engine.common.js
- * Shared SimulationEngine class used by all three simulators (weapon, aircraft, fleet).
- * Wraps BulletEngine and OceanBackground, manages entities (ship sprites + enemy),
- * and exposes coordinate helpers, barrage transform resolution, and logging.
- */
 import { OceanBackground } from './sim.engine.oceanbg.js';
 import { BulletEngine } from './sim.engine.bullet.js';
 
@@ -12,37 +6,29 @@ export class SimulationEngine {
         this.container = options.container;
         this.gameCoords = options.gameCoords;
         this.targetFps = options.targetFps || 30;
-        // Pure playback multiplier (Phase 5b). `??` not `||` so an explicit 0
-        // (pause) is preserved rather than coerced to the default.
+        // `??`, not `||`: an explicit 0 means paused.
         this.gSpeed = options.gSpeed ?? 1.0;
 
-        // Data stores
         this.allBarrageData = {};
         this.allBulletData = {};
         this.allAircraftData = {};
-        
-        // DOM elements
+
         this.visualLog = options.visualLog;
-        
-        // Entity management
+
         this.entities = {};
         this.entityStates = {};
-        
-        // Initialize bullet engine
+
         this.bulletEngine = new BulletEngine({
             container: this.container,
             gameCoords: this.gameCoords,
             targetFps: this.targetFps,
             gSpeed: this.gSpeed
         });
-        
-        // Initialize ocean background if container exists
+
         if (this.container) {
             this.oceanBackground = new OceanBackground(this.container, this.gameCoords);
         }
     }
-
-    // ===== Data =====
 
     setData(barrageData, bulletData) {
         this.allBarrageData = barrageData;
@@ -50,24 +36,10 @@ export class SimulationEngine {
         this.bulletEngine.setData(barrageData, bulletData);
     }
 
-    // ===== Entity Management =====
-
-    /**
-     * Register entities for layout management
-     * @param {Object} entityConfig - Configuration for entities
-     * Example: {
-     *   vanguard: { element: domElement, baseWidth: 6.5, aspectRatio: 178/226, gamePos: {x, y} },
-     *   enemy: { element: domElement, baseWidth: 7.0, aspectRatio: 369/300, gamePos: {x, y} }
-     * }
-     */
     registerEntities(entityConfig) {
         this.entities = entityConfig;
     }
 
-    /**
-     * Register a dynamic state config for an entity whose position can change (e.g., enemy toggle).
-     * stateConfig.getGamePos(state, gameCoords) is called by getEntityGamePos() to resolve position.
-     */
     registerEntityState(entityName, stateConfig) {
         if (!this.entityStates[entityName]) {
             this.entityStates[entityName] = { 
@@ -77,30 +49,20 @@ export class SimulationEngine {
         }
     }
 
-    /**
-     * Update entity state value
-     */
     setEntityState(entityName, stateKey, value) {
         if (this.entityStates[entityName]) {
             this.entityStates[entityName].state[stateKey] = value;
         }
     }
 
-    /**
-     * Get entity state value
-     */
     getEntityState(entityName, stateKey) {
         return this.entityStates[entityName]?.state[stateKey];
     }
 
-    /**
-     * Get current game position for an entity (accounting for state)
-     */
     getEntityGamePos(entityName) {
         const entity = this.entities[entityName];
         if (!entity) return null;
 
-        // If entity has dynamic state, calculate position
         if (this.entityStates[entityName]?.config?.getGamePos) {
             return this.entityStates[entityName].config.getGamePos(
                 this.entityStates[entityName].state,
@@ -108,17 +70,12 @@ export class SimulationEngine {
             );
         }
 
-        // Otherwise return static gamePos
         return entity.gamePos;
     }
 
-    /**
-     * Update all entity positions and player area
-     */
     updateLayoutAndScale(playerAreaElement = null) {
         this.bulletEngine.updateScale();
-        
-        // Update player area if provided
+
         if (playerAreaElement && this.gameCoords.playerArea) {
             const { minX, minY, maxX, maxY } = this.gameCoords.playerArea;
             const paScreenPos = this.bulletEngine.gameToScreen(minX, maxY);
@@ -133,7 +90,6 @@ export class SimulationEngine {
             });
         }
 
-        // Update all registered entities
         for (const [entityName, entity] of Object.entries(this.entities)) {
             if (!entity.element) continue;
             
@@ -154,9 +110,6 @@ export class SimulationEngine {
         }
     }
 
-    /**
-     * Get current screen position of entity center (for targeting)
-     */
     getEntityScreenCenter(entityName) {
         const entity = this.entities[entityName];
         if (!entity?.element) return null;
@@ -170,17 +123,12 @@ export class SimulationEngine {
         };
     }
 
-    /**
-     * Get entity's game coordinates (for targeting)
-     */
     getEntityGameCoords(entityName) {
         const screenCenter = this.getEntityScreenCenter(entityName);
         if (!screenCenter) return null;
         
         return this.bulletEngine.screenToGame(screenCenter.x, screenCenter.y);
     }
-
-    // ===== Utilities =====
 
     logToScreen(message, type = 'info') {
         if (!this.visualLog) return;
@@ -193,10 +141,6 @@ export class SimulationEngine {
         setTimeout(() => p.remove(), 5000);
     }
 
-    /**
-     * One weapon (or plane) record, filled in from its `base` chain: upgrade levels store only
-     * the fields they change. The depth limit guards against the few circular chains.
-     */
     resolveWeapon(weaponId, weaponData, depth = 0) {
         const record = weaponData?.[weaponId];
         if (!record) return null;

@@ -1,15 +1,10 @@
 /**
- * chat-viewer.search.js
- * Builds the sidebar search results: a 함순이 section (each match with her 1:1 chat
- * and every other story she speaks in) and a 대사 section (line hits with a
- * highlighted snippet). Stateless — chat-viewer.engine.js runs the queries and
- * reads the data-open / data-chat / data-story / data-gid / data-index attributes
- * on click.
+ * chat-viewer.engine.js reads the data-open / data-chat / data-story / data-gid / data-index attributes on
+ * click.
  */
 import { renderStatus } from '../utils.js';
 import { el, button, avatarNode, handleNode, appendHighlighted } from './chat-viewer.render.js';
 
-/** More matches than this asks for a longer query instead of a wall of rows. */
 const SPEAKER_LIMIT = 20;
 
 function sectionHead(title, count) {
@@ -18,7 +13,6 @@ function sectionHead(title, count) {
     return head;
 }
 
-/** A result row: `open` says what clicking it does; the rest rides data-* attributes. */
 function resultRow(data, label, count) {
     const row = button('chat-hit-row');
     Object.assign(row.dataset, data);
@@ -59,14 +53,6 @@ function lineHitRow(hit, ctx) {
     return row;
 }
 
-/**
- * Fill `container` with results for one query.
- * @param {HTMLElement} container
- * @param {{ query: string, speakers: Array, lines: {total: number, hits: Array},
- *           chats: Map<string, {name, icon, storyCount}>,
- *           storyName: (chatKey: string, storyId: string) => string }} ctx
- * @returns {string} one-line summary for the search's live region (the list itself is not announced)
- */
 export function renderSearchResults(container, ctx) {
     const { query, speakers, lines } = ctx;
     if (!speakers.length && !lines.total) {

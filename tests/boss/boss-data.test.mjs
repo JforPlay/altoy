@@ -1,16 +1,3 @@
-/**
- * boss-data.test.mjs
- * Shape contract on the generated public/data/boss/boss_data.json.
- *
- * Catches a pipeline regression before it reaches the page: a new `src` value the
- * UI has no chip for, an Operation Siren row that lost its `scaled` flag (and so
- * would render raw world_enhancement-scaled numbers as if they were real), a
- * chapter row missing the `cid` the map-viewer crosslink deep-links on, or a
- * fleet-sim target missing the stats it needs.
- *
- * CI runs `npm test` BEFORE `npm run build`, so this may only read committed data.
- * boss_data.json is committed, so it is fair game.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -59,8 +46,6 @@ test('scaled is set on exactly the Operation Siren appearances', () => {
 });
 
 test('scaled appearances carry no stat fields at all', () => {
-    // Raw config stats for these are wrong by three orders of magnitude. If any
-    // leak through, the drawer would render them as real numbers.
     for (const a of apps.filter((x) => x.scaled)) {
         for (const f of ['hp', 'eva', 'aa', 'fp', 'trp', 'air', 'rld', 'acc', 'spd', 'eid']) {
             assert.ok(!(f in a), `siren row "${a.where}" leaked ${f}`);
@@ -138,7 +123,7 @@ test('한계 챌린지 별자리 pairs both carry the mechanic that names both s
 });
 
 test('a known boss resolves to its verified in-game stats', () => {
-    // 16-4 무사시 — cross-checked against the KR config during the survey.
+    // 16-4 무사시, cross-checked against the KR config.
     const musashi = data.wuzang;
     assert.ok(musashi, 'wuzang identity is missing');
     assert.equal(musashi.name, '무사시');

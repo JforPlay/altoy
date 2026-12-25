@@ -1,8 +1,4 @@
 ---
-/**
- * Base Layout for all pages
- * Converted from _layouts/default.html
- */
 interface Props {
     title?: string;
     bodyClass?: string;
@@ -19,8 +15,7 @@ const {
     base = "/altoy"
 } = Astro.props;
 
-// Import global styles (split by concern from the former global.style.css monolith;
-// keep this source order — Astro bundles them in import order to preserve the cascade)
+// Keep this order: Astro bundles the sheets in import order.
 import '../styles/icons.fa.css';
 import '../styles/global.base.css';
 import '../styles/global.navbar.css';
@@ -30,39 +25,26 @@ import '../styles/global.info-blocks.css';
 import '../styles/global.utilities.css';
 import '../styles/global.responsive.css';
 import '../styles/sync/sync.css';
-// Canonical state component (loading/empty/error) — @imports spinner.css, so
-// both are available site-wide without per-page imports.
 import '../styles/components/status.css';
-// Canonical display badge component — available site-wide, no per-page import.
 import '../styles/components/badge.css';
-// Canonical card-hover affordance (.card-hover + --card-lift/--card-hover-shadow).
 import '../styles/components/card.css';
-// Canonical button component (.btn + variants/sizes/group) — site-wide, no per-page import.
 import '../styles/components/button.css';
-// Canonical responsive grid (.card-grid + --grid-min/--grid-gap, .card-grid--fit).
 import '../styles/components/grid.css';
-// Canonical section/panel heading (.section-title + --sm, --section-title-accent hook).
 import '../styles/components/section-title.css';
-// Canonical top-of-page title block (.page-header + --center/--boxed/--bordered, .page-header-title/-subtitle).
 import '../styles/components/page-header.css';
-// Canonical interactive filter/toggle chip (.chip + variants, .chip-group--dim-idle).
 import '../styles/components/chip.css';
-// Canonical filter-bar row/container (.filter-bar flex row, .filter-bar--card boxed surface).
 import '../styles/components/filter-bar.css';
-// Canonical slide-in drawer + backdrop (.drawer/.drawer-backdrop, --drawer-* hooks, --z-drawer).
 import '../styles/components/drawer.css';
 import { NAV_STRUCTURE, PAGE_BY_KEY } from '../../public/js/pages.catalog.js';
 import MATERIAL_ICONS from '../data/material_icons.json';
 
-// CSP — Astro dev server injects inline HMR/toolbar scripts, so we loosen
-// script-src with 'unsafe-inline' only in dev. Production stays strict.
+// Astro's dev server injects inline scripts; production stays strict.
 const isDev = import.meta.env.DEV;
 const scriptSrc = isDev
     ? "'self' 'unsafe-inline' https://cdn.jsdelivr.net https://www.gstatic.com https://accounts.google.com https://static.cloudflareinsights.com"
     : "'self' https://cdn.jsdelivr.net https://www.gstatic.com https://accounts.google.com https://static.cloudflareinsights.com";
-// worker-src is declared explicitly: without it, Worker/ServiceWorker fall back
-// to script-src, which has no blob: source — blocking libraries that spawn a
-// blob worker. Keep 'self' so the /altoy/sw.js service worker still registers.
+// Without worker-src, workers fall back to script-src, which has no blob: and blocks libraries that spawn a
+// blob worker. 'self' is for sw.js.
 const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' https://raw.githubusercontent.com https://github.com; connect-src 'self' https://api.github.com https://www.googleapis.com https://content.googleapis.com https://raw.githubusercontent.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://www.gstatic.com; frame-src https://accounts.google.com;`;
 ---
 
@@ -78,15 +60,11 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
     <title>{title}</title>
     <link rel="icon" href={`${base}/assets/icon/favicon.ico`} type="image/x-icon">
 
-    <!-- Preconnect to external origins for faster loading -->
     <link rel="preconnect" href="https://raw.githubusercontent.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-    <!-- Modulepreload: every page loads these 7 modules; without hints the
-         nested imports (cache.db, synced-storage, pages.catalog) are only
-         discovered after the parent module downloads. -->
     <link rel="modulepreload" href={`${base}/js/utils.js`}>
     <link rel="modulepreload" href={`${base}/js/cache.db.js`}>
     <link rel="modulepreload" href={`${base}/js/synced-storage.js`}>
@@ -96,20 +74,14 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
     <link rel="modulepreload" href={`${base}/js/global.init.js`}>
 
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
-    {/* Only the icons in use: 25 KB instead of 325 KB. Refresh the list with `npm run data:icons`. */}
     <link href={`https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&icon_names=${MATERIAL_ICONS.join(',')}`} rel="stylesheet">
 
-    <!-- Cloudflare Web Analytics -->
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a34273493b4d4973a33713a7b1273213"}'></script>
 
-    <!-- Google Identity Services is lazy-loaded by drive-sync.auth.js on first sign-in. -->
-
-    <!-- Page-specific head content -->
     <slot name="head" />
 </head>
 
 <body class={bodyClass} data-theme={theme || undefined}>
-    <!-- Navigation -->
     <slot name="nav">
         <nav class="navbar">
             <div class="nav-container">
@@ -118,8 +90,7 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
                     <span class="material-symbols-outlined">home</span>
                 </a>
 
-                {/* aria-controls is set by mountSyncUI once the popover exists;
-                    the panel is imported on first activation (R6). */}
+                {/* aria-controls is set by mountSyncUI once the popover exists. */}
                 <button type="button" id="sync-nav-icon" class="sync-nav-icon"
                         aria-label="Google Drive 동기화" aria-haspopup="dialog"
                         aria-expanded="false">
@@ -188,16 +159,12 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
         </nav>
     </slot>
 
-    <!-- Global libraries (must load before page scripts) -->
-    <!-- Fuse.js is lazy-loaded by utils.js#ensureFuse() on first search use. -->
     <script is:inline type="module" src={`${base}/js/utils.js`}></script>
     <script is:inline type="module" src={`${base}/js/global.script.js`}></script>
     <script is:inline type="module" src={`${base}/js/global-search.js`}></script>
 
-    <!-- Main content -->
     <slot />
 
-    <!-- Global Search Modal (native <dialog>; opened with showModal()) -->
     <dialog id="global-search-modal" class="global-search-overlay">
         <div class="global-search-container">
             <div class="global-search-header">
@@ -223,7 +190,6 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
         </div>
     </dialog>
 
-    <!-- Footer -->
     <footer class="site-footer">
         <p><strong><i>ALtoy</i></strong> is a non-profit fan project for the mobile game <strong>Azur Lane</strong><br>
         &copy; <span id="copyright-year"></span> All assets/images/music in the project are the property of Manjuu, Yongshi, Yostar, and the Korean publisher X.D. Global and creators respectively.</p>
@@ -232,12 +198,10 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
         </p>
     </footer>
 
-    <!-- Scroll to top button -->
     <button id="scroll-to-top" class="scroll-to-top hidden" aria-label="맨 위로 가기">
         <i class="fas fa-chevron-up"></i>
     </button>
 
-    <!-- Copyright year + Service Worker registration -->
     <script is:inline type="module" src={`${base}/js/global.init.js`}></script>
 </body>
 </html>

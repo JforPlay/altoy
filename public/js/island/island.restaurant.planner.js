@@ -1,11 +1,3 @@
-/**
- * island.restaurant.planner.js
- * Meal planner sub-module for the island restaurant system. Manages the daily plan (4 slots per
- * restaurant × quantity), up to 5 presets per restaurant, menu selection modals, ingredient
- * aggregation results, and plan/preset persistence in localStorage.
- * State is shared via setup() called from island.restaurant.engine.js.
- */
-
 import { showElement, hideElement, getStorageItem, setStorageItem, DATA_FOR_TOY_BASE, dataForToyUrl } from '../utils.js';
 import {
     aggregateIngredients,
@@ -15,15 +7,12 @@ import { renderSeasonBadge } from './island.season-map.js';
 
 'use strict';
 
-// ===== Constants =====
-
 const STORAGE_KEY_PLANNER_PLAN = 'island-restaurant-planner-plan-v2';
 const STORAGE_KEY_PLANNER_PRESETS = 'island-restaurant-planner-presets-v2';
 
 const PLANNER_SLOTS_PER_RESTAURANT = 4;
 const PLANNER_PRESET_COUNT = 5;
 
-/** Planner-local rarity (1–4) → menu-background image map. */
 const RARITY_BACKGROUNDS = {
     1: dataForToyUrl('island/rarity_grey.webp'),
     2: dataForToyUrl('island/rarity_blue.webp'),
@@ -31,14 +20,11 @@ const RARITY_BACKGROUNDS = {
     4: dataForToyUrl('island/rarity_orange.webp')
 };
 
-// ===== State Reference (set via setup) =====
 let state;
 
 export function setup(stateRef) {
     state = stateRef;
 }
-
-// ===== Planner State Helpers =====
 
 function getRestaurantIds() {
     return Object.keys(state.restaurants)
@@ -144,23 +130,9 @@ function getPlannerEntry(restaurantId) {
     return state.plannerPlan[restaurantId];
 }
 
-// ===== Planner Logic =====
-/**
- * Planner System Overview:
- * - Each restaurant has 4 menu slots that can be filled with recipes
- * - Each restaurant has a global quantity multiplier (applies to all slots)
- * - Users can save/load up to 5 presets per restaurant
- * - Real-time calculation shows required ingredients as users make selections
- * - Ingredients are grouped by acquisition location for easy reference
- */
-
 let confirmResolve = null;
 let plannerUiReady = false;
 
-/**
- * Wire up the custom confirm modal.
- * Called once during restaurant module initialization.
- */
 export function setupPlannerUI() {
     if (plannerUiReady) return;
 
@@ -195,10 +167,6 @@ function setupConfirmModal() {
     }
 }
 
-/**
- * Render the full meal planner view: per-restaurant plan grids, preset slots, and ingredient summary.
- * Called when switching to the planner tab or after any plan change.
- */
 export function renderPlannerMainView() {
     const container = document.getElementById('restaurant-planner-view');
     if (!container) return;
@@ -230,7 +198,6 @@ export function renderPlannerMainView() {
 
     document.getElementById('planner-reset-btn')?.addEventListener('click', resetPlanner);
 
-    // Initial auto-calculation
     calculateDailyPlan();
 }
 
@@ -250,18 +217,12 @@ function renderPlannerBuilder() {
     return restaurantIds.map(renderPlannerRestaurantCard).join('');
 }
 
-/**
- * Renders a single restaurant card in the planner view
- * @param {string} restaurantId - The ID of the restaurant to render
- * @returns {string} HTML string for the restaurant card
- */
 function renderPlannerRestaurantCard(restaurantId) {
     const restaurant = state.restaurants[restaurantId];
     const plan = getPlannerEntry(restaurantId);
     const menuOptions = getMenuOptions(restaurantId);
     const menuOptionsMap = new Map(menuOptions.map(opt => [String(opt.formulaId), opt.icon]));
 
-    // Ensure UI state for preset selection (defaults to slot 1)
     if (!state.ui) state.ui = { presetSelections: {} };
     if (!state.ui.presetSelections[restaurantId]) state.ui.presetSelections[restaurantId] = 1;
     const selectedPreset = state.ui.presetSelections[restaurantId];
@@ -360,7 +321,6 @@ function renderPlannerSlot(restaurantId, slotIndex, slot, menuOptions) {
     const selectedMenu = menuOptions.find(opt => `${opt.formulaId}` === `${slot.formulaId}`);
     const rarityBg = selectedMenu ? RARITY_BACKGROUNDS[selectedMenu.rarity || 1] : '';
 
-    // Custom Slot UI - Click opens modal with slot index
     return `
         <div class="planner-slot-custom ${selectedMenu ? 'filled' : 'empty'}"
              data-restaurant-id="${restaurantId}"
@@ -384,12 +344,6 @@ function renderPlannerSlot(restaurantId, slotIndex, slot, menuOptions) {
     `;
 }
 
-/**
- * Opens a modal for selecting menus for all slots in a restaurant
- * Shows ingredient preview for each menu
- * @param {string} restaurantId - The ID of the restaurant
- * @param {number} initialSlotIndex - The slot index to pre-select (defaults to 0)
- */
 export function openMenuSelectionModal(restaurantId, initialSlotIndex = 0) {
     const restaurant = state.restaurants[restaurantId];
     const plan = getPlannerEntry(restaurantId);
@@ -463,7 +417,6 @@ export function openMenuSelectionModal(restaurantId, initialSlotIndex = 0) {
         </div>
     `;
 
-    // Insert modal into DOM
     const existingModal = document.querySelector('.menu-selection-modal-overlay');
     if (existingModal) existingModal.remove();
 
@@ -474,16 +427,10 @@ export function openMenuSelectionModal(restaurantId, initialSlotIndex = 0) {
     bindMenuSelectionModalEvents(restaurantId);
 }
 
-/**
- * Wire delegated handlers on the just-inserted menu-selection modal.
- * Strict CSP forbids inline `onclick=` so the markup carries intent
- * via data-action / data-slot-idx / data-formula-id.
- */
 function bindMenuSelectionModalEvents(restaurantId) {
     const overlay = document.querySelector('.menu-selection-modal-overlay');
     if (!overlay) return;
 
-    // Click on the overlay (but not the inner panel) closes the modal.
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay || e.target.closest('[data-action="close-menu-modal"]')) {
             closeMenuSelectionModal();
@@ -499,7 +446,6 @@ function bindMenuSelectionModalEvents(restaurantId) {
 
         const option = e.target.closest('.menu-option-item');
         if (option) {
-            // Empty data-formula-id = "선택 해제" (clear) — pass null to the API.
             const formulaId = option.dataset.formulaId;
             selectMenusFromModal(restaurantId, formulaId === '' ? null : formulaId);
         }
@@ -529,7 +475,6 @@ function getMenuIngredientPreview(formulaId) {
 
 export function selectSlotForModal(slotIndex) {
     state.currentMenuModalSlot = slotIndex;
-    // Update UI to show selected slot
     document.querySelectorAll('.menu-modal-slot').forEach((el, idx) => {
         if (idx === slotIndex) {
             el.classList.add('active');
@@ -538,7 +483,6 @@ export function selectSlotForModal(slotIndex) {
         }
     });
 
-    // Update current slot indicator
     const indicator = document.querySelector('.menu-modal-current-slot strong');
     if (indicator) {
         indicator.textContent = `슬롯 ${slotIndex + 1}`;
@@ -550,14 +494,11 @@ export function selectMenusFromModal(restaurantId, formulaId) {
     const entry = getPlannerEntry(restaurantId);
 
     if (formulaId === null) {
-        // Clear selection
         entry.slots[slot].formulaId = '';
     } else {
-        // Set selection
         entry.slots[slot].formulaId = formulaId;
     }
 
-    // Just refresh the modal content without closing
     refreshModalSlots(restaurantId);
     commitPlan();
 }
@@ -612,7 +553,6 @@ export function adjustGlobalQty(restaurantId, delta) {
     const newValue = Math.max(0, Math.min(999, entry.globalCount + delta));
     entry.globalCount = newValue;
 
-    // Update input value
     const input = document.querySelector(`.planner-global-input[data-restaurant-id="${restaurantId}"]`);
     if (input) input.value = newValue;
 
@@ -678,7 +618,7 @@ async function handlePresetAction(action, restaurantId, presetIndex) {
     if (action === 'save') {
         state.plannerPresets[restaurantId][presetIndex] = clonePlannerEntry(entry);
         savePlannerPresets();
-        refreshPlannerBuilder(); // Immediately update UI to show saved preset
+        refreshPlannerBuilder();
         window.IslandEngine.showToast(`${state.restaurants[restaurantId]?.name || restaurantId}의 프리셋 ${presetIndex}이(가) 저장되었습니다.`, 'success');
     } else if (action === 'load') {
         const preset = state.plannerPresets[restaurantId][presetIndex];
@@ -703,16 +643,13 @@ async function handlePresetAction(action, restaurantId, presetIndex) {
     }
 }
 
-/**
- * Opens a modal to select a source preset slot to copy from
- */
 function openCopyPresetModal(restaurantId, targetPresetIndex) {
     const restaurant = state.restaurants[restaurantId];
     const menuOptionsMap = new Map(getMenuOptions(restaurantId).map(opt => [String(opt.formulaId), opt.icon]));
 
     const presetOptions = Array.from({ length: PLANNER_PRESET_COUNT }, (_, idx) => {
         const sourceIndex = idx + 1;
-        if (sourceIndex === targetPresetIndex) return null; // Can't copy to itself
+        if (sourceIndex === targetPresetIndex) return null;
 
         const presetData = state.plannerPresets[restaurantId] && state.plannerPresets[restaurantId][sourceIndex];
         const hasData = !!presetData;
@@ -759,7 +696,6 @@ function openCopyPresetModal(restaurantId, targetPresetIndex) {
         </div>
     `;
 
-    // Insert modal into DOM
     const existingModal = document.querySelector('.menu-selection-modal-overlay');
     if (existingModal) existingModal.remove();
 
@@ -784,9 +720,6 @@ function bindCopyPresetModalEvents(restaurantId, targetPresetIndex) {
     });
 }
 
-/**
- * Copy preset from source slot to target slot
- */
 export function copyPresetFrom(restaurantId, sourceIndex, targetIndex) {
     const sourcePreset = state.plannerPresets[restaurantId] && state.plannerPresets[restaurantId][sourceIndex];
     if (!sourcePreset) {
@@ -829,16 +762,14 @@ async function resetPlanner() {
     window.IslandEngine.showToast('플래너가 초기화되었습니다.', 'info');
 }
 
-/** Save the changed plan and refresh the ingredient totals. */
 function commitPlan() {
     savePlannerPlan();
     calculateDailyPlan();
 }
 
-/** Recalculate required ingredients for the current plan across all restaurants. */
 function calculateDailyPlan() {
     const selections = getPlannerSelections();
-    const ingredients = {}; // { itemId: { name, icon, quantity, location } }
+    const ingredients = {};
 
     selections.forEach(selection => {
         const qty = Math.max(0, parseInt(selection.qty, 10) || 0);
@@ -898,25 +829,19 @@ function renderPlannerResultsContent() {
     const masterGroups = state.masterIngredients || {};
     const calculatedGroups = (state.lastPlannerResults && state.lastPlannerResults.groupedIngredients) || {};
 
-    // Build a lookup for calculated quantities
     const calculatedQuantities = {};
     Object.values(calculatedGroups).flat().forEach(item => {
         calculatedQuantities[item.id] = item.quantity;
     });
 
-    // Define explicit order for raw material locations (with and without spaces to handle variations)
     const locationOrder = ["비옥한 농지", "향기로운 과수원", "초록색 모밭", "한가로운 목장", "지도에서 채집"];
     const locations = Object.keys(masterGroups).sort((a, b) => {
         const indexA = locationOrder.indexOf(a);
         const indexB = locationOrder.indexOf(b);
 
-        // Both in order list: sort by their position
         if (indexA !== -1 && indexB !== -1) return indexA - indexB;
-        // Only A in order list: A comes first
         if (indexA !== -1) return -1;
-        // Only B in order list: B comes first
         if (indexB !== -1) return 1;
-        // Neither in order list: alphabetical sort
         return a.localeCompare(b);
     });
 
@@ -954,7 +879,7 @@ function showConfirm(message) {
         const modal = document.getElementById('confirm-modal');
         const msgEl = document.getElementById('confirm-message');
         if (!modal || !msgEl) {
-            resolve(window.confirm(message)); // Fallback
+            resolve(window.confirm(message));
             return;
         }
 

@@ -1,13 +1,4 @@
-/**
- * island.restaurant.calc.js
- * Pure calculation sub-module for the island restaurant system. Provides profit, sales count,
- * ingredient aggregation, and location grouping. State is shared via setup() called from
- * island.restaurant.engine.js. No DOM access — all functions are deterministic given state.
- */
-
 'use strict';
-
-// ===== Constants =====
 
 export const RANK_COEFFICIENTS = {
     bronze: 0.9,
@@ -24,12 +15,12 @@ export const RANK_NAMES = {
 };
 
 export const ATTRIBUTE_NAMES = [
-    '재배',      // 1
-    '채집',      // 2
-    '사육',      // 3
-    '요리',      // 4
-    '경영',      // 5
-    '제조'       // 6
+    '재배',
+    '채집',
+    '사육',
+    '요리',
+    '경영',
+    '제조'
 ];
 
 export const ATTRIBUTE_RANK_VALUES = {
@@ -71,25 +62,17 @@ export const EVENT_BONUSES = {
     food_review: { name: '메탈 블러드 사절 방문', bonus: 0.30 }
 };
 
-// ===== State Reference (set via setup) =====
 let state;
 
 export function setup(stateRef) {
     state = stateRef;
 }
 
-// ===== Price Calculation =====
-
-/**
- * Calculate the gold and resource costs for a menu item using the recipe dependency tree.
- * Results are cached in state.costCache keyed by formulaId.
- */
 export function calculateMenuCost(formulaId) {
     if (!formulaId) {
         return { gold: 0, resources: {} };
     }
 
-    // Check cache
     if (state.costCache[formulaId]) {
         return state.costCache[formulaId];
     }
@@ -109,16 +92,11 @@ export function calculateMenuCost(formulaId) {
 
     const costs = window.IslandEngine.calculateTreeCost(tree);
 
-    // Save to cache
     state.costCache[formulaId] = costs;
 
     return costs;
 }
 
-/**
- * Calculate full profit data for a menu item at a given rank with optional event bonuses.
- * Returns sell price, cost, profit margin, and sales count range.
- */
 export function calculateProfit(itemId, formulaId, rank = 'silver', events = []) {
     const item = state.items[itemId];
     if (!item) return null;
@@ -152,12 +130,10 @@ export function calculateProfit(itemId, formulaId, rank = 'silver', events = [])
 }
 
 /**
- * Calculate the min/max sales count for an item using the game's sales formula.
- * Accounts for restaurant rank, shipgirl attributes, and active event bonuses.
- * Results are cached in state.salesCache; cache must be invalidated when preferences change.
+ * Results are cached in state.salesCache by item and rank only: clear it whenever an event or shipgirl
+ * preference changes.
  */
 export function calculateSalesCount(itemId, rank = 'silver', events = []) {
-    // Check cache
     const cacheKey = `${itemId}_${rank}`;
     if (state.salesCache[cacheKey]) {
         return state.salesCache[cacheKey];
@@ -189,7 +165,6 @@ export function calculateSalesCount(itemId, rank = 'silver', events = []) {
 
     const result = { min: minSales, max: maxSales, base: baseCount };
 
-    // Save to cache
     state.salesCache[cacheKey] = result;
 
     return result;
@@ -200,7 +175,6 @@ function getEventBonus(events) {
     return EVENT_BONUSES[events[0]]?.bonus || 0;
 }
 
-/** Gold and diamond restaurants seat a second shipgirl. */
 const hasSecondShipgirl = (rank) => rank === 'gold' || rank === 'diamond';
 
 function getMainAttrFactor(rank) {
@@ -222,12 +196,6 @@ function getSubAttrFactor(subAttributeId, rank) {
     return factor;
 }
 
-// ===== Ingredient Aggregation =====
-
-/**
- * Recursively walk a dependency tree and accumulate ingredient quantities into resultObj.
- * Only leaf nodes (isStopNode or isShopPurchase) contribute quantities; intermediates recurse.
- */
 export function aggregateIngredients(node, resultObj) {
     if (node.isStopNode || node.isShopPurchase) {
         const itemId = node.itemId;
@@ -253,7 +221,6 @@ export function aggregateIngredients(node, resultObj) {
     }
 }
 
-/** Return the first jump_page label for an item, or '기타' if not set. */
 export function getIngredientLocation(itemId) {
     const itemInfo = state.items[itemId];
     if (itemInfo && Array.isArray(itemInfo.jump_page) && itemInfo.jump_page.length > 0) {
@@ -263,7 +230,6 @@ export function getIngredientLocation(itemId) {
     return '기타';
 }
 
-/** Group an ingredient map by location label, sorted alphabetically by location key. */
 export function groupIngredientsByLocation(ingredients) {
     const groups = {};
     Object.values(ingredients).forEach(item => {

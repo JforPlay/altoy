@@ -1,6 +1,3 @@
-/**
- * Multi-name search, named lists and saved filters on /shipgirl/shipgirl-tracker/.
- */
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
 
@@ -75,7 +72,6 @@ test('search results go into a new list, which then combines with filters', asyn
     await page.locator('#filter-facets [data-key="rarities:SSR"]').click();
     await expect(count(page)).toHaveText('1');
 
-    // Scope and filter are where the visitor left them.
     await page.reload();
     await expect(cards(page).first()).toBeVisible();
     await expect(count(page)).toHaveText('1');

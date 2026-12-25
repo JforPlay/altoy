@@ -1,13 +1,5 @@
-/**
- * skin.sd.viewer.js
- * SD (chibi) spine animation viewer with equipment skin (orbit) overlay support.
- * Uses PixiJS + pixi-spine to render character and orbit animations side by side or attached.
- * Orbit attachment is driven by a bone binding in the spine skeleton (orbit_ui_bound/orbit_combat_bound).
- * Part of the skin module group.
- */
 import { debounce, fetchJSON, resolveUrl, toggleElement } from '../utils.js';
 
-// Maps `displayMode` values to their selector button id, in both directions.
 const MODE_TO_BTN = {
     character: 'charOnlyBtn',
     equip: 'equipOnlyBtn',
@@ -22,22 +14,17 @@ let multiOrbit = [];
 let dragOffset = { x: 0, y: 0 };
 let orbitData = {};
 let displayMode = 'character';
-// Tracked so we can mirror the game's HiddenAttachmentByAction (spinerole.lua:362) —
-// orbits listed in orbit_hidden_action hide while the character plays one of those
-// animations (e.g. sleep, wash). Reset on every character (re)load.
+// Mirrors the game's HiddenAttachmentByAction (spinerole.lua:362): orbits listed in orbit_hidden_action hide
+// while the character plays one of those animations (e.g. sleep, wash).
 let currentCharAnimation = null;
-// Driven by `skin_on` / `skin_off` spine events on the character animation track,
-// matching SpineRole:changeAttachLListVisible (spinerole.lua:346) which forces all
-// attachments hidden when `skin_off` fires and re-shows them on `skin_on`.
+// Mirrors SpineRole:changeAttachLListVisible (spinerole.lua:346): a `skin_off` spine event hides all
+// attachments until `skin_on`.
 let orbitsForcedHiddenBySkinEvent = false;
-// Monotonically increasing per kind of resource — bumped on every cancel or new
-// load so that an in-flight loader resolving against a stale token can self-abort.
 let characterLoadToken = 0;
 let orbitLoadToken = 0;
 let lastCanvasWidth = 0;
 let lastCanvasHeight = 0;
 
-// DOM refs cached at startup (script runs after body, so DOM is ready).
 const statusEl = document.getElementById('status');
 const charSelect = document.getElementById('charSelect');
 const equipSelect = document.getElementById('equipSelect');
@@ -70,12 +57,6 @@ if (typeof PIXI === 'undefined') {
     loadInitialData();
 }
 
-// ===== Initialization =====
-
-/**
- * Create the PixiJS Application, mount it to the spineContainer div,
- * and register the per-tick updateAttachment callback.
- */
 function initPixi() {
     lastCanvasWidth = spineContainer.offsetWidth;
     lastCanvasHeight = spineContainer.offsetHeight;
@@ -96,8 +77,6 @@ function setupResizeHandler(container) {
         if (!app) return;
         const w = container.offsetWidth;
         const h = container.offsetHeight;
-        // ResizeObserver fires once on .observe() with the current size — guard so we
-        // don't waste a renderer.resize + updateDisplay pass when nothing changed.
         if (!w || !h || (w === lastCanvasWidth && h === lastCanvasHeight)) return;
         lastCanvasWidth = w;
         lastCanvasHeight = h;
@@ -114,18 +93,9 @@ function setupResizeHandler(container) {
 }
 
 /**
- * Load sd_data.json (character list) and orbit_data.json (equip skin definitions) in parallel,
- * then populate both dropdowns.
- *
- * sd_data.json is ALSO a frozen committed artifact — nothing in altoy_process
- * writes it either (checked 2026-09-22), so a newly released shipgirl will not
- * appear in the character list until someone writes a producer for it.
- *
- * orbit_data.json is a FROZEN committed artifact — its WSL producer
- * (orbit_process.py) was deleted 2026-09-22: it had been commented out of the
- * pipeline, pointed at an asset dir that no longer exists, and read the stale
- * AzurLaneData ShareCfg mirror. Regenerating it means writing a new producer
- * against ClientAssets/KR/AssetBundles/orbit + lua2json's equip_skin_template.
+ * Both files are frozen: no pipeline step writes them, so a new shipgirl does not appear in the character
+ * list by itself. orbit_data.json could be rebuilt from ClientAssets/KR/AssetBundles/orbit + lua2json's
+ * equip_skin_template.
  */
 async function loadInitialData() {
     try {
@@ -197,12 +167,6 @@ equipSelect.addEventListener('change', (e) => {
     }
 });
 
-// ===== Spine Loading =====
-
-/**
- * Fetch and parse a spine skeleton from .atlas, .skel, and the atlas's page images at basePath.
- * Assembles a PixiJS Spine object ready to add to the stage.
- */
 async function loadSpine(basePath) {
     const atlasUrl = `${basePath}.atlas`;
     const skelUrl = `${basePath}.skel`;
@@ -252,10 +216,6 @@ function loadTexture(url) {
     });
 }
 
-/**
- * Load and display a character spine animation; destroy the previous one first.
- * Registers pointer events for drag interaction and plays the first available animation.
- */
 async function loadAnimation(charName) {
     const loadToken = ++characterLoadToken;
 
@@ -287,8 +247,6 @@ async function loadAnimation(charName) {
         statusEl.textContent = '✓ 캐릭터를 성공적으로 불러왔습니다!';
         statusEl.className = 'status success';
 
-        // If the user was viewing only equip and we just loaded the first character,
-        // reveal them — otherwise stay in whatever mode the user chose.
         if (displayMode === 'equip' && multiOrbit.length === 0) {
             setDisplayMode('character');
         } else {
@@ -303,10 +261,6 @@ async function loadAnimation(charName) {
     }
 }
 
-/**
- * Load equipment skin (orbit) spine files — orbits can have multiple parts.
- * Picks the best matching animation (orbit_combat > 'normal' > 'stand' > first available).
- */
 async function loadOrbit(orbitName) {
     const loadToken = ++orbitLoadToken;
 
@@ -381,9 +335,6 @@ async function loadOrbit(orbitName) {
 }
 
 function updateOrbitVisibility() {
-    // In 'both' mode, orbits hide when the character is playing an animation
-    // listed in orbit_hidden_action, or when a skin_off event has fired.
-    // In 'equip' mode they always show (no character to gate on).
     const visible = displayMode === 'equip' || (displayMode === 'both' && !isOrbitHiddenByCharAction());
     multiOrbit.forEach(orbit => { orbit.visible = visible; });
 }
@@ -424,24 +375,15 @@ function isOrbitHiddenByCharAction() {
     return Array.isArray(hiddenActions) && hiddenActions.includes(currentCharAnimation);
 }
 
-/**
- * Plays an animation on the character spine, tracks the current animation name, and
- * re-evaluates orbit visibility (orbit_hidden_action). Mirrors SetAction in spinerole.lua.
- */
 function playCharacterAnimation(animationName, loop) {
     if (!currentSpine) return;
     currentSpine.state.setAnimation(0, animationName, loop);
     currentCharAnimation = animationName;
-    // skin_off persistence is per-animation in-game; clear it whenever a new
-    // animation starts so a fresh play doesn't inherit the previous track's flag.
+    // In game, skin_off lasts only for its own animation, so clear it whenever a new one starts.
     orbitsForcedHiddenBySkinEvent = false;
     updateOrbitVisibility();
 }
 
-/**
- * Spine animation tracks emit named events (e.g. skin_on / skin_off). The game uses
- * these to toggle attachment visibility mid-animation; we replicate that here.
- */
 function attachCharacterEventListener(spine) {
     spine.state.addListener({
         event: (entry, event) => {
@@ -513,13 +455,6 @@ function makeSpineDraggable(spine) {
     spine.on('pointermove', onDragMove);
 }
 
-// ===== Attachment & Display =====
-
-/**
- * Per-tick callback. Positions orbit parts relative to a named bone on the character.
- * No-ops cheaply when displayMode is not 'both' or no bone binding is configured.
- * Static layering (zIndex + sortChildren) is handled separately in applyAttachmentLayering.
- */
 function updateAttachment() {
     if (displayMode !== 'both' || !currentSpine || multiOrbit.length === 0 || !equipSelect.value) {
         return;
@@ -550,10 +485,7 @@ function updateAttachment() {
     });
 }
 
-/**
- * Apply zIndex + sortChildren once when entering 'both' mode or when orbits change.
- * Kept out of updateAttachment so the per-frame ticker doesn't re-sort the stage.
- */
+/** Kept out of updateAttachment so the per-frame ticker doesn't re-sort the stage. */
 function applyAttachmentLayering() {
     if (!app || !currentSpine || multiOrbit.length === 0) return;
     const orbitInfo = orbitData[equipSelect.value];
@@ -577,7 +509,7 @@ function setDisplayMode(mode) {
 
     displayModeButtons.forEach(btn => {
         const isActive = btn.id === activeButtonId;
-        btn.classList.toggle('is-active', isActive); // canonical .btn-group active (button.css)
+        btn.classList.toggle('is-active', isActive);
         btn.setAttribute('aria-pressed', String(isActive));
     });
 
@@ -658,8 +590,6 @@ function renderSelectableList({ container, countEl, itemClass, items, getName, a
     container.appendChild(fragment);
 }
 
-// ===== Drag Functions =====
-
 function onDragStart(e) {
     dragTarget = e.currentTarget;
     // PixiJS v5 dispatches a legacy InteractionEvent — the pointer position lives
@@ -676,7 +606,6 @@ function onDragMove(e) {
     const newY = pos.y - dragOffset.y;
 
     if (multiOrbit.includes(dragTarget)) {
-        // Orbit parts are independent spine objects but visually one unit; move them as a group.
         const deltaX = newX - dragTarget.x;
         const deltaY = newY - dragTarget.y;
         multiOrbit.forEach(orbit => {
@@ -692,8 +621,6 @@ function onDragMove(e) {
 function onDragEnd() {
     dragTarget = null;
 }
-
-// ===== Controls =====
 
 scaleEl.addEventListener('input', (e) => {
     const val = e.target.value;

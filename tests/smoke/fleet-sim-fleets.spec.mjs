@@ -1,21 +1,6 @@
 /**
- * Guards for fleet-sim multi-fleet (R3). Each assertion locks a claim the
- * release makes by construction:
- *   - the fleets are genuinely independent: a ship placed in one is absent
- *     from the next, and each survives a round trip through the other
- *   - the strip enforces both ends — no removing the last fleet, no adding a
- *     fifth
- *   - a SINGLE-fleet share link still emits the legacy {s} payload, so every
- *     link already in the wild keeps decoding on an older build
- *   - a multi-fleet share link restores every fleet and the active index
- *   - a save carries all its fleets and the library row says how many
- *   - un-equipping a 전용 특수 장비 survives a save/load round trip: the two
- *     formats now write an explicit null, so "removed" no longer reads as
- *     "written before the field existed" and get refilled
- *
- * Not covered: clearDamageCache(). Its symptom is a single stale frame of the
- * previous fleet's per-weapon table, and pinning that needs an assertion
- * inside an in-flight async render — a flaky test for two lines.
+ * clearDamageCache() is deliberately not covered: its symptom is a single stale frame, and pinning that needs
+ * an assertion inside an in-flight async render.
  */
 import { test, expect } from '@playwright/test';
 
@@ -27,16 +12,15 @@ const SP_SHIP = '애리조나';
 const tabs = (page) => page.locator('#fleet-tabs [data-action="switch-fleet"]');
 const slot0 = (page) => page.locator('.ship-card[data-slot="0"]');
 
-/** Navigate and wait for boot. A cold boot structured-clones ~10 MB into
- *  IndexedDB before the tab strip renders, which outlasts expect's 5 s
- *  default on a loaded CI runner. */
+/**
+ * A cold boot structured-clones ~10 MB into IndexedDB before the tab strip renders, which outlasts expect's 5
+ * s default on a loaded CI runner.
+ */
 async function open(page, url = PAGE) {
     await page.goto(url);
     await expect(tabs(page).first()).toBeVisible({ timeout: 15_000 });
 }
 
-/** Put a named ship in slot 0. By name, not index — roster order gives no
- *  stable index for a specific ship. */
 async function addNamedShip(page, name) {
     await slot0(page).locator('.ship-card-add').click();
     await expect(page.locator('#ship-picker-grid .picker-item').first()).toBeVisible();
@@ -49,7 +33,6 @@ async function shipName(page) {
     return (await slot0(page).locator('.ship-name').textContent()).trim();
 }
 
-/** The ?fleet= payload the 공유 button just wrote into the address bar. */
 async function sharedPayload(page) {
     await page.locator('#share-btn').click();
     await expect(page).toHaveURL(/[?&]fleet=/);
@@ -79,7 +62,6 @@ test('fleets hold their own ships, and switching preserves both', async ({ page 
 
     await page.locator('#fleet-tabs [data-action="add-fleet"]').click();
     await expect(tabs(page)).toHaveCount(2);
-    // The new fleet starts empty rather than inheriting fleet 1.
     await expect(slot0(page)).toHaveClass(/ship-card--empty/);
 
     await addNamedShip(page, '유니콘');
@@ -114,8 +96,7 @@ test('a single-fleet share link keeps the legacy {s} payload', async ({ page }) 
     await addNamedShip(page, SP_SHIP);
 
     const payload = await sharedPayload(page);
-    // An {f} wrapper here would break every link already in the wild on any
-    // build that predates multi-fleet.
+    // An {f} wrapper here would break every existing link on any build that predates multi-fleet.
     expect(Object.keys(payload)).toContain('s');
     expect(payload.f).toBeUndefined();
     expect(payload.af).toBeUndefined();
@@ -173,7 +154,7 @@ test('an un-equipped 전용 특수 장비 stays un-equipped through a save/load'
     await open(page);
     await loadFirstSave(page);
 
-    // Before R3 both formats simply omitted the field, so the hydration step
-    // that rescues pre-R2 saves put the 전용 straight back on.
+    // Removal must be saved explicitly: with the field omitted, the hydration step that rescues old saves
+    // puts the 전용 straight back on.
     await expect(slot0(page).locator('.equip-slot.sp-slot')).not.toHaveClass(/equipped/);
 });

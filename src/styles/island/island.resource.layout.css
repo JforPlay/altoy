@@ -1,16 +1,5 @@
-/* ==========================================================================
-   ISLAND RESOURCE — LAYOUT & FILTER ROW
-   Recipe browser shell: the two/three-column grid and the controls above it.
-   ========================================================================== */
-
-/* ==========================================================================
-   1. RESOURCE LAYOUT
-   Default is 연결-inline: the chain sits under the detail in the detail's own
-   column, so the two read as one continuous card. `data-links="pinned"` is a
-   stored user preference (island.resource.engine.js) that moves the chain into
-   a third column — it only applies above 1100px, because below that there is
-   no room for one. Narrow widths therefore FOLD the chain rather than hide it.
-   ========================================================================== */
+/* `data-links="pinned"` (a stored preference, island.resource.engine.js) moves the chain into a third column
+   only above 1100px; below that it folds under the detail, never hidden. */
 
 .resource-layout {
     display: grid;
@@ -24,9 +13,6 @@
     align-items: start;
 }
 
-/* The filter container itself is not a box — its two children are the grid
-   items, which is how the category picker inherits the sidebar column's width
-   without any breakpoint mirroring. */
 .resource-filter {
     display: contents;
 }
@@ -47,9 +33,6 @@
     grid-area: links;
 }
 
-/* Pinned splits the controls across the two right-hand columns as well, so the
-   search field ends where the detail panel ends and the buttons sit over the
-   조합식 column — every control lines up with the panel it belongs to. */
 @media (min-width: 1101px) {
     .resource-layout[data-links="pinned"] {
         grid-template-columns: 286px minmax(0, 1fr) 296px;
@@ -72,16 +55,10 @@
         margin-bottom: 1.25rem;
     }
 
-    /* 전체 트리 absorbs the slack so the pair fills the 조합식 column instead of
-       leaving a gap at its right edge. */
     .resource-layout[data-links="pinned"] .resource-filter-tools .tree-btn {
         flex: 1;
     }
 }
-
-/* ==========================================================================
-   2. FILTER CONTROLS
-   ========================================================================== */
 
 .resource-filter-controls {
     grid-area: tools;
@@ -98,10 +75,8 @@
     margin-bottom: 1.25rem;
 }
 
-/* Deliberately NOT `.dropdown-container` / `.dropdown-icon`: those are global
-   Fuse-search components (global.components.css) that force `width: 100%` on
-   the wrapper and a 2px border + 0.75rem padding on any nested input, which
-   broke this row onto two lines and out-specified the field styling below. */
+/* Not `.dropdown-container` / `.dropdown-icon`: those are global Fuse-search components
+   (global.components.css) that force width, border and padding on the wrapper and any nested input. */
 .filter-field {
     position: relative;
     flex-shrink: 0;
@@ -127,7 +102,6 @@
     transition: var(--island-transition);
 }
 
-/* Fills the sidebar column — the picker and the list it filters are one unit. */
 .category-select {
     width: 100%;
     font-weight: 600;
@@ -163,8 +137,6 @@
     font-size: var(--island-icon-md);
 }
 
-/* 전체 트리 + 조합식 위치 sit at the same 38px height as the fields, and never
-   shrink below their labels — only the search field gives up width. */
 .resource-filter-tools {
     display: flex;
     align-items: center;
@@ -189,14 +161,6 @@
     font-size: var(--island-text-xs);
     font-weight: 600;
 }
-
-/* ==========================================================================
-   3. ITEM FRAME
-   Every item sprite sits on the game's own rarity slot tile (grey/blue/purple/
-   orange), so rarity reads the way it does in game instead of via an invented
-   colour system. `itemImg` picks the tile; consumers size the frame, and the
-   sprite fills it.
-   ========================================================================== */
 
 .item-frame {
     display: block;

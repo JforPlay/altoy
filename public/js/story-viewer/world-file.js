@@ -1,35 +1,14 @@
-/**
- * world-file.js
- * Text-based "world file" (Operation Siren intel documents) viewer.
- * Renders a thumbnail gallery on the left; clicking an entry loads its
- * paragraphs into the content area on the right. Includes font-size controls.
- */
 import { fetchJSON, resolveUrl, dataForToyUrl, createImgElement, makeKeyboardActivatable } from '../utils.js';
 
-// Cover art comes from two places. The 24 hand-sourced 477x508 document cards in
-// assets/img/ have NO game equivalent, and that is settled rather than unsearched:
-// the client composes its own card from two generic atlas frames picked by the
-// group's `type`, plus the title banner and two text fields (KR
-// worldmediacollectionfilegrouplayer.lua, OnUpdateFileGroup). So there is no
-// per-group cover to extract and the hand cards stay -- the client ships only the
-// title banner (collectionfiletitle) and the per-document illustration
-// (collectionfileillustration). The cards now cover every group through id_2 190
-// (2026-09-22: four drawn for the 2025-12-18 groups, which had been falling back).
-// A group ABOVE this line has no card yet and falls back to the game's own title
-// art, keyed by `t` (the config's name_abbreviate) -- so a new 문서 group is never
-// a blank tile. Raise LAST_CARD_ID when a card is drawn for it; the fallback needs
-// no other change, and `.gallery-item.banner` exists for exactly that window.
+// Last id_2 with a hand-made card in assets/img/; raise it when a card is drawn. The game has no per-group
+// cover to extract: the client composes its own (worldmediacollectionfilegrouplayer.lua, OnUpdateFileGroup).
+// Groups above it fall back to the game's title banner, keyed by `t` (name_abbreviate).
 const LAST_CARD_ID = 190;
 
 document.addEventListener('DOMContentLoaded', () => {
     const galleryContainer = document.getElementById('gallery-container');
     const contentContainer = document.getElementById('content-container');
 
-    /**
-     * Build the gallery list from loaded data.
-     * Each entry gets a hand-sourced card, or the game's title banner (see
-     * LAST_CARD_ID); a group with neither renders as a plain named card.
-     */
     function initialize(data) {
         galleryContainer.textContent = '';
 
@@ -45,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 : (itemData.t ? dataForToyUrl(`collectionfiletitle/${itemData.t}.webp`) : '');
             if (art) {
                 galleryItem.style.backgroundImage = `url('${art}')`;
-                if (!isCard) galleryItem.classList.add('banner'); // contain, not cover: a ~176x66 strip
+                if (!isCard) galleryItem.classList.add('banner');
             }
 
             const itemName = document.createElement('div');
@@ -65,7 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 displayContent(itemData.child);
 
-                if (window.innerWidth <= 768) { // auto-scroll to content on narrow screens
+                if (window.innerWidth <= 768) {
                     contentContainer.scrollIntoView({ behavior: 'smooth' });
                 }
             });
@@ -74,12 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    /**
-     * Render the paragraphs of a selected world entry into the content area.
-     * Preserves newlines with <br> and supports an optional subtitle per paragraph.
-     * `pic` (the config's own field) is written only for documents whose
-     * illustration was actually extracted, so it never points at a 404.
-     */
+    /** `pic` is written only for documents whose illustration was extracted, so it never points at a 404. */
     function displayContent(childData) {
         contentContainer.querySelector('.placeholder')?.remove();
         
@@ -121,10 +95,6 @@ document.addEventListener('DOMContentLoaded', () => {
         contentContainer.scrollTop = 0;
     }
 
-    /**
-     * Wire the font-size +/- buttons. Applies size to the container so
-     * paragraph text in em units scales automatically.
-     */
     function setupFontControls() {
         const fontIncreaseBtn = document.getElementById('font-increase');
         const fontDecreaseBtn = document.getElementById('font-decrease');
@@ -156,15 +126,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // LIVE again (2026-09-22): story_world_file_collection.py is back in WSL §8.
-    // It had been archived as frozen, but only the world STORY half is dead -- the
-    // 대작전 문서 collection still gets content (last drop 2025-12-18), and this page
-    // served a 2026-02-15 copy for seven months because the processor wrote the repo
-    // ROOT instead of story-viewer/, so its output never arrived. The revived one
-    // MERGES (하나즈키 요약 is hand-made and the config has never produced it) and
-    // emits `t` (name_abbreviate -> title banner) + `pic` itself, so a re-run
-    // reproduces this file byte for byte. Its sibling world_story_data.json IS
-    // still frozen, and correct -- see world-story.js.
+    // Written by WSL story_world_file_collection.py, which MERGES into this file: 하나즈키 요약 is hand-made and
+    // the config has never produced it.
     fetchJSON('data/story-viewer/world_collection_data.json')
         .then(data => {
             initialize(data);

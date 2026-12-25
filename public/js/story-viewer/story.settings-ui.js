@@ -1,19 +1,7 @@
-/**
- * story.settings-ui.js
- * Binds the static #reader-settings panel (StoryPlayer.astro) to the reader
- * settings model. One scrolling field set, two shells: a right drawer on
- * desktop, a bottom sheet on phones (CSS-switched). Sliders and readouts are
- * bound across the whole player, so the toolbar's BGM volume pop-up and the
- * panel's 배경음 볼륨 are one setting.
- */
 import { normalizeSettings, saveSettings, ensureFontLoaded } from './story.settings.js';
 
 const FORMAT = { size: (v) => (v == null ? '기본' : `${v}px`), boxOpacity: (v) => `${v}%`, boxWidth: (v) => `${v}px`, cps: (v) => `${v}자/초`, volume: (v) => `${v}%` };
 
-/**
- * @param {object} viewer - the StoryViewer engine (uses settings, applyReaderSettings, elements)
- * @returns {{open:Function, close:Function, isOpen:Function}}
- */
 export function setupReaderSettings(viewer) {
     const panel = viewer.elements.readerSettings;
     const openBtn = viewer.elements.settingsBtn;

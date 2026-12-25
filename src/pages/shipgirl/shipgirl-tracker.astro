@@ -1,10 +1,4 @@
 ---
-/**
- * 함순이 육성트래커 — progress and 육성 records of every 함순이, with named lists, saved
- * filters and multi-name search in a sidebar + results layout (2026-12 rework).
- * JS entry: public/js/shipgirl/shipgirl-tracker.js.
- * CSS: shipgirl-tracker.{layout,cards,panel,dialogs,scores,goal}.css.
- */
 import Layout from '../../layouts/Layout.astro';
 import Modal from '../../components/Modal.astro';
 import '../../styles/common.css';
@@ -20,13 +14,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <Layout title="함순이 육성트래커" theme="accent" {base}>
     <div id="tracker" class="tk">
-        <!-- Sidebar; a bottom sheet on phones. Navs and facets are filled by JS. -->
         <aside id="tk-side" class="tk-side" aria-label="목록과 필터">
             <div class="tk-side-head">
                 <b>필터</b>
                 <button type="button" id="tk-side-close" data-action="sheet" data-key="close" aria-label="필터 닫기"><i class="fas fa-times" aria-hidden="true"></i></button>
             </div>
-            <!-- Desktop: the toggle keeps its place whether the panel is open or folded to the rail. -->
             <div class="tk-side-bar">
                 <button type="button" id="side-btn" data-action="side" aria-controls="tk-side-body" aria-label="목록과 필터 패널"><svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><rect x="1" y="1" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect class="pane" x="3.4" y="3.4" width="4.6" height="9.2" rx="1" fill="currentColor"/></svg></button>
                 <span>목록 · 필터</span>
@@ -67,7 +59,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                     <button type="button" class="tk-btn" id="goal-modal-btn" data-action="goal"><i class="fas fa-flag" aria-hidden="true"></i>연구 목표</button>
                     <button type="button" class="tk-btn" id="more-btn" data-action="more" aria-label="더보기" title="시트 가져오기, 일괄 체크"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
                 </div>
-                <!-- .pct and the --p bar width are written by renderSummary -->
                 <dl class="tk-stats" id="tracker-summary">
                     <div title="보유 함순이 / 전체 함순이"><dt>보유</dt><dd><b id="owned-count">0</b> / <span id="owned-total">0</span></dd><dd class="pct" id="owned-pct"></dd></div>
                     <div title="현재 기술 Pt / 최대 기술 Pt"><dt>기술 Pt</dt><dd><b id="total-score-value">0</b> / <span id="total-score-max">0</span></dd><dd class="pct"></dd></div>
@@ -77,7 +68,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 </dl>
             </header>
 
-            <!-- Phones scroll this whole column with the page and pin only .tk-bar. -->
             <div id="tk-tools" class="tk-tools" inert>
                 <div id="list-tabs" class="tk-tabs"></div>
                 <div class="tk-bar">
@@ -126,7 +116,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </div>
     </div>
 
-    <!-- One 함순이: every record, its lists, memo and 입수 방법. Filled by JS. -->
     <div id="tk-panel-backdrop" class="drawer-backdrop"></div>
     <aside id="tk-panel" class="drawer drawer--sheet tk-panel" role="dialog" aria-modal="true" aria-labelledby="tk-panel-title" inert>
         <div class="tk-panel-head">

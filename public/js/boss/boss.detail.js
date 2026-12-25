@@ -1,11 +1,3 @@
-/**
- * boss.detail.js
- * Detail drawer for /map/boss-viewer: portrait, identity badges, and one row per
- * appearance with its stats and a link into the map viewer.
- *
- * Uses the shared .drawer / .drawer-backdrop primitive — toggling `.open` and
- * `.visible` is that component's documented contract.
- */
 import { escapeHtml, resolveUrl } from '../utils.js';
 import { getIdentity } from './boss.data.js';
 import {
@@ -24,7 +16,6 @@ export function setup(stateRef, elements) {
 
 const fmt = (n) => (typeof n === 'number' ? n.toLocaleString('ko-KR') : '—');
 
-/** Chapter-family rows deep-link into map-viewer, which reads ?map= and ?tab=. */
 function mapLink(app) {
     if (!Number.isInteger(app.cid)) return '';
     const href = resolveUrl(`map/map-viewer/?map=${app.cid}&tab=${encodeURIComponent(app.src)}`);
@@ -38,8 +29,6 @@ const STAT_FIELDS = [
 
 function statCells(app) {
     if (!isStatsUsable(app)) {
-        // Operation Siren stats are world_enhancement-scaled at runtime; the raw
-        // config numbers are wrong by orders of magnitude, so show none of them.
         return `<div class="boss-row-scaled" title="대세계 보스는 인게임에서 해역 위협도에 따라 스탯이 보정됩니다. 원본 수치는 실제 값과 크게 달라 표시하지 않습니다.">게임 내 보정 적용</div>`;
     }
     return `<dl class="boss-row-stats">${STAT_FIELDS.map(([key, label]) =>
@@ -50,7 +39,6 @@ function statCells(app) {
 function appearanceRow(app, identity) {
     const armor = appearanceArmor(app, identity);
     const where = app.ev ? `${app.ev} · ${app.where}` : app.where;
-    // META tiers carry no level, so the chip is omitted rather than showing "Lv.—".
     const lv = app.lv ? `<span class="boss-row-lv">Lv.${app.lv}</span>` : '';
     return `<li class="boss-row">
         <div class="boss-row-head">
@@ -64,12 +52,8 @@ function appearanceRow(app, identity) {
 }
 
 /**
- * Skill text for one source, printed above that source's appearance rows.
- *
- * Only META and 한계 챌린지 fights have any — every other boss's mechanics exist
- * solely as buff configs with Chinese dev-note names and empty descriptions, so
- * the block is simply absent from those sections. No source badge is needed: the
- * enclosing section heading already names the fight these mechanics belong to.
+ * Only META and 한계 챌린지 fights have skill text: every other boss's mechanics exist solely as buff configs with
+ * Chinese dev-note names and empty descriptions.
  */
 function skillBlock(skills) {
     if (!skills.length) return '';
@@ -84,9 +68,7 @@ function skillBlock(skills) {
         <ul class="boss-skill-list">${rows}</ul>`;
 }
 
-/** One heading + skills + row list per source, replacing a per-row source badge. */
 function sourceSection(group, identity) {
-    // Count means appearances; a skills-only section has none to state.
     const count = group.rows.length
         ? `<span class="badge badge--count">${group.rows.length}</span>` : '';
     return `<section class="boss-group">
@@ -123,7 +105,6 @@ export function openBossDetail(icon) {
     els.detailPanel.setAttribute('aria-hidden', 'false');
     els.detailBackdrop.classList.add('visible');
 
-    // Registered only while open so the page carries no idle global listener.
     onEscape = (e) => { if (e.key === 'Escape') closeBossDetail(); };
     document.addEventListener('keydown', onEscape);
 }

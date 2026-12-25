@@ -1,19 +1,16 @@
-/* =========================================================================
-   chip.css — interactive filter / toggle chip (Wave 2 shared component).
-   Rectangular, token-only. Active fill = --accent-blue + #fff (contrast rule);
-   override per-chip via --chip-accent / --chip-accent-text. Rarity chips:
-   consumers set --chip-accent/--chip-accent-text from theme.css --rarity-*
-   tokens, keyed by their own data-rarity/numeric scheme (see secretary-story /
-   equip / shipgirl-stats). Display-only "chips" (map-stat/ship-type/prop/armor)
-   are NOT this component; they are labels.
-   ========================================================================= */
+/* Interactive filter / toggle chip; display-only labels are .badge.
+   .active  selected
+   .chip--icon  flag or icon image + label
+   .chip-group--dim-idle  on the group: unselected chips read as off
+   .chip--rarity  fills the active state from a .rarity-X class (rarity.css)
+   --chip-accent, --chip-accent-text  active fill and its text (--accent-blue, #fff) */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   padding: 0.25rem 0.6rem;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);          /* RECTANGULAR — never --radius-full */
+  border-radius: var(--radius-sm);
   background: var(--input-bg);
   color: var(--text-secondary);
   cursor: pointer;
@@ -34,11 +31,9 @@
   color: var(--chip-accent-text, #fff);
   border-color: var(--chip-accent, var(--accent-blue));
 }
-/* Toggled via el.hidden anywhere? author this so an author display: doesn't beat [hidden]. */
+/* An author `display` beats the UA [hidden] rule. */
 .chip[hidden] { display: none; }
 
-/* Faction / icon chip: flag image + label */
 .chip--icon img { width: 1.1rem; height: 1.1rem; object-fit: contain; display: block; }
 
-/* Opt-in: a group where un-selected chips read as "filter off". */
 .chip-group--dim-idle .chip:not(.active) { opacity: 0.55; }

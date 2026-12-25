@@ -1,13 +1,7 @@
-/**
- * Tests for public/js/synced-storage.js — the cross-tab localStorage primitive.
- * Transport (localStorage I/O, storage events) is stubbed; the contract under
- * test is the {v, d} envelope, migrate hook, debounce, and remote-change wiring.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { syncedStorage } from '../../public/js/synced-storage.js';
 
-/** Install localStorage + window stubs; returns the backing map and the captured storage handler. */
 function stubBrowser(t) {
     const store = new Map();
     globalThis.localStorage = {

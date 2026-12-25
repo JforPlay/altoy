@@ -19,7 +19,6 @@ const { resolveWeapon, getAircraft } = SimulationEngine.prototype;
 const engine = { resolveWeapon, getAircraft, allAircraftData: full.aircraft };
 const list = (v) => (v == null ? [] : [].concat(v));
 
-/** The weapon and all it fires are in `slim`, equal to the full tables. */
 function assertSame(slim, id) {
     const weapon = resolveWeapon.call(engine, id, full.weapons);
     if (!weapon) return 0;

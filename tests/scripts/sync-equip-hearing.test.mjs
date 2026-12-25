@@ -1,14 +1,7 @@
-/**
- * Tests for the pure core of scripts/sync-equip-hearing.mjs:
- * RFC4180 CSV parse/serialize, header mapping, validation, grouping, diff.
- * No network — main() is CLI-guarded and never runs on import.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCsv, csvField, buildCatalogCsv, mapRows, validateRows, buildHearingJson, diffSummary } from '../../scripts/sync-equip-hearing.mjs';
 import { DATA_FOR_TOY_BASE } from '../../public/js/utils.js';
-
-// --- parseCsv ---
 
 test('parseCsv splits simple rows and fields', () => {
     assert.deepEqual(parseCsv('a,b,c\n1,2,3\n'), [['a', 'b', 'c'], ['1', '2', '3']]);
@@ -33,8 +26,6 @@ test('parseCsv handles a missing trailing newline', () => {
     assert.deepEqual(parseCsv('a,b\n1,2'), [['a', 'b'], ['1', '2']]);
 });
 
-// --- csvField ---
-
 test('csvField quotes only when needed and doubles inner quotes', () => {
     assert.equal(csvField('plain'), 'plain');
     assert.equal(csvField('a,b'), '"a,b"');
@@ -44,8 +35,6 @@ test('csvField quotes only when needed and doubles inner quotes', () => {
     assert.equal(csvField(740), '740');
 });
 
-// --- buildCatalogCsv ---
-
 test('buildCatalogCsv emits header + one line per equip with resolved icon URL', () => {
     const csv = buildCatalogCsv([
         { id: 740, name: 'FI-282 헬리콥터', rarity_name: 'SSR', type_name2: '헬리콥터', nation_code: 'KMS', icon: '740' },
@@ -54,14 +43,9 @@ test('buildCatalogCsv emits header + one line per equip with resolved icon URL',
     const lines = csv.trim().split('\n');
     assert.equal(lines[0], 'id,name,rarity,type,nation,icon_url');
     assert.equal(lines[1], `740,FI-282 헬리콥터,SSR,헬리콥터,KMS,${DATA_FOR_TOY_BASE}/equips/740.webp`);
-    // comma in name gets quoted; icon '1' is the no-icon sentinel → empty URL
+    // Icon '1' is the no-icon sentinel, so its URL is empty.
     assert.equal(lines[2], '1,"a,b",N,기타,USS,');
 });
-
-// --- mapRows ---
-// 청문회-tab contract: pre-populated, one row per equip. Synced headers:
-// 장비id, 별명, plus 한줄평1..N detected dynamically; display columns
-// (이름/아이콘/레어도 …) ignored.
 
 const HEADER = '장비id,이름,아이콘,레어도,별명,한줄평1,한줄평2,한줄평3';
 
@@ -92,8 +76,6 @@ test('mapRows trims, normalizes newlines, and extracts ids from "id — name" co
         { equipId: '740', alias: '헬리', reviews: ['l1\nl2'] });
 });
 
-// --- validateRows ---
-
 const VALID_IDS = new Set(['740', '23120']);
 const mkRow = (over = {}) => ({ equipId: '740', alias: '', reviews: ['굿'], ...over });
 
@@ -109,13 +91,11 @@ test('validateRows fails unknown 장비id unless allowUnknown', () => {
 
 test('validateRows flags non-numeric and duplicate 장비id', () => {
     const { errors } = validateRows([
-        mkRow({ equipId: 'abc' }),   // non-numeric
-        mkRow(), mkRow(),            // duplicate id
+        mkRow({ equipId: 'abc' }),
+        mkRow(), mkRow(),
     ], VALID_IDS);
     assert.equal(errors.length, 2);
 });
-
-// --- buildHearingJson ---
 
 test('buildHearingJson maps rows directly to entries keyed by id', () => {
     const out = buildHearingJson([
@@ -127,8 +107,6 @@ test('buildHearingJson maps rows directly to entries keyed by id', () => {
     assert.deepEqual(out.entries['740'], { alias: '헬기', reviews: ['굿', '좋음'] });
     assert.deepEqual(out.entries['23120'], { alias: '', reviews: ['강함'] });
 });
-
-// --- diffSummary ---
 
 test('diffSummary counts added/changed/removed entries', () => {
     const prev = { a: { alias: 'x', reviews: [] }, b: { alias: 'y', reviews: [] } };

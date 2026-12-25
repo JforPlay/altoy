@@ -1,8 +1,3 @@
-/* ==========================================================================
-   SHIPGIRL TRACKER — DETAIL PANEL
-   Content of #tk-panel (shell: components/drawer.css). Strip, tiles and bonus rows
-   come from shipgirl-tracker.cards.css.
-   ========================================================================== */
 .tk-panel { --drawer-top: var(--tk-nav); --drawer-height: calc(100% - var(--tk-nav)); --drawer-width: 23rem; --drawer-bg: var(--bg-secondary); color: var(--text-primary); font-size: 0.875rem; line-height: 1.5; }
 .tk-panel-head { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--tk-hair); }
 .tk-panel-head b { min-width: 0; overflow: hidden; font-size: 1.15rem; text-overflow: ellipsis; white-space: nowrap; }

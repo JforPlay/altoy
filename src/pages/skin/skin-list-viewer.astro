@@ -1,10 +1,4 @@
 ---
-/**
- * 스킨 모음집 — every skin with 판매 / 게임 정보 / 외형 특성 filters, three result
- * views, a detail drawer and the 보유/찜 collection (2026-12 rework).
- * JS entry: public/js/skin/skin.list.viewer.js (builds the page into #skin-list).
- * CSS: skin.list.{layout,cards,drawer}.css.
- */
 import Layout from '../../layouts/Layout.astro';
 import Modal from '../../components/Modal.astro';
 import '../../styles/common.css';
@@ -20,7 +14,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <div id="sl-status"></div>
     </div>
 
-    <!-- Detail drawer: one skin, or 내 컬렉션 (옷장 / 장바구니). Filled by skin.list.drawer.js. -->
     <div id="sl-drawer-backdrop" class="drawer-backdrop"></div>
     <aside id="sl-drawer" class="drawer drawer--sheet sl-drawer" role="dialog" aria-modal="true" aria-labelledby="sl-drawer-title" inert>
         <div class="sl-dr-head">

@@ -1,9 +1,3 @@
-/* =============================================================================
-   chat-viewer.common.sidebar.css
-   Left pane: search box, 전체 · 1:1 · 그룹 filter + sort menu, chat-list rows, and the avatar /
-   @아이디 atoms the header, log and search results reuse.
-============================================================================= */
-
 .chat-side {
   display: flex;
   flex-direction: column;
@@ -59,9 +53,6 @@
   overflow-y: auto;
 }
 
-/* ===== Chat-list rows ===== */
-
-/* Full-width row buttons: chat-list rows here, search-result rows below. */
 .chat-row,
 .chat-hit-row {
   display: flex;
@@ -139,8 +130,6 @@
   white-space: nowrap;
 }
 
-/* ===== Shared atoms ===== */
-
 .chat-avatar {
   flex: none;
   width: 2.75rem;
@@ -155,7 +144,6 @@
   height: 2rem;
 }
 
-/* No icon (5 group rooms): first letter of the name. */
 .chat-avatar--letter {
   display: inline-grid;
   place-items: center;
@@ -169,8 +157,6 @@
   font-size: 0.75rem;
   font-weight: 400;
 }
-
-/* ===== Search results (chat-viewer.search.js) ===== */
 
 .chat-results-head {
   display: flex;
@@ -203,7 +189,6 @@
   font-size: 0.875rem;
 }
 
-/* A speaker's chats indent under her avatar. */
 .chat-hit-speaker .chat-hit-row {
   padding-left: 4.25rem;
 }

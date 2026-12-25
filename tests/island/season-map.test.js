@@ -15,7 +15,6 @@ import {
     _resetForTests,
 } from '../../public/js/island/island.season-map.js';
 
-// Minimal fixture mirroring real island_season.json shape
 const SEASONS = {
     '1': {
         id: 1,
@@ -49,16 +48,15 @@ const DURING_S4 = krWindowToMs([[2026, 9, 1], [0, 0, 0]]);
 const DURING_S5 = krWindowToMs([[2026, 12, 1], [0, 0, 0]]);
 
 test('krWindowToMs converts KST midnight to correct UTC ms', () => {
-    // 2026-05-21 00:00:00 KST == 2026-05-20 15:00:00 UTC
     const ms = krWindowToMs([[2026, 5, 21], [0, 0, 0]]);
     assert.equal(ms, Date.UTC(2026, 4, 20, 15, 0, 0));
 });
 
 test('isWithinAnyWindow handles single-window seasons', () => {
     const window = SEASONS['3'].time;
-    const inside = Date.UTC(2026, 6, 1, 0, 0, 0); // 2026-07-01 UTC, mid-S3
-    const before = Date.UTC(2026, 4, 1, 0, 0, 0); // 2026-05-01 UTC, before S3
-    const after = Date.UTC(2026, 8, 1, 0, 0, 0);  // 2026-09-01 UTC, after S3
+    const inside = Date.UTC(2026, 6, 1, 0, 0, 0);
+    const before = Date.UTC(2026, 4, 1, 0, 0, 0);
+    const after = Date.UTC(2026, 8, 1, 0, 0, 0);
     assert.equal(isWithinAnyWindow(window, inside), true);
     assert.equal(isWithinAnyWindow(window, before), false);
     assert.equal(isWithinAnyWindow(window, after), false);
@@ -70,7 +68,6 @@ test('findCurrentSeasonId picks the active season by time window', () => {
 });
 
 test('findCurrentSeasonId returns null between seasons', () => {
-    // After S5 ends, before any hypothetical S6
     const afterS5 = krWindowToMs([[2027, 3, 1], [0, 0, 0]]);
     assert.equal(findCurrentSeasonId(SEASONS, afterS5), null);
 });
@@ -80,13 +77,12 @@ test('S5 is 겨울: its items are live, every older theme reports its latest run
     initSeasonMap(SEASONS, { items: {}, nowMs: DURING_S5 });
     assert.equal(findCurrentSeasonId(SEASONS, DURING_S5), 5);
 
-    const plum = getItemSeason(4043); // 매화
+    const plum = getItemSeason(4043);
     assert.equal(plum.theme, 'winter');
     assert.equal(plum.seasonId, 5);
     assert.equal(plum.label, '시즌V');
     assert.equal(plum.isCurrent, true);
 
-    // 가을 ran S1 and S4 — after S4 it names S4, not S1.
     assert.equal(getItemSeason(4005).seasonId, 4);
     assert.equal(getItemSeason(4005).isCurrent, false);
     assert.equal(getItemSeason(4019).seasonId, 2);
@@ -96,26 +92,24 @@ test('S5 is 겨울: its items are live, every older theme reports its latest run
 });
 
 test('lookupItemTheme resolves known IDs', () => {
-    assert.equal(lookupItemTheme(4001), 'fall');   // 가을 국화
-    assert.equal(lookupItemTheme(4005), 'fall');   // 아키즈키 배
-    assert.equal(lookupItemTheme(4015), 'spring'); // 봄 죽순
-    assert.equal(lookupItemTheme(4019), 'spring'); // 아스파라거스
-    assert.equal(lookupItemTheme(4031), 'summer'); // 수박
-    assert.equal(lookupItemTheme(4042), 'summer'); // 여름 꽃다발
-    assert.equal(lookupItemTheme(4043), 'winter'); // 매화
-    assert.equal(lookupItemTheme(4056), 'winter'); // 겨울 꽃다발
+    assert.equal(lookupItemTheme(4001), 'fall');
+    assert.equal(lookupItemTheme(4005), 'fall');
+    assert.equal(lookupItemTheme(4015), 'spring');
+    assert.equal(lookupItemTheme(4019), 'spring');
+    assert.equal(lookupItemTheme(4031), 'summer');
+    assert.equal(lookupItemTheme(4042), 'summer');
+    assert.equal(lookupItemTheme(4043), 'winter');
+    assert.equal(lookupItemTheme(4056), 'winter');
     assert.equal(lookupItemTheme(4057), null);
 });
 
 test('lookupItemTheme returns null for non-seasonal IDs', () => {
-    assert.equal(lookupItemTheme(1000), null); // 밀
-    assert.equal(lookupItemTheme(3011), null); // restaurant menu staple
-    assert.equal(lookupItemTheme(5001), null); // 조개 (out of 40xx range)
+    assert.equal(lookupItemTheme(1000), null);
+    assert.equal(lookupItemTheme(3011), null);
+    assert.equal(lookupItemTheme(5001), null);
 });
 
 test('THEME_ID_RANGES blocks are contiguous and tightly bounded', () => {
-    // Gaps would silently drop badges; a loose tail would mislabel the items a
-    // future new theme ships instead of tripping the orphan warn.
     let prevMax = 4000;
     for (const range of THEME_ID_RANGES) {
         assert.equal(range.min, prevMax + 1, `gap before block starting ${range.min}`);
@@ -132,7 +126,6 @@ test('every season has a theme, and every theme has an item block', () => {
 });
 
 test('seasonsForTheme returns every run of a repeated theme', () => {
-    // The whole point of the theme model: S4 re-ran S1's 가을 items.
     assert.deepEqual(seasonsForTheme('fall'), [1, 4]);
     assert.deepEqual(seasonsForTheme('spring'), [2]);
     assert.deepEqual(seasonsForTheme('winter'), [5]);
@@ -152,7 +145,6 @@ test('getItemSeason returns current-flag based on now', () => {
     assert.equal(asparagus.label, '시즌Ⅱ');
     assert.equal(asparagus.isCurrent, false);
 
-    // 가을 item during S3: past, and labelled by its most recent run (S1)
     const pear = getItemSeason(4005);
     assert.equal(pear.seasonId, 1);
     assert.equal(pear.label, '시즌Ⅰ');
@@ -163,8 +155,6 @@ test('a repeated theme marks its items current again in the later season', () =>
     _resetForTests();
     initSeasonMap(SEASONS, { items: {}, nowMs: DURING_S4 });
 
-    // S4 re-runs S1's 가을 block — these are obtainable right now, so the
-    // badge must speak for S4, not the S1 run that first shipped them.
     for (const id of [4001, 4005, 4014]) {
         const item = getItemSeason(id);
         assert.equal(item.theme, 'fall');
@@ -174,7 +164,6 @@ test('a repeated theme marks its items current again in the later season', () =>
         assert.equal(item.isCurrent, true);
     }
 
-    // Summer items are done, and report S3 — their only run.
     const watermelon = getItemSeason(4031);
     assert.equal(watermelon.seasonId, 3);
     assert.equal(watermelon.isCurrent, false);

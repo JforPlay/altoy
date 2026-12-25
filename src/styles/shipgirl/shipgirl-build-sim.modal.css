@@ -1,11 +1,3 @@
-/* =============================================================================
-   shipgirl-build-sim.modal.css
-   Part of the shipgirl-build-sim style split (formerly shipgirl-build-sim.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-
-/* ===== Despair Pool Modal ===== */
-
 .modal-overlay {
     position: fixed;
     top: 0;
@@ -44,9 +36,6 @@
     font-size: 1.5rem;
     color: var(--text-primary);
 }
-
-/* Modal close = `.btn .btn-close` (components/button.css); no local rule needed
-   (it sits in the header flex row, not absolutely positioned). */
 
 .modal-body {
     padding: 2rem;
@@ -213,8 +202,6 @@
     border-top: 2px solid var(--border-color);
 }
 
-/* 취소 = `.btn .btn-secondary`, 확인 = `.btn .btn-primary` (components/button.css).
-   Only the footer-split layout (each button fills half the footer) stays local. */
 .modal-btn {
     flex: 1;
 }

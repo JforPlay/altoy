@@ -1,11 +1,3 @@
-/**
- * equip.viewer.js
- * Main entry point for the equipment viewer: state management, URL routing,
- * filters/search, detail panel, and compare mode orchestration.
- * Part of the equip module group (viewer + data + detail + compare).
- * Shares state with submodules via a ref object passed to each setup() function.
- */
-
 import {
     createSearchIndex, ensureFuse, debounce, getUrlParam, setUrlParams,
     resolveUrl, showToast, closeModal, lockBodyScroll, unlockBodyScroll, loadPageData,
@@ -35,7 +27,6 @@ import {
     renderHearingGrid
 } from './equip.hearing-view.js';
 
-// ===== Application State =====
 const state = {
     equipData: [],
     fullEquipData: null,
@@ -43,38 +34,30 @@ const state = {
     statisticsData: null,
     equipCodeData: null,
     weaponData: null,
-    // Commentary (장비 청문회)
     hearing: {},
-    // ?view= overrides this in handleRoute. The choice is intentionally NOT persisted
-    // (no localStorage) — a fresh window opens on the 청문회 default unless the URL says so.
+    // Deliberately not persisted: a fresh window opens on the 청문회 default unless ?view= says otherwise.
     viewMode: 'hearing',
     filteredData: [],
     currentEquip: null,
     currentLevel: 0,
 
-    // Filter state
     activeLabels: new Set(),
     activeRarities: new Set(),
 
-    // Compare state (multi-select)
-    compareMode: false,         // select mode active
-    compareGroupFilter: null,   // compare_group locked by the first selected card
-    compareSelection: [],       // selected equip IDs in click order (→ row order)
-    compareItems: [],           // [{ equip (full), level }] resolved for the open modal
-    compareColumns: [],         // frozen stat-column defs for the open modal (equip.compare.js)
+    compareMode: false,
+    compareGroupFilter: null,
+    compareSelection: [],
+    compareItems: [],
+    compareColumns: [],
 
-    // Search
     searchIndex: null,
 
-    // Sort
     sortStat: '',
     sortDirection: 'desc',
 
-    // DOM Elements
     elements: {},
 };
 
-// ===== DOM Elements =====
 const equipGrid = document.getElementById('equipGrid');
 const searchInput = document.getElementById('searchInput');
 const typeFilter = document.getElementById('typeFilter');
@@ -91,18 +74,15 @@ const filteredCount = document.getElementById('filteredCount');
 const viewToggle = document.getElementById('viewToggle');
 const hearingNote = document.getElementById('hearingNote');
 
-// Credits popover (출처 · 특별 감사) — hover is CSS-only; these drive tap/keyboard
 const creditsInfo = document.getElementById('creditsInfo');
 const creditsTrigger = document.getElementById('creditsTrigger');
 const creditsBubble = document.getElementById('creditsBubble');
 
-// Panel elements
 const detailPanel = document.getElementById('detailPanel');
 const detailBackdrop = document.getElementById('detailBackdrop');
 const detailPanelClose = document.getElementById('detailPanelClose');
 const detailDownloadBtn = document.getElementById('detailDownloadBtn');
 
-// Compare mode elements
 const compareToggleBtn = document.getElementById('compareToggleBtn');
 const compareModeBar = document.getElementById('compareModeBar');
 const compareModeText = document.getElementById('compareModeText');
@@ -111,18 +91,11 @@ const compareModeCancel = document.getElementById('compareModeCancel');
 
 state.elements = { equipGrid };
 
-// Initialize sub-modules
 setupData(state);
 setupDetail(state);
 setupCompare(state);
 setupHearingView(state, { sortEquips: sortEquipsInGroup });
 
-// ===== Initialization =====
-
-/**
- * Bootstrap the viewer: load list/hearing data, then wire filters, listeners,
- * compare modal, and URL routing. Detail/compare-only datasets are lazy-loaded.
- */
 async function init() {
     if ('scrollRestoration' in history) {
         history.scrollRestoration = 'manual';
@@ -135,14 +108,12 @@ async function init() {
     );
     if (!loaded) return;
 
-    // SP weapons use a different data source but appear as regular cards in the grid
     const spWeapons = normalizeSPWeapons();
     if (spWeapons.length > 0) {
         state.equipData.push(...spWeapons);
         state.filteredData = [...state.equipData];
     }
 
-    // Fold 별명 + 한줄평 into the search index so nicknames AND comment text match
     for (const e of state.equipData) {
         const h = getHearingEntry(e.id);
         e._alias = h?.alias || '';
@@ -151,7 +122,6 @@ async function init() {
 
     await ensureFuse();
     state.searchIndex = createSearchIndex(state.equipData, {
-        // weighted so name/별명 stay primary; 한줄평 text is a secondary match source
         keys: [
             { name: 'name', weight: 3 },
             { name: '_alias', weight: 2 },
@@ -171,12 +141,6 @@ async function init() {
     window.addEventListener('popstate', handleRoute);
 }
 
-// ===== Populate Filters =====
-
-/**
- * Build the type/nationality dropdowns and label chip buttons
- * from the loaded mapping data, then refresh filter stats.
- */
 function populateFilters() {
     const types = getUniqueTypes();
     typeFilter.innerHTML = '<option value="">모든 장비</option>' +
@@ -194,13 +158,6 @@ function populateFilters() {
     updateFilterStats();
 }
 
-// ===== Event Listeners =====
-
-/**
- * Wire all user interactions: search (debounced), filter dropdowns,
- * rarity/label chip toggles, detail panel open/close, compare mode
- * controls, and ESC key handling.
- */
 function setupEventListeners() {
     const debouncedFilter = debounce(filterEquipment, 200);
 
@@ -209,7 +166,6 @@ function setupEventListeners() {
     nationalityFilter.addEventListener('change', filterEquipment);
     equipGrid.addEventListener('click', handleEquipGridClick);
 
-    // Rarity chip toggles
     rarityChips.addEventListener('click', (e) => {
         const chip = e.target.closest('.chip[data-rarity]');
         if (!chip) return;
@@ -224,7 +180,6 @@ function setupEventListeners() {
         filterEquipment();
     });
 
-    // Label chip toggles
     labelChips.addEventListener('click', (e) => {
         const chip = e.target.closest('.chip');
         if (!chip) return;
@@ -240,7 +195,6 @@ function setupEventListeners() {
         filterEquipment();
     });
 
-    // Tag-filter collapse toggle (folds the chip tray; badge keeps active count visible)
     if (labelFilterToggle) {
         labelFilterToggle.addEventListener('click', () => {
             const wrap = labelFilterToggle.closest('.label-filter');
@@ -250,7 +204,6 @@ function setupEventListeners() {
         });
     }
 
-    // Sort controls
     sortStat.addEventListener('change', () => {
         state.sortStat = sortStat.value;
         renderCurrentView();
@@ -261,21 +214,17 @@ function setupEventListeners() {
         if (state.sortStat) renderCurrentView();
     });
 
-    // Detail panel close
     detailPanelClose.addEventListener('click', closeDetailPanel);
     detailBackdrop.addEventListener('click', closeDetailPanel);
 
-    // Detail panel footer buttons
     detailDownloadBtn.addEventListener('click', () => {
         downloadEquipIcon(state.currentEquip);
     });
 
-    // Compare: toolbar toggle enters/exits select-mode; floating-bar buttons open/cancel
     if (compareToggleBtn) compareToggleBtn.addEventListener('click', toggleCompareMode);
     if (compareModeGo) compareModeGo.addEventListener('click', openCompareFromSelection);
     compareModeCancel.addEventListener('click', exitCompareMode);
 
-    // ESC key for panel
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             if (creditsBubble && creditsBubble.classList.contains('open')) {
@@ -289,7 +238,6 @@ function setupEventListeners() {
         }
     });
 
-    // View-mode toggle
     if (viewToggle) {
         viewToggle.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-view]');
@@ -299,8 +247,6 @@ function setupEventListeners() {
         });
     }
 
-    // Credits popover: tap/click (touch + keyboard Enter/Space) toggles it;
-    // desktop hover is handled in CSS. Click-outside closes it.
     if (creditsTrigger && creditsBubble && creditsInfo) {
         creditsTrigger.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -332,13 +278,6 @@ function handleEquipGridClick(e) {
     onCardClick(card.dataset.equipId);
 }
 
-// ===== Filtering =====
-
-/**
- * Apply all active filters (search, type, nationality, rarity, labels)
- * to the full equipment list and re-render the grid.
- * Search uses Fuse.js first, then the remaining filters narrow results.
- */
 function filterEquipment() {
     const searchTerm = searchInput.value.trim();
     const selectedType = typeFilter.value;
@@ -363,7 +302,6 @@ function filterEquipment() {
     updateFilterStats();
 }
 
-/** Search with Fuse when available, otherwise use a simple case-insensitive fallback. */
 function searchEquipment(searchTerm) {
     if (state.searchIndex) {
         return state.searchIndex.search(searchTerm).map(r => r.item);
@@ -381,34 +319,27 @@ function searchEquipment(searchTerm) {
     ].some(value => String(value || '').toLowerCase().includes(needle)));
 }
 
-// ===== View Mode (그리드 / 청문회) =====
-
-/** Dispatch to the active renderer. */
 function renderCurrentView() {
     updateHearingNote();
     if (state.viewMode === 'hearing') renderHearingGrid();
     else renderEquipGrid();
 }
 
-/** The 청문회 guidance note is only relevant in 자세히 mode — hide it in 그리드. */
 function updateHearingNote() {
     if (!hearingNote) return;
     if (state.viewMode === 'hearing') showElement(hearingNote);
     else hideElement(hearingNote);
 }
 
-/** Reflect state.viewMode on the toggle buttons. */
 function updateViewToggleUI() {
     if (!viewToggle) return;
     for (const btn of viewToggle.querySelectorAll('[data-view]')) {
         const active = btn.dataset.view === state.viewMode;
-        btn.classList.toggle('is-active', active);   // canonical .btn-group active member (button.css)
+        btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
     }
 }
 
-/** Switch mode from a user toggle: sync URL + re-render. View choice is NOT
- *  persisted across sessions (no localStorage) — only reflected in the URL. */
 function setViewMode(mode) {
     if (mode !== 'grid' && mode !== 'hearing') return;
     state.viewMode = mode;
@@ -418,13 +349,6 @@ function setViewMode(mode) {
     updateFilterStats();
 }
 
-// ===== Rendering =====
-
-/**
- * Sort equips within a type group based on the active sort stat.
- * For stat sorts: sorts by matching max_attrs value.
- * For reload sort: equips with reload come first (sorted), rest keep default order.
- */
 function sortEquipsInGroup(equips) {
     if (!state.sortStat) return equips;
 
@@ -432,7 +356,6 @@ function sortEquipsInGroup(equips) {
     const mult = state.sortDirection === 'desc' ? -1 : 1;
 
     if (isReload) {
-        // Partition: equips with reload first (sorted), rest keep original order
         const withReload = [];
         const withoutReload = [];
         for (const e of equips) {
@@ -443,7 +366,6 @@ function sortEquipsInGroup(equips) {
         return [...withReload, ...withoutReload];
     }
 
-    // Stat sort: partition by whether equip has the stat
     const statKey = state.sortStat;
     const getStatValue = (e) => {
         const attr = (e.max_attrs || []).find(a => a.key === statKey);
@@ -460,11 +382,6 @@ function sortEquipsInGroup(equips) {
     return [...withStat, ...withoutStat];
 }
 
-/**
- * Render the filtered equipment list, grouped by equipment type.
- * Each group gets a section header with count, and cards within
- * are built with icon, rarity badge, stats, and click handlers.
- */
 function renderEquipGrid() {
     equipGrid.classList.remove('mode-hearing');
     if (state.filteredData.length === 0) {
@@ -472,7 +389,6 @@ function renderEquipGrid() {
         return;
     }
 
-    // Group by type
     const groups = new Map();
     for (const equip of state.filteredData) {
         const typeName = equip.type_name2 || equip.type_name || `타입 ${equip.type}`;
@@ -495,7 +411,6 @@ function renderEquipGrid() {
         `;
         fragment.appendChild(section);
 
-        // Sort within group if a sort stat is selected
         const sorted = sortEquipsInGroup(equips);
 
         const grid = document.createElement('div');
@@ -561,7 +476,6 @@ function renderEquipGrid() {
     }
 }
 
-/** Reflect the active-label count on the (possibly collapsed) tag-filter toggle badge. */
 function updateLabelFilterCount() {
     if (!labelFilterCount) return;
     const n = state.activeLabels.size;
@@ -580,9 +494,6 @@ function updateFilterStats() {
     }
 }
 
-// ===== Card Click Handler =====
-
-/** Route card clicks: in compare mode toggles selection, otherwise opens detail. */
 function onCardClick(equipId) {
     if (state.compareMode) {
         toggleCompareSelection(equipId);
@@ -591,20 +502,10 @@ function onCardClick(equipId) {
     }
 }
 
-// ===== Detail Panel =====
-
-// Panel openers — one for standard equipment, one for SP weapons (different data shape)
-
-/**
- * Open the detail panel for a standard equipment item.
- * Delegates rendering to equip.detail.js, updates the URL,
- * and conditionally shows the research tree link.
- */
 async function openDetailPanel(equipId) {
     const equip = await showDetailView(parseInt(equipId));
     if (!equip) return;
 
-    // Clear any lingering compare param so back-navigation works correctly
     setUrlParams({ equip: equipId, compare: null }, { replace: true });
 
     const researchLink = document.getElementById('detailResearchLink');
@@ -621,11 +522,9 @@ async function openDetailPanel(equipId) {
     showDetailPanel();
 }
 
-/** Open the detail panel for an SP (special) weapon; equip.detail.js renders it. */
 async function openSPWeaponDetail(spId) {
     if (!await showSPWeaponDetail(spId)) return;
 
-    // Neither footer action applies: no composited icon, no research tree.
     hideElement(detailDownloadBtn);
     const researchLink = document.getElementById('detailResearchLink');
     if (researchLink) researchLink.style.display = 'none';
@@ -646,21 +545,11 @@ function closeDetailPanel() {
     setUrlParams({ equip: null }, { replace: true });
 }
 
-// ===== Compare Mode (multi-select) =====
-
-// Select-mode lifecycle — the toolbar 비교 toggle enters/exits; the user clicks cards in
-// one compare_group to build a set, then the floating bar opens the N-column modal.
-
-/** Toggle select-mode from the toolbar 비교 button. */
 function toggleCompareMode() {
     if (state.compareMode) exitCompareMode();
     else enterCompareMode();
 }
 
-/**
- * Enter compare select-mode: reset the selection, switch to the icon grid
- * (where cards are picked), show the floating bar, and clear any overlay.
- */
 function enterCompareMode() {
     state.compareMode = true;
     state.compareGroupFilter = null;
@@ -668,7 +557,6 @@ function enterCompareMode() {
 
     closeDetailPanel();
 
-    // Selection happens on the icon grid → ensure 그리드 (setViewMode re-renders + applies overlay).
     if (state.viewMode !== 'grid') setViewMode('grid');
     else applyCompareModeOverlay();
 
@@ -692,10 +580,6 @@ function exitCompareMode() {
     removeCompareModeOverlay();
 }
 
-/**
- * Toggle one card into/out of the comparison set. The first pick locks the
- * compare_group; later picks must match it. Deselecting the last card unlocks it.
- */
 function toggleCompareSelection(equipId) {
     const id = parseInt(equipId);
     const equip = state.equipData.find(e => e.id === id);
@@ -724,7 +608,6 @@ function toggleCompareSelection(equipId) {
     updateCompareBar();
 }
 
-/** Update the floating bar's text and enable the 비교하기 button once ≥2 are picked. */
 function updateCompareBar() {
     const n = state.compareSelection.length;
     if (compareModeText) {
@@ -737,8 +620,6 @@ function updateCompareBar() {
         compareModeGo.textContent = n >= 2 ? `비교하기 (${n})` : '비교하기';
     }
 }
-
-// Overlay helpers — mark selected cards and dim cards outside the locked compare_group.
 
 function applyCompareModeOverlay() {
     const selected = new Set(state.compareSelection.map(String));
@@ -760,16 +641,12 @@ function removeCompareModeOverlay() {
     }
 }
 
-/**
- * Open the compare modal from the current selection: fetch full data for each
- * picked equip, exit select-mode, sync the URL, and render the N-column table.
- */
 async function openCompareFromSelection() {
     if (state.compareSelection.length < 2) return;
     await ensureCompareData();
     const ids = [...state.compareSelection];
     const equips = await Promise.all(ids.map(id => getFullEquipData(id)));
-    const items = equips.filter(Boolean).map(equip => ({ equip })); // level ⇒ max (renderCompareModal default)
+    const items = equips.filter(Boolean).map(equip => ({ equip }));
     if (items.length < 2) {
         showToast('장비 데이터를 불러오지 못했습니다.', 'error');
         return;
@@ -780,13 +657,6 @@ async function openCompareFromSelection() {
     renderCompareModal(items);
 }
 
-// ===== Routing =====
-
-/**
- * Read URL params and open the appropriate view: compare modal (?compare=),
- * detail panel (?equip=), or just the list. Also handles popstate for
- * browser back/forward navigation.
- */
 function handleRoute() {
     const viewParam = getUrlParam('view');
     if (viewParam === 'hearing' || viewParam === 'grid') state.viewMode = viewParam;
@@ -808,5 +678,4 @@ function handleRoute() {
     updateFilterStats();
 }
 
-// ===== Start Application =====
 init();

@@ -1,7 +1,3 @@
-/**
- * Tests for shipgirl/build-sim.probability.js — the build-simulator's pure math.
- * These pin the numbers users rely on (drop chances over N builds, despair pickup, etc.).
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -17,7 +13,7 @@ const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ 
 
 test('buildPoolProbabilities: N is the remainder and each pool sums to 100', () => {
     const out = buildPoolProbabilities({ heavy: { UR: 1.2, SSR: 7, SR: 12, R: 51 } });
-    close(out.heavy.N, 100 - (1.2 + 7 + 12 + 51)); // 28.8
+    close(out.heavy.N, 100 - (1.2 + 7 + 12 + 51));
     close(out.heavy.UR + out.heavy.SSR + out.heavy.SR + out.heavy.R + out.heavy.N, 100);
 });
 
@@ -36,25 +32,25 @@ test('applyDespairUrPickup: no UR selected → unchanged copy (not the same obje
     const base = { UR: 1.2, SSR: 7, SR: 12, R: 51, N: 28.8 };
     const out = applyDespairUrPickup(base, { UR: 2 }, false);
     assert.deepEqual(out, base);
-    assert.notEqual(out, base); // fresh object
+    assert.notEqual(out, base);
 });
 
 test('applyDespairUrPickup: UR selected → UR rises to pickup rate, N absorbs the increase', () => {
     const base = { UR: 1.2, SSR: 7, SR: 12, R: 51, N: 28.8 };
     const out = applyDespairUrPickup(base, { UR: 2 }, true);
     close(out.UR, 2);
-    close(out.N, 28.8 - (2 - 1.2)); // 28.0
+    close(out.N, 28.8 - (2 - 1.2));
     close(out.UR + out.SSR + out.SR + out.R + out.N, 100);
 });
 
 test('applyDespairUrPickup: N clamps at 0, never negative', () => {
     const base = { UR: 1, SSR: 0, SR: 0, R: 0, N: 0.5 };
-    const out = applyDespairUrPickup(base, { UR: 2 }, true); // increase 1 > N 0.5
+    const out = applyDespairUrPickup(base, { UR: 2 }, true);
     assert.equal(out.N, 0);
 });
 
 test('regularShipSingleProb: even split of the leftover after pickups', () => {
-    close(regularShipSingleProb(12, 4, 4), 2); // (12-4)/4
+    close(regularShipSingleProb(12, 4, 4), 2);
 });
 
 test('regularShipSingleProb: zero regular ships → 0 (no divide-by-zero)', () => {

@@ -1,8 +1,3 @@
-/**
- * shipgirl-relations.camera.test.mjs
- * Pure camera and hit-test math for the 함순이 관계도 canvas
- * (public/js/shipgirl/shipgirl-relations.camera.js).
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -72,7 +67,7 @@ test("rectHitsCircle: a circle grazing a corner misses, one reaching inside hits
     const b = { x0: 0, y0: 0, x1: 10, y1: 10 };
     assert.equal(rectHitsCircle(b, 14, 14, 5), false); // corner gap √32 ≈ 5.66
     assert.equal(rectHitsCircle(b, 13, 13, 5), true);
-    assert.equal(rectHitsCircle(b, 5, 5, 1), true); // centre inside
+    assert.equal(rectHitsCircle(b, 5, 5, 1), true);
     assert.equal(rectHitsCircle(b, 5, -6, 5), false);
 });
 
@@ -90,7 +85,7 @@ test("pinLabel pins a name scrolled off the top to the top edge of the view", ()
 test("pinLabel keeps a pinned name inside the visible part of its nation", () => {
     const box = { x0: 500, y0: -300, x1: 1400, y1: 500 };
     const p = pinLabel(950, -280, 80, 16, box, W, H);
-    assert.equal(p.x, W - 40 - 8); // right view edge minus half the name and 8 px
+    assert.equal(p.x, W - 40 - 8);
     assert.equal(p.pinned, true);
     const q = pinLabel(300, -100, 80, 16, { x0: -900, y0: -300, x1: 300, y1: 500 }, W, H);
     assert.equal(q.x, 300 - 40 - 8); // the nation ends at x = 300
@@ -104,7 +99,6 @@ test("pinLabel never drops a name below the visible bottom of its nation", () =>
 test("pinLabel keeps a name wider than its nation inside the view", () => {
     // a 40 px nation at the left edge, its 150 px name centred on it would start at x = -55
     const p = pinLabel(20, 200, 150, 12, { x0: 0, y0: 180, x1: 40, y1: 240 }, W, H);
-    assert.equal(p.x, 75 + 8); // half the name + 8 px from the left edge
-    // the same nation mid-screen keeps its name centred and unpinned
+    assert.equal(p.x, 75 + 8);
     assert.deepEqual(pinLabel(400, 200, 150, 12, { x0: 380, y0: 180, x1: 420, y1: 240 }, W, H), { x: 400, y: 200, pinned: false });
 });

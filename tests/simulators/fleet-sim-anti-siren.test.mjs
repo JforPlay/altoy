@@ -1,9 +1,3 @@
-/**
- * 대세이렌 피해 — both halves land on DMG_TAG_EHC_N_99 (battleattr.lua seeds it from
- * the ship's AntiSiren; the 안티 세이렌 skills BattleBuffAddAttr onto it), which the
- * formula multiplies in only against an N_99 (세이렌) target — the Arbiters.
- * Reads committed data only (CI runs this before any build).
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

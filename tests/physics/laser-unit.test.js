@@ -3,14 +3,11 @@ import assert from 'node:assert/strict';
 import { LaserUnit } from '../../public/js/simulators/physics/weapons/laser-unit.js';
 import { TICK_SECONDS } from '../../public/js/simulators/physics/constants.js';
 
-// Drive a unit forward like World.step() does, without a World.
 function step(unit) {
   unit.timeElapsed += TICK_SECONDS;
   unit.Update();
 }
 
-// One beam, first_delay 0 (created immediately), sweeps +5/tick, 4-tick lifetime
-// (delay 0.13 ~= 4 ticks at 1/30), no aim.
 const BARRAGE_A = {
   angle: 0, delta_angle: 5, first_delay: 0,
   offset_x: 0, offset_z: 0, delta_offset_x: 10, delta_offset_z: 10,
@@ -43,17 +40,15 @@ test('LaserUnit: first_delay==0 beam is created at DoAttack and exposes geometry
 test('LaserUnit: beam sweeps += delta_angle each tick while active', () => {
   const laser = makeLaser();
   laser.DoAttack();
-  step(laser);                         // tick 1: aged, swept once
+  step(laser);
   assert.equal(laser.getBeams()[0].angle, 5);
-  step(laser);                         // tick 2: swept again
+  step(laser);
   assert.equal(laser.getBeams()[0].angle, 10);
 });
 
 test('LaserUnit: beam finishes at `delay` lifetime and the weapon enters cooldown', () => {
   const laser = makeLaser();
   laser.DoAttack();
-  // delay 0.13 -> active for elapsed < 0.13; ages by 1/30 per tick.
-  // ticks: 0.0333, 0.0667, 0.1, 0.1333(>=0.13) -> inactive on tick 4 -> finished.
   let guard = 0;
   while (!laser.finished && guard < 50) { step(laser); guard++; }
   assert.equal(laser.finished, true);
@@ -68,16 +63,15 @@ test('LaserUnit: staggered start — a first_delay > 0 beam is not created until
   });
   laser.DoAttack();
   assert.equal(laser.getBeams().length, 0, 'not created at DoAttack (first_delay 0.05)');
-  step(laser);                         // elapsed 0.0333 < 0.05 -> still READY
+  step(laser);
   assert.equal(laser.getBeams().length, 0);
-  step(laser);                         // elapsed 0.0667 > 0.05 -> created this tick
+  step(laser);
   assert.equal(laser.getBeams().length, 1);
 });
 
 test('LaserUnit: aim angle from aimPos rotates the beam (player/friendly atan2)', () => {
-  const laser = makeLaser({ aimPos: { x: 0, y: 10 } }); // straight up -> +90 deg
+  const laser = makeLaser({ aimPos: { x: 0, y: 10 } });
   laser.DoAttack();
-  // angle 0 (barrage) + 90 (aim) = 90 on the freshly created beam.
   assert.equal(laser.getBeams()[0].angle, 90);
 });
 

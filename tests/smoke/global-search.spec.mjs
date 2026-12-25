@@ -1,15 +1,4 @@
-/**
- * Global search 장비 section: equipment must be findable by name AND by the
- * curator 별명 (equip_hearing.json), and the 장비 연구 sub-link must appear only
- * for equips that actually sit in a research tree.
- *
- * A Playwright spec rather than a node test because the section is assembled
- * from three lazily-fetched datasets inside the live modal — the contract under
- * test is the wiring, not a DOM-free unit.
- *
- * Fixtures are derived from the committed data (never build artifacts) and are
- * chosen to match exactly one equip, so the 6-row section cap can't hide them.
- */
+/** Fixtures match exactly one equip, so the 6-row section cap can't hide them. */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { seedFuse } from './helpers.mjs';
@@ -32,7 +21,7 @@ const records = lite.map(equip => ({
     alias: String(commentary[equip.id]?.alias || '').split(',').map(a => a.trim()).filter(Boolean),
 }));
 
-/** How many equips a query would match under substring rules (the Fuse stub's behaviour). */
+/** Substring rules, the Fuse stub's behaviour. */
 function matchCount(query) {
     const needle = query.toLowerCase();
     return records.filter(({ name, alias }) =>
@@ -55,7 +44,6 @@ for (const [label, fixture] of Object.entries({ nicknamed, inTree, notInTree }))
     if (!fixture) throw new Error(`global-search: no unambiguous ${label} equip fixture in committed data`);
 }
 
-/** Open the palette on the homepage and search, returning the 장비 rows. */
 async function searchEquip(page, query) {
     await seedFuse(page);
     await page.goto('.', { waitUntil: 'domcontentloaded' });

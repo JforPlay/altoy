@@ -1,12 +1,3 @@
-/* =============================================================================
-   recap.css — 한해 돌아보기 (/recap/)
-   Hero + tiles, the 보기 tabs (타임라인 / 투표 모드 / 결과), sticky bar (search, kind, 필터 dropdown, density) with the
-   month / question rail, the timeline (month → update day → card grids), the 투표 모드
-   ballot (full-width check bar per candidate), the 결과 view (.rr-*: podiums, bar lists,
-   column charts — single series in --accent-blue, 4px data-end radius, value at the tip),
-   the bottom tray, and the viewer modal.
-   Rarity colours come from rarity.css (.rarity-XX sets --r / --r-text).
-============================================================================= */
 body {
   --rc-nav: var(--navbar-height, 64px);
   --rc-hair: color-mix(in srgb, var(--text-primary) 10%, transparent);
@@ -17,7 +8,6 @@ body {
 .rc :where(button, input) { font-family: inherit; }
 .rc-empty { color: var(--text-muted); padding: 2.5rem 0; text-align: center; }
 
-/* ----- hero ----- */
 .rc-hero { padding: 1.5rem 0 0.25rem; }
 .rc-years { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
 .rc-years .chip { text-decoration: none; font-size: 0.85rem; }
@@ -36,7 +26,6 @@ body.dark-mode .rc-yr { background-image: var(--rarity-ur-bg); }
 .rc-tile span { color: var(--text-secondary); font-size: 0.75rem; }
 .rc-gem { width: 1.35rem; height: 1.35rem; margin-right: 0.3rem; vertical-align: -0.18em; }
 
-/* ----- 보기 tabs: page-level modes, above (not in) the sticky bar ----- */
 .rc-modes { display: flex; gap: 0.25rem; margin-top: 0.6rem; border-bottom: 1px solid var(--rc-hair); }
 .rc-modes button {
   flex: none; margin-bottom: -1px; padding: 0.55rem 0.9rem; border: 0; border-bottom: 2px solid transparent;
@@ -47,8 +36,6 @@ body.dark-mode .rc-yr { background-image: var(--rarity-ur-bg); }
 .rc-modes button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
 .rc-modes button:disabled { opacity: 0.6; cursor: progress; }
 
-/* ----- sticky bar ----- */
-/* the page's own colour (not a slab); translucent + blur once stuck over the content */
 .rc-bar {
   position: sticky; top: var(--rc-nav); z-index: var(--z-sticky);
   background: color-mix(in srgb, var(--bg-gradient-start) 94%, transparent);
@@ -74,7 +61,6 @@ body.dark-mode .rc-yr { background-image: var(--rarity-ur-bg); }
 .rc-qc { font-size: 0.75rem; color: var(--text-muted); }
 .rc-qc.is-done { color: var(--accent-green-text); font-weight: 700; }
 
-/* 필터: a dropdown under the bar, never pushes the rail down */
 .rc-panel {
   position: absolute; left: 0; right: 0; top: 100%; z-index: var(--z-dropdown);
   display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0.9rem 1.5rem;
@@ -88,7 +74,6 @@ body.dark-mode .rc-yr { background-image: var(--rarity-ur-bg); }
 .rc-chips .chip small { opacity: 0.7; margin-left: 0.15rem; }
 .rc-chips .chip.rc-zero { opacity: 0.4; }
 
-/* ----- badges + cards ----- */
 .rc-badges { position: absolute; top: 0.35rem; left: 0.35rem; display: flex; gap: 0.2rem; }
 .rc-badges .rarity-badge { border-radius: var(--radius-sm); padding: 0 0.35rem; font-size: 0.7rem; }
 .rc-tbadge {
@@ -115,7 +100,6 @@ body.dark-mode .rc-yr { background-image: var(--rarity-ur-bg); }
 .rc-compact .rc-meta { padding: 0.2rem 0.3rem 0.3rem; }
 .rc-compact .rc-t2, .rc-compact .rc-tbadge { display: none; }
 
-/* ----- timeline ----- */
 .rc-month {
   display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 1.25rem; padding: 1.6rem 0;
   border-bottom: 1px solid var(--rc-hair); scroll-margin-top: calc(var(--rc-nav) + 120px);
@@ -141,9 +125,7 @@ body.dark-mode .rc-yr { background-image: var(--rarity-ur-bg); }
 .rc-k[data-k='룽주년'] { background: var(--accent-purple); }
 .rc-lbl { margin: 0.5rem 0 0.25rem; font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.03em; }
 
-/* ----- 투표 모드 ballot ----- */
 body.rc-voting { padding-bottom: 5rem; }
-/* the site's scroll-to-top button sits above the tray instead of on its buttons */
 body.rc-voting .scroll-to-top { bottom: 5rem; }
 .rc-intro {
   margin: 1.1rem 0 0.25rem; padding: 0.75rem 1rem; border-left: 3px solid var(--accent-blue);
@@ -155,7 +137,6 @@ body.rc-voting .scroll-to-top { bottom: 5rem; }
 .rc-qhead .badge { align-self: center; }
 .rc-req-left { color: var(--accent-red-text); }
 
-/* 사용법 popup (Modal.astro shell) */
 .rc-howto { margin: 0.25rem 0 0.75rem; padding-left: 1.25rem; color: var(--text-primary); line-height: 1.65; }
 .rc-howto li + li { margin-top: 0.45rem; }
 .rc-howto-note { margin: 0 0 1rem; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; }
@@ -199,11 +180,9 @@ body.rc-voting .scroll-to-top { bottom: 5rem; }
 .rc-bcard.is-on .rc-code, .rc-bcard.is-on .rc-bcheck .rc-t2 { color: var(--highlight-85); }
 .rc-bcard.is-full .rc-bcheck { opacity: 0.45; }
 
-/* ----- 결과 (poll totals) ----- */
-/* search / kind / 필터 / density don't apply to the totals: the bar is just the rail */
 body.rc-results .rc-row { display: none; }
 body.rc-results .rc-rail { padding-top: 0.6rem; }
-/* 결과 waiting for the final count: no rail either, so no bar at all (an empty sticky strip otherwise) */
+/* An empty rail would leave an empty sticky strip. */
 body.rc-results .rc-bar:has(.rc-rail:empty) { display: none; }
 .rr-banner {
   margin: 0 0 0.25rem; padding: 0.65rem 1rem; border-left: 3px solid var(--accent-blue);
@@ -215,7 +194,6 @@ body.rc-results .rc-bar:has(.rc-rail:empty) { display: none; }
 .rr-fig figcaption, .rr-hl h3, .rr-extra h3 { margin: 0 0 0.5rem; font-size: 0.95rem; font-weight: 700; }
 .rr-hl h3 small { margin-left: 0.3rem; color: var(--text-muted); font-size: 0.75rem; font-weight: 400; }
 
-/* column charts (responses per day, the 1–5 rating) */
 .rr-cols { display: flex; align-items: flex-end; gap: 2px; height: 150px; max-width: 760px; }
 .rr-col { flex: 1; max-width: 56px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 .rr-col i { width: min(24px, 80%); height: calc(var(--v) * (100% - 2.6rem)); border-radius: 4px 4px 0 0; background: var(--accent-blue); }
@@ -223,7 +201,6 @@ body.rc-results .rc-bar:has(.rc-rail:empty) { display: none; }
 .rr-cv { font-weight: 700; }
 .rr-cl { color: var(--text-muted); }
 
-/* podium: the top 3 with the art */
 .rr-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 0.75rem; margin-bottom: 0.9rem; }
 .rr-pod { display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--border-color); border-radius: var(--radius-md); background: var(--card-bg); }
 .rr-pod[data-rank='1'] { border-color: var(--accent-blue); }
@@ -234,7 +211,6 @@ body.rc-results .rc-bar:has(.rc-rail:empty) { display: none; }
 .rr-pv { font-size: 0.8rem; color: var(--text-secondary); }
 .rr-pv b { color: var(--text-primary); font-size: 0.95rem; }
 
-/* ranked bar lists */
 .rr-bars { list-style: none; margin: 0; padding: 0; }
 .rr-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.28rem 0; border-bottom: 1px solid var(--rc-hair); }
 .rr-rk { flex: 0 0 1.8rem; text-align: right; font-weight: 800; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
@@ -252,7 +228,6 @@ button.rr-th { cursor: zoom-in; }
 .rr-zero summary { cursor: pointer; }
 .rr-zero p { margin: 0.4rem 0 0; font-size: 0.8rem; line-height: 1.7; }
 
-/* highlights + the extra questions */
 .rr-hl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; }
 .rr-chars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.75rem; }
 .rr-chars li { display: grid; gap: 0.1rem; min-width: 0; font-size: 0.85rem; }
@@ -268,7 +243,6 @@ button.rr-th { cursor: zoom-in; }
 .rr-avg span { color: var(--text-secondary); font-size: 0.75rem; }
 .rr-cols--scale { flex: 1; height: 130px; max-width: 320px; }
 
-/* bottom tray (투표 모드 with a form) — fixed, so it sets its own text colour */
 .rc-tray {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky);
   background: var(--card-bg); color: var(--text-primary); line-height: 1.5;
@@ -279,7 +253,6 @@ button.rr-th { cursor: zoom-in; }
 .rc-prog small { margin-left: 0.4rem; color: var(--text-muted); font-weight: 400; }
 .rc-sp { flex: 1; }
 
-/* ----- viewer modal ----- */
 #rc-viewer .c-modal-dialog { max-width: min(96vw, 1100px); max-height: none; margin: 3vh auto; padding: 0; overflow: hidden; background: var(--rc-stage); border-color: transparent; color: #fff; }
 #rc-viewer .modal-close { z-index: 2; top: 0.6rem; right: 0.6rem; padding: 0.45rem; border-radius: var(--radius-md); background: var(--overlay-60); color: #fff; opacity: 1; }
 .rc-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 50vh; }

@@ -1,11 +1,3 @@
-/**
- * map.compare.js
- * Compare modal and compare mode (floating bar) for the map viewer.
- * Part of the map module group (viewer + data + detail + grid + compare).
- * State is shared via a ref passed to setup() from map.viewer.js.
- * Depends on map.data.js for chapter lookup and map.grid.js for mini-grid rendering.
- */
-
 import { openModal, setupModal, setUrlParams, showElement, hideElement } from '../utils.js';
 import { getChapter } from './map.data.js';
 import { renderGrid } from './map.grid.js';
@@ -13,15 +5,10 @@ import { calcClearEstimate } from './map.detail.js';
 
 let state;
 
-/** Receive shared state from map.viewer.js. */
 export function setup(stateRef) {
     state = stateRef;
 }
 
-/**
- * Wire close handlers for the compare modal.
- * On close, exits compare mode and clears the URL compare param.
- */
 export function setupCompareModal() {
     setupModal('compareModal', {
         closeButtonSelector: '#compareModalClose',
@@ -39,7 +26,6 @@ export function setupCompareModal() {
     });
 }
 
-/** Enter compare mode — show floating bar. */
 export function enterCompareMode() {
     state.compareMode = true;
     const bar = document.getElementById('compareBar');
@@ -47,7 +33,6 @@ export function enterCompareMode() {
     if (bar) bar.setAttribute('aria-hidden', 'false');
 }
 
-/** Exit compare mode — hide bar. */
 export function exitCompareMode() {
     state.compareMode = false;
     state.compareMapId = null;
@@ -56,7 +41,6 @@ export function exitCompareMode() {
     if (bar) bar.setAttribute('aria-hidden', 'true');
 }
 
-/** Stats to compare with labels and "lower is better" flag. */
 const COMPARE_STATS = [
     { key: 'difficulty', label: '난이도', lowerBetter: false },
     { key: 'oil', label: '연료', lowerBetter: true },
@@ -66,7 +50,6 @@ const COMPARE_STATS = [
     { key: 'group_num', label: '함대 수', lowerBetter: false },
 ];
 
-// Average EXP/level helpers for the dynamic stats rows in the compare table
 function getAvgExp(chapter, type) {
     const fleets = chapter?.expeditions?.[type] || [];
     if (fleets.length === 0) return 0;
@@ -79,11 +62,6 @@ function getAvgLevel(chapter, type) {
     return Math.round(fleets.reduce((sum, f) => sum + (f.level || 0), 0) / fleets.length);
 }
 
-/**
- * Render and open the compare modal for two map IDs.
- * Shows side-by-side mini grids and a stats table with better/worse highlighting.
- * Computed rows (EXP totals, oil total, EXP/oil) use calcClearEstimate from map.detail.js.
- */
 export function renderCompareModal(id1, id2) {
     const ch1 = getChapter(id1);
     const ch2 = getChapter(id2);
@@ -166,14 +144,13 @@ export function renderCompareModal(id1, id2) {
 
     body.replaceChildren(compareSides, statsWrap);
 
-    // Render mini grids inside modal
     if (grid1El && ch1.grids) {
         renderGrid(ch1, grid1El);
-        grid1El.onclick = null; // Disable clicks in compare modal
+        grid1El.onclick = null;
     }
     if (grid2El && ch2.grids) {
         renderGrid(ch2, grid2El);
-        grid2El.onclick = null; // Disable clicks in compare modal
+        grid2El.onclick = null;
     }
 
     setUrlParams({ compare: `${id1},${id2}` }, { replace: true });

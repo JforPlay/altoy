@@ -1,14 +1,3 @@
-/**
- * Guards for the fleet-sim result drawer and the toolbar around it:
- *   - docked (≥1280px) it opens by default, remembers being closed, and its strip
- *     still answers "does this clear?"
- *   - below that it is an overlay that starts closed and paints ABOVE its own scrim
- *     (sticky makes the aside a stacking context, which once buried it)
- *   - on a phone it is a bottom bar that slides up
- *   - an edit inside it keeps the caret, and an emptied fleet leaves no stale figures
- *   - 수상/잠수/지원 are scopes: one on screen at a time, counted on their tabs
- *   - 일괄 edits every ship in the scope on screen
- */
 import { test, expect } from '@playwright/test';
 
 const PAGE = 'simulators/fleet-sim/';
@@ -27,7 +16,6 @@ async function open(page) {
     await expect(page.locator('#loading-overlay')).toBeHidden({ timeout: 15_000 });
 }
 
-/** What the user would actually hit at an element's centre. */
 const topmostIsInside = (page, sel) => page.locator(sel).evaluate((el) => {
     const r = el.getBoundingClientRect();
     return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
@@ -116,7 +104,6 @@ test('수상/잠수/지원 are scopes with counts, and 일괄 edits only the sco
     await expect(probe).toHaveCount(0);
 });
 
-// Two fleets at 1280 used to slide 지원함대 under the view switch, unclickable.
 for (const width of [390, 1024, 1280, 1440]) {
     test(`toolbar controls never overlap with four fleets (${width}px)`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });

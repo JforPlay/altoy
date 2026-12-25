@@ -1,9 +1,3 @@
-/**
- * recap.model.test.mjs
- * 한해 돌아보기's DOM-free model (public/js/skin/recap.model.js) against the committed,
- * frozen 2026 snapshot: poll questions and codes, pick rules, stored-pick hygiene,
- * the Google Forms pre-fill link, search/facets and the month timeline.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,7 +17,6 @@ test('tier: highest motion tag wins; ships have none', () => {
     assert.equal(tier({ kind: 'skin', tags: ['L2D', 'L2D+'] }), 'L2D+');
     assert.equal(tier({ kind: 'skin', tags: ['배경', 'L2D'] }), 'L2D');
     assert.equal(tier({ kind: 'skin', tags: ['쁘띠모션'] }), '쁘띠모션');
-    // ship_skin_template tag 7 (WITH_SPINE_PLUS): a richer 쁘띠모션, above the plain one.
     assert.equal(tier({ kind: 'skin', tags: ['배경', '특수 쁘띠모션'] }), '특수 쁘띠모션');
     assert.equal(tier({ kind: 'skin', tags: [] }), '일반');
     assert.equal(tier({ kind: 'ship' }), null);
@@ -46,7 +39,6 @@ test('questions: collab 함순이 and skins get their own questions; 특수 쁘�
     assert.ok(q.C.items.every((it) => it.kind === 'ship' && collab.has(it.faction)));
     assert.ok(q.K.items.every((it) => it.kind === 'skin' && collab.has(it.faction)));
     for (const k of ['U', 'M', 'S', 'L', 'P', 'N', 'F']) assert.ok(q[k].items.every((it) => !collab.has(it.faction)), k);
-    // The game's 특수 쁘띠모션 skins (tag 7), e.g. 클레오파트라 and 아로망슈, were in 일반 under the old label.
     const plus = q.P.items.filter((it) => tier(it) === '특수 쁘띠모션').map((it) => it.char);
     assert.equal(plus.length, 12);
     assert.ok(plus.includes('클레오파트라') && plus.includes('아로망슈'));
@@ -156,8 +148,6 @@ test('groupTimeline: months keyed by year, 25년 12월 apart from 26년 12월', 
     assert.ok(day.events.length > 0);
 });
 
-// Results: a hand-made totals object over the real snapshot (the committed results file changes on
-// every refresh, so tests never read it).
 const RES = {
     responses: 10,
     questions: {

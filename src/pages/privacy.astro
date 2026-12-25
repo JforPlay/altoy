@@ -46,12 +46,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </Layout>
 
 <style is:global>
-    /* Body styling only applies when /privacy/ is rendered (this file is the
-       only one that loads this CSS). Gives the page a theme-aware background
-       so dark mode doesn't leave dark text on a white canvas.
-
-       Target html AND body with explicit background-color (not shorthand) so
-       the rule is robust against whatever cascades in on other pages. */
+    /* Only /privacy/ loads this CSS. html AND body both take an explicit theme-aware background-color, or
+       dark mode leaves dark text on a white canvas. */
     html,
     body {
         background-color: var(--bg-gradient-start);

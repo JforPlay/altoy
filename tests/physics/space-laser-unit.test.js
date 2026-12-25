@@ -10,7 +10,7 @@ function step(unit) {
 
 // cld_box JS indices: [0] radius, [2] thickness.
 const BULLET_AIM = {
-  cld_box: [6, 99, 2],            // radius 6, thickness 2 ([1] is ignored)
+  cld_box: [6, 99, 2],
   hit_type: { interval: 0.1 },
   extra_param: { aim_time: 0.07, attack_time: 0.1 },   // ~2 ticks alert, ~3 attack
 };
@@ -38,11 +38,9 @@ test('SpaceLaserUnit: with aim_time, DoAttack emits an ALERT column with the cyl
 test('SpaceLaserUnit: alert hands off to attack at aim_time, then cools down at attack_time', () => {
   const sl = makeSL(BULLET_AIM);
   sl.DoAttack();
-  // aim_time 0.07: alert active ticks 1(0.033),2(0.067) then expires on tick 3 -> attack spawns.
   step(sl); assert.equal(sl.getColumns()[0].stage, 'alert');
   step(sl); assert.equal(sl.getColumns()[0].stage, 'alert');
   step(sl); assert.equal(sl.getColumns()[0].stage, 'attack', 'handed off at aim_time');
-  // attack_time 0.1 from spawn-of-attack: ~3 more ticks then cooldown.
   let guard = 0;
   while (!sl.finished && guard < 50) { step(sl); guard++; }
   assert.equal(sl.finished, true);

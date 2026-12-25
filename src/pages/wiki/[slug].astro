@@ -1,17 +1,10 @@
 ---
-/**
- * /wiki/<slug> — one wiki article per PAGE_CATALOG page (plus HOME).
- * Markdown is staged into src/wiki-content/ by dev/wiki/build-demo.mjs and
- * rendered at build time; slug = catalog KEY lowercased with dashes.
- */
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/wiki/wiki.style.css';
 import { NAV_STRUCTURE, PAGE_BY_KEY } from '../../../public/js/pages.catalog.js';
 
 const slugOf = (key) => key.toLowerCase().replace(/_/g, '-');
 
-// Reading order for prev/next: HOME, then mega-menu order. Direct-link nav
-// entries (설명서/WIKI itself) carry no doc, so only column keys participate.
 const ORDER = ['HOME', ...NAV_STRUCTURE.flatMap((m) => m.columns?.flatMap((c) => c.keys) ?? [])];
 
 export async function getStaticPaths() {

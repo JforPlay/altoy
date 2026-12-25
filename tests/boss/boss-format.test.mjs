@@ -1,13 +1,3 @@
-/**
- * boss-format.test.mjs
- * Pure formatting contract for the boss viewer (public/js/boss-format.js).
- *
- * Guards the rules that are easy to get silently wrong: portrait resolution falls
- * back from skin_qicon to boss_qicon (241 of 379 identities reuse an already
- * published shipgirl asset), a per-appearance armor override beats the identity
- * default (the processor emits one only where they disagree), and Operation Siren
- * rows are never treated as having usable stats.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -75,8 +65,8 @@ test('sortAppearances is descending by level and does not mutate its input', () 
 });
 
 test('sortAppearances orders META tiers numerically, not alphabetically', () => {
-    // The bug this guards: localeCompare put T10/T11 before T2. META rows carry
-    // no level, so the tier label is the only thing left to order by.
+    // localeCompare puts T10/T11 before T2. META rows carry no level, so the tier label is the only thing
+    // left to order by.
     const tiers = [1, 2, 10, 11, 15, 3].map((t) => ({ src: 'meta', where: `T${t}` }));
     assert.deepEqual(
         sortAppearances(tiers).map((a) => a.where),
@@ -85,7 +75,6 @@ test('sortAppearances orders META tiers numerically, not alphabetically', () => 
 });
 
 test('sortAppearances groups sources in chip order regardless of level', () => {
-    // A high-level event row must not jump above a low-level 일반해역 row.
     const apps = [
         { src: 'meta', where: 'T1' },
         { src: 'event', lv: 120, where: 'B2', ev: '어떤 이벤트' },
@@ -148,8 +137,8 @@ test('groupDetail tolerates missing lists', () => {
 });
 
 test('parseSkillText flags <color> spans without carrying the hex through', () => {
-    // The value is deliberately dropped: one hex is used across all 82
-    // descriptions and it means emphasis, so the sheet picks a themed colour.
+    // The value is deliberately dropped: one hex is used across all descriptions and it means emphasis, so
+    // the sheet picks a themed colour.
     const segs = parseSkillText('실드가 <color=#92fc63>60%</color> 회복된다.');
     assert.deepEqual(segs, [
         { text: '실드가 ', em: false },

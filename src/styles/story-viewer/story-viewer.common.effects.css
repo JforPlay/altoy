@@ -1,17 +1,4 @@
-/* =============================================================================
-   story-viewer.common.effects.css
-   Part of the story-viewer.common style split (formerly story-viewer.common.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* =============================================================================
-   6. EFFECTS & ANIMATIONS
-============================================================================= */
-
-/* --- Full-screen Effects --- */
 .shake {
-  /* Amplitude, per-cycle duration, and iteration count all come from the
-     engine via inline --shake-* vars (set from line.shake = {number, speed,
-     y}). Defaults cover the case where .shake is added without them. */
   --shake-x: 10px;
   --shake-y: 0px;
   --shake-duration: 440ms;
@@ -19,10 +6,6 @@
   animation: story-shake-dynamic var(--shake-duration) ease-in-out var(--shake-iterations) both;
 }
 
-/* Dialog-box horizontal shake driven by line.dialogShake. A smooth symmetric
-   back-and-forth pan — matches the game's TweenMovex(dialogueWin, x, origX,
-   speed, delay, number). Amplitude / duration / iterations come from inline
-   --dialog-shake-* vars set by the engine. */
 .dialog-shake {
   --dialog-shake-x: 10px;
   --dialog-shake-duration: 100ms;
@@ -38,9 +21,6 @@
   100% { transform: translateX(0); }
 }
 
-/* Painting/portrait shake driven by line.action[].type="shake".
-   Supports both X and Y axes. In the game this is a LeanTween ping-pong
-   move on the character painting element. */
 .painting-shake {
   --painting-shake-x: 0px;
   --painting-shake-y: 0px;
@@ -57,7 +37,6 @@
   100% { transform: translate(0, 0); }
 }
 
-/* Step-level flashout/flashin curtain. One overlay, animated via JS. */
 .story-flash-overlay {
   position: fixed;
   inset: 0;
@@ -67,9 +46,7 @@
   background-color: rgb(0, 0, 0);
 }
 
-/* Color blink overlay for line.flashN — distinct from the flashout/flashin
-   curtain so color flashes don't collide with scene transitions. Lower
-   z-index than story-flash-overlay so the curtain can dominate. */
+/* Lower z-index than .story-flash-overlay so the curtain can dominate. */
 .story-flashn-overlay {
   position: fixed;
   inset: 0;
@@ -79,10 +56,8 @@
   background-color: rgba(255, 255, 255, 0);
 }
 
-/* line.oldPhoto sepia tint — game overlays Color(0.62, 0.58, 0.14, 0.36)
-   on the scene for flashbacks (storyplayer.lua:1157-1169). Sits above the
-   bg (0) and paintings (1), below the dialogue UI. Color set inline when
-   the step carries a custom RGBA. */
+/* The game overlays Color(0.62, 0.58, 0.14, 0.36) (storyplayer.lua:1157-1169). Above the bg and paintings,
+   below the dialogue UI. */
 .story-oldphoto-overlay {
   position: absolute;
   inset: 0;
@@ -91,11 +66,7 @@
   background-color: rgba(158, 148, 36, 0.36);
 }
 
-/* --- Keyframe Animations --- */
-/* Story-viewer uses a dynamic shake keyframe that reads amplitude from CSS
-   custom properties (--shake-x / --shake-y) so each story effect can set its
-   own intensity. The global @keyframes shake in theme.css is kept for other
-   pages that rely on its fixed-amplitude behavior. */
+/* Not the global @keyframes shake (theme.css): its amplitude is fixed. */
 @keyframes story-shake-dynamic {
   0%, 100% { transform: translate3d(0, 0, 0); }
   15%, 85% { transform: translate3d(calc(var(--shake-x) * -0.12), calc(var(--shake-y) * -0.12), 0); }

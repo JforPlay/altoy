@@ -1,10 +1,3 @@
-/* =============================================================================
-   sim.common.weapon.css
-   Part of the sim.common style split (formerly sim.common.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ===== WEAPON INFO CARDS ===== */
-
 .weapon-card {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
@@ -37,15 +30,11 @@
   font-family: monospace;
 }
 
-/* Ammo type badge — canonical .badge base SHAPE + a color-only local rule:
-   the fill is a dynamic, non-semantic functional color set inline by JS
-   (var(--ammo-color-N) / a rarity color via .style.background), so it keeps
-   #fff text here rather than routing through a semantic --badge modifier. */
+/* The fill is set inline by JS (var(--ammo-color-N) or a rarity color), so the text stays #fff. */
 .ammo-badge {
   color: #fff;
 }
 
-/* Placeholder ammo type colors — update with game-accurate values when available */
 :root {
   --ammo-color-1: #4a90d9;   /* 철갑탄 AP — blue */
   --ammo-color-2: #e05555;   /* 고폭탄 HE — red */
@@ -74,7 +63,6 @@ body.dark-mode {
   --ammo-color-11: #8ea3ef;
 }
 
-/* Weapon stats grid */
 .weapon-stats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -103,7 +91,6 @@ body.dark-mode {
   font-variant-numeric: tabular-nums;
 }
 
-/* Armor modifiers row */
 .armor-row {
   grid-column: 1 / -1;
   display: flex;
@@ -130,7 +117,6 @@ body.dark-mode {
   font-weight: 400;
 }
 
-/* Barrage breakdown rows (inline; replaces the old <details>) */
 .barrage-rows {
   margin-top: var(--spacing-sm);
   padding-top: var(--spacing-sm);
@@ -161,7 +147,6 @@ body.dark-mode {
   color: var(--primary-color);
 }
 
-/* Muted secondary value (raw reload_max beside the cooldown) */
 .stat-sub {
   margin-left: 6px;
   font-size: 0.7rem;

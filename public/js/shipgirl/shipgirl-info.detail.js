@@ -1,10 +1,3 @@
-/**
- * shipgirl-info.detail.js
- * Detail panel rendering for the shipgirl info page: header, stat calculator, skills, SP weapon, gifts.
- * Part of the shipgirl-info module group (info + data + detail + maps).
- * State is shared via a ref passed to setup() from shipgirl-info.js.
- */
-
 import { createImg, IMG_FALLBACKS, showToast, resolveUrl, showElement, hideElement, escapeHtml, DATA_FOR_TOY_BASE } from '../utils.js';
 import { setupTooltipToggles } from '../global.script.js';
 import {
@@ -33,7 +26,6 @@ import { LIMIT_BREAK_NAMES, limitBreakSteps, statTableKey } from '../ship-stat-t
 
 'use strict';
 
-// ===== Constants =====
 const FAVORABILITY_BONUSES = {
     'other': 1.0,
     'friendly': 1.01,
@@ -49,11 +41,6 @@ const ARMOR_TYPES = {
     3: '중장갑'
 };
 
-/**
- * Format a construction timer string ("HH:MM:SS") for display, always keeping
- * the full hour:minute:second form with zero-padded fields so every build reads
- * consistently (e.g. "00:23:00", "01:05:00"). Returns '' when absent.
- */
 function formatBuildTime(timer) {
     if (!timer || typeof timer !== 'string' || timer === '00:00:00') return '';
     const parts = timer.split(':');
@@ -61,20 +48,15 @@ function formatBuildTime(timer) {
     return parts.map((p) => String(p).padStart(2, '0')).join(':');
 }
 
-// ===== State Reference =====
 let state;
 
-/** The current ship's retrofit_map nodes; null until loaded (or when absent). */
 let retrofitNodes = null;
 
-/** Totals on screen, so a 개조 switch can mark just the numbers it moved. */
 let shownTotals = {};
 
 export function setup(stateRef) {
     state = stateRef;
 
-    // #detailContent is static markup; its innerHTML is rebuilt per ship, but
-    // delegation on the container itself survives every re-render.
     document.getElementById('detailContent').addEventListener('click', (e) => {
         const mapsBtn = e.target.closest('[data-action="show-maps"]');
         if (mapsBtn) {
@@ -89,20 +71,7 @@ export function setup(stateRef) {
     });
 }
 
-// ===== Detail View Entry =====
-
-/**
- * Show the detail view for a ship by name.
- * Waits for full data to load if needed, sets initial state (level 100, love affinity, max LB),
- * then delegates to renderDetailView.
- */
 export async function showDetailView(shipName, gid) {
-    // Full ship details and skill assets are independent, so start both groups
-    // together on first use instead of turning the lazy boundary into a serial
-    // interaction delay.
-    // Toggle via showElement/hideElement, NOT style.display: init() hides #loading
-    // with the `.hidden` class, whose `display: none !important` outranks an
-    // inline style — so the spinner never rendered for R11's 5.5 MB first-use load.
     showElement(state.elements.loading);
     const route = location.search;
     try {
@@ -125,9 +94,6 @@ export async function showDetailView(shipName, gid) {
     // Back, or another ship, during the first load: that route draws itself.
     if (location.search !== route) return;
 
-    // Prefer the stable gid (exact); fall back to the name (exact → roman-numeral
-    // normalized, never fuzzy). Links across pages carry ?gid= so spelling drift
-    // can't dead-end or mis-target. See shipgirl-info.resolve.js / reference_gid_linking.
     const ship = resolveShip(state.fullShipData, { gid, name: shipName });
 
     if (!ship) {
@@ -141,8 +107,6 @@ export async function showDetailView(shipName, gid) {
     state.currentFavorability = 'love';
     state.currentEnhancement = 'complete';
 
-    // Opens at the max state: 한계돌파 3 with 개조 on. The dropdown is her own ladder
-    // only — the 改 table is reached through the switch (shipgirl-info.stats.js).
     state.currentLimitBreak = statTableKey(ship, false);
     state.currentRetrofit = true;
     state.currentRetrofitRear = false;
@@ -154,14 +118,10 @@ export async function showDetailView(shipName, gid) {
 
     renderDetailView(ship);
 
-    // Update prev/next navigation buttons
     if (state.updateNavButtons) state.updateNavButtons();
 
-    // Reset scroll position to top
     window.scrollTo(0, 0);
 }
-
-// ===== Detail View Rendering =====
 
 function renderDetailView(ship) {
     const nationalityInfo = state.nationalityData[String(ship.nationality)] || {
@@ -197,14 +157,9 @@ function renderDetailView(ship) {
     }
 }
 
-/**
- * Render the top info card: ship image, basic metadata, retrofit badge, and drop sources.
- */
 function renderDetailHeader(ship, nationalityInfo) {
     const hasRetrofit = ship.retrofit && ship.retrofit.id;
 
-    // 진영 tile leads with the faction flag image when available; the other tiles
-    // use Font Awesome glyphs (matching the main-page header's icon language).
     const nationalityIcon = nationalityInfo.image
         ? `<span class="info-tile-icon"><img src="${nationalityInfo.image}" alt="${nationalityInfo.code}"></span>`
         : `<span class="info-tile-icon"><i class="fas fa-flag" aria-hidden="true"></i></span>`;
@@ -212,9 +167,6 @@ function renderDetailHeader(ship, nationalityInfo) {
 
     const buildTime = formatBuildTime(ship.timer);
 
-    // Link by stable ship-group id (name kept for readable/shareable URLs). The skin
-    // viewer resolves gid first, so spelling drift across data sources (e.g. base
-    // 아드미럴 히퍼 vs canonical 아드미랄 히퍼) can't redirect to the wrong ·META unit.
     const skinViewerHref = resolveUrl(
         `skin/skin-detail-viewer/?character=${encodeURIComponent(ship.name)}&skin=${encodeURIComponent(ship.name)}${ship.gid != null ? `&gid=${encodeURIComponent(ship.gid)}` : ''}`
     );
@@ -282,10 +234,6 @@ function renderDetailHeader(ship, nationalityInfo) {
     `;
 }
 
-/**
- * 실제 드랍 정보: routes from collected data (build pools, stage drops, archives,
- * MrLar source codes) — the tooltip above is frozen at the ship's debut.
- */
 function renderAcquisitionSection(ship) {
     const routes = acquisitionRoutes(ship, state.archiveDropEntries?.[String(ship.gid)]);
     const mapsButton = `
@@ -306,12 +254,6 @@ function renderAcquisitionSection(ship) {
     `;
 }
 
-/**
- * 함대 기술: what this ship feeds into fleet tech — 진영 기술 points (보유 / 풀돌 /
- * Lv120, the tracker card's labels and order) and the 함종 기술 stat bonus her
- * 입수 / 120렙 grants to the listed hull types. Ships worth no points (부린, 꼬마,
- * μ장비…) get no card, and 실제 드랍 정보 then spans the row alone.
- */
 function renderFleetTechSection(ship) {
     const rec = state.shipGroupData?.[String(ship.gid)];
     if (!rec) return '';
@@ -381,7 +323,6 @@ function renderGiftSection(ship) {
 function renderStatsSection(ship) {
     const steps = limitBreakSteps(ship);
     const ladder = steps.filter(({ key }) => isOwnRung(ship, key));
-    // Only the 안샨-class has two 改 forms, 전열 and 후열.
     const hasRear = steps.length - ladder.length === 2;
     const retrofitControls = ship.retrofit?.id ? `
                     <div class="control-group">
@@ -468,19 +409,9 @@ function renderStatsSection(ship) {
 function renderSkillSection(ship) {
     if (!ship.skill || Object.keys(ship.skill).length === 0) return '';
 
-    // Two retrofit data patterns coexist in ship_info_data.json:
-    //   A) ship.skill entries with requirement === 'Retrofit' — post-retrofit versions
-    //      of base/LB skills (e.g. 안샨's 15210 replaces 11040 after retrofit).
-    //   B) ship.retrofit.skill_id — an EXTRA retrofit-only skill that's not in
-    //      ship.skill at all (e.g. 캐신's 2001).
-    // Old logic dropped pattern A entirely; this rebuild includes both.
-    //
-    // The upstream source data ALSO injects a phantom into ship.skill: when a
-    // ship has a transform-based retrofit, the transform record's ID (e.g. 508
-    // for 캐신, which is NOT a real skill_data_template ID) gets written into
-    // ship.skill[transformId] with requirement='Retrofit'. The WSL processor
-    // resolves it into ship.retrofit.skill_id but doesn't strip the phantom.
-    // Filter it out here so it doesn't render as "스킬 508 / 정보 없음".
+    // Retrofit skills come two ways: `ship.skill` entries with requirement 'Retrofit' (new versions of base
+    // skills, 안샨's 15210) and `ship.retrofit.skill_id` (an extra skill not in ship.skill, 캐신's 2001).
+    // The data also writes the transform id (508 for 캐신, not a real skill id) into ship.skill; filter it out.
     const phantomTransformId =
         ship.retrofit?.skill &&
         ship.retrofit?.skill_id &&
@@ -508,8 +439,6 @@ function renderSkillSection(ship) {
         });
     }
 
-    // Group retrofit skills at the end so base/LB ordering stays intact.
-    // Array.prototype.sort is stable in all modern engines.
     allSkills.sort((a, b) => Number(a.isRetrofit) - Number(b.isRetrofit));
 
     if (allSkills.length === 0) return '';
@@ -558,17 +487,7 @@ function renderSkillSection(ship) {
     `;
 }
 
-/**
- * Verification rows beneath a skill description: what the engine's buff graph
- * actually applies, derived in the pipeline and labelled in skill-tags.js.
- *
- * They sit next to the KR text on purpose. 센토's 제공권 확보 + claims
- * "받는 피해량이 상승" while the engine raises damage DEALT — the reader can
- * only catch that if both are visible at once.
- *
- * Every value here comes from generated data, so nothing is escaped: labels are
- * module constants and values are numbers formatted by skill-tags.js.
- */
+/** Nothing is escaped here: labels are module constants and values are numbers formatted by skill-tags.js. */
 function renderSkillTagRows(skillId, isBarrage) {
     const rows = getSkillTagRows(skillId, isBarrage);
     if (isEmptyTagRows(rows)) return '';
@@ -578,9 +497,6 @@ function renderSkillTagRows(skillId, isBarrage) {
         parts.push(`<div class="skill-tag-row">${rows.tags
             .map(t => `<span class="badge badge--info">${t}</span>`).join('')}</div>`);
     }
-    // One row per recipient. The leading label is what makes the list legible:
-    // 114010 sends three effects to three different fleet slices, and a flat
-    // list plus a combined 대상 row cannot say which goes where.
     for (const group of rows.groups) {
         const chips = group.effects.map(e => `
             <span class="skill-effect skill-effect--${e.direction}">
@@ -590,8 +506,6 @@ function renderSkillTagRows(skillId, isBarrage) {
             </span>`).join('');
         const tags = group.tags
             .map(t => `<span class="badge badge--info">${t}</span>`).join('');
-        // A barrage payload can be a dice roll (1% on some ignite effects), so the
-        // chance sits beside the recipient it qualifies rather than under the skill.
         const chance = group.chance
             ? `<span class="skill-tag-chance">${group.chance}</span>` : '';
         parts.push(`<div class="skill-tag-row skill-tag-group skill-tag-group--${group.side}">
@@ -606,9 +520,6 @@ function renderSkillTagRows(skillId, isBarrage) {
         parts.push(`<div class="skill-tag-row skill-tag-row--meta">
             <span class="skill-tag-key">조건</span>${rows.conditions.join(' · ')}</div>`);
     }
-    // Never let a partial list read as a complete one. Effects and conditions
-    // are worded apart: most markers are condition-only, and calling those
-    // "missing effects" would misdescribe the rows above them.
     const notes = [];
     if (rows.hiddenEffects > 0) notes.push(`일부 효과 미표시 (${rows.hiddenEffects}개)`);
     if (rows.hiddenConditions > 0) notes.push(`추가 발동 조건 있음 (${rows.hiddenConditions}개)`);
@@ -743,48 +654,32 @@ export function setupDetailEventListeners() {
         updateStats({ mark: true });
     });
 
-    // Reinitialize tooltip functionality for dynamically loaded content
     if (typeof setupTooltipToggles === 'function') {
         setupTooltipToggles();
     }
 }
 
-// ===== Gift & Stats Sections =====
-
-/**
- * Generate icon chips for the gift preference display.
- * Gift IDs 180001–180009; liked = all gifts NOT in the disliked set.
- * The 'type' parameter controls which set is rendered, not which icons are "liked".
- */
 function generateGiftIcons(dislikedGifts, type) {
-    // IDs run from 180001 to 180009
     const allGiftIds = Array.from({ length: 9 }, (_, i) => 180001 + i);
     const dislikedSet = new Set(dislikedGifts || []);
     const baseUrl = `${DATA_FOR_TOY_BASE}/props/`;
 
     let targetGiftIds;
 
-    // Determine which set of gifts to display based on the 'type' parameter
     if (type === 'liked') {
-        // Liked gifts are all gifts that are NOT in the disliked set
         targetGiftIds = allGiftIds.filter(id => !dislikedSet.has(id));
-    } else { // type === 'disliked'
-        // Disliked gifts are simply the ones provided in the list
+    } else {
         targetGiftIds = [...dislikedSet];
     }
 
-    // If there are no gifts in the target list, display a message
     if (targetGiftIds.length === 0) {
         return '<span class="no-gifts" style="color: var(--text-secondary);">없음</span>';
     }
 
-    // Generate the HTML for each gift icon
     return targetGiftIds.map(giftId => {
-        // Extract the last two digits from the ID to build the filename (e.g., 180005 -> 05)
         const fileNumber = String(giftId).slice(-2);
         const imageUrl = `${baseUrl}gift${fileNumber}.webp`;
 
-        // Return the HTML for a single gift icon, now using an <img> tag
         return `
             <div class="gift-icon ${type}" data-gift-id="${giftId}">
                 <img src="${imageUrl}" alt="Gift ${fileNumber}" title="선물 ID: ${giftId}" style="width: 100%; height: 100%;">
@@ -793,17 +688,11 @@ function generateGiftIcons(dislikedGifts, type) {
     }).join('');
 }
 
-/** True for a key on the ship's own 한계돌파 ladder, false for a 改 table. */
 function isOwnRung(ship, key) {
     const rung = Number(key) - ship.sid;
     return rung >= 0 && rung < LIMIT_BREAK_NAMES.length;
 }
 
-/**
- * Recompute and re-render all stat cells from the current controls.
- * The math and the 개조 node gating live in shipgirl-info.stats.js.
- * @param {{mark?: boolean}} [opts] highlight the totals this change moved
- */
 function updateStats({ mark = false } = {}) {
     const ship = state.currentShip;
     const statsGrid = document.getElementById('statsGrid');
@@ -858,7 +747,6 @@ function updateStats({ mark = false } = {}) {
     if (reach) renderRetrofitState(ship, reach);
 }
 
-/** The switch's own text, the 형태 select's lock, and the line saying what is applied. */
 function renderRetrofitState(ship, reach) {
     const on = state.currentRetrofit;
     document.querySelector('.retrofit-switch-text').textContent = on ? '적용' : '미적용';

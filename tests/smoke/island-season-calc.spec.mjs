@@ -1,4 +1,3 @@
-/** Season calculator: typing a quantity must not lose the field, and must move the pass bar. */
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
 import { seedFuse } from './helpers.mjs';
@@ -24,7 +23,7 @@ test('순수익 in the calculator is the number the 자원 tab shows', async ({ 
     await page.addInitScript(() => localStorage.setItem('island-active-tab', 'season-calc'));
     await page.goto(PAGE_CATALOG.find(({ key }) => key === 'ISLAND').path, { waitUntil: 'domcontentloaded' });
 
-    // 매화 향낭: its 매화 are only gathered, the case the two tabs used to disagree on.
+    // 매화 향낭 is the fixture because its 매화 are only gathered.
     const card = page.locator('.calc-item-card', { hasText: '매화 향낭' });
     const net = (await card.locator('.calc-net-gain-value').first().innerText()).trim();
     expect(net).toMatch(/^[+-]\d/);

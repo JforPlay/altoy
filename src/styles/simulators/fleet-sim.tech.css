@@ -1,11 +1,3 @@
-/**
- * 함종 기술 override modal (opened from the drawer's 함대 기술 row).
- * Shell/scroll styling comes from Modal.astro + .scroll-styled; this file only
- * owns the grid and the "this cell is hand-set" affordance.
- */
-
-/* Pinned hint + footer with the grid scrolling between them; the dialog itself
-   stays at Modal.astro's max-height. */
 #techOverrideModal .c-modal-dialog {
     display: flex;
     flex-direction: column;
@@ -87,9 +79,7 @@
     text-align: right;
 }
 
-/* A hand-set cell must be findable at a glance — that is the whole reason the
-   override is per cell rather than per table. Border + weight, never colour
-   alone. */
+/* Border + weight, never colour alone. */
 .tech-cell.is-override {
     border-color: var(--accent-blue);
 }

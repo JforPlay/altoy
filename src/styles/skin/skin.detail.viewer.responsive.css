@@ -1,13 +1,4 @@
-/* =============================================================================
-   skin.detail.viewer.responsive.css
-   Consumed by src/pages/shipgirl/cn-preview.astro ONLY since the 2026-09-21 console renewal; skin-detail-viewer.astro no longer imports it.
-   Part of the skin.detail.viewer style split (formerly skin.detail.viewer.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* --- Responsive Styles ---
-   The title / <select> / 랜덤 필터 / 설명 패널 breakpoints that used to open this
-   block went with their base rules in the 2026-09-22 checkup: cn-preview is this
-   sheet's only consumer and renders none of those elements. */
+/* Imported by cn-preview.astro only; skin-detail-viewer.astro does not use this sheet. */
 @media (max-width: 768px) {
   .voice-line-table {
     display: block;
@@ -19,8 +10,6 @@
     gap: var(--spacing-sm);
   }
 
-  /* Larger touch target on mobile — bump the .btn size knobs (stays square via
-     .btn-icon's aspect-ratio, so no width/height override needed). */
   .play-voice-btn {
     --btn-pad-y: 0.6rem;
     --btn-font-size: 1rem;

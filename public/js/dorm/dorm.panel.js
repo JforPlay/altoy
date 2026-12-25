@@ -1,9 +1,3 @@
-/**
- * dorm.panel.js
- * Left-side furniture panel for the dorm simulator: theme accordion,
- * furniture icon grid, hover info, search, and placement selection.
- * Part of the dorm module group (viewer + data + grid + panel).
- */
 import { debounce, hideElement, showElement } from '../utils.js';
 import { getFurniture, getThemesSorted, searchFurniture, getFurnitureIconUrl, getThemeIconUrl } from './dorm.data.js';
 
@@ -11,22 +5,15 @@ let state;
 const themeBySection = new WeakMap();
 const HOVER_PLACEHOLDER = '가구에 마우스를 올려보세요';
 
-/** Receive the shared state reference from dorm.viewer.js. */
 export function setup(stateRef) {
     state = stateRef;
 }
 
-/**
- * Initialize the panel after data is loaded.
- * Renders all theme sections and wires search and toggle behavior.
- */
 export function init() {
     renderThemes();
     setupSearch();
     setupPanelToggle();
 }
-
-// ===== Rendering =====
 
 function isPlaceable(f) {
     return f && f.type !== 1 && f.type !== 4 &&
@@ -191,8 +178,6 @@ function createFurnitureIcon(furniture) {
     return wrapper;
 }
 
-// ===== Theme Accordion =====
-
 function toggleTheme(section) {
     const expanded = !section.classList.contains('expanded');
     setThemeExpanded(section, expanded);
@@ -207,8 +192,6 @@ function setThemeExpanded(section, expanded) {
     header?.setAttribute('aria-expanded', expanded ? 'true' : 'false');
     if (grid) grid.hidden = !expanded;
 }
-
-// ===== Hover Info =====
 
 function showHoverInfo(furniture) {
     const info = state.elements.hoverInfo;
@@ -229,8 +212,6 @@ function clearHoverInfo() {
     placeholder.textContent = HOVER_PLACEHOLDER;
     state.elements.hoverInfo.replaceChildren(placeholder);
 }
-
-// ===== Search =====
 
 function setupSearch() {
     const input = state.elements.furnitureSearch;
@@ -263,7 +244,6 @@ function filterBySearch(query) {
             }
         }
 
-        // Hide empty themes, expand themes with matches
         if (matchIds !== null && shouldShow) {
             visibleSections++;
             setThemeExpanded(section, true);
@@ -284,24 +264,16 @@ function updateSearchEmptyState(isEmpty) {
     }
 }
 
-// ===== Placement Selection (click-to-place, touch fallback) =====
-
-/** Also called when the grid ends placement mode itself (Escape). */
 export function clearPlacementHighlight() {
     const prev = state.elements.themeList.querySelector('.furniture-icon-wrapper.selected');
     prev?.classList.remove('selected');
     prev?.setAttribute('aria-pressed', 'false');
 }
 
-/**
- * Toggle click-to-place mode for a furniture item.
- * Clicking the same item again deselects and cancels placement mode.
- */
 function selectForPlacement(furnitureId) {
     clearPlacementHighlight();
 
     if (state.selectedFurnitureId === furnitureId) {
-        // Deselect
         state.selectedFurnitureId = null;
         if (state.onPlacementCancel) state.onPlacementCancel();
         return;
@@ -317,8 +289,6 @@ function selectForPlacement(furnitureId) {
     }
     if (state.onPlacementSelect) state.onPlacementSelect(furnitureId);
 }
-
-// ===== Mobile Panel Toggle =====
 
 function setupPanelToggle() {
     const toggleBtn = state.elements.btnTogglePanel;

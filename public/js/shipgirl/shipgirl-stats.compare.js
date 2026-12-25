@@ -1,11 +1,5 @@
 'use strict';
 
-/**
- * shipgirl-stats.compare.js
- * Floating compare bar and side-by-side comparison modal for ship combat stats
- * and skin counts. Shared state is injected via setup(stateRef).
- */
-
 import { IMG_FALLBACKS, createImgElement, openModal, setupModal, sanitizeClassToken, shipIconUrl } from '../utils.js';
 import {
     ALL_STATS,
@@ -25,12 +19,6 @@ export function setup(stateRef) {
     });
 }
 
-// ===== Compare Bar =====
-
-/**
- * Refresh the floating compare bar with the current compareList.
- * Shows/hides the bar and rebuilds ship name + icon entries.
- */
 export function updateCompareBar() {
     const bar = document.getElementById('compareBar');
     const itemsEl = document.getElementById('compareBarItems');
@@ -63,12 +51,6 @@ export function updateCompareBar() {
     itemsEl.replaceChildren(fragment);
 }
 
-// ===== Compare Modal =====
-
-/**
- * Open the comparison modal, rendering either combat stats or skin counts
- * depending on the active tab.
- */
 export function openCompareModal() {
     if (state.compareList.length < 2) return;
     if (state.activeTab === 'skin' && !state.skinDataReady) return;
@@ -95,8 +77,6 @@ export function openCompareModal() {
 
     openModal('compareModal');
 }
-
-// ===== Combat Compare =====
 
 function renderCombatCompare(entries, colClass) {
     const fragment = document.createDocumentFragment();
@@ -133,8 +113,6 @@ function renderCombatCompare(entries, colClass) {
 
     return fragment;
 }
-
-// ===== Skin Compare =====
 
 function renderSkinCompare(entries, colClass) {
     const fragment = document.createDocumentFragment();
@@ -182,8 +160,6 @@ function renderSkinCompare(entries, colClass) {
 
     return fragment;
 }
-
-// ===== Helpers =====
 
 function createCompareGrid(entries, colClass) {
     const grid = document.createElement('div');
@@ -239,8 +215,6 @@ function createStatRow(label, cells, colClass) {
 function getGlobalMax(stat, type) {
     let max = 0;
     for (const entry of state.shipStats) {
-        // entry.skin stays null until the skin tab loads its data (see
-        // shipgirl-stats.data.js ensureSkinData).
         const val = type === 'combat' ? (entry.combat[stat] || 0) : (entry.skin?.[stat] || 0);
         if (val > max) max = val;
     }

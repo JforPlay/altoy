@@ -1,15 +1,5 @@
-/**
- * faction-filter.js
- * Shared 진영 필터 dropdown (filter button + checkbox panel) for story index
- * pages (main-storyline / main-story / event-story). Owns panel rendering,
- * open/close + outside-click dismissal, the 전체-vs-factions exclusivity
- * rules, and the selected-count badge; callers supply the option list and
- * react to selection via onChange. Styles:
- * src/styles/story-viewer/story-viewer.faction-filter.css.
- */
 import { hideElement, showElement } from '../utils.js';
 
-/** Nation id → KR faction name (mirrors the game's nation table). */
 export const FACTION_NAMES = {
     1: '이글 유니온',
     2: '로열 네이비',
@@ -25,17 +15,7 @@ export const FACTION_NAMES = {
     97: 'META',
 };
 
-/**
- * Render and wire a faction filter dropdown.
- * @param {object} cfg
- * @param {HTMLElement} cfg.button  toggle button (gets aria-expanded)
- * @param {HTMLElement} cfg.panel   dropdown container; checkboxes rendered here
- * @param {HTMLElement} [cfg.badge] selected-count badge (hidden at 0)
- * @param {Array<{value: string, label: string}>} cfg.options one checkbox each
- * @param {(selected: string[]) => void} cfg.onChange  [] = 전체 (no filtering)
- * @param {(open: boolean) => void} [cfg.onToggle] fires on panel show/hide
- * @returns {{ getSelected: () => string[], close: () => void }}
- */
+/** onChange gets the selected values; [] = 전체 (no filtering). */
 export function setupFactionFilter({ button, panel, badge = null, options, onChange, onToggle = null }) {
     panel.textContent = '';
 
@@ -85,7 +65,6 @@ export function setupFactionFilter({ button, panel, badge = null, options, onCha
         } else if (optionBoxes.some((cb) => cb.checked)) {
             allBox.checked = false;
         }
-        // Nothing checked at all → fall back to 전체.
         if (!allBox.checked && optionBoxes.every((cb) => !cb.checked)) allBox.checked = true;
 
         const selected = getSelected();

@@ -1,12 +1,3 @@
-/* =============================================================================
-   island.restaurant.controls.css
-   Part of the island.restaurant style split (formerly island.restaurant.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   2. CONTROLS (Rank Selector + Event Toggles)
-   ========================================================================== */
-
 .restaurant-controls {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -14,7 +5,6 @@
     margin-bottom: var(--island-spacing-lg);
 }
 
-/* Rank Selector */
 .rank-selector-container {
     background: var(--island-surface);
     border-radius: var(--island-radius-lg);
@@ -107,7 +97,6 @@
     color: var(--rank-color);
 }
 
-/* Event Toggles */
 .event-toggles-container {
     background: var(--island-surface);
     border-radius: var(--island-radius-lg);
@@ -207,10 +196,6 @@
     border-radius: var(--island-radius-sm);
 }
 
-/* ==========================================================================
-   2b. SHIPGIRL SELECTORS
-   ========================================================================== */
-
 .shipgirl-selector-container {
     background: var(--island-surface);
     border-radius: var(--island-radius-lg);
@@ -243,8 +228,6 @@
     color: var(--island-accent);
 }
 
-/* Gold-only: brand gradient exception — keeps its fill + the layout helper,
-   adopts the shared `.badge` base shape. */
 .gold-only-badge {
     background: linear-gradient(135deg, #ffd700, #ffed4e);
     color: #1a1d23;

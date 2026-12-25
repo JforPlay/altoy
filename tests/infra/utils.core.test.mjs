@@ -1,9 +1,3 @@
-/**
- * Tests for the pure / node-testable core of public/js/utils.js.
- * utils.js is side-effect-free on import (see CLAUDE.md), so it imports cleanly
- * in node; helpers that read browser globals at CALL time (window.location,
- * localStorage) are exercised against minimal stubs installed per-test.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -14,8 +8,6 @@ import {
     getStorageItem, setStorageItem, SYNCED_KEYS, DATA_VERSION,
     onThemeChange,
 } from '../../public/js/utils.js';
-
-// --- escaping ---
 
 test('escapeHtml escapes the full &<>\'" set', () => {
     assert.equal(escapeHtml(`<img src="x" onerror='a(&b)'>`),
@@ -33,8 +25,6 @@ test('sanitizeClassToken strips everything outside [A-Za-z0-9_-]', () => {
     assert.equal(sanitizeClassToken('x"><script>'), 'xscript');
     assert.equal(sanitizeClassToken(null), '');
 });
-
-// --- name normalization ---
 
 test('normalizeRomanNumerals converts ASCII numerals to Unicode', () => {
     assert.equal(normalizeRomanNumerals('울베스 II'), '울베스 Ⅱ');
@@ -55,14 +45,10 @@ test('normalizeRomanNumerals trims and passes falsy through', () => {
     assert.equal(normalizeRomanNumerals(null), null);
 });
 
-// --- rarity ---
-
 test('RARITY_TIERS_DESC is RARITY_ORDER sorted by rank', () => {
     const fromOrder = Object.entries(RARITY_ORDER).sort((a, b) => a[1] - b[1]).map(([k]) => k);
     assert.deepEqual(RARITY_TIERS_DESC, fromOrder);
 });
-
-// --- formatting ---
 
 test('formatTime renders deciseconds as h/m/s parts', () => {
     assert.equal(formatTime(0), '0s');
@@ -80,8 +66,6 @@ test('sanitizeFilename strips reserved chars, collapses whitespace, caps length'
     assert.equal(sanitizeFilename(null, 'fallback'), 'fallback');
 });
 
-// --- asset URLs ---
-
 test('dataForToyUrl joins onto the CDN base, tolerating leading slashes', () => {
     assert.equal(dataForToyUrl('memoryicon/akashi.webp'), `${DATA_FOR_TOY_BASE}/memoryicon/akashi.webp`);
     assert.equal(dataForToyUrl('//props/1.webp'), `${DATA_FOR_TOY_BASE}/props/1.webp`);
@@ -94,8 +78,6 @@ test('getItemIconUrl resolves bare ids, Domain/id paths, and falsy refs', () => 
     assert.equal(getItemIconUrl(''), '');
     assert.equal(getItemIconUrl(null), '');
 });
-
-// --- base path (window.location stubbed) ---
 
 test('getBasePath/resolveUrl handle the /altoy GitHub Pages base', (t) => {
     globalThis.window = { location: { pathname: '/altoy/skin/skin-list-viewer/' } };
@@ -115,8 +97,6 @@ test('getBasePath is empty off GitHub Pages', (t) => {
     assert.equal(getBasePath(), '');
     assert.equal(resolveUrl('data/x.json'), '/data/x.json');
 });
-
-// --- timing helpers (mock timers) ---
 
 test('debounce fires once after the wait, with the last args', (t) => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -140,8 +120,6 @@ test('throttle runs at most once per delay, with the first call\'s args', (t) =>
     t.mock.timers.tick(50);
     assert.deepEqual(calls, [1, 4]);
 });
-
-// --- storage (localStorage stubbed) ---
 
 function stubLocalStorage(t, { throwOnAccess = false } = {}) {
     const store = new Map();
@@ -184,13 +162,9 @@ test('setStorageItem flags Drive-sync dirty only for SYNCED_KEYS', (t) => {
     assert.ok(store.get('altoy:sync:localDirtyAt'));
 });
 
-// --- versioning ---
-
 test('DATA_VERSION is semver-shaped', () => {
     assert.match(DATA_VERSION, /^\d+\.\d+\.\d+$/);
 });
-
-// --- theme (MutationObserver + document.body stubbed) ---
 
 // Single test: onThemeChange's observer is created once per module instance,
 // so subscribe/filter/flip/unsubscribe are exercised in one sequence.

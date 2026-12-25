@@ -1,9 +1,3 @@
-/**
- * bgm-player.js
- * BGM player with a cover-flow album carousel, track list, and an animated canvas visualizer.
- * Album data comes from data/misc/bgm_data.json; audio and cover art are served from the JforPlay CDN.
- */
-
 import { IMG_FALLBACKS, createImgElement, debounce, fetchJSON, makeKeyboardActivatable, renderStatus, requireElements, DATA_FOR_TOY_BASE } from '../utils.js';
 import { createVisualizer } from './bgm.visualizer.js';
 
@@ -197,7 +191,6 @@ document.addEventListener('DOMContentLoaded', () => {
         setStatus(album.album_name || 'Unknown Album');
 
         if (tracks.length === 0) {
-            // Canonical empty state (status.css).
             renderStatus(trackListEl, 'No tracks found for this album.', 'empty');
             return;
         }
@@ -236,7 +229,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             trackItem.appendChild(trackButton);
             trackListEl.appendChild(trackItem);
-            // Scrolling the carousel rebuilds this list, so the mark is re-applied here.
             if (track === currentPlayingTrack) markPlayingTrack(trackItem);
         });
     }

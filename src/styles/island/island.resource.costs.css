@@ -1,12 +1,5 @@
-/* ==========================================================================
-   ISLAND RESOURCE — COST LEDGER
-
-   Rows are the metric, columns are the mode. Replaces the old
-   `.cost-comparison-grid` (two bordered columns of bordered rows that repeated
-   the same six labels and could not be compared across, because the values
-   never lined up). `.cost-item` / `.cost-amount` deliberately live in
-   island.technology.detail.css only — the two definitions used to collide.
-   ========================================================================== */
+/* `.cost-item` / `.cost-amount` live in island.technology.detail.css only: a second definition here would
+   collide. */
 
 .recipe-ledger-wrap {
     overflow-x: auto;
@@ -45,9 +38,6 @@
     white-space: nowrap;
 }
 
-/* Marks the 개발 자금 rows. A tinted glyph, not tinted text — the label keeps
-   its normal colour, so this is an accent on the row rather than a colour the
-   reader has to decode. */
 .recipe-ledger .ledger-icon {
     font-size: 1.0625rem;
     vertical-align: -4px;
@@ -69,7 +59,6 @@
     border-top: 1px solid var(--island-hair-2);
 }
 
-/* Sub-caption row introducing the 기타 재료 block inside the same table. */
 .recipe-ledger .ledger-group th {
     padding-top: 1rem;
     font-size: 0.6875rem;
@@ -86,7 +75,6 @@
     border-top: 0;
 }
 
-/* 순수익 sits below a rule — the other place colour is allowed on this screen. */
 .recipe-ledger tfoot th,
 .recipe-ledger tfoot td {
     border-top: 1px solid var(--island-hair);
@@ -114,7 +102,6 @@
     font-weight: 700;
 }
 
-/* Marks the faster/cheaper of the two mode columns on a given row. */
 .recipe-ledger td.is-lead {
     color: var(--island-text-primary);
 }

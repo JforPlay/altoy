@@ -1,10 +1,3 @@
-/**
- * data-integrity.test.mjs
- * Permanent safety net over the hand-maintained src/data/kr_event_timeline.json:
- * every 원본ID must resolve, every non-empty 날짜 must parse, and the two
- * deleted duration columns must stay deleted. Catches hand-edit typos in CI
- * before they ship as silently-standalone groups.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

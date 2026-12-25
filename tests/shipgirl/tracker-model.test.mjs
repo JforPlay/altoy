@@ -122,7 +122,6 @@ test('toggleStep: each button toggles what it shows', () => {
     assert.deepEqual(toggleStep(7, 5, '120'), { mask: 5, cap: 0 });
     assert.deepEqual(toggleStep(7, 5, 'get'), { mask: 0, cap: 0 });
     assert.deepEqual(toggleStep(0, 0, 'upgrade'), { mask: 5, cap: 0 });
-    // META / UR / 연구: Lv120 without 풀돌 survives every later step
     assert.deepEqual(toggleStep(7, 4, 'upgrade'), { mask: 3, cap: 4 });
     assert.deepEqual(toggleStep(3, 4, '125'), { mask: 3, cap: 5 });
     assert.deepEqual(toggleStep(3, 5, '125'), { mask: 3, cap: 4 });

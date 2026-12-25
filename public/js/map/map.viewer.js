@@ -1,11 +1,3 @@
-/**
- * map.viewer.js
- * Main entry point for the map viewer page.
- * Part of the map module group (viewer + data + detail + grid + compare).
- * Owns shared state and wires all sub-modules (data, grid, detail, compare).
- * Covers: tab switching, sidebar rendering, map selection, node overlay, search modal (ship + blueprint).
- */
-
 import { getUrlParam, setUrlParams, showElement, hideElement, openModal, closeModal, setupModal, shipgirlInfoUrl, debounce, createMaterialIcon, DATA_FOR_TOY_BASE, RARITY_ORDER, renderStatus, shipIconUrl } from '../utils.js';
 
 import { setup as setupData, loadLiteData, loadFullData, loadShipInfo, loadWorldTargetData, getWorldTargets, getChapterGroup } from './map.data.js';
@@ -13,7 +5,6 @@ import { setup as setupGrid, renderGrid, renderLegend, renderWorldGrid } from '.
 import { renderMapInfo, renderStats, renderNodeDetail, renderWorldStats, renderExplorationInfo, renderArchiveInfo } from './map.detail.js';
 import { setup as setupCompare, setupCompareModal, enterCompareMode, exitCompareMode, renderCompareModal } from './map.compare.js';
 
-// State
 const state = {
     liteData: null,
     fullData: null,
@@ -28,7 +19,6 @@ const state = {
 
 const VALID_TABS = new Set(['main', 'hard', 'event', 'archive', 'world']);
 
-// DOM refs
 let mapTabs, mapSidebar, mapContent, mapEmpty, mapLoading;
 let mapTitle, mapSubtitle, mapStats, mapGrid, mapLegend, mapInfoGrid;
 let nodeOverlay, nodeOverlayTitle, nodeOverlayBody, nodeOverlayClose;
@@ -37,11 +27,6 @@ let mobileMapSelect;
 let searchModalBody, searchModalInput;
 let mapSelectionToken = 0;
 
-/**
- * Cache an optional data load while it is in flight or has succeeded.
- * Empty/failed results clear the promise so the next user action can retry.
- * Never rejects: callers branch on a null result instead of catching.
- */
 function ensureDataPromise(promiseKey, loader) {
     if (state[promiseKey]) return state[promiseKey];
 
@@ -131,13 +116,8 @@ function setNodeOverlayOpen(isOpen) {
     nodeOverlay.setAttribute('aria-hidden', String(!isOpen));
 }
 
-// ===== Sidebar =====
-
-/** Set up a single delegated click handler for accordion headers and sidebar items. */
 function setupSidebarListeners() {
-    // Single delegated click handler for the entire sidebar
     mapSidebar.addEventListener('click', (e) => {
-        // Accordion toggle
         const header = e.target.closest('.sidebar-group-header');
         if (header) {
             const items = header.nextElementSibling;
@@ -148,7 +128,6 @@ function setupSidebarListeners() {
             return;
         }
 
-        // Item click
         const item = e.target.closest('.sidebar-item');
         if (item) {
             const mapId = item.dataset.mapId;
@@ -161,15 +140,10 @@ function setupSidebarListeners() {
     });
 }
 
-/**
- * Group and render lite entries for a category into the sidebar and mobile select.
- * Groups are accordion-collapsed by default; click delegation is set up once in init.
- */
 function renderSidebar(category) {
     if (!state.liteData) return;
     const entries = state.liteData[category] || [];
 
-    // Group entries
     const groups = new Map();
     for (const entry of entries) {
         const group = getChapterGroup(entry, category);
@@ -230,23 +204,12 @@ function renderSidebar(category) {
 
     mapSidebar.replaceChildren(sidebarFragment);
 
-    // Note: click delegation for sidebar items and accordion headers
-    // is set up once in init() via setupSidebarListeners(), not here.
-
-    // Populate mobile select
     if (mobileMapSelect) {
         mobileMapSelect.replaceChildren(selectFragment);
         mobileMapSelect.value = state.currentMapId || '';
     }
 }
 
-// ===== Map Selection =====
-
-/**
- * Select and display a map by ID.
- * Waits for full data if it hasn't loaded yet, then dispatches to the correct
- * render path based on chapter.category (world / archive / standard).
- */
 async function selectMap(mapId) {
     const selectionToken = ++mapSelectionToken;
     state.currentMapId = mapId;
@@ -254,10 +217,8 @@ async function selectMap(mapId) {
     const fullDataPromise = ensureFullData();
     const shipInfoPromise = state.currentTab === 'world' ? null : ensureShipInfo();
 
-    // Update sidebar active state
     setSidebarActive(mapId);
 
-    // Expand parent group if collapsed
     const activeItem = mapSidebar.querySelector(`.sidebar-item[data-map-id="${mapId}"]`);
     if (activeItem) {
         const groupItems = activeItem.closest('.sidebar-group-items');
@@ -271,10 +232,8 @@ async function selectMap(mapId) {
         }
     }
 
-    // Update mobile select
     if (mobileMapSelect) mobileMapSelect.value = mapId;
 
-    // Wait for full data if needed
     if (!hadFullData) {
         hideElement(mapEmpty);
         hideElement(mapContent);
@@ -316,7 +275,6 @@ async function selectMap(mapId) {
     hideElement(mapEmpty);
     showElement(mapContent);
 
-    // Header
     mapTitle.textContent = chapter.chapter_name
         ? `${chapter.chapter_name} ${chapter.name}`
         : chapter.name;
@@ -325,7 +283,6 @@ async function selectMap(mapId) {
         : `난이도 ${chapter.difficulty}${chapter.unlocklevel ? ` · Lv.${chapter.unlocklevel}+` : ''}`;
     mapSubtitle.textContent = diffText;
 
-    // Render content based on category
     if (chapter.category === 'world') {
         renderWorldGrid(chapter, mapGrid);
         mapLegend.replaceChildren();
@@ -343,16 +300,11 @@ async function selectMap(mapId) {
         renderMapInfo(chapter, mapInfoGrid);
     }
 
-    // Close node detail overlay
     closeNodeOverlay();
 
-    // URL
     setUrlParams({ map: mapId, tab: state.currentTab }, { replace: true });
 }
 
-// ===== Node Overlay =====
-
-/** Open the floating node detail overlay with fleet info for the clicked cell. */
 function handleNodeClick(attachType, chapter) {
     renderNodeDetail(attachType, chapter, nodeOverlayBody, nodeOverlayTitle);
     setNodeOverlayOpen(true);
@@ -362,25 +314,15 @@ function closeNodeOverlay() {
     setNodeOverlayOpen(false);
 }
 
-// ===== Compare =====
-
-/** Called when a sidebar item is clicked in compare mode — renders the compare modal. */
 function selectCompareTarget(mapId) {
     exitCompareMode();
     renderCompareModal(state.currentMapId, mapId);
 }
 
-// ===== Tab Switching =====
-
-/**
- * Switch the active category tab, re-render the sidebar, and reset map selection.
- * In compare mode, skips resetting the center panel (keeps first map visible).
- */
 function switchTab(tab) {
     const nextTab = VALID_TABS.has(tab) ? tab : 'main';
     state.currentTab = nextTab;
 
-    // Update tab UI
     setTabState(nextTab);
 
     if (!state.compareMode) {
@@ -389,7 +331,6 @@ function switchTab(tab) {
 
     renderSidebar(nextTab);
 
-    // In compare mode, keep the center panel showing the first map
     if (!state.compareMode) {
         showElement(mapEmpty);
         hideElement(mapContent);
@@ -400,11 +341,8 @@ function switchTab(tab) {
     }
 }
 
-// ===== Search Modal =====
+let searchMode = null;
 
-let searchMode = null; // 'ship' or 'blueprint'
-
-/** Open the search modal in ship-drop or blueprint-drop mode. */
 function openSearchModal(mode) {
     searchMode = mode;
     const title = document.getElementById('searchModalTitle');
@@ -448,10 +386,6 @@ function renderSearchResults(query) {
     }
 }
 
-/**
- * Filter ship_info by name query and render drop location results.
- * Clicking a map tag navigates to that map, switching tab if needed.
- */
 function renderShipSearchResults(query, body) {
     if (!state.shipInfo) {
         renderMessage(body, '데이터 로딩 중...', 'loading');
@@ -483,7 +417,6 @@ function renderShipSearchResults(query, body) {
         }
     }
 
-    // Sort by rarity
     results.sort((a, b) => (RARITY_ORDER[a.rarity] ?? 5) - (RARITY_ORDER[b.rarity] ?? 5));
 
     if (results.length === 0) {
@@ -545,10 +478,6 @@ function renderShipSearchResults(query, body) {
     body.replaceChildren(fragment);
 }
 
-/**
- * Build a reverse index of blueprint → chapter IDs from item_drops, then render results.
- * Shows only SR (rarity 3) and SSR (rarity 4) sub-items; groups by blueprint across maps.
- */
 function renderBlueprintSearchResults(query, body) {
     if (!state.fullData) {
         renderMessage(body, '데이터 로딩 중...', 'loading');
@@ -557,14 +486,13 @@ function renderBlueprintSearchResults(query, body) {
 
     const q = query.toLowerCase().trim();
 
-    // Build reverse lookup: blueprint -> maps
     const bpToMaps = {};
     for (const c of Object.values(state.fullData)) {
         if (!c.item_drops || !c.chapter_name) continue;
         for (const drop of c.item_drops) {
             if (!drop.sub_items) continue;
             for (const sub of drop.sub_items) {
-                if (sub.rarity < 3) continue; // SR (3) and SSR (4) only
+                if (sub.rarity < 3) continue;
                 if (q && !sub.name.toLowerCase().includes(q)) continue;
                 const key = `${sub.id}_${sub.name}`;
                 if (!bpToMaps[key]) {
@@ -572,7 +500,6 @@ function renderBlueprintSearchResults(query, body) {
                 }
                 const mapLabel = c.chapter_name;
                 const category = c.category;
-                // Deduplicate
                 if (!bpToMaps[key].maps.some(m => m.id === c.id)) {
                     bpToMaps[key].maps.push({ id: c.id, label: mapLabel, category });
                 }
@@ -581,7 +508,6 @@ function renderBlueprintSearchResults(query, body) {
     }
 
     const results = Object.values(bpToMaps);
-    // Sort by rarity desc, then name
     results.sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name));
 
     if (results.length === 0) {
@@ -641,23 +567,15 @@ function navigateToSearchMap(mapId, category) {
     selectMap(mapId);
 }
 
-// ===== Init =====
-
-/**
- * Initialize the map viewer: cache DOM, wire sub-modules, load lite data, restore URL state.
- * Optional detail data starts only for a deep link or the first interaction that needs it.
- */
 async function init() {
     cacheDom();
 
-    // Setup modules
     setupData(state);
     setupGrid(handleNodeClick);
     setupCompare(state);
     setupCompareModal();
     setupSidebarListeners();
 
-    // Load lite data (blocking)
     try {
         showElement(mapLoading);
         await loadLiteData();
@@ -671,38 +589,30 @@ async function init() {
         hideElement(mapLoading);
     }
 
-    // Capture all URL params before switchTab runs — switchTab wipes map/compare
-    // from the URL as part of its normal tab-change behavior, so we must read
-    // them upfront or they'll be gone by the time we try to restore state.
+    // Read every URL param before switchTab runs: it wipes map/compare from the URL.
     const urlTab = VALID_TABS.has(getUrlParam('tab', 'main')) ? getUrlParam('tab', 'main') : 'main';
     const urlMap = getUrlParam('map');
     const compareParam = getUrlParam('compare');
 
     switchTab(urlTab);
 
-    // A map/compare deep link needs full chapter data during restoration. The
-    // default no-selection route leaves all optional detail data untouched.
     const deepLinkFullDataPromise = urlMap || compareParam ? ensureFullData() : null;
 
-    // Node overlay close button
     if (nodeOverlayClose) {
         nodeOverlayClose.addEventListener('click', closeNodeOverlay);
     }
 
-    // Close overlay on ESC
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && nodeOverlay && nodeOverlay.classList.contains('active')) {
             closeNodeOverlay();
         }
     });
 
-    // Tab click handlers
     mapTabs.addEventListener('click', (e) => {
         const tab = e.target.closest('.map-tab');
         if (tab) switchTab(tab.dataset.tab);
     });
 
-    // Compare button
     if (compareBtn) {
         compareBtn.addEventListener('click', () => {
             if (!state.currentMapId) return;
@@ -710,12 +620,10 @@ async function init() {
         });
     }
 
-    // Compare cancel
     if (compareCancelBtn) {
         compareCancelBtn.addEventListener('click', exitCompareMode);
     }
 
-    // Mobile select
     if (mobileMapSelect) {
         mobileMapSelect.addEventListener('change', (e) => {
             if (e.target.value) {
@@ -728,13 +636,11 @@ async function init() {
         });
     }
 
-    // Search buttons
     const searchShipBtn = document.getElementById('searchShipBtn');
     const searchBlueprintBtn = document.getElementById('searchBlueprintBtn');
     if (searchShipBtn) searchShipBtn.addEventListener('click', () => openSearchModal('ship'));
     if (searchBlueprintBtn) searchBlueprintBtn.addEventListener('click', () => openSearchModal('blueprint'));
 
-    // Search modal setup
     setupModal('searchModal', {
         closeButtonSelector: '#searchModalClose',
         closeOnEscape: true,
@@ -759,9 +665,7 @@ async function init() {
         });
     }
 
-    // Restore map selection from URL (captured before switchTab wiped the params)
     if (urlMap) {
-        // Auto-detect tab from map ID
         await deepLinkFullDataPromise;
         const chapter = state.fullData?.[urlMap];
         if (chapter && chapter.category !== state.currentTab) {
@@ -770,7 +674,6 @@ async function init() {
         await selectMap(urlMap);
     }
 
-    // Restore compare modal from URL
     if (compareParam) {
         const [id1, id2] = compareParam.split(',');
         if (id1 && id2) {

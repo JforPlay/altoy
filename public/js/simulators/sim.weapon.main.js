@@ -1,11 +1,3 @@
-/**
- * sim.weapon.main.js
- * Main entry point for the weapon/skill simulator page.
- * Initializes the engine and WeaponSimData, populates the skill selector (grouped by ship),
- * renders weapon info cards, and fires barrages/aircraft when the fire button is clicked.
- * Part of the simulators module group; mirrors sim.aircraft.main.js structure.
- */
-
 import { debounce, fetchJSON, getUrlParam, shipgirlInfoUrl, setUrlParams, showElement, hideElement, setupModal, openModal, closeModal, createImgElement, shipIconUrl } from '../utils.js';
 import { createWeaponSim } from './sim.weapon.controller.js';
 import {
@@ -21,7 +13,6 @@ import {
 import { formatSkillDesc } from './sim.weapon.stats.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // --- DOM Elements ---
     const { fireButton, ...stage } = stageElements();
     const skillSelect = document.getElementById('skill-select');
     const weaponCardsContainer = document.getElementById('weapon-cards-container');
@@ -30,19 +21,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     const levelToggleContainer = document.getElementById('level-toggle-container');
     const shipBrowseBtn = document.getElementById('ship-browse-btn');
 
-    // --- State ---
     let currentSkillLevel = '1';
     let classGroupsData = null;
     let displayToken = 0;
 
-    // --- Engine Initialization (shared controller) ---
     const sim = createWeaponSim(stage);
     const simEngine = sim.simEngine;
     const weaponSimData = sim.data;
 
     let choicesInstance;
 
-    // --- Initialize ---
     try {
         await weaponSimData.loadData();
     } catch (error) {
@@ -56,7 +44,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     initShipBrowseModal();
     setupModal('class-group-modal', { closeOnEscape: true, closeOnBackdrop: true, restoreFocus: true });
 
-    // --- Event Listeners ---
     if (skillSelect) {
         skillSelect.addEventListener('change', async (e) => {
             currentSkillLevel = '1';
@@ -80,9 +67,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (selectedSkillId && selectedSkillId !== 'none') await updateSkillDisplay(selectedSkillId);
     }
 
-    // ===== Ship Browse Modal =====
-
-    // --- Ship Browse Modal ---
     function initShipBrowseModal() {
         setupModal('ship-browse-modal', {
             closeOnEscape: true,
@@ -159,7 +143,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     function filterSkillsByShip(shipName) {
         if (!choicesInstance) return;
         const allSkills = weaponSimData.getAllSkills();
-        // Find first skill of this ship and select it
         for (const skillId in allSkills) {
             if (allSkills[skillId]?.name === shipName) {
                 choicesInstance.setChoiceByValue(skillId);
@@ -169,14 +152,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // ===== Skill Selector =====
-
-    // --- Skill Selector (grouped by shipgirl) ---
     function populateSkillSelector() {
         if (!skillSelect) return;
         const allSkills = weaponSimData.getAllSkills();
 
-        // Group skills by shipgirl name
         const groups = {};
         const groupIcons = {};
         for (const skillId in allSkills) {
@@ -211,7 +190,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             firstValue: firstSkillId,
         });
 
-        // Inject shipgirl face icons into the rendered group headings.
         const headings = skillSelect.closest('.choices')?.querySelectorAll('.choices__heading');
         headings?.forEach(heading => {
             const iconUrl = groupIcons[heading.textContent.trim()];
@@ -228,9 +206,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return choicesInstance ? choicesInstance.getValue(true) : skillSelect.value;
     }
 
-    // ===== Display Update =====
-
-    // --- Update Display (replaces old updateSkillStats) ---
     async function updateSkillDisplay(skillId) {
         if (skillId === 'none' || !skillId) {
             renderPlaceholder(weaponCardsContainer, '스킬을 선택하여 무기 정보를 확인하세요.');
@@ -254,16 +229,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (token !== displayToken) return;
         setUrlParams({ skill_id: skillId }, { replace: true });
 
-        // Shipgirl card
         updateShipgirlCard(skill, skillId);
 
-        // Skill info card
         updateSkillInfoCard(skill, skillId);
 
-        // Level toggle in playback bar
         updateLevelToggle(skillId);
 
-        // Weapon cards
         await updateWeaponCards(skillId);
     }
 
@@ -301,7 +272,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         showElement(shipgirlCard);
     }
 
-    // --- Class Group Modal ---
     async function loadClassGroups() {
         if (!classGroupsData) {
             classGroupsData = await fetchJSON('data/sim/class_groups.json');
@@ -362,10 +332,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             createMetaRow('레벨', currentSkillLevel)
         );
 
-        // The skill's real firing cadence (trigger cooldown), distinct from the
-        // weapon's reload time shown on the weapon card. Surfaced by the pipeline
-        // (skill.trigger_cd / trigger_condition); absent until that data lands, so
-        // this renders nothing for now rather than the misleading reload value.
         if (skill.trigger_cd != null) {
             const cond = skill.trigger_condition ? ` (${skill.trigger_condition})` : '';
             fragment.appendChild(createMetaRow('발동 쿨타임', `${skill.trigger_cd}초${cond}`));
@@ -404,7 +370,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     async function updateWeaponCards(skillId) {
-        // One card per weapon, however many times the skill fires it.
         const weaponInfoList = weaponSimData.getWeaponIdsFromSkill(skillId, currentSkillLevel)
             .filter((info, i, all) => all.findIndex((o) => o.weaponId === info.weaponId) === i);
         if (weaponInfoList.length === 0) {
@@ -412,17 +377,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        // Resolve each skill weapon to the entries we actually card. An aircraft
-        // launcher (weapon_id is an aircraft_template) carries its real damage on its
-        // sub-weapons (bombs/torpedoes), so expand it into those — mirroring the
-        // aircraft simulator and the spawnAircraft firing path. The launcher's own
-        // `damage` is a placeholder and must not be shown. Normal weapons pass through.
+        // An aircraft launcher's own `damage` is a placeholder and must not be shown: card its sub-weapons
+        // (bombs / torpedoes) instead.
         const displayWeapons = [];
         for (const info of weaponInfoList) {
             const aircraftData = simEngine.getAircraft(info.weaponId);
-            // Only expand when the plane actually carries payload sub-weapons. Some
-            // launchers (e.g. 다이호 彩云 61016/recon) have an empty weapon_ID — their
-            // attack is the launcher's own barrage, so fall through to its card.
+            // Some launchers (다이호 彩云 61016, recon) have an empty weapon_ID: their attack is the launcher's
+            // own barrage, so its own card is shown.
             if (aircraftData?.weapon_ID?.length) {
                 for (const subWid of aircraftData.weapon_ID) {
                     const subWeapon = weaponSimData.getWeaponById(subWid);

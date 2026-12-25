@@ -1,9 +1,3 @@
-/**
- * skin.list.quick.js
- * The 빠른 필터 row's contents: which facet values show as one-click chips under the
- * search bar. Visitors edit the list in the #sl-quick-modal editor (Modal.astro). It is
- * a local UI preference (`skinListQuick`), not Drive-synced.
- */
 import { getStorageItem, setStorageItem, setupModal, openModal, closeModal } from '../utils.js';
 import { parseQuick } from './skin.list.model.js';
 import { h, icon, TAG_SHORT } from './skin.list.cards.js';
@@ -13,14 +7,9 @@ const MODAL_ID = 'sl-quick-modal';
 
 export const quickLabel = (v) => TAG_SHORT[v] || v;
 
-/**
- * @param {object} core - the page store
- * @param {() => void} onChange - called after every edit, to repaint the chip row
- * @returns {{ list: () => Array<[string, string]>, open: () => void }}
- */
 export function createQuick(core, onChange) {
     let list = parseQuick(getStorageItem(QUICK_KEY, null), core.facets);
-    const opts = new Map(); // "key=value" → its toggle in the editor
+    const opts = new Map();
     const pairId = (k, v) => `${k}=${v}`;
     const selHead = h('h3', null);
     const strip = h('div', { class: 'sl-qe-strip' });

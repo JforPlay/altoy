@@ -1,10 +1,3 @@
-/**
- * shipgirl-relations.model.test.mjs
- * Shared model for 함순이 관계도 (public/js/shipgirl/shipgirl-relations.model.js):
- * link scoring, dominant source, fleet-trigger wording, graph parsing,
- * the visible-link filter and ?gid= resolution. The data:split builder
- * imports the same scoring, so these numbers pin both sides.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -41,7 +34,6 @@ test('dominantSource picks the highest weighted term', () => {
     assert.equal(dominantSource({ f: 1, m: 0, sw: 0, j: 0 }), 'fleet');
     // tie (fleet 3 vs story 3) breaks in SOURCES order
     assert.equal(dominantSource({ f: 1, m: 0, sw: 3, j: 0 }), 'fleet');
-    // a switched-off source never dominates
     assert.equal(dominantSource({ f: 1, m: 0, sw: 0.5, j: 0 }, { ...ALL_ON, fleet: false }), 'story');
 });
 

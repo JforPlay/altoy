@@ -1,10 +1,3 @@
-/**
- * juustagram.js
- * Instagram-style social feed viewer for Azur Lane's Juustagram feature.
- * Displays posts with gallery thumbnails, author/mentioned-shipgirl filters, lazy loading,
- * and threaded comments. Full post data is loaded before rendering detail views.
- */
-
 import {
     fetchJSONWithCache,
     createImgElement,
@@ -17,7 +10,6 @@ import {
 } from './utils.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-    // ===== DOM References =====
     const galleryView = document.getElementById('gallery-view');
     const postDisplayContainer = document.getElementById('post-display');
     const authorSearchInput = document.getElementById('author-search');
@@ -31,13 +23,12 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // ===== Data Storage =====
-    let postsData = {};              // Lite gallery data
-    let fullPostsData = null;        // Full detailed post data
-    let fullPostsPromise = null;     // Shared full-data request
-    let shipgirlDataMap = {};        // Shipgirl metadata (names, icons) from ship_group_data.json
+    let postsData = {};
+    let fullPostsData = null;
+    let fullPostsPromise = null;
+    let shipgirlDataMap = {};
     let shipgroupTemplateMap = {};   // ship_group → "@handle" source name (local juustagram_usernames.json)
-    let shipGroupAliasMap = {};      // collab/offset ins ship_group id → real gid (local ship_group_aliases.json)
+    let shipGroupAliasMap = {};
     let lazyImageObserver = null;
     let displayRequestId = 0;
     let currentPostId = null;
@@ -46,37 +37,24 @@ document.addEventListener('DOMContentLoaded', () => {
         mentioned: '',
     };
 
-    // Placeholder icon for unknown/missing shipgirls (gray circle SVG)
     const placeholderIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23e0e0e0'/%3E%3C/svg%3E";
 
-    // ===== Image Preview Setup =====
-    // Hover preview follows the cursor; positioned with flip logic to stay on-screen
     const imagePreview = document.createElement('img');
     imagePreview.id = 'image-preview';
     imagePreview.alt = '';
     imagePreview.setAttribute('aria-hidden', 'true');
     document.body.appendChild(imagePreview);
 
-    // ===== Data Fetching & Initialization =====
-
-    /**
-     * Fetch local lite posts and shipgirl metadata. Username template data is optional:
-     * if GitHub is unavailable, the page still renders with local data.
-     */
     Promise.all([
         fetchJSONWithCache('data/juustagram_lite.json'),
         fetchJSONWithCache('data/ship_group_data.json'),
-        // @username handles (ship_group → @handle), baked locally by
-        // juustagram_process from KR lua2json — no longer a runtime repo fetch.
-        // Optional: the silent failure path returns {} so the page still renders.
         fetchJSONWithCache('data/juustagram_usernames.json')
             .catch((error) => {
                 console.warn('Optional Juustagram username data failed to load:', error);
                 return {};
             }),
-        // Collab cameos / offset-id authors (e.g. 10993 Tsukushi, 30187 Wakatsuki)
-        // whose ins ship_group id isn't a ship_group_data key — maps to the real
-        // gid so name+icon resolve instead of "Unknown ID". Optional like above.
+        // Some ins authors (collab cameos, offset ids such as 10993 Tsukushi, 30187 Wakatsuki) have a
+        // ship_group id that is not a ship_group_data key; this maps it to the real gid.
         fetchJSONWithCache('data/ship_group_aliases.json')
             .catch((error) => {
                 console.warn('Optional Juustagram ship_group alias data failed to load:', error);
@@ -92,7 +70,6 @@ document.addEventListener('DOMContentLoaded', () => {
             shipgroupTemplateMap = isRecord(templateData) ? templateData : {};
             shipGroupAliasMap = isRecord(aliasData) ? aliasData : {};
 
-            // Start full-data loading before the first selected post renders.
             fullPostsPromise = loadFullPosts();
 
             initializeFilters();
@@ -106,8 +83,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadFullPosts() {
         try {
-            // ~1.1MB payload — IndexedDB cache cuts the second-visit cost to a
-            // single keyed lookup vs a full network re-fetch.
             const data = await fetchJSONWithCache('data/juustagram_data.json');
             if (!isRecord(data)) throw new Error('Invalid Juustagram full data');
             fullPostsData = data;
@@ -123,8 +98,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!fullPostsPromise) fullPostsPromise = loadFullPosts();
         return fullPostsPromise;
     }
-
-    // ===== Helper Functions =====
 
     function isRecord(value) {
         return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -168,18 +141,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return element;
     }
 
-    /**
-     * Retrieve shipgirl display data by ID.
-     * Combines local shipgirl data and optional username template data.
-     *
-     * @param {number|string} id - Shipgirl ID or unknown identifier
-     * @returns {{name: string, icon: string, username: string}}
-     */
     function getShipgirlData(id) {
-        // Collab cameos / offset-id authors key their metadata under a different
-        // gid than their ins ship_group id — resolve through the alias first.
         const shipData = shipgirlDataMap[id] || shipgirlDataMap[shipGroupAliasMap[id]];
-        const handle = shipgroupTemplateMap[id];   // flat ship_group → "@handle" source name
+        const handle = shipgroupTemplateMap[id];
 
         if (shipData) {
             const name = String(shipData.name || `ID ${id}`).trim();
@@ -190,21 +154,13 @@ document.addEventListener('DOMContentLoaded', () => {
             };
         }
 
-        // Some IDs are pre-labeled "Unknown" in the source data
         if (typeof id === 'string' && id.startsWith('Unknown')) {
             return { name: id, icon: placeholderIcon, username: '' };
         }
 
-        // Fallback for completely unknown IDs
         return { name: `Unknown ID: ${id}`, icon: placeholderIcon, username: '' };
     }
 
-    // ===== Filter Initialization & Logic =====
-
-    /**
-     * Initialize filter dropdowns with all available authors and mentioned shipgirls.
-     * Sets up event listeners for filter interactions.
-     */
     function initializeFilters() {
         const allPosts = Object.values(postsData).filter(isRecord);
 
@@ -255,25 +211,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    /**
-     * Clear an active filter when its search box is emptied by hand,
-     * so deleting the query restores the unfiltered gallery.
-     *
-     * @param {'author'|'mentioned'} key - The currentFilters key to clear
-     * @param {string} value - Current input value
-     */
     function clearFilterIfBlank(key, value) {
         if (value.trim() !== '' || !currentFilters[key]) return;
         currentFilters[key] = '';
         populateGallery();
     }
 
-    // ===== Gallery Display & Post Filtering =====
-
-    /**
-     * Populate the image gallery with filtered posts.
-     * Displays thumbnails in reverse chronological order (newest first).
-     */
     function populateGallery() {
         if (lazyImageObserver) {
             lazyImageObserver.disconnect();
@@ -308,8 +251,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Build all thumbnails into a fragment so the gallery only reflows once
-        // per filter change instead of once per visible post.
         const fragment = document.createDocumentFragment();
         visiblePostEntries.forEach(([, post], index) => {
             const authorData = getShipgirlData(post.ship_group);
@@ -328,8 +269,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         lazyImageObserver = observeLazyImages(galleryView, { rootMargin: '200px' });
 
-        // Preserve the user's selected post when it's still in the filtered set;
-        // otherwise fall back to the first visible post.
         const visiblePostIds = visiblePostEntries.map(([, post]) => String(post.id));
         const targetPostId = currentPostId && visiblePostIds.includes(currentPostId)
             ? currentPostId
@@ -358,11 +297,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return img;
     }
 
-    /**
-     * Display a full post with all details (image, message, comments, reply options).
-     *
-     * @param {number|string} postId - The ID of the post to display
-     */
     async function displayPost(postId) {
         const postIdString = String(postId);
         currentPostId = postIdString;
@@ -553,10 +487,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return line;
     }
 
-    /**
-     * Mark a gallery thumbnail as selected and clear all others.
-     * @param {number|string} postId - The ID of the post to highlight
-     */
     function highlightSelectedThumbnail(postId) {
         galleryView.querySelectorAll('.gallery-thumbnail').forEach(button => {
             const isSelected = button.dataset.postId === String(postId);
@@ -564,8 +494,6 @@ document.addEventListener('DOMContentLoaded', () => {
             button.setAttribute('aria-pressed', String(isSelected));
         });
     }
-
-    // ===== Gallery Interactions =====
 
     galleryView.addEventListener('click', (event) => {
         const button = event.target.closest('.gallery-thumbnail');
@@ -589,7 +517,6 @@ document.addEventListener('DOMContentLoaded', () => {
         imagePreview.style.display = 'none';
     });
 
-    // Mouse-follow preview with edge-flip so it stays on-screen
     galleryView.addEventListener('mousemove', (event) => {
         const preview = imagePreview;
         if (preview.style.display !== 'block') return;

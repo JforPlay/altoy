@@ -8,11 +8,8 @@ const ships = JSON.parse(readFileSync(new URL('../../public/data/ship_info_data.
 const has = (id) => !!graph.b[String(id)];
 const byName = (n) => Object.values(ships).find((s) => s.name === n);
 
-// 알자스 150020 is the case the rule was written for: a passive with no
-// `skill_150020` entry at all, whose barrage the old table could only reach through
-// `attached_weapon_skill_id`. The simulator starts at `buff_150020` and walks to
-// 150021/150022/150025/150026 by itself, so under the graph presence test she needs
-// no expansion — and installing 150021 as its own root would fire it twice.
+// 알자스 150020 has no `skill_150020` entry: the simulator starts at `buff_150020` and walks to 150021 by
+// itself, so installing 150021 as its own root would fire it twice.
 test('a root the simulator knows is left alone', () => {
   const alsace = byName('알자스');
   assert.ok(alsace, '알자스 left the roster');
@@ -21,12 +18,8 @@ test('a root the simulator knows is left alone', () => {
   assert.deepEqual(expandBarrageSkillIds(alsace, ['150020'], has), ['150020']);
 });
 
-// An attached id is NOT filtered by supersession, so appending one unconditionally
-// re-installs a rung liveSkillIds correctly dropped. 위치타·META lists 801301 (LB1)
-// beside 801302 (LB3) and both count `countType 801300`, at 12 and 8 — installed
-// together the lower threshold trips first and resets the shared counter, taking the
-// live rung from 3.00 activations to 6.00 and adding a phantom 801301 row. Same
-// corruption as 아일윈 20011/20012.
+// 위치타·META lists 801301 (LB1) beside 801302 (LB3), and both count `countType 801300`, at 12 and 8: installed
+// together, the lower threshold trips first and resets the shared counter.
 test('a superseded attached rung is never appended to the live set', () => {
   const wichita = byName('위치타·META');
   assert.ok(wichita, '위치타·META left the roster');
@@ -42,8 +35,6 @@ test('a root the simulator does not know falls through to the attached ids it do
     'the id with no buff node is dropped, the one with a node replaces the parent');
 });
 
-// Letting each unresolvable attached id count itself reported "탄막 3개" for one skill
-// the card lists once, so the parent survives as exactly one 미구현 unit.
 test('an unresolvable attached id falls back to its parent, not to itself', () => {
   const ship = { skill: { 999: { attached_weapon_skill_id: [{ id: 9991 }, { id: 9992 }] } } };
   assert.deepEqual(expandBarrageSkillIds(ship, ['999'], () => false), ['999']);

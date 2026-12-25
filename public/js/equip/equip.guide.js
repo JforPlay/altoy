@@ -1,10 +1,3 @@
-/**
- * equip.guide.js
- * Entry module of the 뉴비 장비 가이드. The list is already in the HTML (rendered at
- * build time by equip-guide.astro); this only wires the filter bar, mirrors the
- * filter into the URL (?ship= &tag= &source=) and highlights the category in view.
- */
-
 import { requireElements, getUrlParam, setUrlParams } from '../utils.js';
 import { SHIPS, TAGS, SOURCES, pickMatches } from './equip.guide.model.js';
 
@@ -39,7 +32,6 @@ function init() {
         })),
     }));
 
-    // Unknown URL values fall back to "any" instead of an unexplained empty page.
     const known = (list, key) => (list.some(item => item.key === key) ? key : '');
     const filter = {
         ship: known(SHIPS, getUrlParam('ship')),
@@ -105,7 +97,6 @@ function init() {
         el.ships.firstElementChild.focus();   // the reset button just hid itself
     });
 
-    // Current category = the last visible one whose top has reached its anchor position.
     let current = null;
     function highlightCurrent() {
         const visible = categories.filter(c => !c.section.hidden);

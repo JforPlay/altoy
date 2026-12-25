@@ -1,8 +1,3 @@
-/**
- * dorm3d.js
- * Page init for the Dorm3D chat viewer. Passes Dorm3D-specific config to
- * ChatViewerEngine, including a custom type-4 handler that shakes the last bubble.
- */
 import { ChatViewerEngine } from './chat-viewer.engine.js';
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -19,7 +14,6 @@ document.addEventListener('DOMContentLoaded', () => {
             handleType4: function(script) {
                 const lastBubble = this.els.log.lastElementChild;
                 if (lastBubble) {
-                    // Add temporary shake animation
                     lastBubble.classList.add('shake-effect');
                     this.setTrackedTimeout(() => lastBubble.classList.remove('shake-effect'), 700);
                 }

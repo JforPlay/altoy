@@ -1,30 +1,6 @@
 /**
- * Advisory route-boot report for the largest ALtoy surfaces.
- *
- * Run after a build:
- *   npm run report:route-boot
- *   npm run report:route-boot -- --update-baseline
- *   npm run report:route-boot -- --target FLEET_SIM --json C:\tmp\boot.json
- *
- * Some targets request git-ignored `npm run data:split` output (weapon chunk
- * index, skin voiceline index). `build:no-minify` does not regenerate it, so a
- * fresh checkout must run `data:split` first or those routes measure short.
- *
- * The report serves dist/ from an isolated local server and opens every target
- * in a fresh Chromium process and browser context. It records same-origin HTML,
- * JavaScript, CSS, and JSON requests up to the configured cutoff, plus the byte
- * subtotal at semantic readiness. Image, font, media, and remote requests are
- * excluded to keep the result deterministic and focused on application boot
- * dependencies.
- *
- * Every route has a semantic success signal. Its cutoff either stops collection
- * at that signal or continues to network idle when the finding is an
- * unconditional load that races the first render. Rows measured to network idle
- * also print their subtotal at readiness.
- *
- * Byte totals are only comparable within one build mode, so every snapshot
- * records the mode it was measured in and the command refuses to compare or
- * overwrite a baseline captured from the other one.
+ * Some targets request git-ignored `npm run data:split` output. `build:no-minify` does not regenerate it, so
+ * a fresh checkout must run `data:split` first or those routes measure short.
  */
 
 import {
@@ -103,12 +79,8 @@ export function distFileForPathname(pathname, distDir = DIST_DIR) {
 }
 
 /**
- * `npm run build` runs scripts/minify.mjs over dist/js, while build:no-minify
- * copies public/js verbatim. The two therefore produce byte sets that cannot be
- * compared, and a snapshot that does not record which one it came from lets an
- * --update-baseline overwrite every reviewed before-state with numbers from the
- * other mode. utils.js is imported by every route, so its size is a reliable
- * probe.
+ * build:no-minify copies public/js verbatim, and utils.js is imported by every route, so its size tells the
+ * build mode.
  */
 export function distBuildMode(distDir = DIST_DIR, rootDir = ROOT) {
     const source = join(rootDir, 'public', 'js', 'utils.js');
@@ -195,7 +167,6 @@ function installReadyObserver(ready) {
         marked = true;
         observer.disconnect();
         if (intervalId !== null) clearInterval(intervalId);
-        // Playwright request timing also uses epoch milliseconds.
         globalThis.__routeBootReadyAt = performance.timeOrigin + performance.now();
         globalThis.__routeBootReady = true;
     };
@@ -485,8 +456,7 @@ export function compareSnapshots(current, baseline) {
         });
     }
 
-    // Only when both are known: a snapshot predating this field cannot be
-    // retroactively attributed to a build mode.
+    // Only when both are known: a snapshot without the field cannot be attributed to a build mode.
     if (
         baseline.buildMode && current.buildMode
         && baseline.buildMode !== current.buildMode

@@ -1,21 +1,11 @@
-/* =============================================================================
-   island.restaurant.menu.css
-   Part of the island.restaurant style split (formerly island.restaurant.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   3. MENU LIST
-   ========================================================================== */
-
 .restaurant-menu-container {
     background: var(--island-surface);
     border-radius: var(--island-radius-xl);
     padding: var(--island-spacing-lg);
     box-shadow: var(--island-shadow-md);
-    padding-bottom: 80px; /* Space for the floating bar */
+    padding-bottom: 80px;
 }
 
-/* Hide menu container when not in menu tab */
 #restaurant-planner-view .restaurant-menu-container {
     display: none;
 }
@@ -24,10 +14,6 @@
     --grid-min: 400px;
     --grid-gap: var(--island-spacing-md);
 }
-
-/* ==========================================================================
-   4. MENU CARDS
-   ========================================================================== */
 
 .menu-card {
     background: var(--island-bg);
@@ -48,7 +34,6 @@
     color: var(--island-danger);
 }
 
-/* Menu Header */
 .menu-card-header {
     display: flex;
     align-items: center;
@@ -130,7 +115,6 @@
 .rarity-4 { background: #9C27B0; color: #fff; }
 .rarity-5 { background: #FFD700; color: #1a1d23; }
 
-/* Profit Summary */
 .profit-summary {
     display: flex;
     flex-direction: column;
@@ -195,29 +179,28 @@
     margin-left: 0.25rem;
 }
 
-/* Margin Color Classes */
 .margin-excellent {
-    color: #0eac6a;  /* 91-100% - Excellent teal/dark cyan */
+    color: #0eac6a;
     opacity: 1;
 }
 
 .margin-great {
-    color: #7fae27;  /* 81-90% - Great green */
+    color: #7fae27;
     opacity: 1;
 }
 
 .margin-good {
-    color: #cecb79;  /* 71-80% - Good orange */
+    color: #cecb79;
     opacity: 1;
 }
 
 .margin-fair {
-    color: #e67e22;  /* 61-70% - Fair dark orange */
+    color: #e67e22;
     opacity: 1;
 }
 
 .margin-very-low {
-    color: var(--island-danger);  /* Below 61% - Poor red */
+    color: var(--island-danger);
     opacity: 1;
 }
 

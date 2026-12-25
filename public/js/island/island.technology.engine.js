@@ -1,24 +1,14 @@
-/**
- * island.technology.engine.js
- * Technology tree sub-engine for the island module. Loads tech nodes, renders a scrollable
- * category-filtered tree with expandable details (unlock conditions, resource costs), tracks
- * completion state in localStorage, and provides resource-total summaries.
- * Registers as window.TechnologyModule.
- */
-
 import { fetchJSON, formatTime, getStorageItem, setStorageItem, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
 
-// ===== State =====
 const state = {
     technologies: {},
     selectedTechId: null,
-    activeCategory: 'all', // 'all' or 1-6
-    completedTechs: {}, // { techId: true/false }
-    resourceData: {}, // Resource names from island_item_data_template.json
-    showCheckedTotals: false // false = unchecked (unfinished) techs, true = checked techs
+    activeCategory: 'all',
+    completedTechs: {},
+    resourceData: {},
+    showCheckedTotals: false
 };
 
-// Category mapping
 const CATEGORIES = {
     1: { name: '본부 인증', icon: 'admin_panel_settings', color: '#7289da' },
     2: { name: '채집', icon: 'nature', color: '#43b581' },
@@ -28,51 +18,30 @@ const CATEGORIES = {
     6: { name: '제조', icon: 'construction', color: '#00b0f4' }
 };
 
-// Unlock type mapping for sys_unlock
 const UNLOCK_TYPES = {
     1: 'quest',
     3: 'tech'
 };
 
-// ===== Data Loading =====
-
-/**
- * Initialize the technology module by loading data
- */
 async function init(sharedData) {
-    // Use shared item data instead of loading again
     if (sharedData && sharedData.items) {
         state.resourceData = sharedData.items;
     }
 
-    // Load module-specific data. normalizeArrayFields() repairs array fields
-    // the Lua→JSON pipeline emits as `{}` (e.g. sys_unlock for a tech with no
-    // dependencies), which would otherwise crash canCompleteTech and the
-    // requirement/connection renderers.
     const techData = await fetchJSON('data/island/technology.json');
     state.technologies = window.IslandEngine.normalizeArrayFields(techData);
 
-    // Load completion state from localStorage
     loadCompletionState();
 
-    // Render initial view
     renderCategoryFilter();
     renderTechnologyTree();
 
-    // Setup event delegation (once)
     setupEventDelegation();
 
     return true;
 }
 
-// ===== Event Delegation =====
-
-/**
- * Setup event delegation for technology module
- * Handles all clicks and drag interactions in one place
- */
 function setupEventDelegation() {
-    // Handle category filter clicks
     const filterContainer = document.getElementById('tech-category-filter');
     if (filterContainer) {
         filterContainer.addEventListener('click', (e) => {
@@ -84,15 +53,12 @@ function setupEventDelegation() {
         });
     }
 
-    // Handle tree interactions (clicks and dragging)
     const treeContainer = document.getElementById('tech-tree-container');
     if (treeContainer) {
         let isDragging = false;
         let startX, startY, scrollLeft, scrollTop;
 
-        // Drag to scroll functionality
         treeContainer.addEventListener('mousedown', (e) => {
-            // Don't drag if clicking on interactive elements
             if (e.target.closest('[data-tech-id]') ||
                 e.target.closest('[data-toggle-tech-id]') ||
                 e.target.closest('button')) {
@@ -107,10 +73,9 @@ function setupEventDelegation() {
             treeContainer.style.cursor = 'grabbing';
         });
 
-        // A breakpoint resizes the grid without re-rendering it, leaving the
-        // measured connector coordinates behind. Deliberately not a
-        // ResizeObserver: it delivers before the media query restyles the
-        // nodes, so the callback still measures the outgoing node size.
+        // A breakpoint resizes the grid without re-rendering it, leaving stale connector coordinates. Not a
+        // ResizeObserver: it fires before the media query restyles the nodes, so it would measure the
+        // outgoing node size.
         let repositionTimer;
         window.addEventListener('resize', () => {
             clearTimeout(repositionTimer);
@@ -138,9 +103,7 @@ function setupEventDelegation() {
             treeContainer.scrollTop = scrollTop - walkY;
         });
 
-        // Handle tech card and toggle clicks
         treeContainer.addEventListener('click', (e) => {
-            // Handle completion toggle
             const toggle = e.target.closest('[data-toggle-tech-id]');
             if (toggle) {
                 e.stopPropagation();
@@ -149,7 +112,6 @@ function setupEventDelegation() {
                 return;
             }
 
-            // Handle tech card selection
             const techCard = e.target.closest('[data-tech-id]');
             if (techCard) {
                 const techId = techCard.dataset.techId;
@@ -159,7 +121,6 @@ function setupEventDelegation() {
         });
     }
 
-    // Handle detail panel close button + quest-requirement navigation
     const detailContainer = document.getElementById('tech-detail');
     if (detailContainer) {
         detailContainer.addEventListener('click', (e) => {
@@ -176,13 +137,8 @@ function setupEventDelegation() {
     }
 }
 
-// ===== Completion Tracking =====
-
 const STORAGE_KEY_TECH_COMPLETION = 'island-tech-completion';
 
-/**
- * Load completion state from localStorage
- */
 function loadCompletionState() {
     try {
         const saved = getStorageItem(STORAGE_KEY_TECH_COMPLETION, null);
@@ -193,9 +149,6 @@ function loadCompletionState() {
     }
 }
 
-/**
- * Save completion state to localStorage
- */
 function saveCompletionState() {
     try {
         setStorageItem(STORAGE_KEY_TECH_COMPLETION, JSON.stringify(state.completedTechs));
@@ -204,23 +157,16 @@ function saveCompletionState() {
     }
 }
 
-/**
- * Toggle tech completion status
- */
 function toggleTechCompletion(techId) {
     const tech = state.technologies[techId];
     if (!tech) return;
 
-    // Toggle completion state
     state.completedTechs[techId] = !state.completedTechs[techId];
 
-    // Save to localStorage
     saveCompletionState();
 
-    // Re-render the tree to update all dependent techs' disabled states
     renderTechnologyTree();
 
-    // Scroll back to the toggled tech if needed
     setTimeout(() => {
         const element = document.querySelector(`[data-tech-id="${techId}"]`);
         if (element) {
@@ -229,27 +175,18 @@ function toggleTechCompletion(techId) {
     }, 100);
 }
 
-/**
- * Check if tech completion is allowed (based on dependencies within current filter)
- * @param {string} techId - The tech ID to check
- * @param {Array} currentTechs - The currently filtered/visible techs
- */
 function canCompleteTech(techId, currentTechs) {
     const tech = state.technologies[techId];
     if (!tech) return false;
 
-    // If no dependencies, can always complete
     if (!tech.sys_unlock || tech.sys_unlock.length === 0) {
         return true;
     }
 
-    // Only check dependencies that exist in the current filtered view
-    // (same logic as connection rendering)
     for (const [type, depTechId] of tech.sys_unlock) {
         if (type === 3) { // Tech dependency
             const depTech = currentTechs.find(t => t.id === depTechId);
 
-            // Only check if dependency exists in current filter
             if (depTech && !state.completedTechs[depTechId]) {
                 return false;
             }
@@ -259,11 +196,6 @@ function canCompleteTech(techId, currentTechs) {
     return true;
 }
 
-// ===== Category Filtering =====
-
-/**
- * Render category filter buttons
- */
 function renderCategoryFilter() {
     const container = document.getElementById('tech-category-filter');
     if (!container) return;
@@ -284,28 +216,18 @@ function renderCategoryFilter() {
             <span>${cat.name}</span>
         </button>
     `).join('');
-
-    // Event delegation handles clicks - no listeners needed here
 }
 
-/**
- * Filter technologies by category
- */
 function filterByCategory(category) {
     state.activeCategory = category;
 
-    // Update active button state
     document.querySelectorAll('.category-filter-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.category == category);
     });
 
-    // Re-render the tree
     renderTechnologyTree();
 }
 
-/**
- * Get filtered technologies based on active category
- */
 function getFilteredTechnologies() {
     const allTechs = Object.values(state.technologies);
 
@@ -316,11 +238,6 @@ function getFilteredTechnologies() {
     return allTechs.filter(tech => tech.tech_belong === state.activeCategory);
 }
 
-// ===== Technology Tree Rendering =====
-
-/**
- * Render the technology tree visualization
- */
 function renderTechnologyTree() {
     const container = document.getElementById('tech-tree-container');
     if (!container) return;
@@ -332,7 +249,6 @@ function renderTechnologyTree() {
         return;
     }
 
-    // Group by category if showing all, or by axis if single category
     if (state.activeCategory === 'all') {
         renderCategoryGroupedView(techs, container);
     } else {
@@ -340,11 +256,7 @@ function renderTechnologyTree() {
     }
 }
 
-/**
- * Render grouped view by category (for "all" filter)
- */
 function renderCategoryGroupedView(techs, container) {
-    // Group technologies by category
     const grouped = {};
     techs.forEach(tech => {
         if (!grouped[tech.tech_belong]) {
@@ -373,39 +285,27 @@ function renderCategoryGroupedView(techs, container) {
 
     container.innerHTML = html;
 
-    // Render resource totals separately (outside the scrolling container)
     renderResourceTotalsContainer(techs);
-
-    // Event delegation handles all interactions - no listeners needed here
 }
 
-/**
- * Render skill tree view with nodes and connections
- */
 function renderSkillTreeView(techs, container) {
-    // COORDINATE NORMALIZATION
-    // Collect all unique x-coordinates and create a mapping to eliminate empty columns
     const uniqueXCoords = [...new Set(techs.map(t => Math.floor(t.axis[0])))].sort((a, b) => a - b);
     const xCoordMap = {};
     uniqueXCoords.forEach((rawX, index) => {
-        xCoordMap[rawX] = index + 1; // Map to 1-indexed normalized coordinates
+        xCoordMap[rawX] = index + 1;
     });
 
-    // Calculate normalized grid dimensions
-    const maxX = uniqueXCoords.length; // Number of unique x-coordinates
+    const maxX = uniqueXCoords.length;
     const maxY = Math.max(...techs.map(t => Math.floor(t.axis[1])));
 
-    // Build the skill tree HTML
     let html = '<div class="skill-tree-grid" style="--max-x: ' + maxX + '; --max-y: ' + maxY + ';">';
 
-    // Add connections (SVG lines) - ONLY for same-category dependencies
     const connections = [];
     techs.forEach(tech => {
         if (tech.sys_unlock && tech.sys_unlock.length > 0) {
             tech.sys_unlock.forEach(([type, targetId]) => {
-                if (type === 3) { // Tech dependency
+                if (type === 3) {
                     const targetTech = techs.find(t => t.id === targetId);
-                    // Only create connection if target tech exists in current filtered list
                     if (targetTech) {
                         connections.push({ from: targetTech.id, to: tech.id });
                     }
@@ -416,7 +316,6 @@ function renderSkillTreeView(techs, container) {
 
     html += renderConnections(connections);
 
-    // Add nodes - use normalized coordinates
     techs.forEach(tech => {
         const hasExternalDep = checkExternalDependencies(tech, techs);
         const rawX = Math.floor(tech.axis[0]);
@@ -430,15 +329,9 @@ function renderSkillTreeView(techs, container) {
     container.innerHTML = html;
     positionConnections(container);
 
-    // Render resource totals separately (outside the scrolling container)
     renderResourceTotalsContainer(techs);
-
-    // Event delegation handles all interactions - no listeners needed here
 }
 
-/**
- * Check if a tech has dependencies outside the current filtered category
- */
 function checkExternalDependencies(tech, currentTechs) {
     if (!tech.sys_unlock || tech.sys_unlock.length === 0) {
         return null;
@@ -446,12 +339,11 @@ function checkExternalDependencies(tech, currentTechs) {
 
     const externalDeps = [];
     tech.sys_unlock.forEach(([type, targetId]) => {
-        if (type === 3) { // Tech dependency
+        if (type === 3) {
             const targetTech = state.technologies[targetId];
             const isInCurrentList = currentTechs.find(t => t.id === targetId);
 
             if (targetTech && !isInCurrentList) {
-                // This is an external dependency
                 externalDeps.push({
                     tech: targetTech,
                     category: CATEGORIES[targetTech.tech_belong]
@@ -463,10 +355,6 @@ function checkExternalDependencies(tech, currentTechs) {
     return externalDeps.length > 0 ? externalDeps : null;
 }
 
-/**
- * Render the SVG connection layer. Lines are emitted without coordinates —
- * positionConnections() fills them in from the laid-out DOM.
- */
 function renderConnections(connections) {
     if (connections.length === 0) return '';
 
@@ -478,12 +366,9 @@ function renderConnections(connections) {
 }
 
 /**
- * Point every connector at the real centre of the nodes it joins, measured from
- * the laid-out DOM. Deriving the centres from the CSS rem values instead drifts:
- * nodes are content-box, so a node renders ~20px wider and ~12px taller than the
- * grid track it sits in, and four responsive breakpoints resize the tracks, the
- * nodes and the gap together. Coordinates are relative to the SVG, which spans
- * the whole grid area and carries no viewBox, so user units are CSS pixels.
+ * Measure node centres from the laid-out DOM, not from the CSS rem values: nodes are content-box, so they
+ * render larger than their grid track, and the breakpoints resize tracks, nodes and gap together. The SVG has
+ * no viewBox, so user units are CSS pixels.
  */
 function positionConnections(container) {
     const svg = container.querySelector('.skill-tree-connections');
@@ -511,18 +396,13 @@ function positionConnections(container) {
     });
 }
 
-/**
- * Create a skill tree node
- */
 function createSkillTreeNode(tech, x, y, externalDeps = null, currentTechs = []) {
     const isLocked = tech.sys_unlock && tech.sys_unlock.length > 0;
     const isCompleted = state.completedTechs[tech.id] || false;
     const canComplete = canCompleteTech(tech.id, currentTechs);
 
-    // Build badges for top-left corner
     let topLeftBadges = '';
 
-    // External dependency badge (top-left, primary position)
     if (externalDeps && externalDeps.length > 0) {
         const depCategories = [...new Set(externalDeps.map(d => d.category.name))].join(', ');
         topLeftBadges += `
@@ -531,7 +411,6 @@ function createSkillTreeNode(tech, x, y, externalDeps = null, currentTechs = [])
             </div>
         `;
     }
-    // Lock badge (top-left, secondary position) - Only show when dependencies aren't met
     else if (!canComplete && !isCompleted) {
         topLeftBadges += `
             <div class="tech-badge lock-badge" title="필요 조건을 먼저 완료하세요">
@@ -540,7 +419,6 @@ function createSkillTreeNode(tech, x, y, externalDeps = null, currentTechs = [])
         `;
     }
 
-    // Completion toggle button (top-right)
     const toggleButton = `
         <button class="tech-completion-toggle ${isCompleted ? 'completed' : ''} ${!canComplete ? 'disabled' : ''}"
                 data-toggle-tech-id="${tech.id}"
@@ -569,22 +447,17 @@ function createSkillTreeNode(tech, x, y, externalDeps = null, currentTechs = [])
     `;
 }
 
-/**
- * Create a technology card (for grid view)
- */
 function createTechCard(tech, currentTechs = []) {
     const isLocked = tech.sys_unlock && tech.sys_unlock.length > 0;
     const isCompleted = state.completedTechs[tech.id] || false;
     const canComplete = canCompleteTech(tech.id, currentTechs);
 
-    // Lock badge (top-left) - Only show when dependencies aren't met
     const lockBadge = (!canComplete && !isCompleted) ? `
         <div class="tech-badge lock-badge" title="필요 조건을 먼저 완료하세요">
             <span class="material-symbols-outlined">lock</span>
         </div>
     ` : '';
 
-    // Completion toggle button (top-right)
     const toggleButton = `
         <button class="tech-completion-toggle ${isCompleted ? 'completed' : ''} ${!canComplete ? 'disabled' : ''}"
                 data-toggle-tech-id="${tech.id}"
@@ -614,11 +487,6 @@ function createTechCard(tech, currentTechs = []) {
     `;
 }
 
-// ===== Technology Detail Panel =====
-
-/**
- * Select and display technology details
- */
 function selectTechnology(techId) {
     state.selectedTechId = techId;
     const tech = state.technologies[techId];
@@ -628,12 +496,10 @@ function selectTechnology(techId) {
         return;
     }
 
-    // Update selected state in UI
     document.querySelectorAll('[data-tech-id]').forEach(el => {
         el.classList.toggle('selected', el.dataset.techId === techId);
     });
 
-    // Show the detail panel
     const detailPanel = document.getElementById('tech-detail');
     if (detailPanel) {
         detailPanel.classList.add('visible');
@@ -650,27 +516,19 @@ function selectTechnology(techId) {
     }
 }
 
-/**
- * Close the technology detail panel
- */
 function closeTechnologyDetail() {
     state.selectedTechId = null;
 
-    // Hide the detail panel
     const detailPanel = document.getElementById('tech-detail');
     if (detailPanel) {
         detailPanel.classList.remove('visible');
     }
 
-    // Clear selected state
     document.querySelectorAll('[data-tech-id]').forEach(el => {
         el.classList.remove('selected');
     });
 }
 
-/**
- * Render technology detail panel
- */
 function renderTechnologyDetail(tech) {
     const container = document.getElementById('tech-detail');
     if (!container) return;
@@ -730,13 +588,8 @@ function renderTechnologyDetail(tech) {
             ` : ''}
         </div>
     `;
-
-    // Event delegation handles close button - no listener needed here
 }
 
-/**
- * Render requirements section
- */
 function renderRequirements(tech) {
     if (!tech.sys_unlock || tech.sys_unlock.length === 0) {
         return `
@@ -763,14 +616,12 @@ function renderRequirements(tech) {
 
             displayName = window.QuestModule?.getQuestName?.(id) || displayName;
 
-            // Add quest badge to make it clear this is a quest
             categoryBadge = `<span class="badge requirement-quest-badge">퀘스트</span>`;
-        } else if (type === 3) { // Tech requirement
+        } else if (type === 3) {
             const reqTech = state.technologies[id];
             if (reqTech) {
                 displayName = reqTech.tech_name;
 
-                // Check if it's from a different category
                 if (reqTech.tech_belong !== tech.tech_belong) {
                     const reqCategory = CATEGORIES[reqTech.tech_belong];
                     categoryBadge = `<span class="badge requirement-category-badge" style="background-color: ${reqCategory.color}20; color: ${reqCategory.color};">${reqCategory.name}</span>`;
@@ -803,9 +654,6 @@ function renderRequirements(tech) {
     `;
 }
 
-/**
- * Render formula details section
- */
 function renderFormulaDetails(formula) {
     if (!formula) return '';
 
@@ -867,13 +715,6 @@ function renderFormulaDetails(formula) {
     `;
 }
 
-// ===== Resource Totals =====
-
-/**
- * Calculate resource totals for a list of techs
- * When showCheckedTotals=false: sums unchecked (unfinished) techs
- * When showCheckedTotals=true: sums checked (completed) techs
- */
 function calculateResourceTotals(techs) {
     const totals = {};
 
@@ -881,7 +722,6 @@ function calculateResourceTotals(techs) {
         const isCompleted = !!state.completedTechs[tech.id];
         if (isCompleted !== state.showCheckedTotals) return;
 
-        // Add costs from formula
         if (tech.formula_id && tech.formula_id.cost) {
             tech.formula_id.cost.forEach(([resourceId, amount]) => {
                 totals[resourceId] = (totals[resourceId] || 0) + amount;
@@ -892,9 +732,6 @@ function calculateResourceTotals(techs) {
     return totals;
 }
 
-/**
- * Render resource totals to the separate container
- */
 function renderResourceTotalsContainer(techs) {
     const resourceContainer = document.getElementById('tech-resource-totals');
     if (!resourceContainer) {
@@ -913,9 +750,6 @@ function renderResourceTotalsContainer(techs) {
     }
 }
 
-/**
- * Render resource totals display HTML
- */
 function renderResourceTotals(techs) {
     const totals = calculateResourceTotals(techs);
     const resourceEntries = Object.entries(totals);
@@ -991,23 +825,12 @@ function renderResourceTotals(techs) {
     `;
 }
 
-// ===== Utility Functions =====
-
-
-
-// ===== Navigation Helpers =====
-
-/**
- * Navigate to quest tab and select a specific quest
- */
 async function navigateToQuest(questId) {
     if (!window.IslandEngine?.activateTab) return;
 
     await window.IslandEngine.activateTab('quests');
     window.QuestModule?.selectQuest?.(questId);
 }
-
-// ===== Public API =====
 
 window.TechnologyModule = {
     init,

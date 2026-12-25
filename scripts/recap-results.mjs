@@ -1,24 +1,3 @@
-/**
- * recap-results.mjs — count a CLOSED 한해 돌아보기 poll, once, into a totals-only results file.
- *
- *   node scripts/recap-results.mjs <year> [--sheet "<response sheet link>"]
- *
- * Downloads the form's response sheet (CSV export) and the live form's question list (its public
- * viewform page), counts, and writes src/data/recap/recap_<year>_results.json: votes per candidate
- * code, voters per question, the choice / rating questions' option counts, responses per day.
- * Written answers and individual responses are never copied.
- *
- * Run it once, after the poll closes (the page shows no interim count — user decision; until then its
- * 투표 결과 tab shows a waiting note). Delete any test responses in the sheet first. To publish: add the
- * year to RESULT_YEARS (public/js/skin/recap.model.js) and its MAPPINGS line (scripts/sync-data.mjs),
- * then `npm run data:sync`, commit, deploy. No version bump (the page reads it with plain fetchJSON).
- *
- * - The sheet link is NOT committed (anyone with it can read every answer): pass it once with
- *   --sheet; it is remembered in the git-ignored scripts/recap-results.local.json.
- * - Needs the snapshot's `form` block, so run the final count BEFORE `recap-snapshot.mjs --form none`.
- * - Sheet columns are matched to form questions by title (the sheet reorders its columns when the
- *   form is reordered); candidate questions are recognised by their option codes ("U03 모스크바").
- */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,11 +6,10 @@ import { normalizeRomanNumerals } from '../public/js/utils.js';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LOCAL = join(ROOT, 'scripts', 'recap-results.local.json');
 const CODE = /^([A-Z])\d{2} /;
-// Google Forms item types worth counting; 0 / 1 (written answers) and the rest are never read.
+// Google Forms item types; 0 / 1 (written answers) are never read.
 const KIND = { 2: 'choice', 3: 'choice', 4: 'choice', 5: 'scale', 18: 'scale' };
 const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
 
-/** RFC 4180 CSV → rows (quoted commas, "" escapes, newlines inside quotes, CRLF). */
 export function parseCsv(text) {
     const rows = [];
     let row = [];
@@ -51,7 +29,6 @@ export function parseCsv(text) {
     return rows;
 }
 
-/** The answerable questions of a public form page: [{ title, type, options[] }] in form order. */
 export function readForm(html) {
     const m = String(html).match(/FB_PUBLIC_LOAD_DATA_ = (\[[\s\S]*?\]);<\/script>/);
     if (!m) throw new Error('no FB_PUBLIC_LOAD_DATA_ in the form page (is the form public and open?)');
@@ -60,9 +37,8 @@ export function readForm(html) {
 }
 
 /**
- * One sheet cell → the options it holds. Google joins checkbox answers with ", ", and option names
- * may contain ", " themselves, so known options are matched whole (longest first). Anything else
- * (a typed "기타" answer) is only counted, never returned.
+ * Google joins checkbox answers with ", " and option names may contain ", " themselves, so known options are
+ * matched whole, longest first. Anything else (a typed "기타" answer) is only counted, never returned.
  */
 export function splitChoices(cell, options) {
     const byLen = [...options].sort((a, b) => b.length - a.length);
@@ -87,7 +63,6 @@ export function stampDate(s) {
     return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null;
 }
 
-/** A Google Sheets link → the CSV export of the linked tab (gid), else null. */
 export function exportUrl(link) {
     const id = String(link || '').match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]+)/)?.[1];
     if (!id) return null;
@@ -95,11 +70,6 @@ export function exportUrl(link) {
     return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`;
 }
 
-/**
- * Count the responses. Candidate questions → `questions[key] = { voters, votes: { code: n } }`
- * (codes the snapshot lacks are dropped with a warning); other choice / rating questions → `extra`,
- * options in form order (`img` when `imgOf(label)` knows the name). Written answers are skipped.
- */
 export function tally({ header, rows }, form, { codes, imgOf = () => null, now = new Date().toISOString() }) {
     const warnings = [];
     const col = new Map(header.map((h, i) => [norm(h), i]));

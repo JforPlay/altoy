@@ -1,10 +1,4 @@
-/* =============================================================================
-   skin.detail.viewer.gallery.css
-   Consumed by src/pages/shipgirl/cn-preview.astro ONLY since the 2026-09-21 console renewal; skin-detail-viewer.astro no longer imports it.
-   Part of the skin.detail.viewer style split (formerly skin.detail.viewer.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* --- Image Gallery (Modern Layout) --- */
+/* Imported by cn-preview.astro only; skin-detail-viewer.astro does not use this sheet. */
 .image-gallery {
   display: flex;
   flex-direction: column;
@@ -109,8 +103,6 @@
   border: 2px dashed var(--border-color);
 }
 
-/* Layout/background/blur are shared via `.image-popup, .lightbox-modal` in skin.common.css.
-   Activation here is display-based with a fade-in animation. */
 .lightbox-modal {
   display: none;
   animation: fade-in var(--transition-base);
@@ -197,7 +189,6 @@
   left: var(--spacing-lg);
 }
 
-/* Sit immediately right of the close button — same row, same size. */
 .lightbox-download {
   top: var(--spacing-lg);
   left: calc(var(--spacing-lg) + 3rem + var(--spacing-sm));
@@ -239,22 +230,19 @@
   transform: translateY(-50%) translateX(5px) scale(1.1);
 }
 
-/* Lightbox slide animation */
 .lightbox-content {
   overflow: hidden;
-} /* keep the slide inside the frame */
+}
 
 #lightbox-image {
   transform: translateX(0);
   opacity: 1;
 }
 
-/* turn on transition only during an animation */
 #lightbox-image.animating {
   transition: transform 250ms ease, opacity 250ms ease;
 }
 
-/* starting states for the slide */
 #lightbox-image.slide-from-left {
   transform: translateX(-40px);
   opacity: 0;

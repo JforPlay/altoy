@@ -1,13 +1,5 @@
-/**
- * island-misc.js
- * Miscellaneous island assets gallery: dress icons, theme icons, rest events, invitations, and draw awards.
- * Fetches file lists from the GitHub API on demand (no pre-processed JSON) and
- * renders an image gallery with a lightbox. Part of the island module group.
- */
-
 import { createImgElement, fetchJSONWithCache, openModal, requireElements, setupModal, renderStatus } from '../utils.js';
 
-// ===== Configuration =====
 const GITHUB_REPO = 'JforPlay/data_for_toy';
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'];
 const CATEGORY_CACHE_MAX_AGE = 6 * 60 * 60 * 1000;
@@ -21,8 +13,7 @@ const CATEGORIES = [
 ];
 const CATEGORY_BY_KEY = new Map(CATEGORIES.map(category => [category.key, category]));
 
-// ===== State =====
-let allImages = []; // flat loaded list for lightbox navigation
+let allImages = [];
 let currentImageIndex = 0;
 let currentImageKey = '';
 const categoryState = new Map();
@@ -31,7 +22,6 @@ const categoryPromises = new Map();
 const sectionByCategory = new Map();
 let listenersReady = false;
 
-// ===== DOM =====
 const lightbox = document.getElementById('island-misc-lightbox');
 const lightboxImg = lightbox?.querySelector('.lightbox-img');
 const lightboxCaption = lightbox?.querySelector('.lightbox-caption');
@@ -41,12 +31,6 @@ const lightboxNext = lightbox?.querySelector('.lightbox-next');
 const galleryContainer = document.querySelector('.island-misc-container');
 let previousActiveElement = null;
 
-// ===== Data Fetching =====
-
-/**
- * Fetch the image file list for a category from the GitHub Contents API.
- * Filters to known image extensions and normalizes names for display.
- */
 async function fetchCategory(category) {
     const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${category.path}`;
     const files = await fetchJSONWithCache(apiUrl, { maxAge: CATEGORY_CACHE_MAX_AGE });
@@ -71,12 +55,6 @@ async function fetchCategory(category) {
         }));
 }
 
-// ===== Rendering =====
-
-/**
- * Render a fetched image list into its section gallery.
- * Tile activation and image errors are delegated from the gallery container.
- */
 function renderSection(category, images) {
     const section = sectionByCategory.get(category);
     if (!section) return;
@@ -196,8 +174,6 @@ function loadCategory(category) {
     return promise;
 }
 
-// ===== Lightbox =====
-
 function openLightbox(index) {
     if (!Number.isInteger(index) || index < 0 || index >= allImages.length) return;
 
@@ -257,8 +233,6 @@ function handleLightboxClose() {
     }
     previousActiveElement = null;
 }
-
-// ===== Event Listeners =====
 
 function cacheSections() {
     sectionByCategory.clear();
@@ -322,8 +296,6 @@ function setupEventListeners() {
     lightboxPrev.addEventListener('click', showPrevImage);
     document.addEventListener('keydown', handleLightboxKeydown);
 }
-
-// ===== Initialization =====
 
 /**
  * Load only categories that are initially open; closed sections fetch and render

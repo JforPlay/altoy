@@ -1,7 +1,3 @@
-/**
- * Tests for scripts/skin-attributes.mjs — the v1 attribute vocabulary and its
- * cell parser. Pure; no I/O.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -10,8 +6,6 @@ import {
 } from '../../scripts/skin-attributes.mjs';
 
 const byKey = (k) => ATTRIBUTES.find((a) => a.key === k);
-
-// --- shape ---
 
 test('ATTRIBUTES has the 8 v1 attributes with unique keys and headers', () => {
     assert.equal(ATTRIBUTES.length, 8);
@@ -43,8 +37,6 @@ test('reserved headers do not collide with attribute headers', () => {
     assert.ok(!headers.has(CHECKED_HEADER));
 });
 
-// --- parseAttributeCell: single-valued ---
-
 test('parseAttributeCell accepts an in-enum value and trims it', () => {
     assert.deepEqual(parseAttributeCell(byKey('posture'), '  서기 '), { value: '서기', error: null });
 });
@@ -64,8 +56,6 @@ test('parseAttributeCell rejects an out-of-enum value', () => {
     assert.match(error, /방향/);
     assert.match(error, /측면/);
 });
-
-// --- parseAttributeCell: multi-valued ---
 
 test('parseAttributeCell splits multi cells on comma and trims each part', () => {
     const attr = byKey('beastFeatures');
@@ -103,8 +93,6 @@ test('parseAttributeCell rejects an out-of-enum part of a multi cell', () => {
     assert.match(error, /지느러미/);
 });
 
-// --- buildLabelSchema ---
-
 test('buildLabelSchema requires every attribute and forbids extra properties', () => {
     const schema = buildLabelSchema();
     assert.equal(schema.type, 'object');
@@ -136,8 +124,6 @@ test('buildLabelSchema narrows to the requested attributes only', () => {
     assert.deepEqual(schema.required, ['posture', 'facing']);
 });
 
-// --- selectAttributes ---
-
 test('selectAttributes returns ATTRIBUTES order, not the caller argument order', () => {
     // The CSV columns follow this order, so a shuffled --only must not shuffle them.
     assert.deepEqual(selectAttributes(['facing', 'eyewear']).map((a) => a.key), ['eyewear', 'facing']);
@@ -150,6 +136,5 @@ test('selectAttributes defaults to every attribute', () => {
 });
 
 test('selectAttributes throws on an unknown key', () => {
-    // A typo'd --only that silently labelled nothing would waste a paid batch run.
     assert.throws(() => selectAttributes(['postures']), /unknown attribute "postures"/);
 });

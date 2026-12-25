@@ -1,9 +1,3 @@
-/**
- * shipgirl-relations.panel.test.mjs
- * Evidence panel markup for 함순이 관계도 (public/js/shipgirl/shipgirl-relations.panel.js):
- * exact fleet-trigger wording, escaping, alias highlighting, and the
- * no-link / evidence-failed / zero-visible states.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_ON, parseGraph, visibleLinks } from '../../public/js/shipgirl/shipgirl-relations.model.js';

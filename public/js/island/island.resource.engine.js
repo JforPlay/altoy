@@ -1,11 +1,3 @@
-/**
- * island.resource.engine.js
- * Resource sub-engine for the island module. Manages recipe browsing, dependency tree
- * visualization, and cross-tab navigation (resource ↔ restaurant). Delegates tree building
- * to island.resource.tree.js and rendering to island.resource.render.js.
- * Registers as window.ResourceModule.
- */
-
 import {
     fetchJSON, formatTime, openModal, closeModal, setupModal, renderStatus,
     getStorageItem, setStorageItem
@@ -25,50 +17,34 @@ import {
 
 'use strict';
 
-/**
- * Where the 관련있는 조합식 panel sits: 'inline' (under the detail, the default) or
- * 'pinned' (its own right-hand column). A UI-only preference, so plain storage
- * rather than syncedStorage. Pinned only takes effect above 1100px — the CSS
- * falls back to inline below that instead of hiding the panel.
- */
 const STORAGE_KEY_LINKS_POSITION = 'island-links-position';
 const LINKS_POSITIONS = ['inline', 'pinned'];
 
-// ===== State =====
 const state = {
-    recipes: {},           // { "1": [...], "2": [...], ... }
-    items: {},             // { "2000": { name, icon, ... }, ... }
+    recipes: {},
+    items: {},
     shopPurchaseData: {},  // { item_id: [required_item_id, cost, pack_size] }
-    recipeIndex: {},       // { recipeId: recipe } for O(1) lookup
-    recipeCategoryIndex: {}, // { recipeId: categoryId } for O(1) lookup
+    recipeIndex: {},
+    recipeCategoryIndex: {},
     dependencyGraph: {
-        producedBy: {},    // itemId -> recipe ids that produce it
-        usedBy: {}         // itemId -> recipe ids that use it
+        producedBy: {},
+        usedBy: {}
     },
     selectedRecipe: null,
     selectedCategory: '1',
     searchQuery: '',
-    linksPosition: 'inline', // 관련있는 조합식 panel placement — see STORAGE_KEY_LINKS_POSITION
-    menuRecipeIds: new Set() // Recipe ids sold in a restaurant
+    linksPosition: 'inline',
+    menuRecipeIds: new Set()
 };
 
-// Initialize sub-modules with shared state reference
 setupTree(state);
 setupRender(state);
 
-// ===== Initialization =====
-
-/**
- * Load recipe and shop data, build all lookup indices and dependency graph, then render the UI.
- * Reuses sharedData.items from island.engine.js to avoid re-fetching the item template.
- */
 async function init(sharedData) {
-    // Use shared item data instead of loading again
     if (sharedData && sharedData.items) {
         state.items = sharedData.items;
     }
 
-    // Load module-specific data
     const [recipesData, shopData, restaurantData] = await Promise.all([
         fetchJSON('data/island/recipes.json'),
         fetchJSON('data/island/island_shop_goods.json'),
@@ -77,52 +53,39 @@ async function init(sharedData) {
     state.menuRecipeIds = new Set(Object.values(restaurantData)
         .flatMap(r => (r.item_id || []).map(([, formulaId]) => String(formulaId))));
 
-    // normalizeArrayFields() repairs recipe array fields (commission_cost,
-    // cost, drop_display, …) the Lua→JSON pipeline emits as `{}` for empty
-    // values, which would crash buildDependencyGraph and the cost renderers.
     state.recipes = window.IslandEngine.normalizeArrayFields(recipesData);
 
-    // Process shop data using shared function
     state.shopPurchaseData = window.IslandEngine.buildShopDataIndex(shopData);
 
-    // Build recipe and category indices using shared function
     const { recipeIndex, recipeCategoryIndex } = window.IslandEngine.buildRecipeIndices(state.recipes);
     state.recipeIndex = recipeIndex;
     state.recipeCategoryIndex = recipeCategoryIndex;
 
-    // Build dependency graph using shared function
     state.dependencyGraph = window.IslandEngine.buildDependencyGraph(state.recipes);
 
     state.linksPosition = loadLinksPosition();
     applyLinksPosition();
 
-    // Build seasonal items category (must be after dependency graph)
+    // Must run after the dependency graph is built.
     buildSeasonalItemsCategory();
 
-    // Index the synthetic 시즌템 entries too. Real recipes listed there keep their own category.
     const seasonal = window.IslandEngine.buildRecipeIndices({ '시즌템': state.recipes['시즌템'] });
     state.recipeIndex = { ...seasonal.recipeIndex, ...recipeIndex };
     state.recipeCategoryIndex = { ...seasonal.recipeCategoryIndex, ...recipeCategoryIndex };
 
-    // Render UI
     renderCategoryFilter();
     renderRecipeList();
     renderEmptyDetail();
     renderEmptyChain();
 
-    // Setup event listeners
     setupEventListeners();
 }
 
-// ===== 관련있는 조합식 위치 preference =====
-
-/** Stored placement, falling back to inline for anything unrecognised. */
 function loadLinksPosition() {
     const stored = getStorageItem(STORAGE_KEY_LINKS_POSITION, 'inline');
     return LINKS_POSITIONS.includes(stored) ? stored : 'inline';
 }
 
-/** Mirror the placement onto the grid element the CSS keys off. */
 function applyLinksPosition() {
     document.querySelector('.resource-layout')?.setAttribute('data-links', state.linksPosition);
 }
@@ -141,13 +104,7 @@ function setLinksPosition(next) {
     });
 }
 
-/**
- * Build a synthetic '시즌템' recipe category from items in the 4000–4999 ID range.
- * Items produced by real recipes link to them; pickup/shop items get a synthetic stub recipe.
- * Must run after the dependency graph is built.
- */
 function buildSeasonalItemsCategory() {
-    // Filter items with IDs 4000-4999 from item data
     const seasonalItems = Object.entries(state.items)
         .filter(([id]) => {
             const itemId = parseInt(id);
@@ -155,26 +112,20 @@ function buildSeasonalItemsCategory() {
         })
         .map(([id, itemData]) => parseInt(id));
 
-    // Build synthetic recipes for seasonal items
     const seasonalRecipes = [];
 
     seasonalItems.forEach(itemId => {
         const itemInfo = window.IslandEngine.getItemInfo(itemId);
 
-        // Check if this item is produced by any recipe
         const producingRecipes = state.dependencyGraph.producedBy[itemId] || [];
 
-        // Check if this item can be purchased from shop
         const isInShop = state.shopPurchaseData[itemId] !== undefined;
 
-        // If not in shop and not produced by recipes, it's a pickup item
         const isPickup = !isInShop && producingRecipes.length === 0;
 
-        // If there are producing recipes, use the first one as the main recipe
         if (producingRecipes.length > 0) {
             const mainRecipe = state.recipeIndex[producingRecipes[0]];
             if (mainRecipe) {
-                // Use the actual recipe but mark it as seasonal
                 const seasonalRecipe = {
                     ...mainRecipe,
                     _isSeasonalView: true,
@@ -188,7 +139,6 @@ function buildSeasonalItemsCategory() {
             }
         }
 
-        // Create a synthetic recipe entry for display (pickup or shop items)
         const syntheticRecipe = {
             id: `seasonal_${itemId}`,
             name: itemInfo.name,
@@ -209,17 +159,12 @@ function buildSeasonalItemsCategory() {
         seasonalRecipes.push(syntheticRecipe);
     });
 
-    // Add seasonal category to recipes
     state.recipes['시즌템'] = seasonalRecipes;
 }
 
-// ===== Event Handlers =====
-
 function setupEventListeners() {
-    // Recipe-dependency modal close button + backdrop + ESC
     setupModal('dependency-modal', { closeButtonSelector: '.btn-close', restoreFocus: true });
 
-    // Category select
     const categorySelect = document.getElementById('recipe-category-select');
     categorySelect?.addEventListener('change', (e) => {
         state.selectedCategory = e.target.value;
@@ -228,24 +173,20 @@ function setupEventListeners() {
         renderEmptyDetail();
     });
 
-    // Full recipe forest view
     const forestButton = document.getElementById('recipe-forest-btn');
     forestButton?.addEventListener('click', showRecipeForest);
 
-    // 관련있는 조합식 위치 (inline / pinned)
     const linksToggle = document.getElementById('links-position-toggle');
     linksToggle?.addEventListener('click', (e) => {
         const button = e.target.closest('[data-links-position]');
         if (button) setLinksPosition(button.dataset.linksPosition);
     });
 
-    // Search with debouncing
     const searchInput = document.getElementById('recipe-search');
     let searchTimeout;
     searchInput?.addEventListener('input', (e) => {
         const query = e.target.value;
 
-        // Debounce search
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(() => {
             state.searchQuery = query;
@@ -253,20 +194,16 @@ function setupEventListeners() {
         }, CONSTANTS.DEBOUNCE_DELAY);
     });
 
-    // Recipe selection (delegated)
     const recipeList = document.getElementById('recipe-list');
     recipeList?.addEventListener('click', (e) => {
         const card = e.target.closest('.recipe-card');
         if (!card) return;
 
         const recipeId = card.dataset.recipeId;
-        // Try to find recipe by string ID first (for seasonal synthetic recipes)
         let recipe = state.recipeIndex[recipeId];
-        // If not found, try parsing as integer (for normal numeric IDs)
         if (!recipe) {
             recipe = findRecipeById(parseInt(recipeId));
         }
-        // If still not found, search in seasonal category
         if (!recipe && state.selectedCategory === '시즌템') {
             recipe = state.recipes['시즌템']?.find(r => r.id === recipeId);
         }
@@ -277,17 +214,13 @@ function setupEventListeners() {
         }
     });
 
-    // Resource module clicks. Single delegated listener at document level so
-    // anything rendered into the recipe detail/tree/forest panels routes here
-    // without each render function having to wire its own listeners.
     document.addEventListener('click', (e) => {
         const actionEl = e.target.closest('[data-action]');
         if (actionEl) {
             const action = actionEl.dataset.action;
             const recipeId = parseInt(actionEl.dataset.recipeId, 10);
-            // The forest-root chip lives inside `<summary>`, whose default click
-            // toggles the parent `<details>`. Cancel that so the chip click only
-            // selects the recipe.
+            // The forest-root chip lives inside `<summary>`, whose default click toggles the parent
+            // `<details>`.
             if (actionEl.classList.contains('forest-root-chip')) e.preventDefault();
 
             if (Number.isFinite(recipeId)) {
@@ -303,19 +236,11 @@ function setupEventListeners() {
     });
 }
 
-// ===== Tree Navigation =====
-
-/**
- * Select a recipe by ID, switching to its category if needed, and scroll it into view.
- * Accepts numeric IDs, string IDs (for seasonal synthetic recipes), or seasonal category entries.
- */
 function selectRecipe(recipeId) {
-    // Try to find recipe by ID (string or number)
     let recipe = state.recipeIndex[recipeId];
     if (!recipe && typeof recipeId === 'number') {
         recipe = findRecipeById(recipeId);
     }
-    // Search in seasonal category if not found
     if (!recipe) {
         recipe = state.recipes['시즌템']?.find(r => r.id === recipeId);
     }
@@ -323,7 +248,6 @@ function selectRecipe(recipeId) {
 
     const category = findRecipeCategoryById(recipeId) || (recipe._isSeasonalView ? '시즌템' : null);
 
-    // Switch to the correct category if needed
     if (category && category !== state.selectedCategory) {
         state.selectedCategory = category;
         const categorySelect = document.getElementById('recipe-category-select');
@@ -333,12 +257,10 @@ function selectRecipe(recipeId) {
         renderRecipeList();
     }
 
-    // Select the recipe
     state.selectedRecipe = recipe;
     renderRecipeList();
     renderRecipeDetail(recipe);
 
-    // Scroll to the recipe card
     setTimeout(() => {
         const recipeCard = document.querySelector(`.recipe-card[data-recipe-id="${recipeId}"]`);
         if (recipeCard) {
@@ -347,7 +269,6 @@ function selectRecipe(recipeId) {
     }, 100);
 }
 
-/** Called from tree node clicks — delegates to selectRecipe. */
 function selectRecipeFromTree(recipeId) {
     selectRecipe(recipeId);
 }
@@ -363,10 +284,6 @@ async function viewInRestaurant(recipeId) {
     }
 }
 
-/**
- * Collect related recipes for the dependency modal.
- * direction='upstream' finds recipes that produce the inputs; 'downstream' finds recipes that use the outputs.
- */
 function showRelatedRecipes(recipeId, direction) {
     const recipe = findRecipeById(recipeId);
     if (!recipe) return;
@@ -429,7 +346,6 @@ function showDependencyModal(title, recipes, direction, sourceRecipe) {
             { icon: 'search_off' }
         );
     } else {
-        // Group recipes by item
         const groupedByItem = {};
         recipes.forEach(({ recipe, itemId, itemInfo }) => {
             if (!groupedByItem[itemId]) {
@@ -488,14 +404,9 @@ function showDependencyModal(title, recipes, direction, sourceRecipe) {
         `;
     }
 
-    // Show modal
     openModal('dependency-modal');
 }
 
-/**
- * Show a full recipe forest (all categories) without needing a selected recipe
- * Each recipe becomes a root; dependencies expand to show all upstream inputs.
- */
 function showRecipeForest() {
     const modal = document.getElementById('dependency-modal');
     const modalTitle = document.getElementById('modal-title');
@@ -535,8 +446,6 @@ function selectRecipeFromModal(recipeId) {
     selectRecipe(recipeId);
 }
 
-// ===== Public API =====
-
 window.ResourceModule = {
     init,
     selectRecipe,
@@ -546,7 +455,6 @@ window.ResourceModule = {
     showDownstream,
     closeModal: closeDependencyModal,
     selectRecipeFromModal,
-    // Exposed for Season Calculator
     autoFigures,
     getDependencyGraph: () => state.dependencyGraph,
     getRecipes: () => state.recipes,

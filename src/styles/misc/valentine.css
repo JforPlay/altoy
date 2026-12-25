@@ -1,16 +1,7 @@
-/* ==========================================================================
-   Valentine Letter Viewer Styles
-   Uses the same design system as common.css / expression-viewer
-   ========================================================================== */
-
-/* Base body line-height — formerly inherited from common.css (import dropped
-   2026-06-21; the body margin:0 reset now lives globally in global.base.css).
-   Self-supplied here so page text keeps its 1.6 rhythm. */
 body {
   line-height: 1.6;
 }
 
-/* --- Valentine-specific variables (reuse skin.common tokens) --- */
 :root {
   --val-accent: #d14d6a;
   --val-accent-light: rgba(209, 77, 106, 0.1);
@@ -21,7 +12,6 @@ body.dark-mode {
   --val-accent-light: rgba(232, 88, 122, 0.15);
 }
 
-/* --- Main Container --- */
 .valentine-container {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -33,7 +23,6 @@ body.dark-mode {
   color: var(--text-secondary);
 }
 
-/* --- Page header (spans both columns; the grid gap does its spacing) --- */
 .valentine-container .page-header {
   grid-column: 1 / -1;
   --page-header-mb: 0;
@@ -46,7 +35,6 @@ body.dark-mode {
   font-size: 1.5rem;
 }
 
-/* --- Left Panel: Shipgirl List --- */
 .shipgirl-panel {
   background: var(--bg-secondary);
   border-radius: var(--radius-lg);
@@ -86,8 +74,7 @@ body.dark-mode .search-box input {
 
 .search-box input:focus {
   border-color: var(--val-accent);
-  /* Valentine keeps its pink hue (the one focus-ring exception). --val-accent-light
-     already flips light↔dark, so this needs no separate dark-mode override. */
+  /* The one focus-ring exception: Valentine keeps its pink hue. --val-accent-light already flips light↔dark. */
   box-shadow: 0 0 0 3px var(--val-accent-light);
 }
 
@@ -181,7 +168,6 @@ body.dark-mode .shipgirl-item.active {
   line-height: 1.3;
 }
 
-/* --- Right Panel: Letter Display --- */
 .letter-panel {
   background: var(--bg-secondary);
   border-radius: var(--radius-lg);
@@ -233,7 +219,6 @@ body.dark-mode .shipgirl-item.active {
   overflow-wrap: anywhere;
 }
 
-/* --- Year Tabs --- */
 .year-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -268,7 +253,6 @@ body.dark-mode .shipgirl-item.active {
   color: white;
 }
 
-/* --- Letter Content Area --- */
 .letter-content-wrapper {
   flex: 1;
   overflow-y: auto;
@@ -327,7 +311,6 @@ body.dark-mode .letter-card {
   overflow-wrap: break-word;
 }
 
-/* --- Empty / Placeholder State --- */
 .letter-empty {
   flex: 1;
   display: flex;
@@ -349,7 +332,6 @@ body.dark-mode .letter-card {
   margin: 0;
 }
 
-/* --- Responsive --- */
 @media (max-width: 1024px) {
   .valentine-container {
     grid-template-columns: 280px 1fr;

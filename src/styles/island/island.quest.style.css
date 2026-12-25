@@ -1,22 +1,9 @@
-/* ==========================================================================
-   ISLAND QUEST STYLES
-   Modern UI/UX for quest management with dropdown filter
-   ========================================================================== */
-
-/* ==========================================================================
-   1. QUEST LAYOUT
-   ========================================================================== */
-
 .quest-layout {
     display: grid;
     grid-template-columns: 400px 1fr;
     gap: 2rem;
     align-items: start;
 }
-
-/* ==========================================================================
-   2. TYPE FILTER (DROPDOWN)
-   ========================================================================== */
 
 .quest-type-filter {
     position: relative;
@@ -64,7 +51,6 @@
     color: var(--island-accent);
 }
 
-/* Dropdown Menu */
 .quest-type-menu {
     position: absolute;
     top: calc(100% + 0.5rem);
@@ -146,10 +132,6 @@
     color: #ffffff;
 }
 
-/* ==========================================================================
-   3. QUEST LIST
-   ========================================================================== */
-
 .quest-list {
     background: var(--island-surface);
     border-radius: 12px;
@@ -193,8 +175,6 @@
     flex-wrap: wrap;
 }
 
-/* `.badge` + inline per-type brand color (exception). Keeps only the
-   uppercase/letter-spacing/#fff identity and elevation. */
 .quest-type-badge {
     color: #ffffff;
     text-transform: uppercase;
@@ -245,12 +225,6 @@
     font-family: 'Consolas', monospace;
 }
 
-/* `.quest-unlock-time` migrated to `.badge.badge--warning` (CSS unification Wave 1). */
-
-/* ==========================================================================
-   4. QUEST DETAIL PANEL
-   ========================================================================== */
-
 .quest-detail {
     background: var(--island-surface);
     border-radius: 12px;
@@ -267,8 +241,6 @@
     margin-bottom: 2rem;
 }
 
-/* `.badge` + inline per-type brand color (exception). Header-scale variant:
-   keeps the larger padding/font + uppercase/#fff identity. */
 .quest-detail-type {
     gap: 0.5rem;
     color: #ffffff;
@@ -307,10 +279,6 @@
     margin: 0;
 }
 
-/* ==========================================================================
-   5. UNLOCK CONDITIONS
-   ========================================================================== */
-
 .unlock-conditions {
     display: flex;
     flex-direction: column;
@@ -333,10 +301,6 @@
     color: var(--island-success);
     font-size: 1.25rem;
 }
-
-/* ==========================================================================
-   6. QUEST TARGETS
-   ========================================================================== */
 
 .quest-targets {
     display: flex;
@@ -409,10 +373,6 @@
     font-size: 1.25rem;
 }
 
-/* ==========================================================================
-   7. METADATA
-   ========================================================================== */
-
 .quest-metadata {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -442,10 +402,6 @@
     font-weight: 600;
     color: var(--island-text-primary);
 }
-
-/* ==========================================================================
-   8. RESPONSIVE DESIGN
-   ========================================================================== */
 
 @media (max-width: 1024px) {
     .quest-layout {
@@ -482,5 +438,3 @@
         font-size: 1.5rem;
     }
 }
-
-/* Scrollbar styling now in island.style.css (unified) */

@@ -62,8 +62,7 @@ test('type 11 maps to GravitationBulletUnit', async () => {
 });
 
 test('type 13 (MISSILE) falls through to BulletUnit (harness-only — deliberately unregistered)', () => {
-  // MissileBulletUnit exists in physics/bullets/missile.js but is intentionally
-  // NOT registered (the doOrbit precedent — 0 reached against current data).
+  // Missile is intentionally not registered: no player skill reaches it.
   const unit = createBulletUnit(13, { velocity: 10, yAngle: 0, range: 50 });
   assert.ok(unit.constructor.name === 'BulletUnit', 'type 13 must fall through to base');
 });
@@ -93,6 +92,6 @@ test('a base type-4 bullet advances straight by speed each tick', () => {
   b.FixRange();
   b.InitSpeed();
   b.Update();
-  assert.equal(b.position.x, 10);   // 50 * 0.2
+  assert.equal(b.position.x, 10);
   assert.equal(b.position.y, 0);
 });

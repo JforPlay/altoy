@@ -1,16 +1,6 @@
-/**
- * shipgirl-birthday.js
- * Birthday calendar for all shipgirls. Supports year/month/week/day views,
- * Fuse.js search with fuzzy match highlighting, upcoming birthdays sidebar,
- * and URL-persisted view/date state.
- */
-
 import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, getUrlParam, setUrlParams, debounce, createImgElement, createMaterialIcon, sanitizeClassToken, renderStatus } from '../utils.js';
 
 (() => {
-    /**
-     * Original state & DOM (kept as-is)
-     */
     const state = {
         events: [],
         eventsByDate: {},
@@ -34,7 +24,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
     const upcomingPanel = document.getElementById('upcomingPanel');
     const sidebarBackdrop = document.getElementById('sidebarBackdrop');
 
-    // ===== Template References =====
     const eventCardTemplate = document.getElementById('event-card-template');
     const eventCardEmptyTemplate = document.getElementById('event-card-empty-template');
     const upcomingItemTemplate = document.getElementById('upcoming-item-template');
@@ -53,14 +42,12 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         return;
     }
 
-    // Injected controls (created at runtime to avoid touching HTML)
     let todayBtn = null;
     let dayToggleBtn = null;
     let renderTimer = null;
     let fadeTimer = null;
     let searchInitialized = false;
 
-    // ===== Utilities =====
     const pad2 = (n) => (n < 10 ? '0' + n : '' + n);
 
     const isToday = (y, m, d) => {
@@ -94,8 +81,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         return button;
     }
 
-    // ===== Data Loading =====
-
     function loadData() {
         renderStatus(calendarContainer, '생일 데이터를 불러오는 중...', 'loading');
         renderStatus(upcomingList, '불러오는 중...', 'loading', { compact: true });
@@ -126,18 +111,12 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         renderStatus(upcomingList, '로드 실패', 'error', { compact: true });
     }
 
-    /**
-     * Validate input shape, normalize raw JSON into event objects (dropping
-     * entries with empty names or out-of-range month/day), build the date
-     * lookup map, initialize search, and trigger initial render.
-     */
     function processData(data) {
         if (!Array.isArray(data)) {
             renderLoadError(new Error('생일 데이터 형식이 올바르지 않습니다.'));
             return;
         }
 
-        // Normalize as per existing schema
         state.events = data.map(item => ({
             id: item.ID,
             name: item['룽섭 이름'],
@@ -160,7 +139,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         renderView();
     }
 
-    /** Rebuild the MM-DD keyed lookup map, optionally filtering by the current search query. */
     function rebuildEventsByDate() {
         state.eventsByDate = {};
         const filtered = state.searchQuery ? state.events.filter(ev => ev.name?.toLowerCase().includes(state.searchQuery.toLowerCase())) : state.events;
@@ -168,13 +146,9 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             const key = `${pad2(ev.month)}-${pad2(ev.day)}`;
             (state.eventsByDate[key] ||= []).push(ev);
         }
-        // Sort each bucket for stable rendering
         for (const k in state.eventsByDate) state.eventsByDate[k].sort((a, b) => a.name.localeCompare(b.name));
     }
 
-    // ===== Search =====
-
-    /** Initialize the Fuse.js index and attach input/click handlers for the search dropdown. */
     async function initializeSearch() {
         await ensureFuse();
         state.fuse = createSearchIndex(state.events, { keys: ['name', 'type', 'faction'] });
@@ -239,7 +213,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             const clone = searchResultTemplate.content.cloneNode(true);
             const link = clone.querySelector('.search-result-item');
 
-            // Handle name highlighting for fuzzy matches
             const nameEl = clone.querySelector('.search-name');
             if (r.matches) {
                 const m = r.matches.find(mm => mm.key === 'name');
@@ -258,13 +231,11 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
 
             link.addEventListener('click', (e) => {
                 e.preventDefault();
-                
-                // Navigate to the shipgirl's birthday
+
                 const year = state.currentDate.getFullYear();
                 state.currentDate = new Date(year, it.month - 1, it.day);
                 state.currentView = 'day';
-                
-                // Clear search and hide dropdown
+
                 searchInput.value = '';
                 state.searchQuery = '';
                 searchDropdown.style.display = 'none';
@@ -280,12 +251,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         searchDropdown.style.display = 'block';
     }
 
-    // ===== Upcoming Events Sidebar =====
-
-    /**
-     * Return the next N upcoming birthdays, rolling over to the following year
-     * for any dates that have already passed in the current year.
-     */
     function getUpcomingEvents(limit = 12) {
         const now = new Date(); now.setHours(0, 0, 0, 0);
         const y = now.getFullYear();
@@ -325,7 +290,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         upcomingList.appendChild(frag);
     }
 
-    // ===== URL State =====
     const VALID_VIEWS = ['year', 'month', 'week', 'day'];
 
     function readUrlState() {
@@ -369,12 +333,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         setUrlParams(params, { replace: true, clear: true });
     }
 
-    // ===== Calendar Rendering =====
-
-    /**
-     * Sync URL state then re-render the current view with a CSS fade transition.
-     * Dispatches to the appropriate renderXxxView() based on state.currentView.
-     */
     function renderView() {
         clearTimeout(renderTimer);
         clearTimeout(fadeTimer);
@@ -435,13 +393,12 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
                     cell.classList.add('highlight');
                 }
 
-                // Year view: only show indicator
                 if (state.currentView === 'year') {
                     const indicator = document.createElement('div');
                     indicator.className = 'day-indicator';
                     indicator.textContent = evs.length;
                     cell.appendChild(indicator);
-                } else { // Month and Week views: show icons and indicator
+                } else {
                     const eventsContainer = document.createElement('div');
                     eventsContainer.className = 'events';
                     evs.slice(0, maxIcons).forEach(ev => {
@@ -484,7 +441,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         return cell;
     }
 
-    // Existing renderers (lightly augmented to add data-* attrs for navigation)
     function renderYearView() {
         const year = state.currentDate.getFullYear();
         const yearHeader = document.createElement('div');
@@ -510,7 +466,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             const header = document.createElement('div');
             header.className = 'calendar-month-header';
             header.textContent = monthNamesKR[month];
-            // Click header to navigate to month view
             header.dataset.month = String(month);
             header.dataset.year = String(year);
             header.tabIndex = 0;
@@ -629,7 +584,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             const dateLabel = document.createElement('span');
             dateLabel.className = 'date-num';
             dateLabel.textContent = `${weekdayNames[i]} ${d.getDate()}`;
-            // Replace the existing date-num span
             cell.replaceChild(dateLabel, cell.querySelector('.date-num'));
             grid.appendChild(cell);
         }
@@ -637,7 +591,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         calendarContainer.appendChild(weekContainer);
     }
 
-    // ---------- NEW: Day view + mini-month ----------
     function renderDayView(dateObj = state.currentDate) {
         const y = dateObj.getFullYear();
         const m = dateObj.getMonth();
@@ -647,7 +600,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
 
         const root = document.createElement('div'); root.className = 'day-view';
 
-        // Left: events list
         const left = document.createElement('div'); left.className = 'day-panel';
         const head = document.createElement('div'); head.className = 'day-header';
         const heading = document.createElement('h2');
@@ -697,7 +649,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         }
         left.appendChild(list);
 
-        // Right: mini month
         const right = renderDayMiniMonth(y, m, d);
 
         root.appendChild(left); root.appendChild(right);
@@ -716,12 +667,10 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         head.appendChild(name); head.appendChild(ctrls);
         box.appendChild(head);
 
-        // DOW
         const dow = document.createElement('div'); dow.className = 'mm-grid';
         for (const s of dowNamesKR) { const el = document.createElement('div'); el.className = 'mm-dow'; el.textContent = s; dow.appendChild(el); }
         box.appendChild(dow);
 
-        // Grid
         const grid = document.createElement('div'); grid.className = 'mm-grid';
         const days = new Date(y, m + 1, 0).getDate();
         const first = new Date(y, m, 1).getDay();
@@ -749,7 +698,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         return box;
     }
 
-    // ---------- Event delegation for navigation (performance-friendly) ----------
     calendarContainer.addEventListener('click', (e) => {
         const target = e.target.closest('[data-action]');
         if (target) {
@@ -793,15 +741,13 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             }
         }
 
-        if (e.target.closest('a')) return; // a ship link inside a day cell just navigates
+        if (e.target.closest('a')) return;
 
-        // Year → Month: header click
         const header = e.target.closest('.calendar-month-header');
         if (header && header.dataset.year && header.dataset.month) {
             state.currentDate = new Date(parseInt(header.dataset.year, 10), parseInt(header.dataset.month, 10), 1);
             state.currentView = 'month'; renderView(); return;
         }
-        // Any day-cell / mini-month cell → Day
         const dayCell = e.target.closest('.day-cell, .mm-cell');
         if (dayCell && dayCell.dataset.year && dayCell.dataset.month && dayCell.dataset.day && !dayCell.classList.contains('other-month')) {
             state.currentDate = new Date(parseInt(dayCell.dataset.year, 10), parseInt(dayCell.dataset.month, 10), parseInt(dayCell.dataset.day, 10));
@@ -817,14 +763,12 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         target.click();
     });
 
-    // ---------- Controls setup (keep structure, inject Today & Day toggle) ----------
     function setupViewButtons() {
         viewButtons.forEach(btn => {
             btn.type = 'button';
             btn.addEventListener('click', () => { state.currentView = btn.dataset.view; renderView(); });
         });
 
-        // Inject "일간" toggle if not present
         const controls = document.querySelector('.calendar-controls');
         if (controls && !document.querySelector('.view-toggle[data-view="day"]')) {
             dayToggleBtn = document.createElement('button');
@@ -836,12 +780,10 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             dayToggleBtn.setAttribute('aria-pressed', 'false');
             dayToggleBtn.append(createMaterialIcon('event'), document.createTextNode(' 일간'));
             dayToggleBtn.addEventListener('click', () => { state.currentView = 'day'; renderView(); });
-            // Insert before search box to preserve layout feel
             const dropdownContainer = controls.querySelector('.dropdown-container');
             controls.insertBefore(dayToggleBtn, dropdownContainer || null);
         }
 
-        // Inject "오늘" button
         if (controls && !document.getElementById('todayBtn')) {
             todayBtn = document.createElement('button');
             todayBtn.type = 'button';
@@ -878,7 +820,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         });
     }
 
-    // ---------- Init ----------
     document.addEventListener('DOMContentLoaded', () => {
         readUrlState();
         setupViewButtons();

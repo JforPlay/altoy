@@ -1,10 +1,3 @@
-/**
- * recap.view.js
- * HTML builders for 한해 돌아보기 (/recap/): hero tiles, facet panel, the month → update-day
- * timeline, the 투표 모드 ballot (one section per form question, a full-width check bar
- * per candidate), the 결과 view (poll totals: podiums, ranked bars, highlights) and the viewer caption. Pure string builders — every data value goes
- * through escapeHtml; the entry module (recap.page.js) owns state and events.
- */
 import { escapeHtml as esc, resolveUrl, shipgirlInfoUrl, normalizeRomanNumerals } from '../utils.js';
 import { tier, title, optionText, weekday, FACETS, facetValues, rankResults, factionVotes, characterVotes,
     kstStamp, scaleAverage } from './recap.model.js';
@@ -12,13 +5,11 @@ import { tier, title, optionText, weekday, FACETS, facetValues, rankResults, fac
 const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const SRC_SHORT = { '시즌 패스': '패스', 서약: '서약', 배포: '배포' };
 
-/** 함순이: type · faction. Skin: theme · tier · price or how it was obtained. */
 export function sub(it) {
     if (it.kind === 'ship') return `${it.type} · ${it.faction}`;
     return `${it.type} · ${tier(it)} · ${it.price ? `${it.price.toLocaleString()}젬` : it.src}`;
 }
 
-/** 함순이 DB / 일러·대사 link for one item (gid-threaded). */
 export function detailUrl(it) {
     if (it.kind === 'ship') return shipgirlInfoUrl(it.name, it.gid);
     const c = encodeURIComponent(normalizeRomanNumerals(it.char));
@@ -32,7 +23,6 @@ function badges(it) {
         + `${SRC_SHORT[it.src] ? `<span class="rc-tbadge rc-src" data-src="${esc(it.src)}">${SRC_SHORT[it.src]}</span>` : ''}</span>`;
 }
 
-/** Timeline card; `i` indexes the viewer list. */
 function card(it, i) {
     return `<button type="button" class="rc-card rarity-${esc(it.rarity)}" data-view="${i}" title="${esc(title(it))}">
         <img loading="lazy" src="${esc(it.img)}" alt="">${badges(it)}
@@ -44,7 +34,6 @@ export function heroTiles(p) {
     const tiles = [
         [p.ships.length, '신규 함순이'], [p.skins.length, '스킨 (개조 제외)'], [new Set(p.items.map((i) => i.date)).size, '업데이트'],
         [p.events.filter((e) => e.kind === '콜라보').length, '콜라보 이벤트'],
-        // the Ruby asset utils.js createGemIconImg uses for every skin price
         [`${(gems / 10000).toFixed(1)}만`, `유료 스킨 합계 젬 ≈ ${(gems / 9900).toFixed(1)} 깡트럭`,
             `<img class="rc-gem" src="${esc(resolveUrl('assets/icon/60px-Ruby.webp'))}" alt="">`],
     ];
@@ -57,7 +46,6 @@ export function rangeText(p) {
     return `${from.replaceAll('-', '.')}${first ? ` 「${first}」` : ''}부터 ${to.replaceAll('-', '.')}까지`;
 }
 
-/** Facet chips with disjunctive counts; one-kind facets say so. */
 export function facetPanel(p, state, counts) {
     return FACETS.map((f) => {
         const scope = f.scope === 'all' ? '' : ` <em>· ${f.scope === 'ship' ? '함순이' : '스킨'}만</em>`;
@@ -75,10 +63,6 @@ function monthLabel(ym, year) {
     return { y: Number(y) === year ? '' : `${y}년`, m: `${+m}월` };
 }
 
-/**
- * Timeline view. `flat` collects the shown items in page order for the viewer.
- * @returns {{ html: string, rail: string }}
- */
 export function timeline(groups, p, flat) {
     const push = (it) => { flat.push(it); return card(it, flat.length - 1); };
     let html = '';
@@ -107,7 +91,6 @@ export function timeline(groups, p, flat) {
     return { html, rail };
 }
 
-/** Ballot card: the image opens the full illust; the check bar below is the form option. */
 function ballotCard(it, i, readOnly) {
     const ship = it.kind === 'ship';
     return `<div class="rc-bcard" data-num="${esc(it.num)}">
@@ -118,11 +101,6 @@ function ballotCard(it, i, readOnly) {
             <span class="rc-t2">${esc(ship ? `${it.type} · ${it.faction} · ${md(it.date)}` : it.name)}</span></span></button></div>`;
 }
 
-/**
- * Ballot view: the form's questions in order; search/filters narrow each question.
- * `lists[i]` = the candidates shown for question i. Read-only (poll closed) shows picks only.
- * @returns {{ html: string, rail: string, shown: number }}
- */
 export function ballot(p, lists, flat, readOnly) {
     let html = readOnly
         ? '<div class="rc-intro">투표가 끝난 해예요. 이 브라우저(또는 Drive 동기화)에 남은 <b>내 선택</b>만 보여 드려요.</div>'
@@ -146,7 +124,6 @@ export function ballot(p, lists, flat, readOnly) {
     return { html, rail, shown };
 }
 
-/** Viewer caption; `pick` = { on } when the item can be picked here, else null. */
 export function caption(it, pos, total, pick) {
     const ev = it.event ? ` · ${esc(it.event)}` : '';
     const pickBtn = pick
@@ -157,13 +134,8 @@ export function caption(it, pos, total, pick) {
         <span class="rc-pos">${pos} / ${total}</span>${pickBtn}<a href="${esc(detailUrl(it))}" target="_blank" rel="noopener">상세 보기 ↗</a>`;
 }
 
-// ----- 결과 (poll totals) -----
-// Single-series charts in --accent-blue: bars carry one number at the tip, the share sits in the row's
-// tooltip; the ranked lists write every value, so they double as the table view.
-
 const pct = (x) => `${Math.round(x * 100)}%`;
 const qName = (q) => `${q.group === '스킨' ? '스킨 ' : ''}${q.name}`;
-/** One bar row: [rank] [thumb] label | track | value. `v` = share of the row's max (0–1). */
 function barRow({ rank, thumb = '', label, sub = '', v, value, tip }) {
     return `<li class="rr-row" title="${esc(tip)}">${rank ? `<span class="rr-rk">${rank}</span>` : ''}${thumb}
         <span class="rr-nm">${label}${sub ? `<small>${esc(sub)}</small>` : ''}</span>
@@ -205,7 +177,7 @@ function extraBlock(e) {
     } else {
         const rows = [...e.options, ...(e.other ? [{ label: '직접 입력한 답', n: e.other, typed: true }] : [])];
         const max = Math.max(1, ...rows.map((o) => o.n));
-        const imgs = rows.some((o) => o.img); // keep the rows aligned: an empty cell where one has no image
+        const imgs = rows.some((o) => o.img);
         body = `<ol class="rr-bars">${rows.map((o) => barRow({
             thumb: imgs ? thumbImg(o.img) : '', label: o.typed ? `<em>${esc(o.label)}</em>` : esc(o.label), v: o.n / max,
             value: `${o.n}명`, tip: `${o.label} · ${o.n}명 · 응답자 중 ${pct(e.voters ? o.n / e.voters : 0)}`,
@@ -214,7 +186,6 @@ function extraBlock(e) {
     return `<div class="rr-extra"><h3>${esc(e.title)}</h3><p class="rc-rule">응답 ${e.voters}명</p>${body}</div>`;
 }
 
-/** 투표 결과 before the final totals are published: the tab stays, the count waits for the poll to close. */
 export function resultsPending() {
     return {
         rail: '',
@@ -224,11 +195,6 @@ export function resultsPending() {
     };
 }
 
-/**
- * 결과 view: summary, highlights, each candidate question (podium + ranked bars), the extra questions.
- * Final totals only (no interim count). `flat` collects the candidates for the viewer.
- * @returns {{ html: string, rail: string }}
- */
 export function results(p, res, flat) {
     const push = (it) => { flat.push(it); return flat.length - 1; };
     const ranked = rankResults(p, res);
@@ -239,7 +205,7 @@ export function results(p, res, flat) {
             <div class="rc-tile"><b>${votes.toLocaleString()}</b><span>후보에게 간 표</span></div>
             <div class="rc-tile"><b>${p.questions.length}</b><span>후보 질문</span></div></div>${daysChart(res.days || [])}</section>`;
 
-    const chars = characterVotes(p, res).slice(0, 5); // ties past the 5th card are cut (name order)
+    const chars = characterVotes(p, res).slice(0, 5);
     const facs = factionVotes(p, res);
     const fmax = Math.max(1, ...facs.map(([, n]) => n));
     html += `<section class="rc-qsec" id="r-hl"><div class="rc-qhead"><h2>하이라이트</h2></div><div class="rr-hl">

@@ -1,5 +1,4 @@
-// Splitting shells, one rule per test. Whole flights against the game's own code:
-// tests/sim-weapon/barrage-golden.test.mjs.
+// Whole flights are checked against the game's own code in tests/sim-weapon/barrage-golden.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ShrapnelBulletUnit, STATE } from '../../public/js/simulators/physics/bullets/shrapnel.js';
@@ -20,7 +19,6 @@ function shell({ link = {}, barrage = {}, extra = {}, child = CHILD, ...opts } =
   return b;
 }
 
-/** Steps the shell; returns [tick, child] for everything it releases. */
 function fly(b, ticks = 60) {
   const out = b.drainEmits().map((c) => [0, c]);
   for (let tick = 1; tick <= ticks && !b.reachDestFlag; tick++) {
@@ -43,7 +41,7 @@ test('states only move forward', () => {
 test('past its range it stops, waits lastTime, releases its children there, and is gone', () => {
   const quick = shell();
   const [[tick, child]] = fly(quick);
-  assert.deepEqual(child.from, { x: 10, y: 0 });   // 10 a tick, range 5
+  assert.deepEqual(child.from, { x: 10, y: 0 });
   assert.equal(quick.reachDestFlag, true);
   const slow = fly(shell({ extra: { lastTime: 0.5 } }));
   assert.equal(slow.length, 1);
@@ -53,7 +51,7 @@ test('past its range it stops, waits lastTime, releases its children there, and 
 
 test('a lobbed shell splits at the top of its arc', () => {
   const b = shell({ range: 10000, gravity: -0.05, spawnAltitude: 5 });
-  b.verticalSpeed = 0.07;   // 0.07, 0.02, -0.03
+  b.verticalSpeed = 0.07;
   fly(b, 1);
   assert.equal(b.GetCurrentState(), STATE.NORMAL);
   assert.equal(fly(b, 1).length, 1);

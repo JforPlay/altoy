@@ -1,8 +1,3 @@
-/**
- * R21 loading boundary: restoring the normal restaurant tab must not request
- * or initialize the meal planner. First planner activation loads it once, and
- * a failed module request remains retryable from the standard status UI.
- */
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
 import { seedFuse } from './helpers.mjs';

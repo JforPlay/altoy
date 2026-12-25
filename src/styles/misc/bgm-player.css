@@ -1,10 +1,4 @@
-/* ==========================================================================
-   1. THEME & BASE STYLES
-   ========================================================================== */
-
-/* CSS Variables for Theme Support */
 :root {
-  /* Light Theme (Default) */
   --bg-gradient-start: #e8eaf6;
   --bg-gradient-mid: #c5cae9;
   --bg-gradient-end: #9fa8da;
@@ -28,7 +22,6 @@
   --shadow-color: rgba(0, 0, 0, 0.15);
 }
 
-/* Dark Theme */
 body.dark-mode {
   --bg-gradient-start: #0f0c29;
   --bg-gradient-mid: #302b63;
@@ -61,7 +54,6 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Body styles specific to the BGM Player page */
 body {
   background: linear-gradient(
     135deg,
@@ -83,10 +75,6 @@ body {
   padding-top: 24px;
 }
 
-/* ==========================================================================
-   2. BGM PLAYER - MAIN LAYOUT
-   ========================================================================== */
-
 .bgm-player {
   display: flex;
   flex-direction: column;
@@ -102,10 +90,6 @@ body {
   border: 1px solid var(--border-color);
   transition: background 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
 }
-
-/* ==========================================================================
-   3. ALBUM CAROUSEL
-   ========================================================================== */
 
 .album-carousel-container {
   width: 100%;
@@ -170,7 +154,6 @@ body {
   outline-offset: 6px;
 }
 
-/* Glow and pulse effect for active/playing album */
 .album-item.active::before {
   content: "";
   position: absolute;
@@ -245,9 +228,6 @@ body {
   }
 }
 
-/* Carousel Navigation Buttons — canonical .btn.btn-icon.btn-lg provides shape;
-   only the floating position + translucent glass overlay stay local (they sit
-   over album art, so they need the blur/translucency the bordered icon lacks). */
 .nav-btn {
   position: absolute;
   top: 50%;
@@ -282,10 +262,6 @@ body {
 .next-btn {
   right: 30px;
 }
-
-/* ==========================================================================
-   4. TRACKLIST & AUDIO PLAYER
-   ========================================================================== */
 
 .track-player-container {
   padding: 30px 40px;
@@ -399,13 +375,6 @@ body.dark-mode #track-list li.playing .track-button {
   font-weight: 600;
 }
 
-/* Empty track list uses the canonical .page-status component (status.css). */
-
-
-/* ==========================================================================
-   5. AUDIO VISUALIZER & CONTROLS
-   ========================================================================== */
-
 .audio-player {
   flex: 0 0 380px;
   padding: 32px;
@@ -455,7 +424,6 @@ body.dark-mode #track-list li.playing .track-button {
   color: var(--text-primary);
 }
 
-/* Audio Visualizer */
 .visualizer-container {
   width: 100%;
   height: 120px;
@@ -502,7 +470,6 @@ body.dark-mode #visualizer-canvas {
   opacity: 0;
 }
 
-/* Custom Audio Controls */
 #audio {
   width: 100%;
   height: 48px;
@@ -514,11 +481,6 @@ body.dark-mode #visualizer-canvas {
   background: var(--bgm-overlay-medium);
 }
 
-/* ==========================================================================
-   6. PAGE-SPECIFIC OVERRIDES
-   ========================================================================== */
-
-/* Overrides for the main navbar on this page */
 .navbar {
   width: 100%;
   max-width: 1400px;
@@ -529,14 +491,9 @@ body.dark-mode #visualizer-canvas {
   border-radius: 24px;
 }
 
-/* Override for the site footer on this page */
 .site-footer {
   width: 100%;
 }
-
-/* ==========================================================================
-   7. RESPONSIVE STYLES
-   ========================================================================== */
 
 @media (max-width: 768px) {
   body {
@@ -623,7 +580,6 @@ body.dark-mode #visualizer-canvas {
     font-size: 10px;
   }
 
-  /* Responsive override for the navbar */
   .navbar {
     border-radius: 0;
     margin-bottom: 0;

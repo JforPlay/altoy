@@ -1,9 +1,3 @@
-/**
- * stats-retrofit.test.mjs
- * Guards the two data contracts the shipgirl-stats 개조 toggle and PR/DR chips
- * rest on. Both read committed data (ship_info_data.json / fleet_tech_goal.json),
- * never a data:split artifact.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -56,8 +50,6 @@ test('statTableKey resolves a real table for every ship, both toggle states', ()
 });
 
 test('statTableKey picks the 改 table by retrofit.id, not by key position', () => {
-    // 카스미's 改 table sorts FIRST and 안샨's is the second-to-last of six —
-    // an index rule reads the wrong row on both.
     const positional = ships.filter(s => {
         if (!s.retrofit) return false;
         const keys = Object.keys(s.base);
@@ -81,9 +73,8 @@ test('a ship without a retrofit never moves with the toggle', () => {
 });
 
 test('the 개조 bonus is applied on top of the 改 table', () => {
-    // Only asserted where the 改 table matches MLB (102 of 108). The other six
-    // swap hulls outright and a stat may legitimately DROP: 모가미 경순→중순 trades
-    // 장전 69/482 for 66/462, which her +5 bonus does not recover.
+    // Only where the 改 table matches MLB: the other ships swap hulls outright and a stat may legitimately
+    // DROP (모가미 경순→중순 loses 장전 that her +5 bonus does not recover).
     const sameTable = ships.filter(
         s => s.retrofit
             && JSON.stringify(s.base[statTableKey(s, true)])
@@ -155,7 +146,6 @@ test('PR is SSR and DR is UR, and no research ship is retrofittable', () => {
     for (const [name, goal] of Object.entries(goals)) {
         const ship = byKey.get(key(name));
         assert.equal(ship.rarity, expected[goal.rarity_type], `${name} (${goal.rarity_type})`);
-        // The two features never interact — the 개조 toggle cannot move a PR/DR row.
         assert.equal(ship.retrofit, undefined, `${name} is both research and retrofittable`);
     }
 });

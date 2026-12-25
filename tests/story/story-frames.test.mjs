@@ -1,4 +1,3 @@
-// tests/story/story-frames.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { framePlacement, visibleCrop, fitWidth, fitPad, STAGE_W, STAGE_H } from '../../public/js/story-viewer/story.frames.js';
@@ -71,7 +70,6 @@ test('fitWidth spans the outermost frame about the stage centre, capped at the s
     const centre = framePlacement({ ...I404, side: 2 });
     const left = framePlacement({ ...I404, side: 0 });
     const right = framePlacement({ ...I404, side: 1 });
-    // The focus is the duihua rect, centred on the slot — not the whole painting.
     near((centre.focus[0] + centre.focus[1]) / 2, 960);
     near(centre.focus[1] - centre.focus[0], 656 * centre.scale);
     assert.equal(fitWidth([]), null);

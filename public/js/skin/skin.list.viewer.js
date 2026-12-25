@@ -1,14 +1,3 @@
-/**
- * skin.list.viewer.js
- * 스킨 모음집 page entry. Loads the skin rows, the 외형 특성 labels and release dates,
- * owns the one page store (filter state + the synced 보유/찜 collection), keeps the
- * URL in step with the filters, and lays out the page: filter rail (sidebar, or a
- * bottom sheet on phones), title band, toolbar, applied/quick filter chips and the
- * results in one of three views. The detail drawer is imported on first use.
- *
- * Siblings: skin.list.model.js (pure logic), skin.list.rail.js, skin.list.cards.js,
- * skin.list.quick.js (빠른 필터 editor), skin.list.drawer.js.
- */
 import { debounce, fetchJSONWithCache, getStorageItem, setStorageItem, syncedStorage, loadPageData,
     requireElements, resolveUrl, shipgirlInfoUrl, normalizeRomanNumerals } from '../utils.js';
 import { loadReleaseDates } from './skin.data.js';
@@ -22,14 +11,8 @@ import { createQuick, quickLabel } from './skin.list.quick.js';
 const COLLECTION_KEY = 'skinCollection';
 const VIEW_KEY = 'skinListView';
 const VIEWS = [['gallery', 'fa-th-large', '갤러리'], ['card', 'fa-th', '카드'], ['list', 'fa-list', '목록']];
-// What the default-sort section headers cover (the old page's section titles).
 const SECTION_NOTES = { '판매중': '한정 신상 · 복각', '기타': '콜라보 · 배포 · 상설화' };
 
-/**
- * The page store: filter state + collection, change listeners, and the actions
- * the rail, cards and drawer call. Collection writes persist to `skinCollection`
- * (the same shape the Drive sync and older page versions read).
- */
 function createStore(skins, facets, state) {
     const byId = new Map(skins.map((s) => [s.id, s]));
     const listeners = new Set();
@@ -59,7 +42,6 @@ function createStore(skins, facets, state) {
         toggle(key, value) { const set = state.sel[key]; if (set.has(value)) set.delete(value); else set.add(value); emit(); },
         addFilters(key, values) { values.forEach((v) => state.sel[key].add(v)); emit(); },
         clearFacet(key) { state.sel[key].clear(); emit(); },
-        /** Facets, 내 컬렉션 and ex; the search query too when `query`. */
         clearFilters({ query = false } = {}) {
             for (const k in state.sel) state.sel[k].clear();
             state.own = 'all';
@@ -71,7 +53,6 @@ function createStore(skins, facets, state) {
         setSort(v) { state.sort = v; emit(); },
         setOwn(v) { state.own = v; emit(); },
         setEx(v) { state.ex = !!v; emit(); },
-        /** Every active facet selection as [{key, label, value}]. */
         activeList: () => facets.flatMap((f) => [...state.sel[f.key]].map((value) => ({ key: f.key, label: f.label, value }))),
 
         isOwned: (id) => coll.owned.has(id),
@@ -84,13 +65,11 @@ function createStore(skins, facets, state) {
         money,
         groupBy,
 
-        /** Detail page link; gid pins the exact ship when names drift (see skin.gid.js). */
         detailUrl(s) {
             const c = encodeURIComponent(normalizeRomanNumerals(s.char));
             return resolveUrl(`skin/skin-detail-viewer/?character=${c}&skin=${encodeURIComponent(s.fullName)}&gid=${s.gid}`);
         },
 
-        /** 함순이 DB link, by the base skin's gid: an alt-block skin's own id names no ship. */
         shipUrl(s) {
             const gid = baseGid(skins.filter((o) => o.char === s.char).map((o) => o.id));
             return shipgirlInfoUrl(normalizeRomanNumerals(s.char), gid);
@@ -130,20 +109,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     core.emit();
 });
 
-/** Build the page into `root` and wire it to the store. */
 function mountPage(root, core) {
     const mobileMq = matchMedia('(max-width: 900px)');
     let view = getStorageItem(VIEW_KEY, 'gallery');
     if (!VIEWS.some(([v]) => v === view)) view = 'gallery';
 
-    // ----- detail drawer (lazy) ---------------------------------------------
     let drawerReady = null;
     const drawer = () => (drawerReady ||= import('./skin.list.drawer.js').then((m) => m.createDrawer(core, root)));
     const openSkin = (s) => drawer().then((d) => d.openSkin(s));
     const openCollection = (tab) => drawer().then((d) => d.openCollection(tab));
 
-    // ----- filter rail + phone sheet ----------------------------------------
-    /** Rail "필터 N개 해제" / chip "모두 해제": everything but the search query. */
     const clearAll = () => core.clearFilters();
     const rail = createRail(core, { clearAll, closeSheet: () => setSheet(false) });
     const backdrop = h('div', { class: 'sl-backdrop', onclick: () => setSheet(false) });
@@ -155,7 +130,6 @@ function mountPage(root, core) {
     }
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setSheet(false); });
 
-    // ----- title band + toolbar ---------------------------------------------
     const search = h('input', { type: 'search', class: 'sl-search', placeholder: '함순이 또는 스킨 이름', value: core.state.q, 'aria-label': '이름 검색', oninput: debounce((e) => core.setQuery(e.target.value), 200) });
     const sort = h('select', { class: 'sl-select', 'aria-label': '정렬', onchange: (e) => core.setSort(e.target.value) }, SORTS.map(([v, l]) => h('option', { value: v, selected: core.state.sort === v }, l)));
     const filterBtn = h('button', { type: 'button', class: 'sl-filter-btn', onclick: () => setSheet(true) });
@@ -191,7 +165,6 @@ function mountPage(root, core) {
             viewSeg),
         h('div', { class: 'sl-chipline' }, countEl, chipsRow, quickEdit));
 
-    // ----- results -----------------------------------------------------------
     const results = h('div', { class: 'sl-results' });
     const scroller = h('div', { class: 'sl-scroll scroll-styled' }, results);
     const main = h('main', { class: 'sl-main' }, hero, head, scroller);
@@ -200,7 +173,6 @@ function mountPage(root, core) {
     function renderResults(list) {
         const make = view === 'list' ? listRow : view === 'card' ? shopCard : galleryCard;
         results.className = `sl-results sl-results--${view}`;
-        // desktop scrolls the results pane; phones scroll the page
         if (!mobileMq.matches) scroller.scrollTop = 0;
         else if (results.getBoundingClientRect().top < 0) window.scrollTo({ top: 0 });
         if (!list.length) {
@@ -230,7 +202,6 @@ function mountPage(root, core) {
     }
     mobileMq.addEventListener('change', () => { setSheet(false); renderResults(core.last.results); });
 
-    // Fade the chip row's edge only while it overflows and isn't scrolled to the end.
     function updateFade() {
         const max = chipsRow.scrollWidth - chipsRow.clientWidth;
         chipsRow.classList.toggle('is-clipped', max > 1 && chipsRow.scrollLeft < max - 1);
@@ -246,7 +217,6 @@ function mountPage(root, core) {
 
     const activeCount = () => core.activeList().length + (core.state.own !== 'all') + core.state.ex;
 
-    // Applied filters (removable) first, then the visitor's 빠른 필터 not already on.
     function renderChips() {
         const act = core.activeList();
         const n = activeCount();

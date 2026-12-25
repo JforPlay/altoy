@@ -1,17 +1,3 @@
-/**
- * Structural guards for the fleet-sim ship cards. Each assertion locks a claim the
- * card makes by construction, so a regression is a real behaviour change rather than
- * a styling drift:
- *   - headline stats are never emitted empty
- *   - a slot-type label survives only on empty gear slots; a filled one names its equip
- *   - rarity reads as a rectangular badge and NOT as a border on the card
- *   - level / 호감도 / 개장 live behind the config chip, 장비 코드 / 변경 / 제거 behind ⋯,
- *     in one panel that survives the re-render each edit causes
- *   - the efficiency badge is suppressed at exactly 100%
- *   - gear tiles are equal squares that grow with the card
- *   - 간편 shows portrait, name, level, DPS and gear only; the choice persists; with
- *     none stored a phone starts in 간편 and a desktop in 자세히
- */
 import { test, expect } from '@playwright/test';
 
 const PAGE = 'simulators/fleet-sim/';
@@ -29,8 +15,6 @@ async function addShip(page, slot = 0, nth = 3) {
 const card0 = (page) => page.locator('.ship-card[data-slot="0"]');
 const setView = (page, view) => page.locator(`[data-action="set-view"][data-view="${view}"]`).click();
 
-/** 유니콘 is picked by name because the roster order gives no stable index for a
- *  개장 ship. */
 async function addRetrofitShip(page, slot = 0) {
     await page.locator(`.ship-card[data-slot="${slot}"] .ship-card-add`).click();
     await expect(page.locator('#ship-picker-grid .picker-item').first()).toBeVisible();
@@ -61,7 +45,6 @@ test('empty equip slots carry their type label, filled ones do not', async ({ pa
 
     await expect(slot0).toHaveClass(/equipped/);
     await expect(slot0.locator('.equip-slot-caption--label')).toHaveCount(0);
-    // The title still carries the slot name for hover and assistive tech.
     await expect(slot0).toHaveAttribute('title', /.+:.+/);
 });
 
@@ -102,7 +85,6 @@ test('the config chip opens a panel whose edits reach the card and keep the pane
 
     await chip.click();
     await expect(pop).toBeVisible();
-    // Every edit re-renders the card under the panel; it must stay open and current.
     await pop.locator('[data-action="step-level"][data-dir="-1"]').click();
     await pop.locator('[data-action="step-level"][data-dir="-1"]').click();
     await expect(pop.locator('.stepper-value')).toHaveText('123');
@@ -113,7 +95,6 @@ test('the config chip opens a panel whose edits reach the card and keep the pane
 
     await page.keyboard.press('Escape');
     await expect(pop).toBeHidden();
-    // The same chip closes it again, too.
     await chip.click();
     await expect(pop).toBeVisible();
     await chip.click();
@@ -154,8 +135,6 @@ test('identity exposes the grade for the compact view', async ({ page }) => {
 test('every select-wrap select suppresses its native chrome', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
-    // The affinity select (this alone would NOT have caught the .dmg-tier-select
-    // regression below, since it already matched the old, narrower selector).
     await card0(page).locator('.ship-config-btn').click();
     const selects = page.locator('#card-pop .select-wrap select');
     await expect(selects.first()).toBeVisible();
@@ -164,17 +143,8 @@ test('every select-wrap select suppresses its native chrome', async ({ page }) =
         expect(appearance).toBe('none');
     }
 
-    // The regression this guards (fixed in f4b1ddb) is that .select-wrap's
-    // chevron-suppression rule was scoped to .config-select, so the damage
-    // panel's .dmg-tier-select — wrapped the same way in renderDamagePanel —
-    // drew a second, native arrow. That real <select> only renders after
-    // driving the boss picker to a META target with more than one tier, which
-    // would couple this guard to boss data (today all 23 bosses happen to
-    // carry 15 tiers, but that is game data, not a contract) and to picker
-    // modal/search timing that has nothing to do with the CSS bug. Instead,
-    // inject the same markup shape directly into the live page: every real
-    // stylesheet is already loaded, so this resolves through the actual
-    // cascade rather than a mocked one, while staying independent of data.
+    // The .select-wrap markup is injected rather than reached through the boss picker: every real stylesheet
+    // is loaded, so the actual cascade applies, without coupling this guard to boss data and picker timing.
     const tier = await page.evaluate(() => {
         const wrap = document.createElement('span');
         wrap.className = 'select-wrap';
@@ -203,18 +173,12 @@ test('a filled equip slot captions the equip name and badges inside the icon box
     await page.locator('#equip-picker-grid .picker-item').nth(2).click();
 
     await expect(slot0).toHaveClass(/equipped/);
-    // The caption used to be a duplicated slot-type label; it now names the equip.
-    // Exact match against the picker's own text, not just "not empty" — a mere
-    // non-empty check still passes if the caption regresses back to the
-    // slot-type label, since that label is non-empty too.
+    // Exact match against the picker's own text: a non-empty check still passes if the caption regresses to
+    // the slot-type label.
     await expect(slot0.locator('.equip-slot-caption')).toHaveText(pickedName.trim());
-    // Substring, NOT a RegExp built from data — equip names carry regex
-    // metacharacters ("(개조)", "+"), which would fail the test for reasons that
-    // have nothing to do with the code under test. getAttribute returns the
-    // decoded value, so it compares equal to the picker's rendered text.
+    // Substring, NOT a RegExp built from data: equip names carry regex metacharacters ("(개조)", "+").
     const title = await slot0.getAttribute('title');
     expect(title).toContain(pickedName.trim());
-    // Both badges live inside the icon box, not in the caption row beneath it.
     await expect(slot0.locator('.equip-slot-icon-box .equip-enhance-badge')).toHaveCount(1);
     await expect(slot0.locator('.equip-slot-caption .equip-eff-badge')).toHaveCount(0);
 });
@@ -230,8 +194,6 @@ test('a 특수 장비 slot captions its weapon', async ({ page }) => {
     const picked = (await page.locator('#equip-picker-grid .picker-item').first().innerText()).trim();
     await page.locator('#equip-picker-grid .picker-item').first().click();
 
-    // The SP branch built the weapon name and then emitted an empty caption
-    // span beside it.
     await expect(sp).toHaveClass(/equipped/);
     await expect(sp.locator('.equip-slot-caption')).toHaveText(picked);
 });
@@ -239,20 +201,13 @@ test('a 특수 장비 slot captions its weapon', async ({ page }) => {
 test('the efficiency badge is suppressed at 100%', async ({ page }) => {
     await page.goto(PAGE);
     await addShip(page);
-    // A weapon slot (index < 3) must actually be FILLED — the eff-badge branch
-    // never runs on an empty slot, so checking the page for a stray "100%"
-    // would pass vacuously (nothing equipped, not "100% suppressed") without
-    // this. Slot 2 (AA guns) sits at exactly 100% base proficiency on the
-    // default test ship (slot 0 carries a +30% innate bonus and would render
-    // regardless of the gate under test, so it cannot exercise this claim).
+    // The slot must be FILLED: the eff-badge branch never runs on an empty one. Slot 2 (AA guns) sits at
+    // exactly 100% base proficiency on the default test ship; slot 0 carries a +30% innate bonus.
     const slot2 = page.locator('.ship-card[data-slot="0"] .equip-slot[data-equip-index="2"]');
     await slot2.click();
     await expect(page.locator('#equip-picker-grid .picker-item').first()).toBeVisible();
     await page.locator('#equip-picker-grid .picker-item').first().click();
     await expect(slot2).toHaveClass(/equipped/);
-    // effectiveProficiency fills gaps with `?? 1`, so its guard is always true and
-    // every weapon slot used to print a percentage — usually a flat 100%. Six
-    // copies of that per card is noise, so full efficiency renders nothing.
     await expect(slot2.locator('.equip-eff-badge')).toHaveCount(0);
 });
 
@@ -265,15 +220,10 @@ test('equip slots grow with the card instead of holding a fixed 64px', async ({ 
     await page.locator('#result-close').click();
     await expect.poll(async () => (await tile.boundingBox()).width).toBeGreaterThan(docked.width + 8);
     const box = await tile.boundingBox();
-    // Squares at every width.
     expect(Math.abs(box.width - box.height)).toBeLessThan(2);
 
-    // The check above only ever measured an UNEQUIPPED slot, whose caption is
-    // a short slot-type label. A long, nowrap equip NAME is a much bigger
-    // min-content floor, and .equip-slot is a 1fr grid item — without
-    // min-width: 0 that floor drags just its own column wider than the other
-    // five instead of growing uniformly. Equip the slot with the longest name
-    // the picker actually offers (not a hard-coded id, which could go stale).
+    // A long, nowrap equip NAME is the real stress: without min-width: 0 its min-content floor drags just its
+    // own column wider. Take the longest name the picker offers, not a hard-coded id, which could go stale.
     const slot0 = page.locator('.ship-card[data-slot="0"] .equip-slot[data-equip-index="0"]');
     await slot0.click();
     await expect(page.locator('#equip-picker-grid .picker-item').first()).toBeVisible();
@@ -291,8 +241,6 @@ test('equip slots grow with the card instead of holding a fixed 64px', async ({ 
     const boxes = page.locator('.ship-card[data-slot="0"] .equip-slot-icon-box');
     await expect(boxes).toHaveCount(6);
     const widths = await boxes.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
-    // All six are 1fr tracks of the same grid — a working fix keeps them equal
-    // no matter how long one slot's caption is.
     expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(2);
 });
 
@@ -300,10 +248,8 @@ test('간편 보기 puts the portrait and six gear tiles on one band', async ({ 
     await page.goto(PAGE);
     await addShip(page);
     await setView(page, 'compact');
-    // Main, 잠수함대 and 지원함대 grids switch together.
     await expect(page.locator('.fleet-grid:not([data-view="compact"])')).toHaveCount(0);
 
-    // One evaluate, one layout snapshot.
     const g = await card0(page).evaluate((el) => {
         const r = (n) => { const b = n.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
         return { portrait: r(el.querySelector('.ship-portrait')), tiles: [...el.querySelectorAll('.equip-slot-icon-box')].map(r) };
@@ -326,11 +272,9 @@ test('간편 보기 hides the details but keeps name, 레벨 · 호감도 and DP
         await expect(card.locator(sel)).toBeHidden();
     }
     await expect(card.locator('.equip-slot-caption').first()).toBeHidden();
-    // A shared screenshot is unreadable without these.
     await expect(card.locator('.ship-name')).toBeVisible();
     await expect(card.locator('.ship-config-btn')).toContainText('Lv125 · 사랑');
 
-    // The DPS figure sits beside its bar, not up in the name row.
     const [bar, dps] = await Promise.all(['.ship-dps-bar', '.ship-dps'].map((s) => card.locator(s).boundingBox()));
     expect(dps.x).toBeGreaterThanOrEqual(bar.x + bar.width);
     expect(Math.abs((dps.y + dps.height / 2) - (bar.y + bar.height / 2))).toBeLessThan(4);

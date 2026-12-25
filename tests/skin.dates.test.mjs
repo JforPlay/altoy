@@ -52,7 +52,7 @@ test('mergeReleaseDates: legacy fills only floored skins', () => {
     assert.deepEqual(mergeReleaseDates(lua, legacy), {
         '1': '2022-03-01',   // precisely dated by lua — untouched
         '2': '<2019-01-30',  // floored + legacy has it — legacy wins
-        '3': '2021-08-14',   // floored but legacy lacks it — sentinel kept
+        '3': '2021-08-14',
     });
 });
 

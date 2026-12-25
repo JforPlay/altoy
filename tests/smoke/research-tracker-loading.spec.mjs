@@ -51,11 +51,8 @@ test('R2: an unavailable archive index drops only its group, not the page', asyn
 
     await page.goto(RESEARCH_TRACKER_PATH, { waitUntil: 'domcontentloaded' });
 
-    // The page still boots on the five required files...
     await expect(page.locator('#sidebar-content .rt-research-panel')).toBeVisible();
     await expect(page.locator('.rt-group').first()).toBeVisible();
-    // ...and does not fall into the whole-page error state.
     await expect(page.locator('#sidebar-content .page-status-error')).toHaveCount(0);
-    // Only the archive group is gone.
     await expect(page.locator('.rt-group[data-group-key="archive"]')).toHaveCount(0);
 });

@@ -1,18 +1,6 @@
 /**
- * check-orphans.mjs
- * Static import-graph guard for the un-bundled public/js tree.
- *
- * Because public/js is served as-is (no bundler), nothing normally flags a module that
- * is referenced by NOTHING (dead weight shipped to users) or an import/`<script src>`
- * that points at a file that doesn't exist (a runtime-only 404). This script builds the
- * reference graph from `.astro` script tags + JS import statements and reports both:
- *   - ORPHANS:  a public/js/*.js referenced by no .astro and no other module.
- *   - DANGLING: a reference whose target file does not exist.
- *
- * Advisory by design — NOT wired into the default `build`, because a computed dynamic
- * import (`import(`./x/${name}.js`)`) is invisible to static analysis and could false-
- * positive a deploy. Run manually / in CI: `npm run check:orphans`.
- * Intentional orphans (documentation-only / harness-only) live in ALLOWLIST below.
+ * Advisory, not wired into `build`: a computed dynamic import (`import(`./x/${name}.js`)`) is invisible to
+ * static analysis and could false-positive a deploy.
  */
 
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
@@ -22,14 +10,11 @@ import { dirname, resolve, relative, join, sep } from 'node:path';
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SCRIPT_DIR, '..');
 
-/** Files that are deliberately referenced by nothing (documented in their own headers). */
 const ALLOWLIST = new Set([
-    'public/js/types.js',                                  // JSDoc typedefs, imported nowhere by design
     'public/js/simulators/physics/bullets/missile.js',     // harness-only, deliberately unregistered
     'public/js/simulators/physics/bullets/scale.js',       // harness-only, deliberately unregistered
 ]);
 
-/** Recursively collect files with one of the given extensions. */
 function walk(dir, exts, out = []) {
     for (const name of readdirSync(dir)) {
         const full = join(dir, name);
@@ -39,7 +24,6 @@ function walk(dir, exts, out = []) {
     return out;
 }
 
-/** Absolute path → repo-relative posix path. */
 const toRel = (abs) => relative(ROOT, abs).split(sep).join('/');
 
 const jsFiles = walk(join(ROOT, 'public', 'js'), ['.js']).map(toRel);
@@ -47,9 +31,8 @@ const jsSet = new Set(jsFiles);
 const astroFiles = existsSync(join(ROOT, 'src')) ? walk(join(ROOT, 'src'), ['.astro']) : [];
 
 const referenced = new Set();
-const dangling = []; // { ref, from }
+const dangling = [];
 
-/** Record a reference to a public/js file (and flag it if the target is missing). */
 function addRef(absPath, fromRel) {
     const rel = toRel(absPath);
     if (!rel.startsWith('public/js/') || !rel.endsWith('.js')) return;
@@ -57,23 +40,19 @@ function addRef(absPath, fromRel) {
     if (!jsSet.has(rel)) dangling.push({ ref: rel, from: fromRel });
 }
 
-/** Extract references from one file's text. */
 function scan(absFile) {
     const text = readFileSync(absFile, 'utf8');
     const fromRel = toRel(absFile);
     const baseDir = dirname(absFile);
 
-    // Absolute public refs, e.g. <script src={`${base}/js/foo/bar.js`}> → /js/foo/bar.js
     for (const m of text.matchAll(/\/js\/[A-Za-z0-9_./-]+\.js/g)) {
         addRef(join(ROOT, 'public', m[0]), fromRel);
     }
-    // ES import / side-effect import / dynamic import with a STATIC string specifier.
     for (const m of text.matchAll(/(?:from\s*|import\s*|import\(\s*)['"]([^'"]+\.js)['"]/g)) {
         const spec = m[1];
         if (spec.startsWith('.') || spec.includes('public/js/')) {
             addRef(resolve(baseDir, spec), fromRel);
         }
-        // bare specifiers (node_modules) are ignored
     }
 }
 

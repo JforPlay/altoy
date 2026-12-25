@@ -1,33 +1,3 @@
-/* =============================================================================
-   global.info-blocks.css
-   Part of the global style split (formerly global.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   9. STEP COMPONENTS (Unified Info Steps)
-   ==========================================================================
-
-   Unified step component that supports both numbered and icon-based displays:
-   - Use .info-step as container
-   - Use .info-icon as badge (works for numbers, Font Awesome icons, Material Icons)
-   - Use .info-content for text content
-
-   Example usage:
-   <div class="info-step">
-     <div class="info-icon">1</div>  <!-- Number -->
-     <div class="info-content">
-       <h3>Step Title</h3>
-       <p>Description</p>
-     </div>
-   </div>
-
-   <div class="info-step">
-     <div class="info-icon"><i class="fas fa-star"></i></div>  <!-- Icon -->
-     <div class="info-content">...</div>
-   </div>
-   ========================================================================== */
-
-/* Step container */
 .info-step {
   display: flex;
   gap: 1rem;
@@ -44,7 +14,6 @@
   border-left-color: var(--accent-green);
 }
 
-/* Step badge (works for both numbers and icons) */
 .info-icon {
   flex-shrink: 0;
   width: 2.5rem;
@@ -60,7 +29,6 @@
   box-shadow: 0 0.25rem 0.5rem var(--overlay-medium);
 }
 
-/* Step content */
 .info-content {
   text-align: left;
   flex: 1;
@@ -82,16 +50,6 @@
   line-height: 1.6;
 }
 
-/* ==========================================================================
-   10. WARNING & ALERT COMPONENTS
-   ==========================================================================
-
-   Usage: Add .warning-box for important notices and cautions
-   Contains icon (<i>) + content (<div>) with <strong> title + <p> description
-   Orange color scheme indicates caution but not critical errors
-   ========================================================================== */
-
-/* Warning box - for important notices and alerts */
 .warning-box {
   display: flex;
   gap: 1rem;
@@ -132,7 +90,6 @@
   color: var(--text-primary);
 }
 
-/* Light Mode Warning Box - darker yellow for readability on light bg */
 :root .warning-box i {
   color: #d68910;
 }
@@ -140,23 +97,6 @@
 :root .warning-box strong {
   color: #d68910;
 }
-
-/* ==========================================================================
-   11. TOOLTIP BUBBLE COMPONENT
-   ==========================================================================
-
-   Usage: Toggle tooltip with button click
-   Example:
-   <button class="tooltip-toggle-button" data-tooltip-target="myTooltip">
-     <span class="material-symbols-outlined">help</span>
-   </button>
-   <div class="info-tooltip" id="myTooltip">
-     <div class="tooltip-content">
-       <h4>Title</h4>
-       <p>Content here...</p>
-     </div>
-   </div>
-   ========================================================================== */
 
 .tooltip-toggle-button {
   background: var(--surface-border);
@@ -229,7 +169,6 @@ body.dark-mode .tooltip-toggle-button:hover {
   color: var(--primary-color);
 }
 
-/* Tooltip formula display styles */
 .tooltip-formula {
   background: var(--section-bg);
   padding: 0.75rem;
@@ -257,7 +196,6 @@ body.dark-mode .tooltip-toggle-button:hover {
   margin-top: 0.75rem;
 }
 
-/* Light Mode Tooltip */
 :root .tooltip-toggle-button {
   background: var(--primary-color);
 }

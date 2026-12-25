@@ -1,21 +1,11 @@
 /**
- * csv.js
- * RFC4180 CSV/TSV primitives shared by the Google-Sheet-backed data pipelines
- * (scripts/sync-equip-hearing, scripts/sync-skin-labels) AND the browser-side
- * shipgirl-tracker sheet codec. Pure and dependency-free — no I/O, no globals,
- * node-testable. Lives under public/js so the one implementation serves both
- * node scripts and the un-bundled browser tree.
+ * Shared by the node sheet-sync scripts and the browser's shipgirl-tracker sheet codec: keep it free of node
+ * and DOM APIs.
  */
 
 /**
- * Minimal RFC4180 parser (quoted fields, doubled quotes, embedded newlines).
- * Returns rows of string fields. CR outside quotes is ignored (CRLF input);
- * CR inside quotes is content.
- *
- * `delimiter` exists because a Google Sheets *copy* yields TSV while a Sheets
- * *download* yields CSV, and the tracker's import accepts both. It defaults to
- * ',' so the two node pipelines are unaffected.
- * @param {string} text @param {string} [delimiter] @returns {string[][]}
+ * CR outside quotes is ignored (CRLF input), inside quotes it is content. `delimiter`: a Google Sheets copy
+ * yields TSV, a download yields CSV, and the tracker import accepts both.
  */
 export function parseCsv(text, delimiter = ',') {
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
@@ -45,10 +35,8 @@ export function parseCsv(text, delimiter = ',') {
 }
 
 /**
- * Index of a column by header name, ignoring whitespace. A curator sees "장비 id"
- * and "장비id" as the same column; the sheet is hand-edited, so that difference
- * has already broken a sync twice. Returns -1 when absent.
- * @param {string[]} header - the header row @param {string} name @returns {number}
+ * Ignores whitespace: the sheet is hand-edited, and "장비 id" and "장비id" are the same column. Returns -1 when
+ * absent.
  */
 export function headerIndex(header, name) {
     const norm = (h) => (h ?? '').replace(/\s+/g, '');
@@ -56,10 +44,6 @@ export function headerIndex(header, name) {
     return header.findIndex((h) => norm(h) === want);
 }
 
-/**
- * Serialize one CSV field — quoted only when it contains a delimiter,
- * quote, or newline. @param {*} value @returns {string}
- */
 export function csvField(value) {
     const s = String(value ?? '');
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

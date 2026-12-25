@@ -1,9 +1,3 @@
-/**
- * event-timeline.js
- * KR server event timeline viewer with search and multi-filter support.
- * Loads kr_event_timeline.json + ship_group_data.json; shipgirl names are normalized for consistent matching.
- */
-
 import {
     createIcon,
     createImgElement,
@@ -18,26 +12,23 @@ import {
 import { buildGroups, daysBetween, gapLabel, parseEventDate } from './event-timeline.groups.js';
 import { buildMudakChart, toRelativeRows } from './event-timeline.chart.js';
 
-// ===== State =====
 let eventData = [];
-let shipgirlNameMap = new Map(); // Map for O(1) name lookups — see findShipgirlByName
-let shipgirlByGid = new Map();   // gid → shipgirl, for the 선택 복각 view's ship rows
-// 선택 복각: notes load at boot (their timelineRows put the link on the #510/#521
-// cards); banner data, 별명 and the view module load on first entry (ensureRemaster).
+let shipgirlNameMap = new Map();
+let shipgirlByGid = new Map();
+// 선택 복각 notes load at boot because their timelineRows put the link on the timeline cards; everything else of
+// that view loads on first entry (ensureRemaster).
 let remasterNotes = null;
 let remasterRows = new Set();
 let remasterFeature = null;
 let filteredEvents = [];
 let controlsReady = false;
-let groups = new Map();   // group key → group (event-timeline.groups.js buildGroups)
-let groupOf = new Map();  // event row object → its group
-let selectedGroupKey = null; // 타임라인 view: group whose runs are highlighted
-// 'timeline' | 'groups' | 'mudak' | 'remaster' — plain UI pref (getStorageItem, not synced)
+let groups = new Map();
+let groupOf = new Map();
+let selectedGroupKey = null;
 const storedView = getStorageItem('eventTimelineView', 'timeline');
 let currentView = ['timeline', 'groups', 'mudak', 'remaster'].includes(storedView) ? storedView : 'timeline';
-let mudakMode = 'absolute'; // 무딱 차트 sub-mode; not persisted, resets on view entry
+let mudakMode = 'absolute';
 
-// ===== DOM References =====
 const searchInput = document.getElementById('searchInput');
 const clearBtn = document.getElementById('clearBtn');
 const categoryFilter = document.getElementById('categoryFilter');
@@ -51,7 +42,6 @@ const viewTimelineBtn = document.getElementById('viewTimelineBtn');
 const viewGroupsBtn = document.getElementById('viewGroupsBtn');
 const viewMudakBtn = document.getElementById('viewMudakBtn');
 const viewRemasterBtn = document.getElementById('viewRemasterBtn');
-// Only the search box applies to the 선택 복각 view; these are disabled there.
 const nonSearchFilters = [categoryFilter, factionFilter, mudakFilter, rerunStatusFilter, showJpDatesFilter];
 const filterControls = [
     searchInput,
@@ -67,8 +57,6 @@ const filterControls = [
     viewRemasterBtn
 ].filter(Boolean);
 
-// ===== Data Loading =====
-
 document.addEventListener('DOMContentLoaded', async () => {
     if (!searchInput || !clearBtn || !categoryFilter || !factionFilter || !mudakFilter ||
         !rerunStatusFilter || !showJpDatesFilter || !eventList || !eventCount ||
@@ -83,10 +71,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     await loadData();
 });
 
-/**
- * Load event timeline and ship group data in parallel.
- * Handles both array and object formats for ship data, builds a normalized name Map for lookups.
- */
 async function loadData() {
     eventList.setAttribute('aria-busy', 'true');
 
@@ -94,7 +78,6 @@ async function loadData() {
         const [eventsData, shipgirlRawData, notesData] = await Promise.all([
             fetchJSONWithCache('data/kr_event_timeline.json'),
             fetchJSONWithCache('data/ship_group_data.json'),
-            // Optional: losing it only drops the 선택 복각 card links and notes.
             fetchJSONWithCache('data/remaster_banner_notes.json').catch(() => null)
         ]);
         remasterNotes = notesData;
@@ -108,8 +91,7 @@ async function loadData() {
         shipgirlNameMap = new Map();
         shipgirlByGid = new Map();
 
-        // ship_group_data is keyed by group id. Capture that key as the stable gid so the
-        // shipgirl-info link resolves by id, not by the (drift-prone) name.
+        // ship_group_data is keyed by gid.
         for (const [key, shipgirl] of Object.entries(shipgirlRawData || {})) {
             if (!shipgirl?.name) continue;
             const gid = shipgirl.gid ?? shipgirl.id ?? shipgirl.group_id ?? key;
@@ -120,7 +102,6 @@ async function loadData() {
 
         eventData = eventData.filter(event => String(event?.ID || '').trim() !== '');
 
-        // Newest events first (high ID = more recent)
         eventData.sort((a, b) => (parseInt(b.ID) || 0) - (parseInt(a.ID) || 0));
 
         groups = buildGroups(eventData);
@@ -144,8 +125,6 @@ async function loadData() {
     }
 }
 
-// ===== Event Listeners & Filters =====
-
 function setupEventListeners() {
     if (controlsReady) return;
     controlsReady = true;
@@ -165,7 +144,6 @@ function setupEventListeners() {
     viewMudakBtn.addEventListener('click', () => setView('mudak'));
     viewRemasterBtn.addEventListener('click', () => setView('remaster'));
 
-    // Group selection: delegate on the list; links/buttons keep their behavior
     eventList.addEventListener('click', e => {
         if (e.target.closest('a, button')) return;
         const card = e.target.closest('.event-card');
@@ -180,7 +158,6 @@ function setupEventListeners() {
         e.preventDefault();
         toggleGroupFromCard(card);
     });
-    // Card heights shift on resize / late image loads → keep the rail aligned
     window.addEventListener('resize', redrawRail);
     eventList.addEventListener('load', redrawRail, true);
 }
@@ -189,7 +166,7 @@ function setControlsDisabled(disabled) {
     filterControls.forEach(control => {
         control.disabled = disabled;
     });
-    if (!disabled) syncViewButtons(); // keep the 선택 복각 view's filters off
+    if (!disabled) syncViewButtons();
 }
 
 function populateFilters() {
@@ -236,10 +213,6 @@ function clearSearch() {
     filterEvents();
 }
 
-/**
- * Apply all active filters (search, category, faction, mudak, rerun status, JP dates toggle)
- * and re-render the event list.
- */
 function filterEvents() {
     const searchQuery = normalizeRomanNumerals(searchInput.value.trim()).toLowerCase();
     const selectedCategory = categoryFilter.value;
@@ -249,7 +222,7 @@ function filterEvents() {
     const showJpDates = showJpDatesFilter.checked;
 
     filteredEvents = eventData.filter(event => {
-        // JP dates appear as date ranges with "~"; hide them by default since KR dates differ
+        // A "~" range is a JP date; hidden by default because KR dates differ.
         const hasJpDate = (event.날짜 || '').includes('~');
         if (hasJpDate && !showJpDates) {
             return false;
@@ -286,8 +259,6 @@ function filterEvents() {
     displayEvents();
 }
 
-// ===== Rendering =====
-
 function displayEvents() {
     clearGroupSelection();
     eventList.setAttribute('aria-busy', 'false');
@@ -306,9 +277,8 @@ function renderTimelineView() {
     const fragment = document.createDocumentFragment();
     let lastYear = null;
     filteredEvents.forEach(event => {
-        // ponytail: dividers track card order (ID desc ≈ date desc); an
-        // out-of-order row can repeat a year header — harmless, data is
-        // ID-chronological in practice.
+        // ponytail: dividers follow card order (ID desc ≈ date desc), so an out-of-order row can repeat a
+        // year header; harmless while the data is ID-chronological.
         const year = parseEventDate(event.날짜)?.getFullYear() ?? null;
         if (year !== null && year !== lastYear) {
             const divider = document.createElement('div');
@@ -322,34 +292,26 @@ function renderTimelineView() {
     eventList.replaceChildren(fragment);
 }
 
-// ===== View toggle (타임라인 / 이벤트별) =====
-
 function syncViewButtons() {
     viewTimelineBtn.classList.toggle('is-active', currentView === 'timeline');
     viewGroupsBtn.classList.toggle('is-active', currentView === 'groups');
     viewMudakBtn.classList.toggle('is-active', currentView === 'mudak');
     viewRemasterBtn.classList.toggle('is-active', currentView === 'remaster');
-    // Only the search box applies to 선택 복각. Skipped while the boot load has
-    // every control disabled (setControlsDisabled re-syncs on enable).
+    // Skipped while the boot load has every control disabled; setControlsDisabled re-syncs on enable.
     if (!searchInput.disabled) {
         nonSearchFilters.forEach(control => { control.disabled = currentView === 'remaster'; });
     }
-    // 차트 gets the full viewport width; other views keep the 1000px column
     document.querySelector('main.container')?.classList.toggle('container--wide', currentView === 'mudak');
 }
 
 function setView(view) {
     if (view === currentView) return;
     currentView = view;
-    if (view === 'mudak') mudakMode = 'absolute'; // 차트 always opens on 기본 보기
+    if (view === 'mudak') mudakMode = 'absolute';
     setStorageItem('eventTimelineView', view);
     syncViewButtons();
     displayEvents();
 }
-
-// ===== Group selection (타임라인 view) =====
-// Click a multi-run card → highlight its sibling runs, dim the rest, draw an
-// on-demand SVG rail connecting them (only ever ONE group's rail — never all).
 
 function getEventCardsForGroup(key) {
     const keyText = String(key);
@@ -382,7 +344,6 @@ function selectGroup(key) {
     clearGroupSelection();
     selectedGroupKey = key;
     eventList.classList.add('group-dimmed');
-    // DOM order = newest first (ID desc); runs read bottom-up chronologically
     const cards = getEventCardsForGroup(key);
     cards.forEach((card, idx) => {
         card.classList.add('group-selected');
@@ -403,7 +364,6 @@ function createJumpRow(cards, idx) {
         b.addEventListener('click', () => target.scrollIntoView({ behavior: 'smooth', block: 'center' }));
         return b;
     };
-    // newest-first DOM: the chronologically PREVIOUS run sits BELOW (idx+1)
     if (idx < cards.length - 1) row.appendChild(jumpBtn('↓ 이전 런', cards[idx + 1]));
     if (idx > 0) row.appendChild(jumpBtn('↑ 다음 런', cards[idx - 1]));
     return row;
@@ -444,10 +404,8 @@ const redrawRail = debounce(() => {
     drawGroupRail([...eventList.querySelectorAll('.event-card.group-selected')]);
 }, 150);
 
-// ===== 이벤트별 view =====
-// One card per group. A group is visible when ANY of its runs passed the
-// filters; the run strip always shows the full history (incl. JP-dated runs)
-// because it is context, not a listing.
+// A group is visible when ANY of its runs passed the filters; its strip still shows every run (JP-dated ones
+// too), because it is context, not a listing.
 
 const STATUS_META = {
     '신규': { label: '신규', cls: 'new' },
@@ -455,8 +413,8 @@ const STATUS_META = {
     '상시편입': { label: '상시', cls: 'permanent' }
 };
 
-// Elapsed-counter category allowlist: 기타/콜라보/META전 etc. are one-off or
-// irregularly kept by the curator, so a days-since counter is noise there.
+// Other categories (기타/콜라보/META전) are one-off or irregularly kept by the curator, so a days-since counter is
+// noise there.
 const COUNTER_CATEGORIES = new Set(['대형', '중형', '소형', '한정 임무']);
 
 function collectVisibleGroups(events = filteredEvents) {
@@ -499,7 +457,6 @@ function createGroupCard(group) {
     title.textContent = latest.이벤트명 || '제목 없음';
     header.appendChild(title);
 
-    // Badges reflect the LATEST run; details below come from the anchor run.
     const badges = document.createElement('div');
     badges.className = 'event-badges';
     if (latest.분류) badges.appendChild(createBadge(latest.분류, 'badge-category'));
@@ -514,8 +471,6 @@ function createGroupCard(group) {
 
     card.appendChild(createRunStrip(group));
 
-    // Elapsed counter: runs after 신규 AND after 복각; only 상시편입 stops it.
-    // Gated on the category allowlist; one-off rows (empty 복각여부) never get one.
     if (COUNTER_CATEGORIES.has(latest.분류) &&
         (group.latestStatus === '신규' || group.latestStatus === '복각') && group.latestDate) {
         const elapsed = document.createElement('div');
@@ -566,16 +521,10 @@ function formatRunDate(run) {
     return (run.event.날짜 || '').trim() || '날짜 미상';
 }
 
-// ===== 선택 복각 view =====
-// Banner showcase for 선택형 경량화 복각 (event-timeline.remaster.js). Module,
-// banner data and equip 별명 load on first entry, once; a failure clears the
-// cached promise so the next entry retries.
-
 function ensureRemaster() {
     remasterFeature ??= Promise.all([
         import('./event-timeline.remaster.js'),
         fetchJSONWithCache('data/event-timeline/remaster_banners.json'),
-        // Optional: without it the gear rows just lose their 별명.
         fetchJSONWithCache('data/equip/equip_hearing.json').catch(() => null)
     ]).then(([mod, data, hearing]) => {
         if (!Array.isArray(data?.banners)) throw new Error('remaster_banners.json has no banners array');
@@ -599,7 +548,7 @@ async function renderRemaster() {
         renderState('데이터를 불러올 수 없습니다', 'data/event-timeline/remaster_banners.json', 'error');
         return;
     }
-    if (currentView !== 'remaster') return; // switched away while loading
+    if (currentView !== 'remaster') return;
     feature.mod.renderRemasterView({
         container: eventList,
         countEl: eventCount,
@@ -616,13 +565,9 @@ async function renderRemaster() {
     });
 }
 
-// ===== 무딱 차트 view =====
-// Horizontal month-granularity swimlane of 무딱 groups (any run O). Pure
-// model from event-timeline.chart.js; this section only maps months → px.
-
-const MUDAK_MONTH_W = 11;      // px per month, 기본 보기 (absolute axis)
-const MUDAK_MONTH_W_REL = 18;  // px per month, 복각주기 보기 (shorter axis)
-const MUDAK_TRACK_PAD = 70;    // px past the axis for trailing wait labels
+const MUDAK_MONTH_W = 11;
+const MUDAK_MONTH_W_REL = 18;
+const MUDAK_TRACK_PAD = 70;
 
 function renderMudakView() {
     const visibleGroups = collectVisibleGroups();
@@ -779,8 +724,6 @@ function createMudakRow(row, chart, relative, mw, trackW) {
             bar.style.width = `${x(chart.end) - x(row.tail.from)}px`;
             track.appendChild(bar);
         } else {
-            // wait-rerun (after 신규) reuses the green family; wait-permanent
-            // (after 복각) the blue family — same mapping as the spans.
             const phase = row.tail.kind === 'wait-rerun' ? 'new' : 'rerun';
             const wait = document.createElement('div');
             wait.className = `mudak-wait mudak-wait--${phase}`;
@@ -852,10 +795,6 @@ function createMudakNameCell(row, relative) {
     return cell;
 }
 
-/**
- * Build the DOM card for a single event entry.
- * Includes badges (category, faction, rerun status) and optional shipgirl icon row.
- */
 function createEventCard(event) {
     const card = document.createElement('article');
     card.className = 'event-card';
@@ -932,10 +871,6 @@ function createEventCard(event) {
     return card;
 }
 
-/**
- * Build the icon row for shipgirls featured in an event.
- * Falls back to a text placeholder if the shipgirl has no icon in ship_group_data.
- */
 function createShipgirlsSection(shipgirlsStr) {
     if (!shipgirlsStr || shipgirlsStr === '-') {
         return null;
@@ -1056,10 +991,6 @@ function getRarityClass(rarity) {
     return rarityMap[rarity] || 'rarity-unknown';
 }
 
-/**
- * Look up a shipgirl by name using the pre-built Map for O(1) access.
- * Name is normalized before lookup to handle Roman numeral variants.
- */
 function findShipgirlByName(name) {
     const normalizedName = normalizeRomanNumerals(name.trim());
     return shipgirlNameMap.get(normalizedName) || null;
@@ -1075,11 +1006,6 @@ function getSafeExternalUrl(rawUrl) {
     }
 }
 
-/**
- * Render an empty/error state into the event list using the canonical
- * .page-status component (status.css). `title` is the primary message line;
- * `detail` is appended as a secondary muted line.
- */
 function renderState(title, detail, type = 'empty') {
     const status = renderStatus(eventList, title, type);
     if (status && detail) {
@@ -1089,5 +1015,3 @@ function renderState(title, detail, type = 'empty') {
         status.appendChild(body);
     }
 }
-
-// Info popup and scroll-to-top are handled globally by global.script.js

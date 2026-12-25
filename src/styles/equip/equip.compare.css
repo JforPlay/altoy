@@ -1,8 +1,3 @@
-/* ============================================
-   Equipment Viewer - Compare Modal + Floating Bar
-   ============================================ */
-
-/* ===== Compare Mode Floating Bar ===== */
 .compare-mode-bar {
     position: fixed;
     bottom: 1.5rem;
@@ -45,15 +40,12 @@
     color: var(--primary-color);
 }
 
-/* 비교하기 / 취소 actions on the floating bar */
 .compare-mode-actions {
     display: flex;
     align-items: center;
     gap: 0.5rem;
 }
 
-/* Primary CTA — accent-blue fill (stable in both themes; default-theme --primary-color is
-   grayscale/silver and would fail contrast with the white label — see CLAUDE.md). */
 .compare-mode-go {
     background: var(--accent-blue);
     color: #fff;
@@ -67,7 +59,6 @@
     cursor: not-allowed;
 }
 
-/* Toolbar 비교 toggle — matches the view-toggle buttons; accent-blue fill when active. */
 .compare-toggle-btn {
     display: inline-flex;
     align-items: center;
@@ -81,9 +72,6 @@
     border-color: var(--accent-blue);
 }
 
-/* Exit-compare = canonical .btn.btn-secondary (button.css); no local shape needed. */
-
-/* ===== Compare Modal Overlay ===== */
 .equip-compare-modal {
     position: fixed;
     inset: 0;
@@ -108,7 +96,6 @@
     overflow: hidden;
 }
 
-/* ===== Modal Header ===== */
 .compare-modal-header {
     display: flex;
     align-items: center;
@@ -124,22 +111,18 @@
     color: var(--text-primary);
 }
 
-/* Modal close = canonical .btn.btn-close (button.css). Only the fixed square
-   footprint stays local. */
 .compare-modal-close {
     width: 2rem;
     height: 2rem;
     padding: 0;
 }
 
-/* ===== Modal Body ===== */
 .compare-modal-body {
     flex: 1;
     overflow-y: auto;
     padding: 1rem;
 }
 
-/* ===== Rarity-framed equip icon (shared by the identity cell) ===== */
 .compare-slot-icon {
     position: relative;
     width: 38px;
@@ -167,9 +150,6 @@
     padding: 2px;
 }
 
-/* ===== Row-wise comparison table =====
-   One equip per row, one stat per column. Both axes scroll inside .compare-table-scroll;
-   the header row (stat names) pins to the top and the identity column pins to the left. */
 .compare-stats-section {
     background: var(--card-bg);
 }
@@ -208,7 +188,6 @@
     border-right: none;
 }
 
-/* Sticky header row (stat names) */
 .compare-table thead th {
     position: sticky;
     top: 0;
@@ -226,7 +205,6 @@
     line-height: 1.25;
 }
 
-/* Sticky first column (equip identity) — corner sits above both sticky axes */
 .compare-corner,
 .compare-equip-cell {
     position: sticky;
@@ -251,7 +229,6 @@
     font-weight: 600;
 }
 
-/* Identity cell: icon + (name / 발사 패턴) + remove */
 .compare-equip-id {
     position: relative;
     display: flex;
@@ -306,7 +283,6 @@
     font-size: 0.9rem;
 }
 
-/* Per-row level slider */
 .compare-level-cell {
     text-align: center;
     min-width: 5rem;
@@ -350,13 +326,11 @@
     margin-top: 0.15rem;
 }
 
-/* Data cells + best/worst highlighting (text tone only; bg stays opaque for sticky) */
+/* Best/worst is text tone only: the background stays opaque for the sticky cells. */
 .compare-data-cell {
     color: var(--text-primary);
 }
 
-/* 이론 DPS cell: DPS value over its 대갑 배율 multiplier (muted, theme-independent
-   of the cell's best/worst tone). */
 .compare-dps-val {
     display: block;
 }
@@ -383,7 +357,6 @@
     color: var(--text-secondary);
 }
 
-/* ===== Responsive ===== */
 @media (max-width: 768px) {
     .compare-mode-bar {
         left: 0.5rem;

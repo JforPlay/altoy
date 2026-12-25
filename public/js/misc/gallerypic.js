@@ -1,8 +1,3 @@
-/**
- * gallerypic.js
- * Gallery viewer for in-game illustration images.
- */
-
 import { IMG_FALLBACKS, createImgElement, fetchJSON, openModal, setupModal, requireElements, renderStatus, loadPageData, DATA_FOR_TOY_BASE } from '../utils.js';
 
 document.addEventListener('DOMContentLoaded', async () => {

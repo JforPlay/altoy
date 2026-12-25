@@ -1,4 +1,3 @@
-// tests/story/story-readlog.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeReadLog, isRead, setRead, countRead } from '../../public/js/story-viewer/story.readlog.js';

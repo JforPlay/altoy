@@ -1,22 +1,13 @@
 /**
- * Routes covered by the route-boot baseline.
- *
- * A ready signal must prove that the default route initialized successfully.
- * Keep selectors tied to durable page structure rather than transient text.
- *
- * Ready kinds:
- *   count       - N matching elements exist (a list/grid rendered)
- *   hidden      - the named element became hidden (a loading overlay cleared)
- *   event-count - repeatedly dispatch an event until N matching elements exist;
- *                 use only when successful initialization otherwise leaves the
- *                 document unchanged.
- *
- * A ready signal may include a `storage` seed for an existing persisted route
- * state that must be present before application scripts execute.
- *
- * The optional cutoff controls measurement independently:
- *   ready       - stop at the semantic ready signal (default)
- *   networkidle - keep collecting after ready until the network settles
+ * A ready signal must prove that the default route initialized. Use durable page structure, not transient
+ * text.
+ * count - N matching elements exist
+ * hidden - the named element became hidden
+ * event-count - re-dispatch an event until N elements exist; only when initialization otherwise leaves the
+ * document unchanged
+ * `storage` seeds persisted route state before application scripts run.
+ * cutoff 'ready' (default) stops at the signal; 'networkidle' keeps collecting, which proves a deferred load
+ * was not merely delayed past readiness.
  */
 export const ROUTE_BOOT_TARGETS = Object.freeze([
     {
@@ -37,9 +28,6 @@ export const ROUTE_BOOT_TARGETS = Object.freeze([
             minimum: 1,
             description: 'first ship card rendered',
         },
-        // Keep network idle after R11 so the report proves the removed full-data
-        // and skill warmups were deferred to first use, not moved behind a timer
-        // that fires after the first card renders.
         cutoff: 'networkidle',
     },
     {
@@ -51,10 +39,6 @@ export const ROUTE_BOOT_TARGETS = Object.freeze([
             minimum: 1,
             description: 'first ship ranking rows rendered',
         },
-        // R12's before-state began skin JSON in the ship-data Promise.all() and
-        // emitted the treemap plugin eagerly. Retaining network idle proves the
-        // completed boundary removes both from default boot instead of merely
-        // delaying them past the first rendered rows.
         cutoff: 'networkidle',
     },
     {
@@ -80,9 +64,6 @@ export const ROUTE_BOOT_TARGETS = Object.freeze([
                 value: 'restaurant',
             },
         },
-        // R21's before-state statically imports the planner with the normal
-        // restaurant view. Network idle proves the later first-use boundary
-        // removes it rather than merely delaying it past the rendered cards.
         cutoff: 'networkidle',
     },
     {
@@ -94,9 +75,6 @@ export const ROUTE_BOOT_TARGETS = Object.freeze([
             minimum: 1,
             description: 'static privacy content rendered',
         },
-        // R6's before-state imports the complete Drive Sync stack on
-        // DOMContentLoaded. Network idle captures that global work even though
-        // this route's static content is ready first.
         cutoff: 'networkidle',
     },
     {
@@ -129,14 +107,6 @@ export const ROUTE_BOOT_TARGETS = Object.freeze([
             description: 'first faction panel rendered',
         },
     },
-    // Package B routes (R1, R7, R13), added before their deferral work so the
-    // before/after request sets stay comparable. Same cutoff rationale as R11
-    // above.
-    //
-    // All three keep a semantic ready signal, then collect until network idle.
-    // R1, R7, and R13 are complete; retaining the network-idle cutoff proves
-    // their removed warmups were not merely delayed past readiness. Skin-detail
-    // expression data must remain absent until a skin is actually selected.
     {
         key: 'EQUIP_SKIN',
         path: 'skin/equip-skin-viewer/',
@@ -172,9 +142,6 @@ export const ROUTE_BOOT_TARGETS = Object.freeze([
         },
         cutoff: 'networkidle',
     },
-    // R9/R10 before-state targets. Keep these at network idle so the later
-    // catalog boundaries must remove the eager simulation data rather than
-    // start it after the first useful controls render.
     {
         key: 'CROSS_FLEET_BARRAGES',
         path: 'simulators/cross-fleet-barrages/',

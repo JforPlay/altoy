@@ -1,45 +1,12 @@
-/* =============================================================================
-   skin.detail.viewer.console.css
-   The console SHELL for /skin/skin-detail-viewer/: the three-column grid, the
-   left rail (its head carries the page's whole navigation), the caption that
-   floats on the art, the right voice column frame, its collapse handle +
-   floating re-open pill, the loading skeleton, and the responsive collapse to a
-   single column.
-
-   Not here: the art stage (skin.detail.viewer.stage.css), the voice tabs / rows /
-   player internals (skin.detail.viewer.voice.css), the search modal
-   (skin.detail.viewer.search.css).
-
-   NOTHING is stacked above the art but the global navbar. The page-level top bar
-   that used to carry the title + combobox + 찾아보기 was deleted on 2026-09-21:
-   three bands (navbar 64 + topbar 56 + stage head 49) plus a 123px bottom dock
-   spent 26% of a 1080 screen before a pixel of artwork. The navigation moved into
-   the rail's head; the caption, the 일러 picker and the 표정 dock all float.
-
-   All color/spacing/z tokens come from theme.css; the few this file adds are the
-   shared radius / hairline / glass scale below. The page is accent-themed
-   (<body data-theme="accent">), so dark mode is handled by token re-resolution
-   alone — explicit .dark-mode rules only appear where no token can express it.
-============================================================================= */
-
-/* --- Page shell -------------------------------------------------------------
-   The console is full-bleed: it owns the viewport width, so the shared
-   .main-container max-width/padding are dropped here. Two classes (0,2,0) so
-   this wins over common.css's .main-container regardless of bundle order. */
+/* Two classes (0,2,0), so this wins over common.css's .main-container regardless of bundle order. */
 .sdv-page.main-container {
-  /* 4rem = the measured 64px accent-page navbar (sticky, see global.navbar.css).
-     It is now the ONLY chrome above the art, so every pane hangs off this alone. */
+  /* 4rem = the 64px accent-page navbar (global.navbar.css). */
   --sdv-chrome: 4rem;
 
-  /* One radius scale for the whole console. Rectangular throughout — never
-     --radius-full, per the chip rule in CLAUDE.md. */
   --sdv-r-lg: 12px;
   --sdv-r-md: 9px;
   --sdv-r-sm: 7px;
 
-  /* Hairlines and hover lifts. :root-side values are the LIGHT theme and
-     body.dark-mode overrides them below — never `body:not(.dark-mode)`, which
-     would lose to any later rule at equal specificity. */
   --sdv-hair: rgba(15, 25, 35, 0.11);
   --sdv-lift-1: rgba(15, 25, 35, 0.04);
   --sdv-lift-2: rgba(15, 25, 35, 0.075);
@@ -61,8 +28,6 @@ body.dark-mode .sdv-page.main-container {
   --sdv-lift-2: rgba(255, 255, 255, 0.085);
 }
 
-/* One material for every floating control over the art: the 전체화면 button, the
-   일러 column and the 표정 dock. Shared so they read as the same pane of glass. */
 .sdv-glass {
   border: 1px solid var(--sdv-hair);
   background: var(--sdv-glass);
@@ -71,11 +36,6 @@ body.dark-mode .sdv-page.main-container {
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
 }
 
-/* --- Rail head ---------------------------------------------------------------
-   The page's whole navigation — title, 함순이 combobox, 찾아보기 · 랜덤 — in the
-   column that can afford the height. It sat here before the renewal as three
-   stacked BLOCKS eating ~150px of skin list; one compact group costs ~130px and
-   buys the stage its entire top bar back. */
 .sdv-rail-head {
   display: flex;
   flex-direction: column;
@@ -112,11 +72,8 @@ body.dark-mode .sdv-page.main-container {
   color: var(--text-primary);
 }
 
-/* --- 함순이 combobox ----------------------------------------------------------
-   A filled hairline field rather than global.components.css's 2px-bordered box:
-   at rail width that border reads as a form, not as search. The explicit height
-   is load-bearing — .dropdown-container is a flex COLUMN item here, so a
-   flex-basis meant for a row would resolve as a height. */
+/* The explicit height is load-bearing: .dropdown-container is a flex COLUMN item here, so a flex-basis meant
+   for a row would resolve as a height. */
 .sdv-rail-pick {
   flex: 0 0 auto;
   position: relative;
@@ -163,34 +120,18 @@ body.dark-mode .sdv-page.main-container {
   color: var(--text-muted);
 }
 
-/* Clear button. Touch has no Escape key and no easy select-all, so wiping a
-   half-typed 함순이 name meant holding backspace — the reason this exists at all.
-   It REPLACES the chevron rather than crowding beside it (the field is 304px of
-   rail and both would collide with the text), which is the same swap
-   expression-viewer's own .clear-search-btn does. `[hidden]` is the visibility
-   switch, so the module never touches display directly. */
-/* The control itself is `.btn .btn-close .btn-sm` from components/button.css —
-   borderless, square, muted-to-primary on hover, focus ring included — which is
-   what that class exists for and what the two overlays in skin.detail.stage.js
-   already use for their close buttons. Only the placement is local, as its own
-   doc comment says it should be. Matching the chevron's 11px keeps the swap from
-   nudging the affordance sideways. */
 .sdv-pick-clear {
   position: absolute;
   right: 11px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 2;
-  /* The size knobs, not the properties they feed — .btn reads
-     `font-size: var(--btn-font-size)` and `.btn-close` `padding: var(--btn-pad-y)`,
-     so setting the hooks is how the component says to retune it. No .btn-sm: that
-     would be a third rule setting the same two vars at the same specificity. */
+  /* No .btn-sm: it sets the same two hooks at the same specificity. */
   --btn-pad-y: 0.3rem;
   --btn-font-size: 0.72rem;
 }
 
-/* .btn is `display: inline-flex`, which outranks the UA `[hidden] {display:none}`
-   — the same guard badge.css and chip.css carry for the same reason. */
+/* .btn is `display: inline-flex`, which outranks the UA `[hidden] {display:none}`. */
 .sdv-pick-clear[hidden] {
   display: none;
 }
@@ -199,13 +140,8 @@ body.dark-mode .sdv-page.main-container {
   display: none;
 }
 
-/* No `top`: the global rule leaves it auto, so the panel already sits at its
-   static position right under the 36px input. Only the gap and the skin change.
-
-   The font-size is inherited by the options — `.dropdown-option` is `font:
-   inherit` — and it has to be set HERE because the global component sizes the
-   input and leaves the panel at the page's 1rem. The input is 0.82rem, so the
-   list under it was rendering three points larger than the box it filters. */
+/* Set here because .dropdown-option inherits its font and the global component leaves the panel at the page's
+   1rem. */
 .sdv-rail-pick .dropdown-content {
   margin-top: 4px;
   border-color: var(--sdv-hair);
@@ -213,12 +149,8 @@ body.dark-mode .sdv-page.main-container {
   font-size: 0.82rem;
 }
 
-/* `.dropdown-content` is in each selector to OUT-SPECIFY the global component
-   rather than tie with it: global.components.css states these as
-   `.dropdown-content .dropdown-option` (0,2,0), so a two-class override here wins
-   only while Astro happens to emit the page sheet last. At a tie the base padding
-   would lose while the hover padding kept applying, and the list would jump left
-   under the pointer. */
+/* .dropdown-content is in each selector to out-specify global.components.css's `.dropdown-content
+   .dropdown-option` (0,2,0) rather than tie with it. */
 .sdv-rail-pick .dropdown-content .dropdown-option {
   padding: 0.5rem 0.75rem;
 }
@@ -228,45 +160,23 @@ body.dark-mode .sdv-page.main-container {
   padding-left: 1rem;
 }
 
-/* font-size is inherited from .dropdown-content above, so only the padding here. */
 .sdv-rail-pick .dropdown-content .dropdown-empty {
   padding: 1rem;
 }
 
-/* --- The grid ---------------------------------------------------------------
-   100dvh, NEVER 100vh: iOS Safari's 100vh includes the retracting browser
-   chrome, which would push the player bar under it. --sdv-chrome is the sticky
-   navbar's height (measured 64px on accent pages) and is the offset every pinned
-   pane here hangs from.
-
-   The console is a MINIMUM height, not a fixed one: the art frame is free to grow
-   past the fold (the never-upscale fit is width-driven now, see
-   skin.detail.viewer.stage.css) and the page scrolls with it, while the rail, the
-   voice drawer and the stage's own dock stay pinned to the viewport. */
+/* 100dvh, NEVER 100vh: iOS Safari's 100vh includes the retracting browser chrome, which would push the player
+   bar under it. It is a minimum height: the art may grow past the fold and the page scrolls with it. */
 .sdv-console {
-  /* 304px, up from 234: the rail now hosts the search field and the
-     찾아보기 · 랜덤 pair, and it is the only place a skin name has room to breathe. */
   --sdv-rail-w: 304px;
-  /* 410px, up from 372: the 대사 rows are unclamped now, so the text column is
-      what decides how tall a 서약 line runs. The width comes out of the stage,
-      which is the one column that can give it — the art fit is width-driven and
-      simply renders a few percent smaller. */
   --sdv-voice-w: 410px;
   --sdv-pane-top: var(--sdv-chrome);
   --sdv-pane-h: calc(100dvh - var(--sdv-pane-top));
-  /* Height ceiling for the width-driven art fit (stage.css .sdv-art-fit). 1.35
-     screens: enough that a 1:2 portrait is rendered big, bounded so it never
-     becomes a mile of scroll. */
+  /* Height ceiling for the width-driven art fit (stage.css .sdv-art-fit), so a tall portrait never becomes a
+     mile of scroll. */
   --sdv-art-cap: calc(1.35 * var(--sdv-pane-h));
 
-  /* The 일러 column hangs from the stage's top edge (stage.css .sdv-assets), which
-     makes its extent a CONSTANT rather than something that moves with the
-     viewport — and that is what lets the voice handle below position itself clear
-     of it. The span is the tallest the column can ever be: ASSET_DEFS caps it at
-     six cards (전체 · 확대 · 깔끔 · SD · 아이콘 · 쥬스타), each a 42px thumbnail over its
-     name, plus gaps, padding and border. Measured at 373px on 벨파스트·改 and
-     최고의 봉사 — the only two six-card shapes — and rounded up by 1. Re-measure if
-     the card metrics change. */
+  /* The tallest the 일러 column (stage.css .sdv-assets) can be: ASSET_DEFS caps it at six cards. The voice
+     handle below uses it to stay clear of the column. Re-measure if the card metrics change. */
   --sdv-assets-top: 78px;
   --sdv-assets-span: 374px;
 
@@ -278,10 +188,6 @@ body.dark-mode .sdv-page.main-container {
   transition: grid-template-columns var(--transition-base);
 }
 
-/* The two side panes are viewport-tall and pinned: the stage between them can be
-   several screens long, and a skin list you have to scroll the page back up to
-   reach is not a rail. Their containing block is their own grid area, which is as
-   tall as the row, so `sticky` has room to travel. */
 .sdv-rail,
 .sdv-voice {
   position: sticky;
@@ -289,13 +195,8 @@ body.dark-mode .sdv-page.main-container {
   height: var(--sdv-pane-h);
 }
 
-/* Collapsed voice column. Done by re-resolving the WIDTH TOKEN rather than by
-   restating the template: the token is what the fixed 표정 dock offsets its right
-   edge from (stage.css), so a hard `0` in the template here would collapse the
-   column while leaving the dock centred as if the drawer were still open.
-   The panel clips itself, so its border and its collapse handle vanish with it;
-   #voice-peek (a child of the console, not a sibling of it, so no combinator from
-   this class reaches it) is revealed by the controller toggling .hidden on it. */
+/* Collapse by re-resolving the WIDTH TOKEN, not the template: the fixed 표정 dock offsets its right edge from
+   it (stage.css). #voice-peek is revealed by the controller toggling .hidden on it. */
 .sdv-console.voice-closed {
   --sdv-voice-w: 0px;
 }
@@ -314,7 +215,6 @@ body.dark-mode .sdv-page.main-container {
   min-width: 0;
 }
 
-/* --- Left rail --------------------------------------------------------------- */
 .sdv-rail {
   display: flex;
   flex-direction: column;
@@ -322,18 +222,6 @@ body.dark-mode .sdv-page.main-container {
   border-right: 1px solid var(--sdv-hair);
 }
 
-/* The page's masthead. It shipped as a 0.69rem muted micro-label on the theory
-   that the navbar already says where you are — but the rail head is the first
-   thing the eye lands on and a caption-sized title made the whole column read as
-   chrome. Two weights on one line instead: the subject at full ink, the mode
-   after a hairline slash at muted, so it is prominent without becoming a banner.
-   The slash is a pseudo-element so the two halves stay separate text nodes. */
-/* The mark. A 26px accent tile carrying the same fa-shirt the 스킨 모음집 page
-   titles itself with, so the two skin pages read as one family — and so the rail
-   head opens with something that says "this is the page" before the words do.
-   A tinted fill with the accent as the GLYPH, never accent-on-accent: on this
-   page --primary-color is a saturated blue that inverts per theme, and
-   color-mix keeps the tint tracking it in both. */
 .sdv-title-mark {
   flex: 0 0 auto;
   display: inline-flex;
@@ -351,8 +239,6 @@ body.dark-mode .sdv-page.main-container {
   flex: 1;
   min-width: 0;
   margin: 0;
-  /* Up from 0.97rem and tighter: at rail width the old size sat between the
-     search field and the browse button as one more control label. It is the h1. */
   font-size: 1.1rem;
   font-weight: 800;
   line-height: 1.2;
@@ -367,8 +253,6 @@ body.dark-mode .sdv-page.main-container {
   color: var(--text-muted);
 }
 
-/* --sdv-hair is a 0.11-alpha rule colour and would be invisible as a glyph, so
-   the slash takes the muted ink at a lighter weight instead. */
 .sdv-title-sub::before {
   content: '/';
   margin: 0 0.34em;
@@ -376,10 +260,6 @@ body.dark-mode .sdv-page.main-container {
   opacity: 0.6;
 }
 
-/* --- 찾아보기 · 랜덤 ----------------------------------------------------------
-   One button, two jobs, and it has to read that way: two labelled halves split
-   by a hairline rule. .btn/.btn-outline supply every property; only the size
-   hooks and the internal split live here. */
 .sdv-browse-btn {
   --btn-pad-y: 0;
   --btn-pad-x: 0;
@@ -411,8 +291,6 @@ body.dark-mode .sdv-page.main-container {
   background: var(--primary-color);
 }
 
-/* 함순이 DB: the same blue button as the 스킨 모음집 drawer's, at the height of the
-   찾아보기 · 랜덤 row above it. Only the name shrinks when it runs long. */
 .sdv-db-link {
   --btn-pad-y: 0;
   --btn-font-size: 0.76rem;
@@ -426,13 +304,6 @@ body.dark-mode .sdv-page.main-container {
   text-overflow: ellipsis;
 }
 
-/* --- Skin list --------------------------------------------------------------- */
-/* The list's section header, and the only thing separating the navigation block
-   above from the skins below. At 0.67rem muted it was indistinguishable from the
-   rail rows it introduces, so it now reads as a real header: a sized label whose
-   COUNT carries the full ink, followed by a rule that runs out to the edge. The
-   rule replaces the head's own bottom border for this group — a divider that
-   carries a label is one element, not two. */
 .sdv-rail-count {
   display: flex;
   align-items: center;
@@ -446,8 +317,6 @@ body.dark-mode .sdv-page.main-container {
   color: var(--text-muted);
 }
 
-/* The controller writes the number into its own <strong> so the figure can carry
-   the emphasis while 스킨 / 개 stay quiet. */
 .sdv-rail-count strong {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -475,9 +344,8 @@ body.dark-mode .sdv-page.main-container {
   padding: 0 8px var(--spacing-md);
 }
 
-/* ONE LINE, always: the name takes the slack and truncates, the 기믹 badges never
-   shrink. Anything added to this row must be flex-shrink: 0 or truncating.
-   `relative` is for the selected row's accent bar below. */
+/* ONE LINE, always: the name truncates, the 기믹 badges never shrink. Anything added to this row must be
+   flex-shrink: 0 or truncating. */
 .sdv-skin-row {
   position: relative;
   display: flex;
@@ -523,8 +391,6 @@ body.dark-mode .sdv-page.main-container {
   box-shadow: var(--focus-ring);
 }
 
-/* Tint PLUS an accent bar. Recolouring the text alone was the weakest selected
-   state available, and at 0.8rem on a tinted row it barely registered. */
 .sdv-skin-row[aria-current="true"] {
   background: var(--primary-alpha-10);
   color: var(--text-primary);
@@ -543,14 +409,8 @@ body.dark-mode .sdv-page.main-container {
   background: var(--primary-color);
 }
 
-/* --- 기믹 badges ---------------------------------------------------------------
-   Shape comes from the global `.badge`; only the hue is local. Each tag gets a
-   hue on --gm and the chip derives BOTH stops from it, which is the --r/--r-text
-   split rarity.css uses: a mid-tone accent like --accent-purple reads ~3.6:1 as
-   text on a light rail (too low for a 0.68rem chip) and washes out on a dark one,
-   so the text is mixed toward black in light mode and toward white in dark, while
-   the fill stays a faint tint of the same hue. An unmapped tag keeps the neutral
-   default, so new upstream 기믹 values degrade instead of vanishing. */
+/* Each tag sets a hue on --gm. The text is mixed toward black (light) or white (dark) because a mid-tone
+   accent is too low-contrast as text. An unmapped tag keeps the neutral default. */
 .sdv-skin-tag {
   --gm: var(--text-muted);
 
@@ -576,15 +436,6 @@ body.dark-mode .sdv-skin-tag {
 .sdv-skin-tag[data-gm="dmg"]   { --gm: var(--accent-pink); }
 .sdv-skin-tag[data-gm="asmr"]  { --gm: var(--accent-slate-light); }
 
-/* --- Centre column frame ------------------------------------------------------
-   The art frame, asset column and face dock themselves live in
-   skin.detail.viewer.stage.css; only the column frame and the caption are here.
-
-   `relative` is the containing block for the caption and the 일러 column, which
-   are absolutely positioned over the art. NOT `overflow: hidden`: the dock below
-   is `position: sticky`, and a hidden ancestor is its own scroll container — it
-   would pin to a box that never scrolls and so never move at all. No horizontal
-   padding either: the art runs edge to edge between the two side panes. */
 .sdv-stage {
   position: relative;
   display: flex;
@@ -593,8 +444,6 @@ body.dark-mode .sdv-skin-tag {
   padding: 0;
 }
 
-/* Takes the art's own height (the fit is width-driven), so the column — and with
-   it the page — grows for a large painting instead of squeezing it. */
 #skin-stage {
   flex: 1 0 auto;
   display: flex;
@@ -602,13 +451,6 @@ body.dark-mode .sdv-skin-tag {
   padding: 0;
 }
 
-/* --- Caption -----------------------------------------------------------------
-   Floats ON the art, on a scrim that fades to nothing — so the skin's identity
-   costs zero height above the picture. It used to be a sticky 49px band; that
-   band plus the deleted top bar is most of the ~143px the art gained.
-
-   Measured against the rendered image, the whole scrim BOX overlaps ~5.4% of it,
-   and the opaque part is roughly the top third of that. */
 .sdv-stage-head {
   position: absolute;
   top: 0;
@@ -627,14 +469,8 @@ body.dark-mode .sdv-skin-tag {
       rgba(10, 15, 19, 0) 100%);
 }
 
-/* The text half of the caption, as its own WRAPPING column beside #stage-tools.
-   Between 1100px and ~1440px the stage is only 386–726px wide, too narrow for the
-   whole line — and as one unwrapped row the title (the only shrinkable member) was
-   squeezed to a single syllable per line while the 전체화면 button ran on under the
-   대사 column (z-index 5 over this caption's 3) and could not be clicked. Wrapping
-   the head itself is not enough: the button then drops to a third line at 1100px
-   and lands on the 일러 column hanging at --sdv-assets-top. Grouped, only the text
-   wraps and the button stays on line 1, clear of both (see .sdv-stage-actions). */
+/* Grouped so only the text wraps: between 1100px and ~1440px the stage is too narrow for one line, and a
+   button that wraps or overflows lands on the 일러 column or under the 대사 column and cannot be clicked. */
 .sdv-stage-caption {
   flex: 1;
   min-width: 0;
@@ -644,9 +480,7 @@ body.dark-mode .sdv-skin-tag {
   gap: 4px 9px;
 }
 
-/* Every text stop on the caption is one rung of the same ink ramp, which is what
-   keeps a four-part line from reading as four labels. The shadow is not decoration
-   — a white uniform can sit directly under this text. */
+/* The shadow is not decoration: a white uniform can sit directly under this text. */
 .sdv-stage-title {
   margin: 0;
   font-size: 1.06rem;
@@ -656,13 +490,6 @@ body.dark-mode .sdv-skin-tag {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
 
-/* 스킨 타입 (댄스 · 수영복 · 정장 …) — the one classification worth a chip here, so
-   it leads the metadata instead of sitting third in a run of dot-separated text.
-   Hand-styled rather than the shared .chip: that component is the interactive
-   filter chip on page surfaces, and chip.css itself files display-only labels as
-   not-this-component. The treatment is the dock's own (rgba white on glass,
-   --sdv-r-sm), because this label floats on the dark art scrim, not on a card.
-   Rectangular per the chip rule in CLAUDE.md. */
 .sdv-stage-type {
   flex-shrink: 0;
   display: inline-flex;
@@ -679,12 +506,8 @@ body.dark-mode .sdv-skin-tag {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
-/* INLINE flow, never flex: the line is text with one icon in it, and a flex
-   container turns every text run into an item whose leading and trailing spaces
-   are trimmed — which silently welds 「· 900」 onto the gem beside it.
-   Shrinkable as an ITEM, so that alone on a wrapped line narrower than itself it
-   wraps that text instead of overflowing under the button; it never shrinks while
-   it still fits, because flex lines break on max-content before anything shrinks. */
+/* INLINE flow, never flex: a flex container trims the spaces around each text run, which welds 「· 900」 onto
+   the gem beside it. */
 .sdv-stage-meta {
   flex: 0 1 auto;
   min-width: 0;
@@ -695,8 +518,6 @@ body.dark-mode .sdv-skin-tag {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
-/* skin.common.css sizes .gem-icon for a price list (1.5rem); on a 0.72rem caption
-   line it has to come down to the cap height of the text beside it. */
 .sdv-stage-meta .gem-icon {
   width: 0.95rem;
   height: 0.95rem;
@@ -708,13 +529,7 @@ body.dark-mode .sdv-skin-tag {
   display: none;
 }
 
-/* The caption row's right end: the controller's 함순이 DB link, then the stage
-   module's slot (#stage-tools: 검열판, 전체화면 · 저장), pushed right as one group.
-   The art's native-size label is its own element (#stage-art-label) and stays on
-   the left with the rest of the metadata.
-   Top-aligned, not centred: beside a four-line caption (1100px, long name) a centred
-   button slid down onto the 일러 column. On one line it is the tallest member and
-   sets the line height, so there the two alignments are identical. */
+/* Top-aligned, not centred: beside a four-line caption a centred button slides down onto the 일러 column. */
 .sdv-stage-actions,
 .sdv-stage-tools {
   display: flex;
@@ -724,9 +539,6 @@ body.dark-mode .sdv-skin-tag {
   margin-left: auto;
 }
 
-/* --- Loading skeleton ---------------------------------------------------------
-   Reshaped for the console: two header-width lines above one art-sized block.
-   Base skeleton paint comes from skin.common.css. */
 .sdv-skeleton {
   display: flex;
   flex-direction: column;
@@ -739,20 +551,9 @@ body.dark-mode .sdv-skin-tag {
   min-height: 24rem;
 }
 
-/* --- Right voice column frame -------------------------------------------------
-   Contents (tabs, rows, player) are styled in skin.detail.viewer.voice.css. */
-/* NOT `position: relative` — it would beat the sticky rule above it at equal
-   specificity and drop the player bar under the fold. `sticky` is equally a
-   containing block for the absolutely positioned collapse handle below.
-
-   The z-index is load-bearing, not decoration. `position: sticky` ALWAYS forms a
-   stacking context, so the collapse handle's own z-index is sealed inside this
-   subtree and cannot lift it above anything on the stage — and the handle hangs
-   OUTSIDE this box (translate -100%), over the art. Without a z-index here the
-   whole column painted at layer 0 and the handle sat under .sdv-art-view: not
-   merely hard to hit, but unhittable — elementFromPoint at its centre returned
-   the artwork. Above the stage's 3/4 floaters; they never overlap this column
-   horizontally, so nothing is hidden by it. */
+/* NOT `position: relative`: it would beat the sticky rule above. The z-index is load-bearing: sticky forms a
+   stacking context, so without it the collapse handle, which hangs outside this box over the art, sits under
+   .sdv-art-view and cannot be clicked. */
 .sdv-voice {
   z-index: 5;
   display: flex;
@@ -761,34 +562,19 @@ body.dark-mode .sdv-skin-tag {
   border-left: 1px solid var(--sdv-hair);
 }
 
-/* The drawer's single scroll region: 설명/자기소개 and the 대사 rows share it, so
-   the column shows ONE scrollbar between the pinned head and the pinned player
-   bar. min-height: 0 because a flex item's auto minimum would otherwise refuse
-   to shrink below its content and push the player bar off the bottom. */
+/* min-height: 0, or the list refuses to shrink below its content and pushes the player bar off the bottom. */
 .sdv-voice-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
 
-/* The rows are rounded and separator-less now, so the list supplies the gutter
-   their hover surface needs. */
 .sdv-voice-list {
   padding: 4px 6px 10px;
 }
 
-/* Slim vertical tab riding the column's left edge. It sits OUTSIDE the column
-   (translate -100%) so it stays grabbable, and is clipped away by
-   `.voice-closed .sdv-voice { overflow: hidden }` when the column collapses.
-
-   The `max()` is a COLLISION FLOOR, not a style choice. The 일러 column hangs from
-   the stage's top edge and can run --sdv-assets-span tall; this handle wants to
-   be centred. Centring alone is fine on a 1080 screen but not on the ~900px
-   viewport a 1080 laptop actually gives you — there the midpoint lands inside the
-   column, which is the 1px seam this round set out to remove. So: centre when
-   there is room, otherwise sit just under the column's maximum extent. The
-   addend is the clearance (16px) plus half this tab's own height (28px), since
-   `top` addresses its centre through the translate. */
+/* The max() keeps this handle clear of the 일러 column on short viewports. 44px = 16px clearance plus half this
+   tab's height, since `top` addresses its centre. */
 .sdv-voice-toggle {
   position: absolute;
   top: max(calc(var(--sdv-assets-top) + var(--sdv-assets-span) + 44px), 50%);
@@ -821,18 +607,8 @@ body.dark-mode .sdv-skin-tag {
   box-shadow: var(--focus-ring);
 }
 
-/* Floating re-open pill. It lives inside .sdv-console purely so it can read the
-   layout tokens below — it is `fixed`, so its DOM position costs no layout — but
-   it is still not reachable from `.voice-closed` by a combinator (that class is
-   on the console itself, and this is its child, not its sibling): the controller
-   toggles the global .hidden utility on it.
-
-   Same COLLISION FLOOR as .sdv-voice-toggle above, and for the same reason — this
-   pill REPLACES that handle, so it has to land where the handle was (measured 2px
-   apart) or the affordance appears to jump when the drawer shuts. Two differences
-   in the arithmetic: this one is fixed, so the floor measures from the VIEWPORT
-   and must add the navbar the stage hangs off; and the addend is 16px clearance
-   plus half of THIS element's height (26px), not the handle's 28. */
+/* Replaces .sdv-voice-toggle when the drawer shuts, so it must land where the handle was. It is fixed, so the
+   floor adds the navbar; 42px = 16px clearance plus half this element's height. */
 .sdv-voice-peek {
   position: fixed;
   right: 0;
@@ -868,38 +644,12 @@ body.dark-mode .sdv-skin-tag {
   box-shadow: var(--focus-ring);
 }
 
-/* --- Scroll-to-top vs the player bar ------------------------------------------
-   The global button is fixed at the bottom-right corner, and on this page that
-   corner belongs to the player: on mobile the bar is sticky at the viewport's
-   bottom edge, on desktop it is the last row of a viewport-tall drawer pinned to
-   the same edge. Either way the 3.5rem disc landed on the volume slider — the one
-   control in the bar that needs a drag.
-
-   Lifted by the bar's MEASURED height (the controller publishes --sdv-player-h
-   from a ResizeObserver) rather than by a constant: the bar's contents are not
-   fixed — this round alone added a volume icon and a seek slider to it — so a
-   number written here would have been stale the day it was written. The fallback
-   covers the frame before the first measurement.
-
-   Scoped by :has so it cannot reach the other ~40 pages, the same way
-   global.components.css already scopes its drawer rule. */
+/* Keeps the button off the player's volume slider. The controller publishes --sdv-player-h from a
+   ResizeObserver; the fallback covers the frame before the first measurement. */
 body:has(.sdv-player) .scroll-to-top {
   bottom: calc(var(--sdv-player-h, 3.5rem) + 1rem);
 }
 
-/* The full-screen overlays (#face-grid, #stage-viewer) are framed entirely in
-   skin.detail.viewer.stage.css, which owns the module that builds them. A
-   duplicate frame lived here and never applied — `ensureOverlay` assigns
-   `className`, so the shared class it was written against is gone at runtime. */
-
-/* --- Responsive: single column (< 1100px) -------------------------------------
-   Natural page scroll returns and the source order already reads
-   rail head → skin strip → caption → stage → 일러 → 표정 → voice list → player.
-
-   Everything that floats on the art goes back into flow here. A phone has no
-   spare width for a vertical column beside the art and no spare height to give
-   a scrim, and the art is only ~390px wide — a caption over it would sit on the
-   character's face rather than on background. */
 @media (max-width: 1099px) {
   .sdv-console,
   .sdv-console.voice-closed {
@@ -908,13 +658,8 @@ body:has(.sdv-player) .scroll-to-top {
     grid-template-columns: none;
   }
 
-  /* Nothing pins on a block-flow page: a viewport-tall sticky rail would cover
-     the stage it is meant to introduce.
-
-     .sdv-assets and .sdv-dock are NOT in this list even though they need the same
-     reset — their base rules live in skin.detail.viewer.stage.css, which is
-     bundled AFTER this file, and @media adds no specificity. Their resets are in
-     that sheet's own responsive block, after the rules they undo. */
+  /* .sdv-assets and .sdv-dock need the same reset, but it lives in skin.detail.viewer.stage.css: that sheet
+     is bundled AFTER this file and @media adds no specificity. */
   .sdv-rail,
   .sdv-voice,
   .sdv-stage-head {
@@ -927,7 +672,6 @@ body:has(.sdv-player) .scroll-to-top {
     min-height: 0;
   }
 
-  /* Back to an opaque band, with the tools wrapping under the name. */
   .sdv-stage-head {
     flex-wrap: wrap;
     gap: var(--spacing-xs) var(--spacing-sm);
@@ -937,8 +681,6 @@ body:has(.sdv-player) .scroll-to-top {
     border-bottom: 1px solid var(--sdv-hair);
   }
 
-  /* The group exists for the desktop scrim row; here the band wraps the tools
-     under the name as it always did, so hoist the text back into it. */
   .sdv-stage-caption {
     display: contents;
   }
@@ -954,10 +696,8 @@ body:has(.sdv-player) .scroll-to-top {
     text-shadow: none;
   }
 
-  /* The caption is an opaque page-coloured band here, not a scrim over dark art,
-     so the chip has to leave the fixed dark-stage ink ramp: --sdv-ink-1 is
-     near-white and would vanish into --bg-primary in the light theme. Both
-     replacements are theme-resolving tokens. */
+  /* The caption is an opaque page-coloured band here, so the near-white --sdv-ink-1 would vanish in the light
+     theme. */
   .sdv-stage-type {
     background: var(--sdv-lift-2);
     color: var(--text-secondary);
@@ -973,7 +713,6 @@ body:has(.sdv-player) .scroll-to-top {
     padding: var(--spacing-sm) var(--spacing-md);
   }
 
-  /* The list becomes a horizontal strip of chips. */
   .sdv-rail-list {
     flex-direction: row;
     gap: var(--spacing-xs);
@@ -993,7 +732,6 @@ body:has(.sdv-player) .scroll-to-top {
     white-space: nowrap;
   }
 
-  /* Always open on mobile: no collapse handle, no floating pill. */
   .sdv-voice,
   .voice-closed .sdv-voice {
     overflow: visible;
@@ -1012,7 +750,6 @@ body:has(.sdv-player) .scroll-to-top {
   }
 }
 
-/* --- Reduced motion ----------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .sdv-console,
   .sdv-console.voice-closed,

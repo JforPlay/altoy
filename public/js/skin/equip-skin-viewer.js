@@ -1,9 +1,3 @@
-/**
- * equip-skin-viewer.js
- * Main controller for the equipment skin viewer page.
- * Part of the equip skin viewer group (equip-skin-viewer.js + equip-skin.data.js + equip-skin.preview.js).
- * Manages theme sidebar, skin grid, info bar, playback controls, and URL state.
- */
 import {
     debounce, getUrlParam, setUrlParams,
     showElement, hideElement, showToast, createSearchIndex, ensureFuse,
@@ -13,10 +7,8 @@ import { EquipSkinData } from './equip-skin.data.js';
 import { EquipSkinPreview } from './equip-skin.preview.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // --- Data ---
     const data = new EquipSkinData();
 
-    // --- DOM ---
     const themeSearch = document.getElementById('theme-search');
     const themeList = document.getElementById('theme-list');
     const themeTotalCount = document.getElementById('theme-total-count');
@@ -34,14 +26,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const playerArea = document.getElementById('player-area');
     const speedButtons = Array.from(document.querySelectorAll('.speed-btn'));
 
-    // --- State ---
     let activeThemeId = null;
     let activeSkinId = null;
     let currentSpeed = 1;
     let themeSearchIndex = null;
     let selectSkinToken = 0;
 
-    // --- Init Preview ---
     const preview = new EquipSkinPreview(simContainer, data);
     preview.onError = (error) => {
         console.error('Equipment skin preview failed:', error);
@@ -49,7 +39,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         showToast('미리보기 재생 실패', 'error');
     };
 
-    // --- Load Data ---
     themeList.setAttribute('aria-busy', 'true');
     skinGridContainer.setAttribute('aria-busy', 'true');
     try {
@@ -65,17 +54,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         skinGridContainer.setAttribute('aria-busy', 'false');
     }
 
-    // --- Init Engine ---
     preview.init();
 
-    // --- Theme Search Index ---
     await ensureFuse();
     themeSearchIndex = createSearchIndex(
         data.themeList.map(t => ({ id: t.id, name: t.name })),
         { keys: ['name'], threshold: 0.4 }
     );
 
-    // --- Render Helpers ---
     function renderPlaceholder(container, message) {
         const card = document.createElement('div');
         card.className = 'card placeholder-card';
@@ -85,8 +71,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         container.replaceChildren(card);
     }
 
-    // Canonical command buttons (loop/pause/speed) use .is-active (button.css);
-    // selection list/grid items (theme/skin) keep their local .active styling.
     function setPressed(button, isPressed, activeClass = 'is-active') {
         button.classList.toggle(activeClass, isPressed);
         button.setAttribute('aria-pressed', String(isPressed));
@@ -163,7 +147,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     updatePauseButton();
     updateSpeedButtons();
 
-    // --- Theme Search / Selection ---
     themeSearch.addEventListener('input', debounce(() => {
         const query = themeSearch.value.trim();
         if (!query) {
@@ -182,9 +165,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         selectTheme(Number(item.dataset.themeId));
     });
 
-    /**
-     * Select a theme: update sidebar state, render its skin grid, hide skin info, update URL.
-     */
     function selectTheme(themeId, options = {}) {
         const { updateUrl = true, clearPreview = true } = options;
         const theme = data.getTheme(themeId);
@@ -212,7 +192,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return true;
     }
 
-    // --- Render Skin Grid ---
     function renderSkinGrid(skins) {
         if (!skins.length) {
             renderPlaceholder(skinGridContainer, '이 테마에 스킨이 없습니다.');
@@ -264,9 +243,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    /**
-     * Select a skin: update grid active state, populate info bar, auto-fire preview, update URL.
-     */
     async function selectSkin(skinId, options = {}) {
         const { updateUrl = true, autoFire = true } = options;
         const skin = data.getSkin(skinId);
@@ -327,7 +303,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return currentToken === selectSkinToken;
     }
 
-    // --- Playback Controls ---
     fireButton.addEventListener('click', async () => {
         if (!activeSkinId) {
             showToast('스킨을 선택하세요', 'info');
@@ -363,7 +338,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         updatePauseButton();
     });
 
-    // Speed controls
     speedButtons.forEach(btn => {
         btn.addEventListener('click', () => {
             currentSpeed = parseFloat(btn.dataset.speed);
@@ -374,13 +348,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    // --- URL Parameter Restore ---
     async function restoreUrlState() {
         const urlTheme = Number(getUrlParam('theme'));
         const urlSkin = Number(getUrlParam('skin'));
         const skin = data.getSkin(urlSkin);
         if (skin) {
-            // Skip if the URL already matches current state (e.g. popstate to same entry) — avoids restarting the preview animation.
             if (skin.id === activeSkinId) return;
             await selectSkin(urlSkin, { updateUrl: false });
             return;
@@ -400,11 +372,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     await restoreUrlState();
     window.addEventListener('popstate', restoreUrlState);
 
-    // --- Resize ---
     window.addEventListener('resize', debounce(() => {
         preview.engine?.updateLayoutAndScale(playerArea);
     }, 150));
 
-    // --- FPS Display ---
     setupFpsDisplay(document.getElementById('fps-display'));
 });

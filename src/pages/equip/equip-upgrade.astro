@@ -1,8 +1,4 @@
 ---
-/**
- * Equipment Research Tree
- * Browse gear lab research/upgrade trees by nationality and equipment type
- */
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/equip/equip.upgrade.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -23,18 +19,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </div>
         </header>
 
-        <!-- Category1 tabs (nationality) -->
         <nav class="cat1-tabs scroll-styled" id="cat1Tabs"></nav>
 
-        <!-- Category2 tabs (equip type) -->
         <nav class="cat2-tabs scroll-styled" id="cat2Tabs"></nav>
 
-        <!-- Tree viewport -->
         <div class="tree-viewport" id="treeViewport">
             <div class="tree-container" id="treeContainer"></div>
         </div>
 
-        <!-- Equip info panel -->
         <div class="upgrade-info-panel" id="upgradeInfo"></div>
 
         <div id="loading" class="page-status page-status-loading">
@@ -43,7 +35,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </div>
     </div>
 
-    <!-- Material Filter Modal -->
     <div class="mat-modal-overlay" id="matModal">
         <div class="mat-modal">
             <div class="mat-modal-header" id="matModalHeader">

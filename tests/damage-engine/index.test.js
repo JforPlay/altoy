@@ -1,4 +1,3 @@
-// tests/damage-engine/index.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simulateAttacker, simulateFleet, makeTarget, weaponCycleInterval, calculateReloadTime } from '../../public/js/engine/damage/index.js';
@@ -13,7 +12,7 @@ const cannon = {
 };
 
 test('simulateAttacker composes formula→salvo→timeline', () => {
-  const target = makeTarget('light');           // armorType 1, evasion 94
+  const target = makeTarget('light');
   const r = simulateAttacker(attacker, [cannon], target, { window: 90 });
   assert.equal(r.perWeapon.length, 1);
   const w = r.perWeapon[0];
@@ -29,9 +28,7 @@ test('simulateAttacker: cycleExtra lengthens the fire cycle for DPS, not the rep
   const target = makeTarget('light');
   const r = simulateAttacker(attacker, [{ ...cannon, cycleExtra: 0.4 }], target, { window: 90 });
   const w = r.perWeapon[0];
-  // reported reloadInterval stays the PURE reload (display value), unchanged by cycleExtra
   assert.ok(approx(w.reloadInterval, 1.30327, 1e-3));
-  // salvo count reflects the longer cycle = reloadInterval + cycleExtra
   const cycle = 1.30327 + 0.4;
   assert.equal(w.salvoCount, Math.floor(90 / cycle) + 1);
 });
@@ -81,7 +78,7 @@ test('simulateAttacker uses w.activations verbatim and reports reloadInterval 0'
   const row = out.perWeapon[0];
   assert.equal(row.salvoCount, 3);
   assert.equal(row.reloadInterval, 0);
-  assert.equal(row.cadence, '주포 15회마다');   // passthrough from the descriptor, unchanged
+  assert.equal(row.cadence, '주포 15회마다');
   assert.ok(Math.abs(row.total - row.oneSalvoExpected * 3) < 1e-9);
   assert.ok(Math.abs(row.dps - row.total / 90) < 1e-9);
 });

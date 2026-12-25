@@ -1,10 +1,3 @@
-/**
- * boss.viewer.js
- * Page init for /map/boss-viewer: element collection, data bootstrap, filter
- * chips, grid render, and the ?boss= deep link.
- *
- * The detail drawer lives in boss.detail.js; pure formatting in ../boss-format.js.
- */
 import {
     requireElements, loadPageData, renderStatus, escapeHtml, debounce, getUrlParam,
     ensureFuse, createSearchIndex,
@@ -26,8 +19,6 @@ const state = {
 };
 const els = {};
 
-// ===== Render =====
-
 function renderGrid(list) {
     if (list.length === 0) {
         renderStatus(els.grid, '검색 결과가 없습니다.', 'empty');
@@ -46,7 +37,6 @@ function renderGrid(list) {
         </button>`).join('');
 }
 
-/** An identity matches a source if ANY appearance has it — 즈이카쿠 is both 일반해역 and 하드. */
 function applyFilters() {
     let list = getAllIdentities();
     const { src, armor, query } = state.filters;
@@ -77,7 +67,6 @@ function renderChips() {
         `<div class="boss-chip-row">${srcChips}</div><div class="boss-chip-row">${armorChips}</div>`;
 }
 
-/** Clicking the active chip clears that filter. */
 function onChipClick(e) {
     const chip = e.target.closest('.chip');
     if (!chip) return;
@@ -90,8 +79,6 @@ function onChipClick(e) {
     });
     applyFilters();
 }
-
-// ===== Init =====
 
 document.addEventListener('DOMContentLoaded', async () => {
     els.grid = document.getElementById('bossGrid');
@@ -130,8 +117,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     els.detailClose.addEventListener('click', closeBossDetail);
     els.detailBackdrop.addEventListener('click', closeBossDetail);
 
-    // Deep link from map-viewer. Guarded so a stale icon no-ops instead of
-    // opening an empty drawer.
     const deepLink = getUrlParam('boss');
     if (deepLink && getIdentity(deepLink)) openBossDetail(deepLink);
 });

@@ -1,6 +1,3 @@
-/* 함순이 관계도 — one slim bar over a map that fills the viewport below the navbar;
-   evidence panel, tooltip and status float over the map. */
-
 .relmap {
   display: flex;
   flex-direction: column;
@@ -29,7 +26,6 @@
 }
 .relmap-wrap canvas.is-dragging { cursor: grabbing; }
 
-/* ----- bar: title, search, filters, count, help (wraps on narrow screens) ----- */
 .relmap-bar {
   position: relative;
   z-index: 5; /* its search dropdown opens over the map and panel */
@@ -103,7 +99,6 @@
 .relmap-count { margin-left: auto; font-size: 0.78rem; color: var(--text-secondary); }
 .relmap-help { color: var(--text-secondary); font-size: 1.25rem; cursor: help; }
 
-/* ----- evidence panel ----- */
 .relmap-panel {
   position: absolute;
   top: 12px;
@@ -127,7 +122,7 @@
 .relmap-head h2 { margin: 0; font-size: 1.05rem; }
 .relmap-head h2 a { color: inherit; text-decoration: none; }
 .relmap-head h2 a:hover { text-decoration: underline; }
-.relmap-head .relmap-hint { word-break: keep-all; } /* wrap the info line between words, not inside 연결 */
+.relmap-head .relmap-hint { word-break: keep-all; }
 .relmap-close {
   margin-left: auto;
   align-self: flex-start;
@@ -178,7 +173,6 @@
   cursor: pointer;
 }
 
-/* ----- tooltip, status ----- */
 .relmap-tip {
   position: absolute;
   pointer-events: none;
@@ -204,7 +198,6 @@
 .relmap-status:empty { display: none; }
 .relmap-status .page-status { pointer-events: auto; }
 
-/* ----- narrow screens: the bar wraps (filters scroll sideways), the panel becomes a bottom sheet ----- */
 @media (max-width: 700px) {
   .relmap-bar { padding: 0.4rem 0.5rem; gap: 0.35rem; }
   .relmap-title { font-size: 0.95rem; }

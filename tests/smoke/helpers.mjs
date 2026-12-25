@@ -4,9 +4,8 @@
  */
 
 /**
- * Stub the Fuse.js CDN global before page scripts run, so `ensureFuse()` skips
- * the network. The callback is serialized into the page by addInitScript and
- * must stay self-contained (no outer-scope references).
+ * The callback is serialized into the page by addInitScript, so it must stay self-contained (no outer-scope
+ * references).
  */
 export function seedFuse(page) {
     return page.addInitScript(() => {
@@ -19,8 +18,6 @@ export function seedFuse(page) {
                 return { docs: this.data };
             }
 
-            // Matches `name` plus any array-valued `alias` entries (equip 별명),
-            // so nickname search is exercisable without the real Fuse.
             search(query) {
                 const normalized = String(query).toLowerCase();
                 return this.data

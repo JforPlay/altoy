@@ -1,10 +1,3 @@
-/**
- * shipgirl-relations.canvas.js
- * Canvas 2D renderer and pointer handling for the 함순이 관계도 map: nation
- * "countries", class "provinces", relationship lines and shipgirl nodes, with
- * wheel/drag/pinch zoom and level-of-detail icons and labels. No library.
- * Owned by shipgirl-relations.js, which passes the parsed model and callbacks.
- */
 import { nationColor, SOURCE_COLOR, visibleLinks } from './shipgirl-relations.model.js';
 import {
     fitCamera, zoomAt, toScreen, toWorld, hitNode, pointInHull, rectsOverlap, rectHitsCircle, pinLabel,
@@ -17,7 +10,6 @@ const LABEL_MIN_PX = 13;   // …before its name shows
 const SIDE_PANEL_MIN_W = 700; // narrower viewports use a bottom sheet
 const TAU = Math.PI * 2;
 
-// Hull outline drawn as quadratic curves through edge midpoints (rounded corners).
 function traceHull(ctx, h) {
     const n = h.length / 2;
     const pt = (i) => [h[(i % n) * 2], h[(i % n) * 2 + 1]];
@@ -36,11 +28,6 @@ function hullBounds(h) {
     return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 }
 
-/**
- * Mount the map on `canvas` inside `wrap`. Calls onSelect(node|null) for clicks
- * on a node or empty space and onNation(nat) for a nation name or the inside of
- * a country. Returns the view API the page entry drives.
- */
 export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation }) {
     const ctx = canvas.getContext('2d');
     const { nodes, nations, provinces, classes, groups } = model;
@@ -50,10 +37,10 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
 
     let W = 0, H = 0, dpr = 1;
     let cam = { x: 0, y: 0, k: 0.3 };
-    let order = [];          // visible links, weakest first
+    let order = [];
     let showClasses = true;
     let focus = null, hover = null;
-    let labelBoxes = [];     // nation names on screen, for click hits
+    let labelBoxes = [];
     let theme = readTheme();
     const icons = new Map(); // gid → {state: 1 loading | 2 ready | 3 failed, img}
 
@@ -68,13 +55,11 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
             font: css.fontFamily || 'system-ui, sans-serif',
         };
     }
-    // Nation tint at a lightness that reads on the current background.
     const hsl = (nat, light, darkLight, a = 1) => {
         const { hue, sat } = nationColor(nat);
         return `hsl(${hue} ${sat}% ${theme.dark ? darkLight : light}% / ${a})`;
     };
 
-    // ===== Camera =====
     let anim = 0;
     function flyTo(target) {
         const from = { ...cam }, t0 = performance.now(), dur = 500;
@@ -103,8 +88,8 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
     const fitAll = () => flyTo(fitCamera(allBounds(), W, H));
     function flyToNode(n) {
         const k = Math.max(cam.k, 1.4);
-        // keep the shipgirl clear of the side panel, or between the wrapped toolbar
-        // and the 45vh bottom sheet on narrow screens (≈30% down the map)
+        // Keep her clear of the side panel, or between the wrapped toolbar and the 45vh bottom sheet on
+        // narrow screens.
         const side = W >= SIDE_PANEL_MIN_W;
         flyTo({ x: n.x + (side ? 170 / k : 0), y: n.y + (side ? 0 : (H * 0.2) / k), k });
     }
@@ -113,7 +98,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         if (n) flyTo(fitCamera(hullBounds(n.hull), W, H));
     }
 
-    // ===== Drawing =====
     let pending = false;
     function requestDraw() {
         if (pending) return;
@@ -152,7 +136,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         const lit = new Set(linked);
         if (f && showClasses) for (const m of f.mates) lit.add(m);
 
-        // group frames (콜라보) under the countries
         ctx.setLineDash([10 / k, 6 / k]);
         ctx.fillStyle = ctx.strokeStyle = theme.text;
         ctx.lineWidth = 1.5 / k;
@@ -162,13 +145,11 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
             ctx.globalAlpha = f ? 0.2 : 0.45; ctx.stroke();
         }
         ctx.setLineDash([]); ctx.globalAlpha = 1;
-        // countries
         for (const c of nations) {
             ctx.beginPath(); traceHull(ctx, c.hull);
             ctx.fillStyle = hsl(c.nat, 55, 45, f ? 0.05 : 0.1); ctx.fill();
             ctx.strokeStyle = hsl(c.nat, 50, 60, 0.45); ctx.lineWidth = 1.5 / k; ctx.stroke();
         }
-        // provinces; dashed sister lines only for the focus
         ctx.lineCap = 'round';
         if (showClasses) {
             ctx.setLineDash([4 / k, 3 / k]);
@@ -187,7 +168,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
             }
             ctx.setLineDash([]); ctx.globalAlpha = 1;
         }
-        // links: screen-px width growing gently with √zoom, so lines never balloon
         const widthScale = Math.min(1.6, Math.max(0.55, Math.sqrt(k))) / k;
         for (const l of order) {
             const p = nodes[l.a], q = nodes[l.b];
@@ -202,7 +182,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
             ctx.stroke();
         }
         ctx.globalAlpha = 1;
-        // shipgirls
         for (const n of nodes) {
             if (n.x + n.r < vx0 || n.x - n.r > vx1 || n.y + n.r < vy0 || n.y - n.r > vy1) continue;
             const sr = n.r * k;
@@ -227,10 +206,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         drawLabels(k, f, linked, lit);
     }
 
-    // Labels in priority order, each claiming screen space the later ones must avoid:
-    // nation names (always shown), class names (always, from CLASS_LABEL_ZOOM, in the strip
-    // the layout reserved), then shipgirl names under their portraits — only where they fit,
-    // except the selected/hovered shipgirl and her links, who are named first.
     function drawLabels(k, f, linked, lit) {
         ctx.textAlign = 'center';
         ctx.lineJoin = 'round';
@@ -243,7 +218,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         labelBoxes = [];
         const tags = [];
 
-        // group names (콜라보) sit above their frame, ahead of the nation names
         ctx.font = `700 16px ${theme.font}`;
         for (const g of groups) {
             const [x, y] = toScreen(cam, g.labelX, g.labelY, W, H);
@@ -255,8 +229,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
             halo(g.name, x, y, 4);
         }
 
-        // nation names: biggest first; a collision nudges the smaller name instead of hiding
-        // it, and a nation zoomed past its name keeps it as a tag pinned inside the view
         for (const c of nationsBySize) {
             const [bx0, by0] = toScreen(cam, c.bounds.x0, c.bounds.y0, W, H);
             const [bx1, by1] = toScreen(cam, c.bounds.x1, c.bounds.y1, W, H);
@@ -271,18 +243,17 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
             let box = [[0, 0], [0, step], [0, -step], [w * 0.6, 0], [-w * 0.6, 0], [0, 2 * step]]
                 .map(([dx, dy]) => at(dx, dy)).find((b) => free(b) && b.x0 >= 0 && b.x1 <= W);
             if (!box) {
-                if (c.count < 20 && k < 0.55) continue; // small collab nations yield in the overview
+                if (c.count < 20 && k < 0.55) continue;
                 box = at(0, 0);
             }
             placed.push(box);
             labelBoxes.push({ nat: c.nat, x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 });
-            if (pinned) { tags.push({ c, box, w, size }); continue; } // overlays: drawn last
+            if (pinned) { tags.push({ c, box, w, size }); continue; }
             ctx.globalAlpha = f ? 0.35 : 1;
             ctx.fillStyle = hsl(c.nat, 42, 72);
             halo(c.name, box.x, box.y, 4);
         }
 
-        // class names: fade in just below CLASS_LABEL_ZOOM, then always on
         const pf = Math.max(0, Math.min(1, (k - CLASS_LABEL_ZOOM + 0.15) / 0.15));
         if (showClasses && pf > 0) {
             ctx.font = `600 11px ${theme.font}`;
@@ -298,7 +269,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
             });
         }
 
-        // shipgirl names: a plate right under the portrait; dimmed portraits don't block
         const discs = [];
         for (const n of nodes) {
             const sr = n.r * k;
@@ -335,7 +305,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         }
         ctx.textBaseline = 'alphabetic';
 
-        // pinned nation tags float over everything under them
         for (const { c, box, w, size } of tags) {
             const alpha = f ? 0.35 : 1, th = size + 10;
             ctx.font = `700 ${size}px ${theme.font}`;
@@ -347,7 +316,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         ctx.globalAlpha = 1;
     }
 
-    // ===== Pointer input =====
     const pts = new Map();
     let moved = 0, pinch = null;
     const local = (e) => {
@@ -419,7 +387,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         if (moved > 4 || e.type !== 'pointerup') return;
         const n = nodeAt(...p);
         if (n) { onSelect(n); return; }
-        // empty space: the first click clears a selection, the next one flies to the nation
         if (focus) { onSelect(null); return; }
         const nat = nationAt(...p);
         if (nat !== null) onNation(nat);
@@ -452,9 +419,7 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
     onThemeChange(() => { theme = readTheme(); requestDraw(); });
 
     return {
-        /** Highlight a shipgirl's links (null clears). */
         setFocus(n) { focus = n; hover = null; requestDraw(); },
-        /** Re-score lines for the sources/min score; returns the visible link count. */
         setFilter(on, minScore, classesOn) {
             order = visibleLinks(model, on, minScore);
             showClasses = classesOn;

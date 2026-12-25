@@ -1,12 +1,4 @@
-/* =============================================================================
-   island.restaurant.base.css
-   Part of the island.restaurant style split (formerly island.restaurant.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   ISLAND RESTAURANT MODULE STYLES
-   Modern profit calculator and menu management interface
-   ========================================================================== */
+/* The page imports the island.restaurant siblings in source order: keep rules in their original order. */
 
 :root {
     --planner-bg: #1a1a1a;
@@ -15,10 +7,6 @@
     --planner-surface: rgba(255, 255, 255, 0.05);
     --planner-surface-hover: rgba(255, 255, 255, 0.1);
 }
-
-/* ==========================================================================
-   1. RESTAURANT TABS (Horizontal Sub-tabs)
-   ========================================================================== */
 
 .restaurant-tabs-container {
     background: var(--island-surface);

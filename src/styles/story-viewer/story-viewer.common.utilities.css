@@ -1,12 +1,3 @@
-/* =============================================================================
-   story-viewer.common.utilities.css
-   Part of the story-viewer.common style split (formerly story-viewer.common.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* =============================================================================
-   2. GLOBAL RESETS & UTILITIES
-============================================================================= */
-
 * {
   margin: 0;
   padding: 0;
@@ -20,9 +11,6 @@ body {
   transition: background-color 0.3s, color 0.3s;
 }
 
-/* .hidden utility class defined in global.utilities.css */
-
-/* --- Theme Toggle Button --- */
 .theme-toggle {
   background: none;
   border: none;
@@ -47,11 +35,9 @@ body {
   transition: opacity 0.3s;
 }
 
-/* --- Notifications --- */
-/* Error notification (top-center, red background) */
 .error-container {
   position: fixed;
-  top: 4.375rem; /* Below navbar */
+  top: 4.375rem;
   left: 50%;
   transform: translateX(-50%);
   background-color: var(--danger-color);
@@ -62,10 +48,9 @@ body {
   box-shadow: 0 4px 15px var(--overlay-medium);
 }
 
-/* Flavor text box (floating warning in memory selection / tab views) */
 .flavor-text-box {
   position: fixed;
-  bottom: 6rem; /* Above footer */
+  bottom: 6rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 10;
@@ -82,7 +67,6 @@ body {
   box-shadow: 0 0.25rem 1rem var(--overlay-15),
               0 0 0 1px color-mix(in srgb, var(--accent-color) 20%, transparent);
 
-  /* Smooth entrance animation - appears at 0.3s, fades out at 5.3s */
   animation: floatInOut 5.6s ease 0.3s both;
 }
 
@@ -113,13 +97,11 @@ body {
   letter-spacing: 0.01em;
 }
 
-/* Icon before text for visual interest */
 .flavor-text-box p::before {
   content: '🎵';
   margin-right: 0.5rem;
 }
 
-/* Responsive adjustments for flavor text */
 @media (max-width: 480px) {
   .flavor-text-box {
     bottom: 5rem;

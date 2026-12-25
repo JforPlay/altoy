@@ -1,11 +1,3 @@
-/* =============================================================================
-   shipgirl-build-sim.responsive.css
-   Part of the shipgirl-build-sim style split (formerly shipgirl-build-sim.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-
-/* ===== Responsive / Media Queries ===== */
-
 @media (max-width: 768px) {
     .container {
         padding: 1rem 0.5rem;

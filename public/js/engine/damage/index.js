@@ -1,8 +1,3 @@
-// public/js/engine/damage/index.js
-/**
- * Damage engine public API. Page-agnostic: callers build AttackerProfile +
- * WeaponDescriptor[] + TargetProfile (see makeTarget) and call simulate*.
- */
 import { computeHitDamage } from './formula.js';
 import { computeSalvo } from './salvo.js';
 import { calculateReloadTime, weaponCycleInterval } from './reload.js';
@@ -18,14 +13,6 @@ export { ARMOR_PRESETS, makeTarget, makeMetaTarget, DEFAULT_ADAPT, DEFAULT_ARMOR
 export { computeClearCheck, solveTimeToKill } from './clear-check.js';
 export { BATTLE_START_DELAY } from './constants.js';
 
-/**
- * Roll one weapon's firing schedule up to time `t`.
- *
- * A barrage carries a pre-resolved activation count instead of a reload (its
- * cadence is a skill trigger — see engine/damage/battle-sim.js), so it is scaled by
- * how much of its resolution window `t` covers rather than re-counted. That
- * matters because the caller re-rolls the whole fleet at the kill time.
- */
 function rollSchedule(s, t) {
   if (s.activations != null) {
     const share = s.activationWindow > 0 ? Math.min(1, t / s.activationWindow) : 1;
@@ -41,40 +28,24 @@ function rollSchedule(s, t) {
 /** Hit/crit fields a DOT tick has no answer for; null renders as — in the panel. */
 const DOT_HIT = { hitRate: null, critRate: null, critMult: null, armorMod: null, airMitigation: null };
 
-/** Cumulative expected damage over the first `t` seconds of firing. Monotone in t. */
 export function damageAtTime(schedules, t) {
   let sum = 0;
   for (const s of schedules) sum += rollSchedule(s, t).total;
   return sum;
 }
 
-/**
- * Simulate one attacker (ship) firing all its weapons at a target over a window.
- * @param {object} attacker AttackerProfile { accuracy, luck, level, reload }
- * @param {object[]} weapons WeaponDescriptor[]
- * @param {object} target TargetProfile
- * @param {{window?: number}} opts
- */
 export function simulateAttacker(attacker, weapons, target, opts = {}) {
   const timeWindow = opts.window ?? 90;
   const schedules = [];
   const perWeapon = weapons.map((w) => {
-    // A DOT tick is DIRECT damage: HandleDirectDamage (battledataproxylogic.lua:173)
-    // reaches UpdateHP with no armor type, ammo type or damage-type lookup, so a
-    // burn skips the armor triple, the hit roll and the crit roll alike. Its tick
-    // value is already resolved (engine/damage/dot.js), leaving the engine only to
-    // schedule it. The null rates are what tells the panel to print — rather than
-    // 100%, which would claim a hit roll that never happened.
     const isDot = w.tickDamage != null;
     const hit = isDot ? DOT_HIT : computeHitDamage(attacker, w, target);
     const salvo = isDot ? { expectedSalvo: w.tickDamage } : computeSalvo(hit, w.bulletsPerSalvo);
     const isBarrage = w.activations != null;
     const reloadInterval = isBarrage ? 0 : calculateReloadTime(w.reloadMax, attacker.reload);
-    // Salvos are spaced by the full fire cycle: reload + salvo firing time + 발사 후 경직 (cycleExtra,
-    // a fixed time NOT scaled by the reload stat). reloadInterval is still reported raw for display.
-    // A weapon that starts the battle reloading opens one RAW reload in (no salvo
-    // firing time — battleweaponunit.lua InitialCD passes GetReloadTime() alone),
-    // and `preloadShare` is the mounts that skip it.
+    // cycleExtra is a fixed time NOT scaled by the reload stat; `reloadInterval` stays raw for display. A
+    // weapon that opens reloading fires one RAW reload in, with no salvo firing time (battleweaponunit.lua
+    // InitialCD passes GetReloadTime() alone); `preloadShare` is the mounts that skip it.
     const schedule = isBarrage
       ? {
           expectedSalvo: salvo.expectedSalvo,
@@ -88,16 +59,11 @@ export function simulateAttacker(attacker, weapons, target, opts = {}) {
           coolStart: w.startsOnCooldown ? reloadInterval : 0,
           preloadShare: w.preloadShare ?? 0,
         };
-    // An `excluded` weapon still gets a full row (the caller shows what it WOULD
-    // do) but never reaches `schedules`, so it is out of both the ship total and
-    // the fleet's damageAt curve — i.e. out of the kill-time solve too.
     if (!w.excluded) schedules.push(schedule);
     const roll = rollSchedule(schedule, timeWindow);
     return {
       excluded: !!w.excluded,
       label: w.label,
-      // Display only: how the volley is composed (mounts/planes x shots each). A DOT
-      // row has neither, and null renders as a blank cell rather than a fake 1.
       mounts: w.mounts ?? null,
       bulletsPerSalvo: w.bulletsPerSalvo ?? null,
       oneSalvoExpected: salvo.expectedSalvo,
@@ -120,15 +86,6 @@ export function simulateAttacker(attacker, weapons, target, opts = {}) {
   return { perWeapon, oneShotExpected, total, dps, schedules };
 }
 
-/**
- * Simulate a fleet.
- *
- * `damageAt(t)` is the fleet's cumulative-damage curve, which is what lets a
- * caller solve the kill time instead of dividing HP by an average — damage is
- * front-loaded (preloaded mounts, the opening airstrike), so hp/avgDps overstates
- * the time to kill.
- * @param {{ref:any, profile:object, weapons:object[]}[]} ships
- */
 export function simulateFleet(ships, target, opts = {}) {
   const timeWindow = opts.window ?? 90;
   const perShip = ships.map((s) => ({ ref: s.ref, ...simulateAttacker(s.profile, s.weapons, target, opts) }));

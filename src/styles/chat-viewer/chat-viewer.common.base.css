@@ -1,10 +1,4 @@
-/* =============================================================================
-   chat-viewer.common.base.css
-   Page frame for the chat viewers (JUUS 보기 / 3D숙소 JUUS): body, title and the
-   two-pane app shell (src/components/ChatViewerApp.astro). Part of the
-   chat-viewer.common.* split — each page imports vars, base, sidebar, header,
-   messages, special, responsive, in that order.
-============================================================================= */
+/* Import order: vars, base, sidebar, header, messages, special, responsive. */
 
 /* Flat page color: no global gradient (css-invariants.spec.mjs asserts it for dorm3d). */
 body {
@@ -14,7 +8,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Base color + line-height are not global and these pages skip common.css. */
 .chat-page {
   max-width: 80rem;
   margin: 0 auto;
@@ -49,7 +42,6 @@ body {
   box-shadow: 0 0.25rem 1rem var(--shadow-light);
 }
 
-/* Search matches, in the results list and in the log. */
 .chat-app mark {
   padding: 0 1px;
   border-radius: 2px;

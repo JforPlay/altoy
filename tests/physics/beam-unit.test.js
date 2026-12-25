@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BeamUnit, BEAM_STATE } from '../../public/js/simulators/physics/weapons/beam-unit.js';
 
-// A barrage with a sweep, an offset, and a short AoE lifetime.
 const BARRAGE = {
   angle: 10, delta_angle: 2,
   offset_x: 3, offset_z: -4,
@@ -22,9 +21,9 @@ test('BeamUnit: CreateAoe anchors at host+offset, dims from delta_offset, angle 
   const b = new BeamUnit(BULLET, BARRAGE);
   b.SetAimAngle(90);
   b.CreateAoe({ x: 100, y: 200 });
-  assert.deepEqual(b.getPosition(), { x: 103, y: 196 }); // 100+3, 200+(-4)
-  assert.deepEqual(b.getDims(), { dx: 8, dy: 6 });       // delta_offset_x, delta_offset_z
-  assert.equal(b.getAngle(), 100);                       // angle 10 + aim 90
+  assert.deepEqual(b.getPosition(), { x: 103, y: 196 });
+  assert.deepEqual(b.getDims(), { dx: 8, dy: 6 });
+  assert.equal(b.getAngle(), 100);
   assert.equal(b.IsBeamActive(), true);
 });
 
@@ -43,24 +42,24 @@ test('BeamUnit: UpdateBeamPos re-anchors to a moved host', () => {
   const b = new BeamUnit(BULLET, BARRAGE);
   b.CreateAoe({ x: 0, y: 0 });
   b.UpdateBeamPos({ x: 50, y: 60 });
-  assert.deepEqual(b.getPosition(), { x: 53, y: 56 });   // 50+3, 60+(-4)
+  assert.deepEqual(b.getPosition(), { x: 53, y: 56 });
 });
 
 test('BeamUnit: AgeAoe deactivates after `delay` seconds', () => {
   const b = new BeamUnit(BULLET, BARRAGE);
   b.CreateAoe({ x: 0, y: 0 });
   b.AgeAoe(0.05); assert.equal(b.IsBeamActive(), true);
-  b.AgeAoe(0.04); assert.equal(b.IsBeamActive(), true);  // 0.09 < 0.1
-  b.AgeAoe(0.02); assert.equal(b.IsBeamActive(), false); // 0.11 >= 0.1
+  b.AgeAoe(0.04); assert.equal(b.IsBeamActive(), true);
+  b.AgeAoe(0.02); assert.equal(b.IsBeamActive(), false);
 });
 
 test('BeamUnit: damage cadence — senior_delay then delta_delay (schedule only, no damage)', () => {
   const b = new BeamUnit(BULLET, BARRAGE);
   b.CreateAoe({ x: 0, y: 0 });
-  b.BeginFocus(1.0);                       // nextDamageTime = 1.05
+  b.BeginFocus(1.0);
   assert.equal(b.CanDealDamage(1.04), false);
   assert.equal(b.CanDealDamage(1.06), true);
-  b.DealDamage(1.06);                      // nextDamageTime = 1.08
+  b.DealDamage(1.06);
   assert.equal(b.CanDealDamage(1.07), false);
   assert.equal(b.CanDealDamage(1.09), true);
 });

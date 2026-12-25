@@ -1,10 +1,3 @@
-/**
- * sim.weapon.chunks.js
- * Weapon rows fetched on demand, a chunk (~100 KB) at a time. Base class of the weapon
- * and aircraft simulators' data loaders. The chunks are written by
- * scripts/split_simulator_data.mjs and hold each weapon's barrages and bullets too.
- */
-
 import { fetchJSONWithCache } from '../utils.js';
 
 const CHUNK_DIR = 'data/sim/weapon_chunks';
@@ -13,7 +6,7 @@ export class WeaponChunkData {
     constructor(simEngine) {
         this.simEngine = simEngine;
         this.allWeaponData = {};
-        this.chunkIndex = null;          // { weaponToChunk, ... }
+        this.chunkIndex = null;
         this._chunks = new Map();        // chunk number -> load promise
     }
 
@@ -28,10 +21,6 @@ export class WeaponChunkData {
         this.simEngine.setData({}, {});
     }
 
-    /**
-     * Load the chunks holding these weapons. An aircraft launcher (its id is also an
-     * aircraft_template id) carries its real payload on sub-weapons, so theirs come too.
-     */
     async ensureWeapons(weaponIds) {
         const ids = weaponIds.flatMap((id) => [id, ...(this.simEngine.getAircraft(id)?.weapon_ID || [])]);
         const chunks = [...new Set(ids.map((id) => this.chunkIndex?.weaponToChunk[id]).filter((n) => n !== undefined))];

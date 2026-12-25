@@ -1,5 +1,3 @@
-/* equip.guide.css — 뉴비 장비 가이드 (equip-guide.astro) */
-
 .eg-page {
   /* Navbar + sticky bar height; sections use it as their anchor offset. */
   --eg-anchor: 12rem;
@@ -32,7 +30,6 @@
 .eg-tag--lucky,
 .eg-pick--lucky { --eg-tag: var(--rarity-ssr-fg); --eg-tag-text: #2a2a2a; }
 
-/* ===== Tips ===== */
 .eg-tips {
   margin-bottom: 1rem;
   background: var(--primary-alpha-10);
@@ -63,7 +60,6 @@
 .eg-tips dt { font-weight: 700; }
 .eg-tips dd { margin: 0; color: var(--text-secondary); white-space: pre-line; }
 
-/* ===== Filter bar ===== */
 .eg-bar {
   position: sticky;
   top: var(--navbar-height, 64px);
@@ -136,7 +132,6 @@
 }
 .eg-nav .chip { flex: none; min-height: 2rem; text-decoration: none; }
 
-/* ===== Categories ===== */
 .eg-category { margin-bottom: 2.25rem; scroll-margin-top: var(--eg-anchor); }
 .eg-category .section-title { margin-top: 0; font-size: 1.2rem; }
 .eg-note {
@@ -154,7 +149,6 @@
   gap: 0.9rem;
   padding: 0.75rem 0;
 }
-/* First group sits right under the title / note. */
 .section-title + .eg-group,
 .eg-note + .eg-group { padding-top: 0; }
 .eg-group + .eg-group { border-top: 1px solid var(--border-color); }
@@ -179,7 +173,7 @@
 .eg-pick-body { min-width: 0; font-size: 0.88rem; }
 .eg-pick-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; line-height: 1.35; }
 .eg-pick-link { color: inherit; font-size: 1rem; font-weight: 700; text-decoration: none; }
-.eg-pick-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }   /* whole card clickable */
+.eg-pick-link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
 .eg-pick:hover .eg-pick-link { text-decoration: underline; }
 .eg-pick .badge { border: 1px solid var(--eg-tag); background: var(--eg-tag); color: var(--eg-tag-text); }
 .eg-pick-name { color: var(--text-secondary); font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere; }
@@ -206,7 +200,6 @@
 .eg-upgrade .eg-icon { width: 28px; height: 28px; }
 .eg-empty { padding: 3rem 1rem; text-align: center; color: var(--text-secondary); }
 
-/* ===== Phones / tablets: only the category strip stays pinned ===== */
 @media (max-width: 1024px) {
   .eg-page { --eg-anchor: 9.25rem; padding: 1rem; }
   .eg-bar { display: contents; }

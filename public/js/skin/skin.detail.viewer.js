@@ -1,15 +1,3 @@
-/**
- * skin.detail.viewer.js
- * Page controller for the skin detail console (/skin/skin-detail-viewer/).
- *
- * Owns the data wiring of the three-pane console: the 함순이 combobox + skin rail
- * (left), the stage header (middle), and the voice drawer + player bar (right).
- * The art itself belongs to skin.detail.stage.js and the merged 찾아보기/랜덤 modal
- * to skin.detail.search.js; both are imported from here because the page keeps
- * exactly ONE page-level module tag (structure-check baseline).
- *
- * Part of the skin module group.
- */
 import {
     getUrlParam,
     setUrlParams,
@@ -60,10 +48,8 @@ import {
     resolveVoiceSrc,
 } from './skin.voice-alt.js';
 
-// UI-only preference (drawer open/closed), so plain storage rather than syncedStorage.
 const VOICE_OPEN_KEY = 'skinDetailVoiceOpen';
 
-// Voice drawer tabs, in render order. A tab with no lines is never rendered.
 const TAB_ORDER = ['normal', 'oath', 'asmr'];
 const TAB_LABELS = { normal: '대사', oath: '서약', asmr: 'ASMR' };
 
@@ -71,15 +57,9 @@ const EMPTY_STAGE_MESSAGE = '함순이와 스킨을 고르면 일러스트가 �
 const PLAYER_IDLE_LABEL = '재생 중인 대사가 없습니다';
 
 /**
- * 기믹 tag → [hue slug, short label]. The slug is what
- * `.sdv-skin-tag[data-gm]` hangs its colour on (skin.detail.viewer.console.css);
- * slugs rather than the Korean strings so a selector cannot break on an upstream
- * rename or on the parentheses in 「특수배경 (움짤)」.
- *
- * The short label is display-only, and only the long tags have one: a rail row is
- * ONE line, so 「특수배경 (움짤)」 beside 「L2D」 left 「어두침침 …」 of a skin name. The
- * full tag stays as the chip's title and is what the 기믹 filter matches on.
- * An unlisted tag renders in full, in the neutral chip.
+ * 기믹 tag → [hue slug, short label]. `.sdv-skin-tag[data-gm]` (skin.detail.viewer.console.css) takes its
+ * colour from the slug. The short label is display-only, for tags too long for a one-line row. An unlisted
+ * tag renders in full, in the neutral chip.
  */
 const GIMMICKS = {
     '배경': ['bg'],
@@ -95,11 +75,6 @@ const GIMMICKS = {
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
-
-    // ===== Elements =====
-
-    // Required: the DOM contract ids this controller reads or writes. A miss here
-    // is a markup regression, so bail loudly rather than half-render the console.
     const elements = {
         charInput: document.getElementById('character-search-input'),
         charDropdown: document.getElementById('character-dropdown-content'),
@@ -113,8 +88,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
     if (!requireElements(elements, 'Skin detail')) return;
 
-    // Optional: decorative or collapsible chrome. Each is null-guarded so a
-    // markup rename degrades that one affordance instead of the whole page.
     const consoleEl = document.querySelector('.sdv-console');
     const charClear = document.getElementById('character-search-clear');
     const railCount = document.getElementById('skin-rail-count');
@@ -128,33 +101,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     const charDbLink = document.getElementById('char-db-link');
     const stageDbLink = document.getElementById('stage-db-link');
 
-    // ===== State =====
-
     let skinRenderToken = 0;
     let isApplyingURLState = false;
-    // Alternate voice bank (JP/CN or 기본/대체 CV) — sticky across skins,
-    // clamped per-skin via effectiveVoiceMode.
     let voiceMode = VOICE_MODE_DEFAULT;
     let currentVoiceSkin = null;
     let currentCharName = '';
     let currentSkinName = '';
     let activeTab = 'normal';
     let voiceOpen = true;
-    // True while the player bar's seek thumb is held, so playback updates stop
-    // fighting the drag for the slider's value.
     let seeking = false;
-    // charName -> (skinName -> 기믹 tags), built once from the index on first rail render.
     let skinTagsByChar = null;
-
-    // ===== Boot =====
 
     initStage();
 
-    // Loading / empty / error states live in a node of THIS controller's own,
-    // parked inside the stage column. `renderStatus` replaces its container's
-    // children, and `initStage` has already filled #skin-stage with the art frame
-    // it keeps a live reference to — writing a status straight into #skin-stage
-    // would detach that frame for good.
+    // Status needs a node of its own: `renderStatus` replaces its container's children, and #skin-stage holds
+    // the art frame `initStage` keeps a live reference to.
     const statusHost = document.createElement('div');
     statusHost.className = 'sdv-stage-status';
     elements.stage.appendChild(statusHost);
@@ -164,8 +125,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (browseBtn) browseBtn.disabled = true;
 
-    // initSkinData reports failure by returning false; loadPageData wants a throw
-    // so it can render the standard error + 다시 시도 and retry in place.
     const dataLoaded = await loadPageData(
         async () => {
             if (!await initSkinData()) throw new Error('스킨 데이터를 불러오지 못했습니다.');
@@ -174,8 +133,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         statusHost,
         {
             contextLabel: 'Skin detail',
-            // The combobox is only wired below, after a successful load — leave it
-            // enabled and typing is a silent no-op next to the 다시 시도 button.
+            // The combobox is wired only after a successful load, so left enabled it would be a silent no-op.
             onError: () => {
                 elements.charInput.placeholder = '데이터 로딩 실패';
                 elements.charInput.disabled = true;
@@ -201,8 +159,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     elements.voiceList.addEventListener('click', handlePlayClick);
     if (voiceDesc) voiceDesc.addEventListener('click', handlePlayClick);
 
-    // The markup declares role="tablist" on #voice-tabs; the panel it drives is
-    // filled here, so its role is set here.
     elements.voiceList.setAttribute('role', 'tabpanel');
 
     setupVoiceCollapse();
@@ -213,14 +169,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // render against fully-attached delegated handlers.
     applyFiltersFromURL();
 
-    // ===== Character + skin selection =====
-
-    /**
-     * The 함순이 combobox is utils.js `setupDropdown` (keyboard nav + ARIA) with the
-     * page's Fuse/roman-numeral matcher via `filterItems`. There is no second
-     * combobox any more: skins are a rail, which is what removed the stale-filter
-     * bug where the new character's skins were filtered by the old skin's name.
-     */
     function setupCharacterDropdown() {
         setupDropdown({
             input: elements.charInput,
@@ -233,14 +181,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             emptyMessage: '검색 결과가 없습니다',
         });
 
-        // stopPropagation is what makes the refocus stick. setupDropdown closes on
-        // any document click outside the input and the panel, and this button is
-        // neither — so without it the open() that focus() triggers is undone by
-        // that listener on the same click, leaving an empty focused field with a
-        // shut list that a second click cannot reopen either (no focus event
-        // fires on an already-focused input). Stopping here lets the clear end
-        // where select-all-and-delete used to: caret in the box, full list under
-        // it.
+        // setupDropdown closes on any document click outside the input and the panel, so without
+        // stopPropagation the list that focus() opens is shut again by this same click.
         charClear?.addEventListener('click', (e) => {
             e.stopPropagation();
             elements.charInput.value = '';
@@ -249,19 +191,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    /**
-     * Show the X only when there is something to clear. Typing is covered by the
-     * helper's `onInputChange`; every place the VALUE is set in code has to call
-     * this too, because assigning `.value` fires no input event.
-     */
+    /** Call this wherever code sets the value: assigning `.value` fires no input event. */
     function syncCharClear() {
         if (charClear) charClear.hidden = !elements.charInput.value;
     }
 
-    /**
-     * Pick a 함순이: restock the rail and (unless a skin pick follows immediately,
-     * as on a deep link or a modal pick) drop whatever skin was on the stage.
-     */
     function selectCharacter(name, clearSkin = true) {
         currentCharName = name;
         syncDbLinks();
@@ -275,11 +209,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateURLWithFilters();
     }
 
-    /**
-     * Point both 함순이 DB links at the current 함순이, by gid. The rail button
-     * shows whenever one is picked; the caption one only while a skin is on the
-     * stage, so renderStageHeader / clearStageHeader own its visibility.
-     */
     function syncDbLinks() {
         const name = currentCharName;
         if (name) {
@@ -288,7 +217,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             for (const a of [charDbLink, stageDbLink]) if (a) a.href = href;
             if (charDbLink) {
                 charDbLink.querySelector('.sdv-db-name')?.replaceChildren(name);
-                charDbLink.title = `${name} 함순이 DB`; // the name ellipsizes in a narrow rail
+                charDbLink.title = `${name} 함순이 DB`;
             }
         }
         if (charDbLink) toggleElement(charDbLink, Boolean(name));
@@ -308,15 +237,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         selectSkin(row.dataset.skin);
     }
 
-    // ===== Skin rail =====
-
-    /**
-     * 기믹 badges per skin, indexed by character on first use.
-     * `getSkinFilterData()` already applies the index's tag rule (comma-separated,
-     * with `X` and bare digits excluded), so this reuses it instead of re-deriving
-     * the rule beside it. Keys are roman-normalized because the index keys are raw
-     * while every lookup here comes from the normalized name list.
-     */
     function skinTagsFor(charName) {
         if (!skinTagsByChar) {
             skinTagsByChar = new Map();
@@ -343,13 +263,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         markActiveRow();
     }
 
-    /**
-     * The skin list's section header. The figure goes in its own <strong> so the
-     * stylesheet can give it the full ink while 스킨 / 개 stay quiet — the line is
-     * the only thing separating the navigation block above from the rows below,
-     * and as one flat muted string it read as just another row. Emptied rather
-     * than blanked so the sheet's `:empty { display: none }` still fires.
-     */
+    /** Emptied rather than blanked, so the sheet's `:empty { display: none }` still fires. */
     function renderRailCount(count) {
         if (!railCount) return;
         railCount.replaceChildren();
@@ -359,7 +273,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         railCount.append('스킨 ', figure, '개');
     }
 
-    /** One rail entry: a truncating name plus its 기믹 badges, on a single line. */
     function createSkinRow(skinName, tagList) {
         const row = document.createElement('button');
         row.type = 'button';
@@ -378,7 +291,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             tagList.forEach((tag) => {
                 const [slug, short] = GIMMICKS[tag] || [];
                 const badge = document.createElement('span');
-                // `.badge` supplies the shape; the slug picks the hue.
                 badge.className = 'badge sdv-skin-tag';
                 if (slug) badge.dataset.gm = slug;
                 if (short) badge.title = tag;
@@ -397,18 +309,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // ===== Stage =====
-
     /**
-     * Fetch the full skin record plus the expression manifest, then hand the art to
-     * the stage module and rebuild the header and voice drawer.
-     *
-     * The manifest fetch belongs HERE and nowhere earlier: the R13 loading boundary
-     * says the search shell must not request expression metadata, so the first skin
-     * pick is what starts it (tests/smoke/skin-detail-expression-loading.spec.mjs).
-     * Release dates ride along for the same reason — the caption is their only
-     * reader, they are 15.5 KB gz, and parallel with these two they cost nothing.
-     * The render token drops a response whose selection has already been replaced.
+     * The first skin pick is what starts the manifest fetch; the search shell must not request it
+     * (tests/smoke/skin-detail-expression-loading.spec.mjs).
      */
     async function displaySkinDetails(skinName) {
         const renderToken = ++skinRenderToken;
@@ -424,8 +327,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // Never rejects (null = no 검열판 toggle), so a third-party host being
                 // down cannot cost the visitor the artwork.
                 ensureHxManifest(),
-                // Resolved for its side effect on the data module; a failure here
-                // must not cost the visitor the artwork, so it degrades to no date.
+                // Resolved for its side effect on the data module; a failure here only costs the date.
                 ensureReleaseDates().catch(() => null),
             ]);
         } catch (error) {
@@ -450,15 +352,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    /**
-     * Title, 스킨 타입 chip, and the single metadata line above the art.
-     *
-     * 레어도 is deliberately absent: the rail row the visitor just clicked already
-     * carries its badge, and on the caption it only competed with the name.
-     * 기간 and the release date are ONE run (「상시 · 2022-08-04」) because they are
-     * one fact — when the skin could be bought — and splitting them across the
-     * separators made the line read as four unrelated labels.
-     */
     function renderStageHeader(skin, skinName) {
         elements.skinTitle.textContent = skinName;
         if (stageDbLink) showElement(stageDbLink);
@@ -475,8 +368,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (sale) parts.push(sale);
         elements.skinMeta.replaceChildren();
         if (parts.length) elements.skinMeta.append(parts.join(' · '));
-        // 재화 reads as the gem it is: the same Ruby icon every other skin page
-        // prices with (utils.js owns the asset), so the word can go.
         if (skin['재화']) {
             if (parts.length) elements.skinMeta.append(' · ');
             elements.skinMeta.append(
@@ -496,7 +387,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (stageDbLink) hideElement(stageDbLink);
     }
 
-    /** Drop everything skin-scoped and return the stage to its empty state. */
     function clearSkinDetails() {
         skinRenderToken += 1;
         currentVoiceSkin = null;
@@ -512,13 +402,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderStatus(statusHost, EMPTY_STAGE_MESSAGE, 'empty');
     }
 
-    // ===== Voice drawer =====
-
-    /**
-     * Rebuild tabs, descriptions and the active line list.
-     * Called both on a new skin and on a bank-toggle flip, so it takes the skin
-     * from `currentVoiceSkin` when re-rendering in place.
-     */
     function renderVoicePanel(skin = currentVoiceSkin) {
         if (!skin) return;
         currentVoiceSkin = skin;
@@ -527,7 +410,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const mode = effectiveVoiceMode(altKind, voiceMode);
         const groups = collectVoiceGroups(skin);
         const available = TAB_ORDER.filter(key => groups[key].length > 0);
-        // Keep the reader's tab across skins when the new skin still has it.
         if (!available.includes(activeTab)) activeTab = available[0] || 'normal';
 
         renderVoiceTabs(available, groups);
@@ -545,8 +427,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             tab.type = 'button';
             tab.className = 'sdv-tab';
             tab.dataset.tab = key;
-            // The pair a tablist owes a screen reader: the tab points at the panel,
-            // and the panel (below) points back at whichever tab is currently on.
             tab.id = `voice-tab-${key}`;
             tab.setAttribute('role', 'tab');
             tab.setAttribute('aria-controls', 'voice-list');
@@ -564,11 +444,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderVoicePanel();
     }
 
-    /**
-     * Segmented control switching between the default and alternate voice bank,
-     * in its own `#voice-bank` slot beside the tabs. Empty for the skins that have
-     * no alternate bank, which is most of them.
-     */
     function renderVoiceBank(kind) {
         if (!voiceBank) return;
         voiceBank.replaceChildren();
@@ -603,7 +478,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         lines.forEach(line => elements.voiceList.appendChild(createVoiceRow(line, mode)));
     }
 
-    /** One drawer row: label, full text, play button. */
     function createVoiceRow(line, mode) {
         const row = document.createElement('div');
         row.className = 'sdv-line';
@@ -611,8 +485,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const label = document.createElement('span');
         label.className = 'sdv-line-label';
         label.textContent = line.label;
-        // The column is ~54px and the label ellipsises; the row text does not, so
-        // this is the only string here that can be cut off with nowhere to read it.
         label.title = line.label;
 
         // A div, not a p: `.sdv-line-text` carries no margin reset, so a
@@ -622,8 +494,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         text.textContent = line.text;
 
         const src = resolveVoiceSrc(line, mode);
-        // Partial alt packs: a line the alt bank never recorded stays visible
-        // but disabled — never silently plays the other bank.
         const missingAlt = mode === VOICE_MODE_ALT && !src && !!line.src;
         row.append(
             label,
@@ -633,10 +503,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return row;
     }
 
-    /**
-     * `data-src` keeps skin.audio.js `handlePlayClick` working untouched;
-     * `data-label` is what the player bar names the running track with.
-     */
     function createPlayButton(src, label = '', missingTitle = '') {
         const button = document.createElement('button');
         button.type = 'button';
@@ -669,16 +535,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             items.push(item);
         }
 
-        // The block collapses itself via `.sdv-voice-desc:empty`, so there is no
-        // visibility class to keep in sync here.
         voiceDesc.append(...items);
     }
 
-    /**
-     * One description entry. Plain block elements with no UA margins of their own,
-     * so the pair inherits `.sdv-voice-desc`'s typography instead of needing a
-     * heading scale the drawer has no room for.
-     */
     function createDescriptionItem(titleText, bodyText, voiceSrc = '') {
         const item = document.createElement('div');
         item.className = 'sdv-desc-item';
@@ -696,11 +555,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return item;
     }
 
-    /**
-     * ASMR illustration toggle, rendered at the head of the ASMR tab so it sits in
-     * the same scroll region as the lines it belongs to.
-     * @returns {HTMLElement[]|null} [button, container] or null when the skin has none
-     */
     function createAsmrIllustration(skin) {
         const asmrPainting = skin['ASMR 일러'];
         if (!asmrPainting) return null;
@@ -716,8 +570,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const container = document.createElement('div');
         container.className = 'sdv-asmr-illust hidden';
-        // Sizing lives in `.sdv-asmr-illust img` (skin.detail.viewer.voice.css) —
-        // width/height/radius together, so nothing is set inline here.
         container.appendChild(createImgElement(asmrPainting, 'ASMR 일러스트', {
             fallback: IMG_FALLBACKS.DEFAULT,
         }));
@@ -732,9 +584,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return [toggleBtn, container];
     }
 
-    // ===== Voice line collection =====
-
-    /** The three tab collections. ASMR rows are index-numbered and default-bank only. */
     function collectVoiceGroups(skin) {
         const { normal, oath } = collectVoiceLines(skin);
         const asmrVoices = Array.isArray(skin['ASMR 음성']) ? skin['ASMR 음성'] : [];
@@ -751,11 +600,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
     }
 
-    /**
-     * Split a skin record's voice fields into the normal and 서약 banks.
-     * Priority keys (입수시, 상세확인, …) lead; `_ex` keys are 서약; 설명/자기소개 are
-     * pulled out for the description block above the list.
-     */
     function collectVoiceLines(skin) {
         const normal = [];
         const oath = [];
@@ -766,7 +610,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             target.push({ label, text: val.voiceline, src: val.voicelink || '', altSrc: val.voicelink_alt || '' });
         };
 
-        // Priority keys
         const priority = ["입수시", "상세확인", "실망", "낯섦", "호감", "기쁨", "사랑", "서약"];
         priority.forEach(k => addLine(normal, k, k));
 
@@ -781,7 +624,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         const skipFromAuto = new Set(['설명', '자기소개', '드랍 설명', '함대 특수대사', ...giftKeys]);
-        // Other keys
         Object.keys(skin).forEach(k => {
             if (priority.includes(k)) return;
             if (k.endsWith('_ex')) {
@@ -791,7 +633,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
-        // Special handling for fleet lines
         if (skin['함대 특수대사']) {
             skin['함대 특수대사'].forEach(l => {
                 if (l.voiceline) {
@@ -803,14 +644,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return { normal, oath };
     }
 
-    // ===== Drawer collapse =====
-
-    /**
-     * `#voice-toggle` closes the drawer (a class on the console, which is what the
-     * grid reads) and reveals the floating `#voice-peek` pill that reopens it.
-     * Visibility goes through toggleElement so nothing on these nodes mixes the
-     * `.hidden` class with an inline display.
-     */
     function setupVoiceCollapse() {
         setVoiceOpen(getStorageItem(VOICE_OPEN_KEY, '1') !== '0');
         voiceToggle?.addEventListener('click', () => setVoiceOpen(!voiceOpen));
@@ -826,23 +659,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         setStorageItem(VOICE_OPEN_KEY, open ? '1' : '0');
     }
 
-    // ===== Player bar =====
-
-    /**
-     * Build the bar once at boot and hide it: rebuilding it per skin would
-     * re-create the volume slider under `attachVolumeListeners`, and the bar has to
-     * survive the drawer re-renders it reports on. Returns the nodes the playback
-     * subscription writes into, or null when the page has no bar.
-     */
+    /** Built once at boot, not per skin: the bar has to survive the drawer re-renders it reports on. */
     function buildPlayerBar() {
         if (!playerBar) return null;
 
-        // A four-bar level meter, not a stop button. The red stop disc was a
-        // permanent alarm-coloured control that did nothing 95% of the time and
-        // duplicated the row button (which already toggles to stop). The meter
-        // answers the question the bar is actually asked — is something playing —
-        // by moving, and stays a <button> only so stopping is still reachable once
-        // the row that started it has scrolled away.
+        // A level meter that is still a <button>, so stopping stays reachable once the row that started it
+        // has scrolled away.
         const wave = document.createElement('button');
         wave.type = 'button';
         wave.className = 'sdv-player-wave';
@@ -859,18 +681,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         time.className = 'sdv-player-time';
         time.textContent = '0:00';
 
-        // The shared widget initializes both parts from the current global volume
-        // and carries the classes skin.audio.js binds — `.volume-slider` for
-        // attachVolumeListeners, `.volume-icon` for updateVolumeIcon — so take
-        // them from it rather than hand-rolling either. Only the percentage label
-        // stays behind; the bar has no room for it and the slider says the same
-        // thing. The icon keeps NO extra class on purpose: updateVolumeIcon
-        // rewrites className wholesale on every change, so the stylesheet reaches
-        // it through `.sdv-player .volume-icon` instead.
         const widget = createVolumeControlElement();
-        // Taken from the widget rather than built: createVolumeControlElement
-        // already makes the icon updateVolumeIcon keeps in sync, and the bar had
-        // been discarding it.
         const volumeIcon = widget.querySelector('.volume-icon');
         const volume = widget.querySelector('.volume-slider') || widget;
         volume.classList.add('sdv-player-volume');
@@ -879,29 +690,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         row.className = 'sdv-player-row';
         row.append(wave, label, time, volumeIcon, volume);
 
-        // Seek bar. A native range rather than the read-only progress div this
-        // replaced: click, drag, touch and arrow keys all come with it, which is
-        // the whole request. `max` is the clip's duration in seconds so the value
-        // IS the seek target and no rescaling is needed.
         const seek = document.createElement('input');
         seek.type = 'range';
         seek.className = 'sdv-player-seek';
         seek.min = '0';
         seek.max = '0';
-        // 0.25, not 0.01: arrow keys move by `step`, and at a hundredth of a second
-        // crossing a 3-second voice line takes ~300 presses. A quarter-second is
-        // still finer than one pixel of this bar, so dragging loses nothing.
+        // 0.25, not 0.01: arrow keys move by `step`, and hundredths take ~300 presses to cross a 3-second
+        // voice line.
         seek.step = '0.25';
         seek.value = '0';
         seek.disabled = true;
         seek.setAttribute('aria-label', '재생 위치');
 
-        // `input` fires all through a drag, so the audio follows the thumb live.
-        // The flag only suppresses the SUBSCRIPTION's writes meanwhile: playback
-        // continues during a drag, so an incoming timeupdate would push the thumb
-        // a few hundredths past where the pointer is holding it. Pointer-ended
-        // rather than change-ended alone because a keyboard step fires `input`
-        // with no pointer sequence at all, and must still seek.
+        // `seeking` only holds back the subscription's writes: playback continues during a drag, and a
+        // timeupdate would push the thumb off the pointer.
         seek.addEventListener('input', () => seekTo(Number(seek.value)));
         seek.addEventListener('pointerdown', () => { seeking = true; });
         ['pointerup', 'pointercancel', 'change'].forEach(evt =>
@@ -910,14 +712,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         playerBar.replaceChildren(row, seek);
         attachVolumeListeners();
 
-        // The global scroll-to-top button is fixed to the same bottom-right corner
-        // this bar occupies, and clears it by this height (see the `:has` rule in
-        // skin.detail.viewer.console.css). Measured rather than written down: the
-        // row never wraps, so the height is constant at any one width — but it is
-        // built out of --spacing tokens that change at the responsive breakpoints,
-        // so a literal would need a media duplicate per breakpoint to stay true
-        // (which is what the same rule in bgm-misc.css carries). One observer
-        // instead, and the two additions above cost the CSS nothing.
+        // --sdv-player-h keeps the scroll-to-top button clear of this bar (the `:has` rule in
+        // skin.detail.viewer.console.css). Measured, because the height follows --spacing tokens that change
+        // at the breakpoints.
         if (typeof ResizeObserver === 'function') {
             new ResizeObserver(() => {
                 document.documentElement.style.setProperty('--sdv-player-h', `${playerBar.offsetHeight}px`);
@@ -928,36 +725,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     /**
-     * Follow the shared audio element, whichever row started it.
-     * The bar is permanently visible (it ships without `.hidden` and nothing here
-     * hides it): it used to appear on the first playback, which meant the drawer's
-     * bottom edge jumped under the reader and the volume slider was unreachable
-     * until something was already playing.
+     * The bar is permanently visible on purpose: appearing on first playback would make the drawer's bottom
+     * edge jump and hide the volume slider until then.
      */
     function onPlaybackChange({ playing, label, currentTime, duration }) {
         if (!player) return;
-        // `playing` is passed by the audio module rather than read off the element
-        // (play() resolves async, so audio.paused is still true on this tick).
         player.wave.classList.toggle('is-playing', !!playing);
         player.label.textContent = label || PLAYER_IDLE_LABEL;
-        // Single-line and ellipsised, so a long 대사 label needs the tooltip.
         player.label.title = label || '';
 
-        // Nothing to seek through until the duration is known: the bar is
-        // permanently visible, so most of the time there is no clip at all.
         player.seek.disabled = !(duration > 0);
         player.seek.max = String(duration > 0 ? duration : 0);
         if (!seeking) player.seek.value = String(duration > 0 ? Math.min(currentTime, duration) : 0);
 
-        // The total is what makes a seek target meaningful — 0:10 means nothing
-        // without knowing whether the line runs 0:12 or 1:30.
         const clock = duration > 0
             ? `${formatClock(currentTime)} / ${formatClock(duration)}`
             : formatClock(currentTime);
         player.time.textContent = clock;
-        // Without this a screen reader reads the raw range value — 「10.25」 — since
-        // the seconds are the slider's own units. Same string the sighted readout
-        // beside it shows.
         player.seek.setAttribute('aria-valuetext', clock);
     }
 
@@ -966,8 +750,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const total = Math.max(0, Math.floor(seconds || 0));
         return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
     }
-
-    // ===== URL state =====
 
     function updateURLWithFilters() {
         if (isApplyingURLState) return;
@@ -984,10 +766,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const gid = getUrlParam('gid');
             const skin = getUrlParam('skin');
 
-            // Stable ship-group id wins: it's immune to the name spelling drift
-            // across data sources (e.g. canonical 아드미랄 히퍼 vs the skin index's
-            // upstream-typo 아드미럴 히퍼) that made name matching fuzzy-fall-through
-            // to the wrong same-prefix ·META/variant entry.
             let matchedName = gid ? getCharacterNameByGid(gid) : '';
 
             if (!matchedName && !char) {
@@ -1002,7 +780,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
-            // Fall back to name: exact match, then fuzzy.
             if (!matchedName) {
                 const normalizedChar = char.trim();
                 const allNames = getAllCharacterNames();

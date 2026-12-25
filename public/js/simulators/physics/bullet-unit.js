@@ -1,11 +1,6 @@
 /**
- * physics/bullet-unit.js
- * BulletUnit — the base bullet, mirroring the game's BattleBulletUnit
- * (battlebulletunit.lua). Pure: no DOM, no wall-clock. One simulation tick
- * advances the unit by exactly 1/30 game-second.
- *
- * Coordinate model: `position {x, y}` is the horizontal battlefield plane
- * (the game's x/z); `altitude` is the vertical axis (the game's _position.y).
+ * Mirrors battlebulletunit.lua. `position {x, y}` is the horizontal battlefield plane (the game's x/z);
+ * `altitude` is the vertical axis (the game's _position.y).
  */
 
 import {
@@ -16,18 +11,17 @@ import { parseAccTable } from './acc-table.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 
-// _trackingTarget state machine: null (unacquired) -> the live target (acquired)
-// -> DROPPED (left _trackRange after acquisition; never re-acquired). Mirrors
-// the game's setTrackingTarget(-1) sentinel (battlebulletunit.lua:48,52).
+// _trackingTarget: null (unacquired) -> the live target -> DROPPED (left _trackRange, never re-acquired; the
+// game's setTrackingTarget(-1), battlebulletunit.lua:48,52).
 const DROPPED = Symbol('dropped');
 
 export class BulletUnit {
   constructor(opts = {}) {
     this.type = opts.type ?? 1;
-    this.velocity = opts.velocity ?? 0;       // base data velocity
+    this.velocity = opts.velocity ?? 0;
     const spread = opts.velocityOffset ?? 0;  // extra_param.velocity_offset: a whole-number roll
     this.yAngle = opts.yAngle ?? 0;           // heading, degrees
-    this.gravity = opts.gravity ?? 0;         // 0 for cannon
+    this.gravity = opts.gravity ?? 0;
     this.rng = opts.rng ?? Math.random;
     if (spread) this.velocity += Math.min(Math.floor(this.rng() * (2 * spread + 1)), 2 * spread) - spread;
     this.outBound = opts.outBound ?? 0;       // BulletOutBound: what the field edge does (World)
@@ -50,23 +44,14 @@ export class BulletUnit {
     this.timeElapsed = 0;
     this.reachDestFlag = false;
 
-    // Movement data. _accTable mirrors the game's mixed _accTable Lua table:
-    // an `accels` list for doAccelerate plus optional tracker / circle / orbit
-    // entries. The base-class InitSpeed reads it to pick the single
-    // updateSpeed function; subclasses that override InitSpeed (e.g.
-    // BombBulletUnit) bypass it.
     this._accTable = parseAccTable(opts.acceleration, opts.barrageAngle);
-    // Homing target / circle-centre fallback. {x, y} game coords (horizontal plane).
     this._target = opts.target ?? null;
-    // Live weapon position for the harness-only doOrbit. {x, y} game coords.
     this._weaponPos = opts.weaponPos ?? null;
   }
 
   /**
-   * Build the per-tick speed vector from the data velocity and heading.
-   * Mirrors calcSpeed (battlebulletunit.lua:780-782). The game also multiplies
-   * by (1 + bulletSpeedRatio); the simulator has no buff system, so that term
-   * is its identity value (1) and is omitted.
+   * calcSpeed (battlebulletunit.lua:780-782) without the game's (1 + bulletSpeedRatio): the simulator has no
+   * buffs.
    */
   calcSpeed() {
     const rad = this.yAngle * DEG_TO_RAD;
@@ -77,12 +62,7 @@ export class BulletUnit {
     };
   }
 
-  /**
-   * Resolve the effective range. Mirrors FixRange (battlebulletunit.lua:819-831):
-   *   range_offset == 0  ->  range unchanged
-   *   else               ->  range + range_offset * (random() - 0.5)
-   * then clamp to >= 0. sqrRange is cached for the squared-distance expiry test.
-   */
+  /** FixRange (battlebulletunit.lua:819-831). */
   FixRange() {
     this.range = this._rangeOffset === 0
       ? this._baseRange
@@ -91,40 +71,29 @@ export class BulletUnit {
     this.sqrRange = this.range * this.range;
   }
 
-  // PascalCase mirrors the Lua originals (battlebulletunit.lua:411-423) to
-  // keep the priority chain in InitSpeed readable against the source.
-  /** #_accTable ~= 0 — the array part is non-empty (battlebulletunit.lua:411). */
+  // PascalCase names mirror the Lua originals (battlebulletunit.lua:411-423).
   HasAcceleration() {
     return this._accTable.accels.length > 0;
   }
 
-  /** _accTable.tracker is set (battlebulletunit.lua:415). */
   IsTracker() {
     return this._accTable.tracker != null;
   }
 
-  /** _accTable.circle is set (battlebulletunit.lua:423). */
   IsCircle() {
     return this._accTable.circle != null;
   }
 
-  /** _accTable.orbit is set (battlebulletunit.lua:419). */
   IsOrbit() {
     return this._accTable.orbit != null;
   }
 
-  /**
-   * Pick the single per-tick movement function. Mirrors InitSpeed
-   * (battlebulletunit.lua:738-768). The game's priority chain is
-   * HasAcceleration -> doAccelerate, IsTracker -> doTrack, IsCircle -> doCircle,
-   * else doNothing.
-   */
+  /** Priority chain of battlebulletunit.lua:738-768. */
   InitSpeed() {
     this.calcSpeed();
     if (this.HasAcceleration()) {
-      // doAccelerate: seed the forward / cross basis from the firing heading
-      // (battlebulletunit.lua:745-750). _speedCross is _speedNormal rotated
-      // 90deg (the game's Cross with Vector3.up).
+      // battlebulletunit.lua:745-750. _speedCross is _speedNormal rotated 90deg (the game's Cross with
+      // Vector3.up).
       const rad = this.yAngle * DEG_TO_RAD;
       this._speedLength = magnitude(this.speed);
       this._speedNormal = { x: Math.cos(rad), y: Math.sin(rad) };
@@ -138,10 +107,8 @@ export class BulletUnit {
       this._trackingTarget = null;
       this.updateSpeed = this.doTrack;
     } else if (this.IsCircle()) {
-      // doCircle: seed the orbit state (battlebulletunit.lua:759-764). A data
-      // `center` is {x,y,z}; its planar projection is {x: center.x, y:
-      // center.z} (game z is the core's y). _centripetalSpeed carries the
-      // game's per-tick (1/30 s) scale here so doCircle stays scale-free.
+      // battlebulletunit.lua:759-764. A data `center` is {x,y,z}; game z is the core's y. _centripetalSpeed
+      // carries the per-tick (1/30 s) scale, so doCircle stays scale-free.
       const circle = this._accTable.circle;
       const center = circle.center;
       this._originPos = center
@@ -149,9 +116,6 @@ export class BulletUnit {
         : this._target;
       this._circleAntiClockwise = !!circle.antiClockWise;
       this._centripetalSpeed = (circle.centripetalSpeed ?? 0) * TICK_SECONDS;
-      // The Lua sets _convertedVelocity in ResetVelocity / SetTemplateData
-      // before InitSpeed; the core collapses those into construction, and
-      // `velocity` is immutable post-construction, so this seeding is safe.
       this._convertedVelocity = this.velocity * BULLET_SPEED_CONVERT;
       this._inverseFlag = 1;
       this.updateSpeed = this.doCircle;
@@ -160,11 +124,7 @@ export class BulletUnit {
     }
   }
 
-  /**
-   * The movement function for a non-accel/track/circle bullet. Mirrors doNothing
-   * (battlebulletunit.lua:115-119): it is the gravity integrator. GetSpeedRatio()
-   * is 1 in all default cases, so it is omitted.
-   */
+  /** The gravity integrator (battlebulletunit.lua:115-119). */
   doNothing() {
     if (this.gravity !== 0) {
       this.verticalSpeed += this.gravity;
@@ -172,21 +132,11 @@ export class BulletUnit {
   }
 
   /**
-   * The acceleration (u, v) active at the current time. Mirrors GetAcceleration
-   * (battlebulletunit.lua:427-442): the latest record whose `t` is at most one
-   * ACC_INTERVAL ahead. That look-ahead matters: 빅세븐's shells brake to nearly
-   * zero before the `t: 1` record turns them, so extra ticks of braking stall them.
-   * The epsilon absorbs the drift of summing 1/30. `accels` is sorted by `t`.
-   *
-   * `GetSpeedRatio()` multiplies u and v in the game; the simulator has no buff
-   * system so the ratio is always 1 and is omitted (same rationale as calcSpeed).
+   * GetAcceleration (battlebulletunit.lua:427-442): the latest record whose `t` is at most one ACC_INTERVAL
+   * ahead. The epsilon absorbs the drift of summing 1/30. `accels` is sorted by `t`.
    */
   GetAcceleration() {
     const accels = this._accTable.accels;
-    // Scan from the LAST record backward, matching the game's loop direction
-    // (battlebulletunit.lua:432-439). accels is sorted ascending by t, so the
-    // first record found inside the look-ahead IS the latest active one.
-    // O(1) in the steady state — typically the last or second-to-last record.
     for (let i = accels.length - 1; i >= 0; i--) {
       const rec = accels[i];
       if (rec.t <= this.timeElapsed + ACC_INTERVAL + 1e-9) return { u: rec.u, v: rec.v };
@@ -194,23 +144,14 @@ export class BulletUnit {
     return { u: 0, v: 0 };
   }
 
-  /**
-   * Flip every acceleration record's u sign. Mirrors reverseAcceleration
-   * (battlebulletunit.lua:444-448) — the bounce when a negative u would drive
-   * the forward speed below zero. Safe to mutate: parseAccTable returns fresh
-   * record objects.
-   */
+  /** battlebulletunit.lua:444-448. Safe to mutate: parseAccTable returns fresh record objects. */
   reverseAcceleration() {
     for (const rec of this._accTable.accels) rec.u = -rec.u;
   }
 
   /**
-   * Movement function for an accelerating bullet. Mirrors doAccelerate
-   * (battlebulletunit.lua:18-38) — the spec §B4 fix. Adds u along the forward
-   * unit vector `_speedNormal` and v along the cross vector `_speedCross` as
-   * velocity-vector components, then re-derives the basis from the new speed.
-   * The turn a given v produces therefore scales with the speed magnitude —
-   * the serpentine weave the legacy fixed-degree turn could not reproduce.
+   * battlebulletunit.lua:18-38. u acts along _speedNormal and v along _speedCross as velocity components, so
+   * the turn a given v makes scales with the speed; it is not a fixed-degree turn.
    */
   doAccelerate() {
     const { u, v } = this.GetAcceleration();
@@ -227,24 +168,14 @@ export class BulletUnit {
 
     this._speedLength = magnitude(this.speed);
     if (this._speedLength !== 0) {
-      // Divide as the game does: a shell braked to a stop keeps rounding residue as its next
-      // heading (마르세예즈 162311), so 1/length would send it another way.
       this._speedNormal = { x: this.speed.x / this._speedLength, y: this.speed.y / this._speedLength };
     }
-    // _speedCross = _speedNormal rotated 90deg (game: Cross with Vector3.up).
     this._speedCross = { x: -this._speedNormal.y, y: this._speedNormal.x };
   }
 
   /**
-   * Resolve the live tracking target, running the game's acquire / drop
-   * lifecycle (battlebulletunit.lua:41-55). _trackingTarget is null until the
-   * target first enters _trackRange; once bound, leaving _trackRange drops it
-   * permanently (the DROPPED sentinel — the game's setTrackingTarget(-1)).
-   * Returns the target to home on, or null. Caller guarantees this._target.
-   *
-   * Boundary: acquire uses `<= _trackRange`, drop uses `_trackRange <` —
-   * faithful to the Lua. A target sitting exactly on the range edge acquires
-   * and then never drops.
+   * battlebulletunit.lua:41-55. Acquire uses `<=`, drop uses `<`, as in the Lua: a target exactly on the
+   * range edge acquires and then never drops.
    */
   _resolveTrackingTarget() {
     const distance = Math.hypot(this._target.x - this.position.x, this._target.y - this.position.y, this.altitude);
@@ -261,13 +192,7 @@ export class BulletUnit {
     return this._trackingTarget;
   }
 
-  /**
-   * Movement function for a homing bullet. Mirrors doTrack
-   * (battlebulletunit.lua:40-83) — the spec §B5 fix. Holds heading inside the
-   * cos(10deg) deadzone; otherwise turns toward the target, capped at one
-   * angular step, and SNAPS exactly onto the target when within one step
-   * (the game's dot/cross rotation branch — no oscillation or overshoot).
-   */
+  /** battlebulletunit.lua:40-83. */
   doTrack() {
     if (!this._target) return;
     const target = this._resolveTrackingTarget();
@@ -279,7 +204,7 @@ export class BulletUnit {
     const toTarget = scale(flat, 1 / (Math.hypot(flat.x, flat.y, this.altitude) || 1));
     const speedDir = normalize(this.speed);
     const dotValue = dot(speedDir, toTarget);
-    if (dotValue >= TRACKER_ANGLE) return;        // inside the 10deg deadzone
+    if (dotValue >= TRACKER_ANGLE) return;
 
     // Game cross with the z->y mapping: slot4.z*slot3.x - slot4.x*slot3.z.
     const crossValue = speedDir.y * toTarget.x - speedDir.x * toTarget.y;
@@ -287,7 +212,6 @@ export class BulletUnit {
     let cos = dotValue;
     let sin = crossValue;
     if (dotValue < Math.cos(this._trackerAngularRad)) {
-      // Target more than one step away: turn by the fixed step toward it.
       cos = Math.cos(this._trackerAngularRad);
       sin = Math.sin(this._trackerAngularRad) * (crossValue >= 0 ? 1 : -1);
     }
@@ -297,13 +221,8 @@ export class BulletUnit {
   }
 
   /**
-   * Movement function for a circling bullet. Mirrors doCircle
-   * (battlebulletunit.lua:100-113) — the spec §B7 fix. Rotates the
-   * position-offset vector around the orbit centre and emits speed as the
-   * resulting displacement, which pins an exact radius (the legacy
-   * velocity-rotation drifts). _inverseFlag is the radial in/out oscillation;
-   * _centripetalSpeed already carries the game's per-tick (1/30 s) scaling
-   * applied by InitSpeed. GetSpeedRatio() is 1 and is omitted.
+   * battlebulletunit.lua:100-113. Speed is the displacement to the next point on the circle, which pins an
+   * exact radius. _inverseFlag is the radial in/out oscillation.
    */
   doCircle() {
     if (!this._originPos) return;
@@ -324,40 +243,24 @@ export class BulletUnit {
   }
 
   /**
-   * Movement function for an orbiting bullet. Mirrors doOrbit
-   * (battlebulletunit.lua:85-91), spec §B6 — the two-mode blend: far from the
-   * weapon blend the heading toward it, near (planar distance <= 10) blend it
-   * perpendicular. Emits a unit vector.
-   *
-   * HARNESS-ONLY: InitSpeed never assigns doOrbit — the game's base InitSpeed
-   * has no orbit branch and 0 bullets carry acceleration.orbit (spec Open
-   * item 1). Built for fidelity / possible future subclass use; dead in-page.
+   * battlebulletunit.lua:85-91. Harness-only: the game's base InitSpeed has no orbit branch and no bullet
+   * carries acceleration.orbit, so InitSpeed never assigns this.
    */
   doOrbit() {
     if (!this._weaponPos) return;
 
-    // Reuse one sub for both the direction and the distance — magnitude
-    // ignores sign, so we don't need the reversed (position - weapon) call.
     const offset = sub(this._weaponPos, this.position);
     const distance = magnitude(offset);
     const toWeapon = normalize(offset);
     const headingDir = normalize(this.speed);
 
     const blendBase = distance > 10
-      ? toWeapon                                      // far: toward the weapon
-      : { x: -toWeapon.y, y: toWeapon.x };            // near: perpendicular
+      ? toWeapon
+      : { x: -toWeapon.y, y: toWeapon.x };
     this.speed = normalize(add(blendBase, headingDir));
   }
 
-  /**
-   * Advance the bullet one fixed tick. Mirrors Update (battlebulletunit.lua:
-   * 139-157): run the chosen movement function, integrate position by `speed`
-   * and altitude by `verticalSpeed`, then test expiry — squared-distance range
-   * for a straight bullet (`gravity === 0`), descent past the bomb-detonation
-   * height for a gravity bullet (`battlebulletunit.lua:155`, where the game's
-   * `_position.y` is this core's `altitude`). The fieldSwitchHeight / dive
-   * branch is out of scope.
-   */
+  /** battlebulletunit.lua:139-157. The fieldSwitchHeight / dive branch is not modelled. */
   Update() {
     this.updateSpeed();
     this.position.x += this.speed.x;

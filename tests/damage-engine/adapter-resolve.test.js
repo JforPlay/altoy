@@ -1,4 +1,3 @@
-// tests/damage-engine/adapter-resolve.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +8,6 @@ import { hasFateSimulation } from '../../public/js/simulators/fleet-sim.skills.j
 
 const approxArr = (a, b, eps = 1e-9) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < eps);
 
-// Fixtures mimicking real template shapes.
 const barrageMap = {
   1: { primal_repeat: 0, senior_repeat: 0 },           // 1 bullet
   8: { primal_repeat: 1, senior_repeat: 2 },           // (1+1)*(2+1) = 6 bullets
@@ -42,9 +40,9 @@ test('resolveWeaponDescriptors builds a full descriptor; yields none for anti-ai
   };
   const stats = { firepower: 500, torpedo: 300, aviation: 0 };
   const [{ d, weapon: src }] = resolveWeaponDescriptors(weapon, stats, { getBarrage, getBullet, label: '주포' });
-  assert.equal(src, weapon);   // a gun is its own source — the DOT lane reads bullets off this
+  assert.equal(src, weapon);
   assert.equal(d.attackAttribute, 'cannon');
-  assert.equal(d.stat, 500);               // firepower
+  assert.equal(d.stat, 500);
   assert.equal(d.damage, 45);
   assert.equal(d.corrected, 110);
   assert.equal(d.ratio, 100);
@@ -66,14 +64,12 @@ test('resolveWeaponDescriptors applies mountCount (포좌) and potential (effici
   const stats = { firepower: 500, torpedo: 300, aviation: 0 };
   const [{ d }] = resolveWeaponDescriptors(weapon, stats, { getBarrage, getBullet, mountCount: 3, potential: 2 });
   assert.equal(d.bulletsPerSalvo, 18);   // 6 × 3 mounts
-  assert.equal(d.potential, 2);          // equipment_proficiency
+  assert.equal(d.potential, 2);
   const [{ d: d1 }] = resolveWeaponDescriptors(weapon, stats, { getBarrage, getBullet });
-  assert.equal(d1.bulletsPerSalvo, 6);   // mountCount defaults to ×1
+  assert.equal(d1.bulletsPerSalvo, 6);
   assert.equal(d1.potential, 1);
 });
 
-// Real equip-resolved weapons are ALWAYS sparse ({base, damage, reload_max, [corrected]});
-// the full template (attack_attribute, barrage_ID, bullet_ID, ratio) lives at the base id.
 test('mergeWeaponWithBase: leaf overrides base, inherits attack_attribute/barrage/bullet', () => {
   const wp = {
     100: { id: 100, attack_attribute: 1, attack_attribute_ratio: 100, corrected: 120, barrage_ID: [8], bullet_ID: [1400], damage: 10, reload_max: 999 },
@@ -81,13 +77,13 @@ test('mergeWeaponWithBase: leaf overrides base, inherits attack_attribute/barrag
   };
   const get = (id) => wp[id] || null;
   const m = mergeWeaponWithBase(wp[100123], get);
-  assert.equal(m.attack_attribute, 1);     // from base
-  assert.deepEqual(m.barrage_ID, [8]);     // from base
-  assert.deepEqual(m.bullet_ID, [1400]);   // from base
+  assert.equal(m.attack_attribute, 1);
+  assert.deepEqual(m.barrage_ID, [8]);
+  assert.deepEqual(m.bullet_ID, [1400]);
   assert.equal(m.attack_attribute_ratio, 100);
-  assert.equal(m.damage, 50);              // leaf wins
-  assert.equal(m.reload_max, 200);         // leaf wins
-  assert.equal(m.corrected, 120);          // from base (leaf lacks it)
+  assert.equal(m.damage, 50);
+  assert.equal(m.reload_max, 200);
+  assert.equal(m.corrected, 120);
 });
 
 test('mergeWeaponWithBase: leaf corrected wins when present', () => {
@@ -106,9 +102,9 @@ test('mergeWeaponWithBase: follows a multi-level base chain', () => {
     300: { base: 200, id: 300, damage: 80, reload_max: 150 }, // leaf (sparse)
   };
   const m = mergeWeaponWithBase(wp[300], (id) => wp[id] || null);
-  assert.equal(m.attack_attribute, 2);     // from root template
+  assert.equal(m.attack_attribute, 2);
   assert.deepEqual(m.barrage_ID, [1]);
-  assert.equal(m.damage, 80);              // leaf wins over mid (20) and root (5)
+  assert.equal(m.damage, 80);
   assert.equal(m.reload_max, 150);
 });
 
@@ -117,15 +113,13 @@ test('mergeWeaponWithBase: no base → returned unchanged', () => {
   assert.equal(mergeWeaponWithBase(w, () => null), w);
 });
 
-// equipment_proficiency: max-LB base (from MLB sid in pipeline) + retrofit-grid
-// deltas (retrofit.bonus.equipment_proficiency_N), applied only when the toggle is on.
 test('effectiveProficiency: MLB base + retrofit deltas only when toggle on (Nevada)', () => {
   const ship = {
     equipment_proficiency: [1.3, 2, 1],
     retrofit: { bonus: { equipment_proficiency_1: 0.05, equipment_proficiency_2: 0.15 } },
   };
-  assert.ok(approxArr(effectiveProficiency(ship, true), [1.35, 2.15, 1]));  // fully built
-  assert.deepEqual(effectiveProficiency(ship, false), [1.3, 2, 1]);         // toggle off → no retrofit delta
+  assert.ok(approxArr(effectiveProficiency(ship, true), [1.35, 2.15, 1]));
+  assert.deepEqual(effectiveProficiency(ship, false), [1.3, 2, 1]);
 });
 
 test('effectiveProficiency: missing data / no retrofit defaults to ×1', () => {
@@ -134,8 +128,6 @@ test('effectiveProficiency: missing data / no retrofit defaults to ×1', () => {
 });
 
 test('activeBarrageSkillIds drops the superseded rung of an upgrade chain', () => {
-  // 듀이's real shape: both rungs are listed, only the Limit Break 3 one fires.
-  // Counting both would roughly double most destroyers' barrage damage.
   const dewey = { skill: {
     12000: { id: 12000, upgrade: null, downgrade: null, requirement: 'Default', weapon_true: false },
     20011: { id: 20011, upgrade: 20012, downgrade: null, requirement: 'Limit Break 1', weapon_true: true },
@@ -161,9 +153,6 @@ test('activeBarrageSkillIds gates a Retrofit skill on the retrofit toggle', () =
 });
 
 test('activeBarrageSkillIds keeps the base rung when its successor is Retrofit-gated and the toggle is off (엘드릿지)', () => {
-  // Real shape: 29022 (no gate) upgrades into 29023 (Retrofit). "Does the target
-  // exist" would drop 29022 as superseded AND drop 29023 on the retrofit gate —
-  // net zero, with no unmodeled signal. The successor must be LIVE, not just listed.
   const ship = { skill: {
     29022: { id: 29022, upgrade: 29023, downgrade: null, requirement: 'Limit Break 3', weapon_true: true },
     29023: { id: 29023, upgrade: null, downgrade: 29022, requirement: 'Retrofit', weapon_true: true },
@@ -173,9 +162,6 @@ test('activeBarrageSkillIds keeps the base rung when its successor is Retrofit-g
 });
 
 test('the 운명 toggle swaps a barrage between its base and fate rung (드레이크)', () => {
-  // Real shape: 단죄의 불꽃 19300 upgrades into 단죄의 불꽃 + 18300 at fate step 3.
-  // Off, the base rung must survive — the successor fails its own gate, exactly the
-  // 엘드릿지 case one gate over. Never both, or the barrage counts twice.
   const drake = { skill: {
     19300: { id: 19300, upgrade: 18300, downgrade: null, requirement: 'Default', weapon_true: true },
     18300: { id: 18300, upgrade: null, downgrade: 19300, requirement: 'Fate Simulation 3', weapon_true: true },
@@ -194,7 +180,7 @@ test('weaponEvents emits ONE event per salvo carrying every name that salvo rais
     { slotIndex: 0, weaponType: 23, reloadMax: 240, cycleExtra: 0, attackAttribute: 'cannon' },  // 전함 주포
     { slotIndex: 1, weaponType: 3, reloadMax: 480, cycleExtra: 0, attackAttribute: 'torpedo' },
     { slotIndex: 2, weaponType: 2, reloadMax: 240, cycleExtra: 0, attackAttribute: 'cannon' },   // 부포
-    { slotIndex: null, reloadMax: 240, cycleExtra: 0, attackAttribute: 'air' },   // aircraft ordnance
+    { slotIndex: null, reloadMax: 240, cycleExtra: 0, attackAttribute: 'air' },
   ], 150, 90, 12);
 
   const slot1 = events.filter((e) => e.slot === 1);
@@ -202,24 +188,16 @@ test('weaponEvents emits ONE event per salvo carrying every name that salvo rais
   const slot3 = events.filter((e) => e.slot === 3);
   const air = events.filter((e) => e.attr === 'air');
   assert.ok(slot1.length > slot2.length, 'the faster weapon must fire more often');
-  // The names ride ONE event: an edge listing two of them must fire once per salvo,
-  // and one event per name is a silent 2-4x over-count. But the CLASSES are disjoint —
-  // each weapon subclass overrides TriggerBuffOnFire to raise exactly one name, so a
-  // 부포 salvo must be invisible to a 「주포 발사 시」 barrage on the 전함 주포 beside it.
   assert.deepEqual(slot1[0].names, ['onChargeWeaponFire', 'onChargeWeaponReady', 'onWeaponSteday']);
   assert.deepEqual(slot2[0].names, ['onTorpedoWeaponFire', 'onWeaponSteday']);
   assert.deepEqual(slot3[0].names, ['onFire', 'onWeaponSteday']);
-  // MANUAL_MISSILE is on the charge class but forks inside TriggerBuffOnFire, and an
-  // AUTO_MISSILE is a torpedo-ATTRIBUTE weapon that is still a plain BattleWeaponUnit —
-  // which is why the split reads `type`, not `attackAttribute`. Both ride the SY-1.
   const missile = weaponEvents([{ slotIndex: 0, weaponType: 31, reloadMax: 240, cycleExtra: 0, attackAttribute: 'torpedo' }], 150, 90, 0);
   assert.deepEqual(missile[0].names, ['onManualMissileFire', 'onManualMissileReady', 'onWeaponSteday']);
   const auto = weaponEvents([{ slotIndex: 0, weaponType: 32, reloadMax: 240, cycleExtra: 0, attackAttribute: 'torpedo' }], 150, 90, 0);
   assert.deepEqual(auto[0].names, ['onFire', 'onWeaponSteday']);
   assert.equal(air.length, Math.floor(90 / 12), 'the airstrike opens one cycle in, never at t=0');
-  // slot 1 is what the KR-text acceptance gate emits for an air event. Inert today
-  // (0 air-triggered edges in the graph declare an `index`), but production and the
-  // gate must not disagree about the event shape the gate is validating.
+  // slot 1 is what the KR-text acceptance gate emits for an air event; production and the gate must not
+  // disagree about the event shape.
   assert.equal(air[0].slot, 1);
   // A descriptor with no slot is the air ordnance, which the airstrike schedule owns.
   assert.equal(weaponEvents([{ slotIndex: null, reloadMax: 240, cycleExtra: 0 }], 150, 90, 0).length, 0);
@@ -228,8 +206,6 @@ test('weaponEvents emits ONE event per salvo carrying every name that salvo rais
 test('cadenceLabel renders Korean from the simulated row trigger', () => {
   assert.equal(cadenceLabel({ trigger: 'onBattleBuffCount', countTarget: 15, slot: 1, slots: [1], period: 24 }), '주포 15회마다');
   assert.equal(cadenceLabel({ trigger: 'onBattleBuffCount', countTarget: 10, slot: 2, slots: [2], period: 24 }), '10회 발사마다');
-  // 주포 only when slot 1 is the WHOLE list: 힌덴부르크 30062 counts [1, 3] and
-  // 얏센 24122 counts [1, 2], and reading the leading entry called both of them 주포.
   assert.equal(cadenceLabel({ trigger: 'onBattleBuffCount', countTarget: 8, slot: 1, slots: [1, 3], period: 24 }), '8회 발사마다');
   assert.equal(cadenceLabel({ trigger: 'onUpdate', period: 20, first: 20 }), '20초마다');
   assert.equal(cadenceLabel({ trigger: 'onUpdate', period: 20, first: 5 }), '5초 후 20초마다');
@@ -243,20 +219,13 @@ test('cadenceLabel renders Korean from the simulated row trigger', () => {
   assert.equal(cadenceLabel(null), '');
 });
 
-// ---------------------------------------------------------------------------
-// resolveBarrageDescriptors now drives the battle simulator over a control-flow
-// graph, so these fixtures are graph nodes rather than trigger records.
-// ---------------------------------------------------------------------------
-
-/** 재블린-shaped: count 15 main-gun salvos, then fire weapon 900. */
 const countGraph = {
   b: {
     29081: { e: [
       { ty: 'BattleBuffCount', tr: ['onFire'], a: { countType: 29080, countTarget: 15, index: [1] } },
       { ty: 'BattleBuffCastSkill', tr: ['onBattleBuffCount'], a: { skill_id: 29081, countType: 29080 } },
     ] },
-    // A gate on fleet state the sim cannot evaluate: the cast is blocked and the
-    // ROOT is disclosed, never counted as unconditional.
+    // A gate the sim cannot evaluate: the cast is blocked and the ROOT is disclosed.
     99999: { e: [
       { ty: 'BattleBuffCastSkill', tr: ['onStartGame'], a: { skill_id: 99999, fleetAttr: 'ammo' } },
     ] },
@@ -269,7 +238,6 @@ const countGraph = {
       { ty: 'BattleBuffCastSkill', tr: ['onStartGame'], a: { skill_id: 29081 } },
       { ty: 'BattleBuffCastSkill', tr: ['onSink'], a: { skill_id: 99999 } },
     ] },
-    // One weapon, two triggers — the DOT fixture.
     66666: { e: [
       { ty: 'BattleBuffCastSkill', tr: ['onStartGame'], a: { skill_id: 66666 } },
       { ty: 'BattleBuffCastSkill', tr: ['onUpdate'], a: { skill_id: 66666, time: 30 } },
@@ -328,9 +296,6 @@ test('resolveBarrageDescriptors builds one descriptor per fired weapon and discl
   assert.equal(inactive, 0);
 });
 
-// The two notes answer DIFFERENT questions. "발동 조건이 아직 구현되지 않은" is wrong
-// about a barrage whose condition was read and computed to zero — a 대공-slot
-// trigger, a torpedo trigger on a ship with no torpedo.
 test('resolveBarrageDescriptors counts a zero-activation barrage apart from a disclosed one', () => {
   const { descriptors, unmodeled, inactive } = resolveBarrageDescriptors(['88888', '99999'], simDeps());
   assert.deepEqual(descriptors, []);
@@ -338,11 +303,6 @@ test('resolveBarrageDescriptors counts a zero-activation barrage apart from a di
   assert.equal(unmodeled, 1, 'only the unevaluable gate is disclosed');
 });
 
-// A root the graph has no node for is a THIRD case, and it belongs with the first.
-// `expandBarrageSkillIds` returns the parent id unexpanded when nothing resolves, and
-// an attached 전용 장비 id is appended with no graph filter at all — such a root installs
-// nothing, so no condition is ever read and 「현재 편성에서 발동하지 않는」 asserts
-// something false about it. 76 ships reach this, 9 with no equipment fitted.
 test('resolveBarrageDescriptors discloses a root the graph has no node for', () => {
   const { descriptors, unmodeled, inactive } = resolveBarrageDescriptors(['12345'], simDeps());
   assert.deepEqual(descriptors, []);
@@ -356,9 +316,6 @@ test('resolveBarrageDescriptors counts a root unmodeled when every weapon it fir
   assert.equal(unmodeled, 1);
 });
 
-// 키로프 14170: its 전용 장비 sibling casts the same skill at t=0 and the cast attaches
-// a buff whose BattleBuffCleanse strips 14170 outright. The rows are all there under
-// the sibling, so a "발동하지 않는" note beside them would be a lie.
 test('resolveBarrageDescriptors suppresses the zero-row note when a sibling fired the same weapons', () => {
   const graph = {
     b: {
@@ -375,16 +332,10 @@ test('resolveBarrageDescriptors suppresses the zero-row note when a sibling fire
   assert.equal(out.inactive, 0, 'no note beside a row that IS this root barrage');
   assert.equal(out.unmodeled, 0);
 
-  // ...but a root whose weapons nobody fired still gets its note.
   const alone = resolveBarrageDescriptors(['88888'], simDeps());
   assert.equal(alone.inactive, 1);
 });
 
-// Task 5 raises `blocked` for a root whose only path to some weapon runs through a
-// trigger the sim never raises, and it does so UNIFORMLY — a skill with a live
-// barrage and an onSink death-rattle really does have an unmodelled half. 67 roots
-// are in that state at production scope; gating the note on "produced no rows" would
-// undo the rule at the last step.
 test('a root that fires AND hides an unraisable branch still gets its 미구현 note', () => {
   const { descriptors, unmodeled, inactive } = resolveBarrageDescriptors(['77777'], simDeps());
   assert.equal(descriptors.length, 1, 'the live half still contributes its row');
@@ -392,10 +343,6 @@ test('a root that fires AND hides an unraisable branch still gets its 미구현 
   assert.equal(inactive, 0);
 });
 
-// One weapon under two triggers is two ROWS, and the burn is attached by the BULLET —
-// so it ticks off the weapon's whole schedule, not off whichever row won the group
-// tie-break. Four roster burns have this shape (뉴저지 14510 w64220, 아사마 151640
-// w169200, 마세나 151400 w168930, 알제리 13270 w69390) and under-counted by up to 4x.
 test('a burn on a weapon fired under two triggers counts BOTH schedules', () => {
   // life 15.1 over a 3 s tick is 5 ticks per activation and the window never caps it,
   // so the burn tick count IS the activation sum, readable straight off the assertion.
@@ -442,7 +389,6 @@ test('attachedSPBarrageIds dedupes the per-level ladder and skips the ship own s
   };
   assert.deepEqual(attachedSPBarrageIds(ship), ['1090141', '1090142']);
   assert.deepEqual(attachedSPBarrageIds({ skill: {} }), []);
-  // 드레이크: one attached id, not among her own skills.
   assert.deepEqual(
     attachedSPBarrageIds({ skill: { 19300: {}, 18300: {} }, sp_weapon: { attached_weapon_skill_id: [{ id: 1019301, time: 10 }] } }),
     ['1019301']);
@@ -533,7 +479,6 @@ test('skill barrages land what crosses the boss; checked against in-game footage
 });
 
 test('attachedSPBarrageIds drops a step an own skill already runs', () => {
-  // 1013100 casts skill 1013101 and adds buff 1010251; 14171 stands alone.
   const graph = {
     b: { 1013100: { e: [{ a: { skill_id: 1013101 } }, { a: { buff_id: 1010251 } }] }, 1010251: { e: [] }, 14171: { e: [] } },
     s: { 1013101: { e: [] } },
@@ -542,7 +487,6 @@ test('attachedSPBarrageIds drops a step an own skill already runs', () => {
   assert.deepEqual(attachedSPBarrageIds(ship, ['1013100'], graph), ['14171']);
 });
 
-// 심즈: her maxed 전용 장비 turns the passive 1001 into 1090070, which fires.
 test('activeBarrageSkillIds installs a barrage a maxed 전용 장비 grows out of a passive', () => {
   const ship = { skill: { 1001: { weapon_true: false }, 1002: { weapon_true: false }, 3: { weapon_true: true } } };
   const graph = {

@@ -1,14 +1,3 @@
-/**
- * painting-state.test.mjs
- * Tests for the story viewer's pure painting-state core
- * (computePaintingStateAt in public/js/story-viewer/story.painting.js),
- * mirroring the game's dialoguestoryplayer.lua semantics:
- *   - withoutPainting / hidePainting / narration clear ALL sides
- *   - hideOther clears all sides but the current speaker is re-placed
- *   - CENTER placement recycles LEFT + RIGHT
- *   - paintingFadeOut moves the previous painting to a new side
- *   - dim defaults: painting.alpha ?? 0.3 over painting.time ?? 1 per step
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computePaintingStateAt } from '../../public/js/story-viewer/story.painting.js';
@@ -151,8 +140,8 @@ test('expression carried per line; same actor updates in place', () => {
 });
 
 test('no-expression line resets to the sentinel so the manifest default wins', () => {
-    // Regression: a forced '0' here shadowed ship_skin_expression's default
-    // in pickFaceCandidates ('0' exists for 104, so it would rank first).
+    // A forced '0' here would shadow ship_skin_expression's default in pickFaceCandidates ('0' exists for
+    // 104, so it would rank first).
     const s = stateAtEnd([
         { actor: 104, side: 0, say: 'a', expression: 2 },
         { actor: 104, side: 0, say: 'b' },
@@ -170,13 +159,11 @@ test('branch filtering: flagged lines outside the active branch are skipped', ()
         { actor: 102, side: 1, say: 'branch1', optionFlag: 1 },
         { actor: 103, side: 2, say: 'branch2', optionFlag: 2 },
     ];
-    // No branch selected: only unflagged lines contribute.
     const sNull = computePaintingStateAt(ctxWith(scripts), 2);
     assert.equal(sNull.paintings.size, 1);
     assert.equal(sNull.paintings.get(0)?.actorId, 101);
 
-    // Branch 1 active: branch-1 line places, branch-2 line (CENTER — would
-    // have recycled everything) is skipped.
+    // The branch-2 line is CENTER: it would recycle everything if it were not skipped.
     const sB1 = computePaintingStateAt(ctxWith(scripts, { activeOptionFlag: 1 }), 2);
     assert.equal(sB1.paintings.get(0)?.actorId, 101);
     assert.equal(sB1.paintings.get(1)?.actorId, 102);
@@ -188,10 +175,9 @@ test('painting_n manifest variant resolves (preferred over plain)', () => {
     assert.equal(s.paintings.get(0)?.actorId, 103);
 });
 
-// ---- pickFaceCandidates: game-priority face resolution ------------------
-// Game: sprite name == script expression value (no remap); no-expression
-// steps use ship_skin_expression[painting].default; extracted bases always
-// have the face hole cut, so a neutral fallback is mandatory web-side.
+// Game: sprite name == script expression value (no remap); no-expression steps use
+// ship_skin_expression[painting].default. Extracted bases always have the face hole cut, so a neutral
+// fallback is mandatory web-side.
 
 test('explicit expression that exists leads the candidates', () => {
     const c = pickFaceCandidates({ faces: ['1', '3', '5', '2'] }, '5');

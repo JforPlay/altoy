@@ -56,11 +56,8 @@ test('research archive index matches the authoritative map and ship data', () =>
 });
 
 /**
- * The index keys a ship only through its event label, so a chapter without one
- * drops that ship out of the 아카이브 group entirely. The old page code grouped
- * it anyway (unlabeled). `buildExpectedEntries` skips the same chapters the
- * producer does, so a deepEqual can never see this class — assert the
- * precondition instead.
+ * A chapter without an event label drops its ships out of the 아카이브 group. `buildExpectedEntries` skips the
+ * same chapters as the producer, so its deepEqual can never see this: assert the precondition.
  */
 test('every archive chapter carries the event name the index projects through', () => {
     const fullMap = readJson('maps/map_data_full.json');

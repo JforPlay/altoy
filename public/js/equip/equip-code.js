@@ -1,28 +1,5 @@
-/**
- * equip-code.js — game-compatible 장비 코드 codec (pure, node-tested).
- *
- * Format (cracked 2026-07-01 — dev/archive/fleet-sim/2026-06-30-fleet-sim-enhancements-design.md
- * F3-UPDATE):
- *   payload   = b32(t1)/b32(t2)/b32(t3)/b32(t4)/b32(t5) + '\' + b32(sp)
- *   code      = base64(UPPERCASE(payload))
- *   game full = code&gid(b32)&tag1&tag2      (parsed here; we emit payload-only)
- *
- * tN = per-tier equip_data_template id (0 = empty slot); sp = per-level
- * spweapon_data_statistics id (0 = none). Tier ids come from EXPLICIT maps —
- * never base+level arithmetic: 12 SP upgrade chains are non-consecutive
- * (breakthrough tiers, e.g. 1010110 → 1010120).
- *
- * Pure module: no DOM, no fetch, no module state. Callers load the two data
- * files and hold the maps (fleet-sim.data.js getEquipCodeMaps()).
- */
-
 const B32_TOKEN = /^[0-9a-v]+$/;
 
-/**
- * Build tier-id lookup maps.
- * @param {object} equipFullData - equip_data_full.json root (baseId → { levels: [{id,...}] })
- * @param {object} spWeapons - spweapon_data.json `weapons` (baseId → { level_ids: [...] })
- */
 export function buildTierMaps(equipFullData, spWeapons) {
     const equipTierToBase = new Map();
     const equipBaseToTiers = new Map();
@@ -57,7 +34,6 @@ export function buildTierMaps(equipFullData, spWeapons) {
     return { equipTierToBase, equipBaseToTiers, spTierToBase, spBaseToTiers };
 }
 
-/** One slot entry → base-32 token; '0' for empty/unmappable. Level clamps into the tier list. */
 function _tierToken(entry, baseToTiers) {
     if (!entry) return '0';
     const baseId = Number(entry.baseId);
@@ -68,11 +44,6 @@ function _tierToken(entry, baseToTiers) {
     return tiers[level].toString(32);
 }
 
-/**
- * Encode one loadout as a game-pasteable code (payload-only emission).
- * @param {{equips: Array<{baseId,level}|null>, sp: {baseId,level}|null}} entries
- * @returns {string|null} null when there is nothing to encode
- */
 export function encodeEquipCode(entries, maps) {
     const slotTokens = [];
     for (let i = 0; i < 5; i++) {
@@ -84,10 +55,6 @@ export function encodeEquipCode(entries, maps) {
     return btoa(payload);
 }
 
-/**
- * Decode a pasted 장비 코드. Accepts payload-only strings and full 4-field
- * game strings. Never throws; failures land in `errors`.
- */
 export function decodeEquipCode(text, maps) {
     const result = {
         ok: false,
@@ -102,7 +69,6 @@ export function decodeEquipCode(text, maps) {
         return result;
     }
 
-    // Full game strings are code&gid(b32)&tag1&tag2 — isolate field 1 first.
     const fields = raw.split('&');
     if (fields.length > 1) {
         const gid = parseInt(fields[1].trim(), 32);

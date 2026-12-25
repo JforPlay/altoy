@@ -1,7 +1,4 @@
 ---
-/**
- * Fleet Build Simulator — 6-ship fleet composition with equipment, stats, and reload timings
- */
 import Layout from '../../layouts/Layout.astro';
 import Modal from '../../components/Modal.astro';
 import '../../styles/common.css';
@@ -23,8 +20,6 @@ import '../../styles/simulators/fleet-sim.interactions.css';
 import '../../styles/simulators/fleet-sim.damage.css';
 import '../../styles/simulators/fleet-sim.tech.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-// Card slots by row (layout: public/js/simulators/fleet-sim.saves.js slotRef). One scope
-// is on screen at a time; the toolbar's scope tabs switch between them.
 const SCOPES = [
     { scope: 'main', rows: [
         { id: 'main-fleet-grid', title: '후열', slots: [0, 1, 2] },
@@ -48,7 +43,6 @@ const SCOPES = [
                 <h1>편성 시뮬레이터</h1>
             </div>
 
-            <!-- Fleet tabs are populated by fleet-sim.main.js _renderFleetTabs -->
             <div class="fleet-scopes">
                 <div class="fleet-tabs" id="fleet-tabs"></div>
                 <div class="scope-tabs">
@@ -68,8 +62,6 @@ const SCOPES = [
                     <span class="material-symbols-outlined">tune</span>
                     <span class="fs-long">Lv·호감도 일괄</span>
                 </button>
-                <!-- Revealed by fleet-sim.main.js only when the curated preset
-                     file actually carries a preset. -->
                 <button id="preset-btn" class="btn btn-secondary hidden" title="추천 편성" aria-label="추천 편성">
                     <span class="material-symbols-outlined">recommend</span>
                     <span class="fs-long">추천 편성</span>
@@ -112,8 +104,6 @@ const SCOPES = [
                 ))}
             </div>
 
-            <!-- Result drawer: docked beside the cards from 1280px, a right-hand overlay
-                 below that, a bottom sheet on phones (fleet-sim.damage.css). -->
             <aside id="result-drawer" class="fs-drawer" aria-label="계산 결과">
                 <button type="button" id="result-strip" class="fs-strip" data-action="toggle-drawer" aria-expanded="false" aria-controls="result-panel" title="계산 결과 열기">
                     <span class="material-symbols-outlined fs-strip-chevron">keyboard_double_arrow_left</span>
@@ -127,11 +117,8 @@ const SCOPES = [
                         </button>
                     </div>
 
-                    <!-- Filled async by fleet-sim.ui.js renderDamagePanel -->
                     <section id="damage-results"></section>
 
-                    <!-- Shown when 1함대 has a ship. The <details> are static so an open row
-                         survives every recalculation. -->
                     <div id="fleet-summary" class="fs-rows hidden">
                         <details>
                             <summary>타겟 조건<span id="sum-conditions" class="fs-row-sum"></span></summary>
@@ -160,11 +147,9 @@ const SCOPES = [
         </div>
 
         <div id="result-backdrop" class="drawer-backdrop" data-action="toggle-drawer"></div>
-        <!-- Card config / ⋯ menu / 일괄 panel (fleet-sim.card-menu.js) -->
         <div id="card-pop" class="card-pop" popover></div>
     </div>
 
-    <!-- Ship Picker Modal -->
     <Modal id="shipPickerModal" title="함순이 선택">
         <input type="text" id="ship-picker-search" class="picker-search-input" placeholder="함순이 이름 검색..." autocomplete="off" />
         <div class="picker-filters">
@@ -185,7 +170,6 @@ const SCOPES = [
         <div id="ship-picker-grid" class="picker-grid card-grid scroll-styled"></div>
     </Modal>
 
-    <!-- Equipment Picker Modal -->
     <Modal id="equipPickerModal" title="장비 선택">
         <input type="text" id="equip-picker-search" class="picker-search-input" placeholder="장비 이름 검색..." autocomplete="off" />
         <div class="picker-filters">
@@ -197,7 +181,6 @@ const SCOPES = [
         <div id="equip-picker-grid" class="picker-grid card-grid scroll-styled"></div>
     </Modal>
 
-    <!-- Boss / Target Picker Modal -->
     <Modal id="bossPickerModal" title="타겟 선택">
         <input type="text" id="boss-picker-search" class="picker-search-input" placeholder="타겟 이름 검색..." autocomplete="off" />
         <div class="picker-filters">
@@ -209,7 +192,6 @@ const SCOPES = [
         <div id="boss-picker-grid" class="picker-grid card-grid scroll-styled"></div>
     </Modal>
 
-    <!-- Save/Load Modal -->
     <Modal id="saveLoadModal" title="편성 저장/불러오기">
         <div class="save-load-content">
             <div class="save-section">
@@ -231,7 +213,6 @@ const SCOPES = [
         </div>
     </Modal>
 
-    <!-- 함종 기술 override (per-hull-type fleet tech) -->
     <Modal id="techOverrideModal" title="함종 기술">
         <p class="tech-modal-hint">
             함순이 획득 / Lv120 달성으로 얻는 <strong>함종별</strong> 보너스입니다.
@@ -244,12 +225,10 @@ const SCOPES = [
         </div>
     </Modal>
 
-    <!-- Curated Preset Modal (추천 편성) -->
     <Modal id="presetModal" title="추천 편성">
         <div id="preset-list" class="save-slot-list scroll-styled"></div>
     </Modal>
 
-    <!-- Equip Code Modal (장비 코드 내보내기/가져오기) -->
     <Modal id="equipCodeModal" title="장비 코드">
         <div class="equip-code-section">
             <h3 class="equip-code-heading">내보내기</h3>
@@ -283,12 +262,10 @@ const SCOPES = [
         </div>
     </Modal>
 
-    <!-- Loading Overlay -->
     <div id="loading-overlay" class="page-status page-status-loading page-status--overlay">
         <div class="spinner"></div>
         <p class="page-status-msg">데이터 로딩 중...</p>
     </div>
 
-    <!-- JS Modules -->
     <script is:inline type="module" src={`${base}/js/simulators/fleet-sim.main.js`}></script>
 </Layout>

@@ -1,13 +1,5 @@
-/**
- * island.character.engine.js
- * Character management sub-engine for the island module.
- * Handles character data loading, stat calculation (level/enhancement/skill), list/detail rendering,
- * and search. Registers itself as window.CharacterModule for access by island.engine.js.
- */
-
 import { fetchJSON, createImg, ensureFuse, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
 
-// ===== State =====
 const state = {
     characters: {},
     attRankings: {},
@@ -15,25 +7,17 @@ const state = {
     levelData: {},
     selectedCharacterId: null,
     selectedLevel: 1,
-    selectedEnhancement: 0, // 0 = no enhancement, 1 = 1st enhancement, 2 = 2nd enhancement
-    selectedSkillLevel: 1, // Skill level 1-10
+    selectedEnhancement: 0,
+    selectedSkillLevel: 1,
     fuseInstance: null,
-    items: {} // Item data from island_item_data_template.json
+    items: {}
 };
 
-// ===== Data Loading =====
-
-/**
- * Load character data and initialize search, list, and event delegation.
- * Accepts sharedData from island.engine.js to reuse already-loaded item data.
- */
 async function init(sharedData) {
-    // Use shared item data instead of loading again
     if (sharedData && sharedData.items) {
         state.items = sharedData.items;
     }
 
-    // Load module-specific data in parallel
     const [charactersData, attData, levelData] = await Promise.all([
         fetchJSON('data/island/characters.json'),
         fetchJSON('data/island/island_chara_att.json'),
@@ -44,37 +28,24 @@ async function init(sharedData) {
     state.attRankings = attData;
     state.levelData = levelData;
 
-    // Convert rankings to sorted array for easy lookup
     state.attRankingsArray = Object.values(attData)
-        .filter(rank => rank.id) // Filter out the "all" entry
-        .sort((a, b) => b.range[0] - a.range[0]); // Sort by range descending
+        .filter(rank => rank.id)
+        .sort((a, b) => b.range[0] - a.range[0]);
 
-    // Initialize search — await Fuse so the index is built with the real
-    // constructor instead of falling through to the substring fallback.
     await initializeSearch();
 
-    // Render character list
     renderCharacterList();
 
-    // Setup event delegation (once)
     setupEventDelegation();
 
     return true;
 }
 
-// ===== Event Delegation =====
-
-/**
- * Setup event delegation for character detail panel
- * Uses a single listener instead of multiple listeners per render
- */
 function setupEventDelegation() {
     const detailContainer = document.getElementById('character-detail');
     if (!detailContainer) return;
 
-    // Use event delegation for all interactive elements in detail panel
     detailContainer.addEventListener('input', (e) => {
-        // Handle level slider
         if (e.target.classList.contains('level-slider')) {
             const char = state.characters[state.selectedCharacterId];
             if (!char) return;
@@ -91,7 +62,6 @@ function setupEventDelegation() {
         const char = state.characters[state.selectedCharacterId];
         if (!char) return;
 
-        // Handle enhancement buttons
         if (e.target.closest('.enhancement-btn')) {
             const btn = e.target.closest('.enhancement-btn');
             state.selectedEnhancement = parseInt(btn.dataset.enhancement);
@@ -100,7 +70,6 @@ function setupEventDelegation() {
             return;
         }
 
-        // Handle skill level buttons
         if (e.target.closest('.skill-level-btn')) {
             const btn = e.target.closest('.skill-level-btn');
             state.selectedSkillLevel = parseInt(btn.dataset.skillLevel);
@@ -108,7 +77,6 @@ function setupEventDelegation() {
             return;
         }
 
-        // Handle help icon toggle
         if (e.target.closest('#stats-help-icon')) {
             e.stopPropagation();
             const helpTooltip = document.getElementById('stats-help-tooltip');
@@ -118,7 +86,6 @@ function setupEventDelegation() {
             return;
         }
 
-        // Close help tooltip when clicking elsewhere in detail panel
         const helpIcon = document.getElementById('stats-help-icon');
         const helpTooltip = document.getElementById('stats-help-tooltip');
         if (helpIcon && helpTooltip && helpTooltip.classList.contains('visible')) {
@@ -129,11 +96,6 @@ function setupEventDelegation() {
     });
 }
 
-// ===== Search =====
-
-/**
- * Initialize Fuse.js search
- */
 async function initializeSearch() {
     const searchableData = Object.values(state.characters).map(char => ({
         id: char.id,
@@ -148,9 +110,6 @@ async function initializeSearch() {
     });
 }
 
-/**
- * Filter characters based on search query
- */
 function searchCharacters(query) {
     if (!query || query.trim() === '') {
         return Object.values(state.characters);
@@ -167,11 +126,6 @@ function searchCharacters(query) {
     return results.map(result => state.characters[result.item.id]);
 }
 
-// ===== Character List Rendering =====
-
-/**
- * Render the character list with cards
- */
 function renderCharacterList(characters = null) {
     const container = document.getElementById('character-list');
     if (!container) return;
@@ -187,7 +141,6 @@ function renderCharacterList(characters = null) {
         .map(char => createCharacterCard(char))
         .join('');
 
-    // Attach click handlers
     container.querySelectorAll('.character-card').forEach(card => {
         card.addEventListener('click', () => {
             const charId = card.dataset.charId;
@@ -196,9 +149,6 @@ function renderCharacterList(characters = null) {
     });
 }
 
-/**
- * Create HTML for a character card
- */
 function createCharacterCard(char) {
     const portraitUrl = char.chara_pic_code
         ? `${DATA_FOR_TOY_BASE}/island/islandshipicon/${char.chara_pic_code}.webp`
@@ -222,31 +172,21 @@ function createCharacterCard(char) {
     `;
 }
 
-// ===== Character Selection & Detail =====
-
-/**
- * Select a character and show details
- */
 function selectCharacter(charId) {
     state.selectedCharacterId = String(charId);
-    state.selectedLevel = 1; // Reset to level 1
-    state.selectedEnhancement = 0; // Reset to no enhancement
-    state.selectedSkillLevel = 1; // Reset to skill level 1
+    state.selectedLevel = 1;
+    state.selectedEnhancement = 0;
+    state.selectedSkillLevel = 1;
 
-    // Update card selection visuals
     document.querySelectorAll('.character-card').forEach(card => {
         const isSelected = card.dataset.charId === charId;
         card.classList.toggle('selected', isSelected);
         card.setAttribute('aria-pressed', String(isSelected));
     });
 
-    // Render detail panel
     renderCharacterDetail();
 }
 
-/**
- * Render the character detail panel
- */
 function renderCharacterDetail() {
     const container = document.getElementById('character-detail');
     if (!container) return;
@@ -288,13 +228,8 @@ function renderCharacterDetail() {
         ${renderSkillSection(char)}
         ${renderSkinSection(char)}
     `;
-
-    // Event delegation is set up once in init() - no need to add listeners here
 }
 
-/**
- * Render level calculator section
- */
 function renderLevelCalculator(char) {
     const limitBreak = Math.min(Math.floor((state.selectedLevel - 1) / 10), 4);
     const expRequired = getExpForNextLevel(state.selectedLevel);
@@ -353,9 +288,6 @@ function renderLevelCalculator(char) {
     `;
 }
 
-/**
- * Render stats section
- */
 function renderStatsSection(char) {
     const attributeNames = [
         '재배',
@@ -434,18 +366,6 @@ function renderStatsSection(char) {
     `;
 }
 
-// ===== Calculations =====
-
-/**
- * Calculate stat value at a given level
- * Base value is treated as level 0
- * Growth rates correspond to limit break levels:
- * - Index 0: 한계돌파 0 (levels 1-10)
- * - Index 1: 한계돌파 1 (levels 11-20)
- * - Index 2: 한계돌파 2 (levels 21-30)
- * - Index 3: 한계돌파 3 (levels 31-40)
- * - Index 4: 한계돌파 4 (levels 41-50)
- */
 function calculateStatValue(baseValue, growthRates, level) {
     let value = baseValue;
     const levelRanges = [10, 20, 30, 40, 50];
@@ -456,10 +376,8 @@ function calculateStatValue(baseValue, growthRates, level) {
         const growthRate = growthRates[i];
 
         if (level > rangeEnd) {
-            // Full range
             value += (rangeEnd - rangeStart) * growthRate;
         } else if (level > rangeStart) {
-            // Partial range
             value += (level - rangeStart) * growthRate;
             break;
         } else {
@@ -470,41 +388,29 @@ function calculateStatValue(baseValue, growthRates, level) {
     return Math.floor(value);
 }
 
-/**
- * Get rank badge for a stat value
- */
 function getStatRank(statValue) {
     for (const rank of state.attRankingsArray) {
         if (statValue >= rank.range[0] && statValue <= rank.range[1]) {
             return rank;
         }
     }
-    // Default to lowest rank if not found
     return state.attRankingsArray[state.attRankingsArray.length - 1] || { name: 'E', id: 8 };
 }
 
-/**
- * Get EXP required for next level
- */
 function getExpForNextLevel(currentLevel) {
     if (currentLevel >= 50) {
-        return 0; // Max level
+        return 0;
     }
     const levelData = state.levelData[String(currentLevel)];
     return levelData ? levelData.level_up_exp : 0;
 }
 
-/**
- * Calculate power value at a given level
- * Power increases based on upgrade_power array corresponding to limit break levels
- */
 function calculatePower(char, level) {
     let power = char.power;
 
     if (char.upgrade_power && char.upgrade_power.length > 0) {
         const limitBreak = Math.min(Math.floor((level - 1) / 10), 4);
 
-        // Add all upgrade power values up to current limit break
         for (let i = 0; i <= limitBreak; i++) {
             if (char.upgrade_power[i]) {
                 power += char.upgrade_power[i];
@@ -515,19 +421,11 @@ function calculatePower(char, level) {
     return power;
 }
 
-/**
- * Get enhancement bonus for a specific stat attribute
- * @param {Object} char - Character object
- * @param {number} attrId - Attribute ID (1-6)
- * @param {number} enhancement - Enhancement level (0, 1, or 2)
- * @returns {number} Enhancement bonus value
- */
 function getEnhancementBonus(char, attrId, enhancement) {
     if (enhancement === 0 || !char.extra_max || char.extra_max.length === 0) {
         return 0;
     }
 
-    // Find the extra_max entry for this attribute
     const extraEntry = char.extra_max.find(entry => entry[0] === attrId);
     if (!extraEntry || !extraEntry[1]) {
         return 0;
@@ -546,9 +444,6 @@ function getEnhancementBonus(char, attrId, enhancement) {
     return 0;
 }
 
-/**
- * Format growth rates for display with highlight on current limit break
- */
 function formatGrowthRates(rates, currentLevel) {
     const limitBreak = Math.min(Math.floor((currentLevel - 1) / 10), 4);
 
@@ -561,11 +456,6 @@ function formatGrowthRates(rates, currentLevel) {
     }).join(' <span class="growth-separator">/</span> ');
 }
 
-// ===== Update Functions =====
-
-/**
- * Update stats display when level or enhancement changes
- */
 function updateStatsDisplay(char) {
     const enhancementLabels = ['', ' + 1차 강화', ' + 2차 강화'];
     const enhancementLabel = state.selectedEnhancement > 0 ? enhancementLabels[state.selectedEnhancement] : '';
@@ -579,7 +469,6 @@ function updateStatsDisplay(char) {
         const currentValue = levelValue + enhancementBonus;
         const rank = getStatRank(currentValue);
 
-        // Update stat value with enhancement bonus
         const statElement = document.getElementById(`stat-${index}`);
         if (statElement) {
             if (enhancementBonus > 0) {
@@ -587,45 +476,35 @@ function updateStatsDisplay(char) {
             } else {
                 statElement.textContent = levelValue;
             }
-            // Add flash animation
             statElement.style.animation = 'none';
             setTimeout(() => {
                 statElement.style.animation = 'flash 0.3s ease';
             }, 10);
         }
 
-        // Update rank badge
         const rankElement = document.getElementById(`rank-${index}`);
         if (rankElement) {
-            // Remove all rank classes
             rankElement.className = 'rank-badge';
-            // Add new rank class
             rankElement.classList.add(`rank-${rank.name.toLowerCase()}`);
             rankElement.textContent = rank.name;
-            // Add bounce animation
             rankElement.style.animation = 'none';
             setTimeout(() => {
                 rankElement.style.animation = 'bounce 0.4s ease';
             }, 10);
         }
 
-        // Update growth rates with new highlight
         const growthElement = document.getElementById(`growth-${index}`);
         if (growthElement) {
             growthElement.innerHTML = formatGrowthRates(growthRates, state.selectedLevel);
         }
     });
 
-    // Update table header for current stat column
     const statHeader = document.querySelector('.stats-table thead th:nth-child(2)');
     if (statHeader) {
         statHeader.textContent = `스탯 (레벨 ${state.selectedLevel}${enhancementLabel})`;
     }
 }
 
-/**
- * Update level and limit break display
- */
 function updateLevelDisplay() {
     const levelDisplay = document.getElementById('level-display');
     if (levelDisplay) {
@@ -636,14 +515,12 @@ function updateLevelDisplay() {
     const limitBreakDisplay = document.getElementById('limit-break-display');
     if (limitBreakDisplay) {
         limitBreakDisplay.textContent = limitBreak;
-        // Add pulse animation
         limitBreakDisplay.style.animation = 'none';
         setTimeout(() => {
             limitBreakDisplay.style.animation = 'pulse 0.3s ease';
         }, 10);
     }
 
-    // Update exp display
     const expDisplay = document.getElementById('exp-display');
     if (expDisplay) {
         const expRequired = getExpForNextLevel(state.selectedLevel);
@@ -658,15 +535,11 @@ function updateLevelDisplay() {
     }
 }
 
-/**
- * Update power display
- */
 function updatePowerDisplay(char) {
     const powerDisplay = document.getElementById('power-display');
     if (powerDisplay) {
         const currentPower = calculatePower(char, state.selectedLevel);
         powerDisplay.textContent = currentPower;
-        // Add flash animation
         powerDisplay.style.animation = 'none';
         setTimeout(() => {
             powerDisplay.style.animation = 'flash 0.3s ease';
@@ -674,9 +547,6 @@ function updatePowerDisplay(char) {
     }
 }
 
-/**
- * Update enhancement button display
- */
 function updateEnhancementDisplay() {
     const enhancementButtons = document.querySelectorAll('.enhancement-btn');
     enhancementButtons.forEach(btn => {
@@ -685,14 +555,6 @@ function updateEnhancementDisplay() {
     });
 }
 
-// ===== Skill Section =====
-
-/**
- * Substitute $1, $2, ... placeholders in skill.desc with the bonus value from
- * each desc_add[N-1][skillLevelIndex][0]. Each desc_add slot drives one $N
- * placeholder — e.g. 라피's skill has two slots so the desc references both
- * $1 (HP recovery penalty) and $2 (work speed bonus).
- */
 function formatSkillDescription(skill, skillLevelIndex) {
     if (!skill || !skill.desc) return '';
     if (!Array.isArray(skill.desc_add)) return skill.desc;
@@ -704,9 +566,6 @@ function formatSkillDescription(skill, skillLevelIndex) {
     }, skill.desc);
 }
 
-/**
- * Render skill section
- */
 function renderSkillSection(char) {
     if (!char.skill_id || typeof char.skill_id !== 'object') {
         return `
@@ -725,16 +584,13 @@ function renderSkillSection(char) {
         ? `${DATA_FOR_TOY_BASE}/island/islandskillicon/${skill.icon}.webp`
         : '';
 
-    // Get current skill level value (1-10, index 0-9)
     const skillLevelIndex = state.selectedSkillLevel - 1;
     const description = formatSkillDescription(skill, skillLevelIndex);
 
-    // Get material for current skill level
     const currentMaterial = skill.material && skill.material[skillLevelIndex]
         ? skill.material[skillLevelIndex]
         : null;
 
-    // Create 10 skill level buttons
     const hasSkillLevels = skill.desc_add && skill.desc_add[0] && skill.desc_add[0].length > 0;
     const skillLevelButtons = hasSkillLevels
         ? Array.from({ length: 10 }, (_, index) => {
@@ -783,28 +639,22 @@ function renderSkillSection(char) {
     `;
 }
 
-/**
- * Update skill display when skill level changes
- */
 function updateSkillDisplay(char) {
     if (!char.skill_id || typeof char.skill_id !== 'object') return;
 
     const skill = char.skill_id;
     const skillLevelIndex = state.selectedSkillLevel - 1;
 
-    // Update active button
     const buttons = document.querySelectorAll('.skill-level-btn');
     buttons.forEach((button, index) => {
         button.classList.toggle('is-active', (index + 1) === state.selectedSkillLevel);
     });
 
-    // Update skill level display
     const skillLevelDisplay = document.getElementById('current-skill-level');
     if (skillLevelDisplay) {
         skillLevelDisplay.textContent = state.selectedSkillLevel;
     }
 
-    // Update description
     const description = formatSkillDescription(skill, skillLevelIndex);
 
     const descElement = document.getElementById('skill-description');
@@ -812,7 +662,6 @@ function updateSkillDisplay(char) {
         descElement.innerHTML = description;
     }
 
-    // Update material
     const currentMaterial = skill.material && skill.material[skillLevelIndex]
         ? skill.material[skillLevelIndex]
         : null;
@@ -827,11 +676,6 @@ function updateSkillDisplay(char) {
     }
 }
 
-// ===== Skin Section =====
-
-/**
- * Render skin section
- */
 function renderSkinSection(char) {
     if (!char.skin || char.skin.length === 0) {
         return `
@@ -876,13 +720,7 @@ function renderSkinSection(char) {
     `;
 }
 
-// ===== Utility Functions =====
-
-/**
- * Render skill material with item data
- */
 function renderSkillMaterial(material) {
-    // Ensure we have valid material data
     if (!material || !Array.isArray(material) || material.length === 0) {
         return '';
     }
@@ -915,8 +753,6 @@ function renderSkillMaterial(material) {
         </div>
     `;
 }
-
-// ===== Public API =====
 
 window.CharacterModule = {
     init,

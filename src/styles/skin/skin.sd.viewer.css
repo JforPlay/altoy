@@ -103,9 +103,6 @@ body {
   margin-right: 8px;
 }
 
-/* Command buttons (display-mode / play / pause / reset) migrated to canonical
-   .btn variants (button.css). Selection-list buttons keep their local rule below. */
-
 .container .button-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -113,7 +110,6 @@ body {
   margin-top: 8px;
 }
 
-/* Display-mode is a full-width segmented .btn-group: 3 equal-width members. */
 .container #displayModeBtns {
   display: flex;
   width: 100%;
@@ -216,10 +212,6 @@ body {
     height: 420px;
   }
 }
-
-/* =================================================================
-   DARK MODE OVERRIDES
-   ================================================================= */
 
 body.dark-mode .container {
   background: var(--bg-secondary);

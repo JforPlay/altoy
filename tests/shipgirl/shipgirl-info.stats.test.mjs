@@ -1,4 +1,3 @@
-/** 능력치 계산기 on committed data: 개조 node gating, form swap, and the shared max state. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

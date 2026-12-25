@@ -1,9 +1,3 @@
-/**
- * relmap-layout.test.mjs
- * Build-time layout for 함순이 관계도 (scripts/relmap-layout.mjs): nation
- * "countries", class "provinces" inside them, no overlapping shipgirls, and
- * the same input always gives the same map.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { layoutRelmap, classStrip } from '../../scripts/relmap-layout.mjs';

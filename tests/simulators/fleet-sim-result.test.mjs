@@ -1,4 +1,3 @@
-/** The drawer's derived figures: DPS split by source, required DPS, verdict, exclusions. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

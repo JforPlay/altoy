@@ -1,9 +1,3 @@
-/* =============================================================================
-   chat-viewer.common.header.css
-   Right pane frame: empty hint, chat header (avatar, name, @아이디, mode switch,
-   처음부터), story tabs, search jump bar, and the 재생 reply footer.
-============================================================================= */
-
 .chat-main {
   display: flex;
   flex-direction: column;
@@ -23,8 +17,6 @@
   flex-direction: column;
   min-height: 0;
 }
-
-/* ===== Header ===== */
 
 .chat-head {
   display: flex;
@@ -76,8 +68,6 @@
   flex: none;
 }
 
-/* ===== Story tabs ===== */
-
 .chat-tabs {
   display: flex;
   gap: 0.125rem;
@@ -115,8 +105,6 @@
   outline-offset: -2px;
 }
 
-/* ===== Search jump bar ===== */
-
 .chat-jump {
   display: flex;
   align-items: center;
@@ -131,8 +119,6 @@
   flex: 1;
   min-width: 0;
 }
-
-/* ===== 재생 reply footer ===== */
 
 .chat-reply {
   display: grid;

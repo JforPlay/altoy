@@ -1,10 +1,3 @@
-/* =============================================================================
-   sim.common.responsive.css
-   Part of the sim.common style split (formerly sim.common.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ===== RESPONSIVE ===== */
-
 @media (max-width: 1024px) {
   .sim-content {
     grid-template-columns: 1fr;
@@ -43,8 +36,6 @@
   }
 }
 
-/* ===== ANIMATIONS ===== */
-
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -52,11 +43,8 @@
 
 .weapon-card { animation: fadeIn 0.3s ease-out; }
 
-/* ===== WEAPON-DRIVER RENDER (beam type 24 / space-laser type 28) ===== */
-/* 0-reached in current data; styled for when a future EquipmentType base-chain
-   resolves them. Tokens: the plan's `--primary-alpha-60`/`--highlight-10` don't
-   exist (max primary-alpha is -30; highlights are named, not numbered), so we
-   substitute the nearest existing tokens per CLAUDE.md's no-hardcoded-rgba rule. */
+/* Weapon type 24: skill 112130 (유미아) reaches weapons 168391 and 168401, but their size fields are 0, so
+   nothing is drawn. No player skill reaches type 28. */
 .beam-segment {
   position: absolute;
   pointer-events: none;

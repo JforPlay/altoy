@@ -1,10 +1,3 @@
-/* =============================================================================
-   sim.common.content.css
-   Part of the sim.common style split (formerly sim.common.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ===== PLAYBACK BAR ===== */
-
 .playback-bar {
   display: flex;
   align-items: center;
@@ -24,17 +17,11 @@
   margin: 0 var(--spacing-xs);
 }
 
-/* Buttons — base/variants now come from the global components/button.css.
-   Only the sim-local --warning-color override on .btn-secondary.centered remains. */
 .btn-secondary.centered {
   background: var(--warning-color);
   color: #fff;
   border-color: var(--warning-color);
 }
-
-/* Level Toggle (in playback bar) → canonical .btn-secondary + .is-active (button.css). */
-
-/* ===== TWO-COLUMN CONTENT ===== */
 
 .sim-content {
   display: grid;
@@ -56,7 +43,6 @@
   min-width: 0;
 }
 
-/* Cards */
 .card {
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
@@ -79,7 +65,6 @@
   margin: 0;
 }
 
-/* Type filter bar */
 .type-filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -122,7 +107,6 @@
   padding: var(--spacing-xl);
 }
 
-/* Selector Card */
 .selector-card {
   position: relative;
   z-index: 10;

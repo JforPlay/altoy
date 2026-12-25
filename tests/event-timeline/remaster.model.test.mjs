@@ -1,8 +1,3 @@
-/**
- * remaster.model.test.mjs
- * Pure helpers for the 선택 복각 view (public/js/event-timeline.remaster.model.js).
- * Notes and origins attach by ID or exact name — never fuzzy.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

@@ -1,24 +1,12 @@
-/* =============================================================================
-   skin.detail.viewer.expression.css
-   Consumed by src/pages/shipgirl/cn-preview.astro ONLY since the 2026-09-21 console renewal; skin-detail-viewer.astro no longer imports it.
-   Part of the skin.detail.viewer style split (formerly skin.detail.viewer.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* --- Face Expression Overlay --- */
+/* Imported by cn-preview.astro only; skin-detail-viewer.astro does not use this sheet. */
 .face-overlay-container {
     position: relative;
     display: block;
     width: 100%;
     height: auto;
-    line-height: 0; /* Remove inline gaps that could offset overlay */
+    line-height: 0;
 }
 
-/* The composite is a single <canvas class="base-image"> (skin.expression.js sizes
-   it inline); the img.base-image / img.face-overlay pair this page used to render
-   is gone, so no rule here targets the canvas. expression.viewer.css keeps the
-   img-based rules — that page still builds two <img>s. */
-
-/* Expression Selector (New Top Layout) */
 .expression-selector-container {
     background: var(--bg-secondary);
     border-radius: var(--radius-md);
@@ -43,7 +31,7 @@
     align-items: center;
     gap: var(--spacing-sm);
     flex-wrap: wrap;
-    margin-bottom: 0; /* Override previous margin */
+    margin-bottom: 0;
 }
 
 .expression-label i {
@@ -66,7 +54,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-sm);
-    justify-content: flex-start; /* Left align typically looks better in top bar */
+    justify-content: flex-start;
 }
 
 .expression-thumb {
@@ -91,8 +79,3 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 30%, transparent);
     transform: scale(1.05);
 }
-
-/* The ASMR 일러 toggle + container were deleted in the 2026-09-22 checkup:
-   cn-preview is this sheet's only consumer and has no ASMR section. The renewed
-   detail viewer's equivalent is .sdv-asmr-toggle / .sdv-asmr-illust in
-   skin.detail.viewer.voice.css. */

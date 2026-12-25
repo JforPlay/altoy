@@ -1,19 +1,10 @@
-/* =========================================================================
-   boss.detail.css — /map/boss-viewer detail drawer body.
-   The shell (fixed position, slide, scrim) comes from the shared .drawer /
-   .drawer-backdrop primitive; only the inner header/body/rows live here.
-   ========================================================================= */
-
 .boss-detail-panel {
   --drawer-width: min(34rem, 100vw);
-  /* Sit below the fixed navbar, or it covers the drawer's own header — same
-     placement equip-viewer and shipgirl-birthday use. */
+  /* Sit below the fixed navbar, or it covers the drawer's own header. */
   --drawer-top: var(--navbar-height, 64px);
   --drawer-height: calc(100% - var(--navbar-height, 64px));
   display: flex;
   flex-direction: column;
-  /* The drawer is a sibling of .boss-page, so it inherits from <body> — which
-     sets no color. Supply the same base the page root does. */
   color: var(--text-primary);
   line-height: 1.6;
 }
@@ -41,8 +32,6 @@
   padding: var(--spacing-md, 1rem);
 }
 
-/* ===== Summary ===== */
-
 .boss-detail-summary {
   display: flex;
   align-items: center;
@@ -68,20 +57,14 @@
   width: 100%;
 }
 
-/* ===== Appearance groups ===== */
-
 .boss-group {
   margin-top: var(--spacing-md, 1rem);
 }
 
-/* Hooks, not property re-declarations — bundle-order-safe (see section-title.css). */
 .boss-group-title {
   --section-title-mb: 0.5rem;
   --section-title-color: var(--text-secondary);
 }
-
-/* ===== Skill text (META + 한계 챌린지 only) =====
-   Lives inside its source's section, above that source's appearance rows. */
 
 .boss-skill-title {
   margin: 0 0 0.4rem;
@@ -92,7 +75,6 @@
 
 .boss-skill-list {
   list-style: none;
-  /* Separates the mechanics from the stat rows that follow in the same section. */
   margin: 0 0 0.85rem;
   padding: 0;
   display: flex;
@@ -118,20 +100,17 @@
   margin: 0;
   font-size: 0.85rem;
   color: var(--text-secondary);
-  /* Descriptions carry real newlines between mechanic clauses. */
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
-/* The game's <color=…> emphasis, mapped to the paired *text* green so it stays
-   legible in both themes instead of pinning its #92fc63 (see parseSkillText). */
+/* The game's <color=…> emphasis, mapped to the paired text green instead of its #92fc63 so it stays legible
+   in both themes. */
 .boss-skill-em {
   color: var(--accent-green-text);
   font-style: normal;
   font-weight: 600;
 }
-
-/* ===== Appearance rows ===== */
 
 .boss-row-list {
   list-style: none;
@@ -190,7 +169,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Operation Siren: stats are runtime-scaled, so none are shown. */
 .boss-row-scaled {
   color: var(--text-secondary);
   font-size: 0.85rem;

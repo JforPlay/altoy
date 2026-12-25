@@ -1,11 +1,3 @@
-/**
- * story-search.js
- * Page entry for 함순이별 스토리 찾기.
- *
- * Reads the build-time character index (story_actor_index.json, emitted by
- * scripts/split_story_data.mjs) and turns a character pick into deep links to
- * the three story viewers, which already accept `?eventid=&story=`.
- */
 import {
     requireElements,
     loadPageData,
@@ -24,7 +16,6 @@ import {
     setUrlParams,
 } from '../utils.js';
 
-/** Source code → display label and the viewer that owns those memories. */
 const SOURCES = {
     m: { label: '메인스토리', path: 'story-viewer/main-story/' },
     e: { label: '이벤트 스토리', path: 'story-viewer/event-story/' },
@@ -32,14 +23,10 @@ const SOURCES = {
 };
 const SOURCE_ORDER = ['m', 'e', 'w'];
 
-// The game's own event grading, same labels the 이벤트 스토리 archive chips use.
 const SUBTYPE_LABEL = { 1: 'E.X.', 2: 'S.P.', 3: '데일리' };
 
-// Search results are capped so a broad query ('아') can't render 800 rows —
-// and, more importantly, can't fire 800 avatar requests at raw.githubusercontent,
-// which answers an image burst with a per-IP 429 that breaks images site-wide.
+// Capped because raw.githubusercontent answers an image burst with a per-IP 429 that breaks images site-wide.
 const MAX_RESULTS = 40;
-// Before any query, the most-featured characters double as the starting point.
 const DEFAULT_LIST = 30;
 
 const state = {
@@ -103,7 +90,6 @@ async function init() {
     state.fuse = createSearchIndex(state.ships, { keys: ['name', 'searchName'], threshold: 0.35 });
 }
 
-/** Open the character named by `?gid=`, so results are linkable and shareable. */
 function restoreFromUrl() {
     const ship = state.byKey.get(String(getUrlParam('gid') || ''));
     if (!ship) {
@@ -118,12 +104,6 @@ function restoreFromUrl() {
     selectShip(ship, false);
 }
 
-// ===== Character list (left pane) =====
-
-/**
- * @param {boolean} autoSelect - After a query, jump to the top hit so results
- *   appear without a second click.
- */
 function renderShipList(autoSelect) {
     const query = elements.search.value.trim();
     const matches = query ? searchShips(query) : state.ships.slice(0, DEFAULT_LIST);
@@ -182,8 +162,6 @@ function selectShip(ship, updateUrl) {
     renderMemories(ship);
     if (updateUrl) setUrlParams({ gid: ship.key }, { replace: true });
 }
-
-// ===== Memory list (right pane) =====
 
 function renderMemories(ship) {
     const panel = elements.panel;

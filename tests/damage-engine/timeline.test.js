@@ -1,4 +1,3 @@
-// tests/damage-engine/timeline.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { countSalvos, rollUpWeapon } from '../../public/js/engine/damage/timeline.js';
@@ -12,8 +11,8 @@ test('countSalvos: ready-at-0 model = floor((window-delay)/interval) + 1', () =>
 });
 
 test('countSalvos: guards', () => {
-  assert.equal(countSalvos(0, 0, 90), 0);    // no reload
-  assert.equal(countSalvos(6, 100, 90), 0);  // delay past window
+  assert.equal(countSalvos(0, 0, 90), 0);
+  assert.equal(countSalvos(6, 100, 90), 0);
 });
 
 test('rollUpWeapon: total = salvo × count, dps = total / window', () => {

@@ -1,13 +1,5 @@
 'use strict';
 
-/**
- * shipgirl-stats.dashboard.js
- * Chart.js dashboards for the ship info and skin info tabs.
- * Renders rarity/type/nationality breakdowns, top-stat rankings, skin timelines,
- * and L2D/dual cumulative trend charts. Chart.js is loaded via CDN (window.Chart);
- * the skin-only treemap controller is loaded on first skin-tab activation.
- */
-
 import { normalizeRomanNumerals, RARITY_TIERS_DESC as rarityOrder } from '../utils.js';
 import { getAttrKoreanName, getNationalityName, getShipTypeName } from './shipgirl-stats.data.js';
 import { releaseSortKey } from '../skin/skin.dates.js';
@@ -15,7 +7,6 @@ import { releaseSortKey } from '../skin/skin.dates.js';
 /** Release dates start here: this month also holds every older skin ("on or before 2019-01-30"). */
 const BULK_START_MONTH = '2019-01';
 
-// ===== State =====
 let state;
 const charts = {};
 const TREEMAP_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/chartjs-chart-treemap@3.1.0/dist/chartjs-chart-treemap.min.js';
@@ -34,12 +25,6 @@ function hasTreemapController() {
     }
 }
 
-/**
- * Load the skin-only treemap controller once. Network failures remove the
- * failed script and clear the promise so a later tab activation can retry.
- *
- * @returns {Promise<boolean>}
- */
 export function ensureTreemapPlugin() {
     if (hasTreemapController()) return Promise.resolve(true);
     if (treemapScriptPromise) return treemapScriptPromise;
@@ -64,7 +49,6 @@ export function ensureTreemapPlugin() {
     return treemapScriptPromise;
 }
 
-// ===== Theme Colors =====
 function getChartColors() {
     const isDark = document.body.classList.contains('dark-mode');
     return {
@@ -84,7 +68,6 @@ function getChartColors() {
     };
 }
 
-// ===== Shared Helpers =====
 function destroyChart(key) {
     if (charts[key]) { charts[key].destroy(); charts[key] = null; }
 }
@@ -107,8 +90,7 @@ function createChart(key, canvas, config) {
     }
 }
 
-// Horizontal bar charts size their container to the category count so that
-// y-axis labels never overlap (a fixed height clips them — see spec #3).
+// Containers are sized to the category count: a fixed height clips the y-axis labels.
 const BAR_ROW_PX = 28;
 const BAR_AXIS_PX = 44;
 const BAR_MIN_PX = 180;
@@ -149,11 +131,6 @@ function defaultChartOptions(horizontal = false) {
     };
 }
 
-// ===== Ship Info Dashboard =====
-/**
- * Render all ship-info dashboard charts: summary counts, ship type bar,
- * nationality bar, and top-stat ranking bar.
- */
 export function renderShipDashboard() {
     const data = getFilteredData();
     _renderShipSummary(data);
@@ -224,10 +201,6 @@ function _renderNationalityChart(data) {
     });
 }
 
-/**
- * Render the top-10 ships bar chart for the stat selected in #topStatSelector.
- * Called on initial render and whenever the selector changes.
- */
 export function renderTopStatChart() {
     const canvas = document.getElementById('topStatChart');
     if (!canvas) return;
@@ -267,10 +240,6 @@ export function renderTopStatChart() {
     });
 }
 
-/**
- * Render the rarity × ship-type heatmap. Cell color intensity = shipgirl count.
- * Uses the chartjs-chart-matrix plugin (CDN). Respects the shared filters.
- */
 function _renderRarityTypeHeatmap(data) {
     const canvas = document.getElementById('rarityTypeHeatmap');
     if (!canvas) return;
@@ -278,7 +247,6 @@ function _renderRarityTypeHeatmap(data) {
 
     const rarities = ['N', 'R', 'SR', 'SSR', 'UR'];
 
-    // Ship types present, ordered by overall count (busiest first).
     const typeTotals = new Map();
     for (const d of data) {
         const t = getShipTypeName(d.shipType);
@@ -286,7 +254,6 @@ function _renderRarityTypeHeatmap(data) {
     }
     const types = [...typeTotals.keys()].sort((a, b) => typeTotals.get(b) - typeTotals.get(a));
 
-    // Count per (rarity, type) cell.
     const counts = {};
     for (const d of data) {
         const key = `${d.rarity}|${getShipTypeName(d.shipType)}`;
@@ -356,12 +323,6 @@ function _renderRarityTypeHeatmap(data) {
     });
 }
 
-// ===== Skin Info Dashboard =====
-/**
- * Render all skin-info dashboard charts: summary totals, skin-type doughnut,
- * top-skin-count bar, skin-type breakdown, monthly release timeline, and
- * cumulative L2D/L2D+/dual trend line.
- */
 export function renderSkinDashboard() {
     const data = getFilteredData();
     _renderSkinSummary(data);
@@ -530,7 +491,6 @@ function _renderTimelineChart(data) {
     if (!canvas) return;
     destroyChart('timeline');
 
-    // Collect skins belonging to filtered ships via skinByShip
     const monthlyCounts = {};
     for (const entry of data) {
         const normalizedName = normalizeRomanNumerals(entry.ship.name);
@@ -578,7 +538,6 @@ function _renderTrendChart(data) {
     if (!canvas) return;
     destroyChart('trend');
 
-    // Collect skins belonging to filtered ships via skinByShip
     const skinEntries = [];
     for (const entry of data) {
         const normalizedName = normalizeRomanNumerals(entry.ship.name);
@@ -637,11 +596,6 @@ function _renderTrendChart(data) {
     });
 }
 
-/**
- * Render the skin-recency bubble chart: X = days since last skin, Y = total
- * skins. Shipgirls sharing the same point are grouped into one bubble whose
- * radius grows with the group size; bubbles are colored/outlined by rarity.
- */
 function _renderSkinDensityChart(data) {
     const canvas = document.getElementById('skinDensityChart');
     if (!canvas) return;
@@ -650,8 +604,6 @@ function _renderSkinDensityChart(data) {
     const rarities = ['N', 'R', 'SR', 'SSR', 'UR'];
     const colors = getChartColors();
 
-    // Group shipgirls landing on the same (경과일, 스킨 수) point per rarity so a
-    // cluster renders as one larger bubble instead of overplotted dots.
     const cellsByRarity = {};
     for (const r of rarities) cellsByRarity[r] = new Map();
     for (const d of data) {
@@ -671,7 +623,6 @@ function _renderSkinDensityChart(data) {
 
     if (rarities.every(r => cellsByRarity[r].size === 0)) return;
 
-    // Bubble radius grows with the number of shipgirls sharing the point.
     const radiusFor = (count) => 3 + Math.sqrt(count - 1) * 2.4;
 
     const datasets = rarities.map(r => ({
@@ -735,11 +686,6 @@ function _renderSkinDensityChart(data) {
     });
 }
 
-// ===== Cleanup =====
-/**
- * Destroy all active Chart.js instances to free memory and prevent
- * "canvas already in use" errors on theme switch or tab change.
- */
 export function destroyAllCharts() {
     for (const key of Object.keys(charts)) {
         destroyChart(key);

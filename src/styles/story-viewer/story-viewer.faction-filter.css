@@ -1,10 +1,5 @@
-/* =============================================================================
-   story-viewer.faction-filter.css
-   Shared 진영 필터 dropdown for story index pages (main-storyline / main-story
-   / event-story). Behavior: public/js/story-viewer/faction-filter.js. Markup
-   contract: .filter-container > button + .filter-panel(.filter-bar), with an
-   optional .filter-count-badge (.badge--count) pinned to the button corner.
-============================================================================= */
+/* Markup: .filter-container > button + .filter-panel(.filter-bar), with an optional .filter-count-badge
+   (.badge--count) pinned to the button corner. */
 .filter-container {
   position: relative;
 }
@@ -15,8 +10,6 @@
   right: -0.5rem;
 }
 
-/* Theme-aware panel: --header-bg / --text-color flip with dark mode on every
-   importer (the old hardcoded near-white bg was unreadable in dark mode). */
 .filter-panel {
   position: absolute;
   top: calc(100% + 0.4rem);

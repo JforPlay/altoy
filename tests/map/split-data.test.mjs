@@ -1,4 +1,3 @@
-/** map_chapters.json must hold everything the map viewer reads from the full file. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

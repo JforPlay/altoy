@@ -1,13 +1,6 @@
-/**
- * Fleet Build Simulator — result drawer builders.
- * Pure result → HTML string (node-tested); fleet-sim.ui.js owns the async sim and
- * decides which container each string lands in.
- */
-
 import { escapeHtml } from '../utils.js';
 import { ARMOR_PRESETS, BATTLE_START_DELAY } from '../engine/damage/index.js';
 
-/** Format number with thousands separators, rounded to nearest integer. */
 export const fmt = (n) => Math.round(n).toLocaleString('en-US');
 
 const KINDS = [
@@ -16,10 +9,7 @@ const KINDS = [
     { key: 'dot', label: '지속 피해' },
 ];
 
-/**
- * Split a ship's DPS by where it comes from. A row with a cadence came from a skill;
- * of those, only a 지속 피해 row has no hit rate (it lands with the bullet that lit it).
- */
+/** A row with a cadence came from a skill; of those, only a 지속 피해 row has no hit rate. */
 export function damageByKind(perWeapon) {
     const out = { equip: 0, barrage: 0, dot: 0 };
     for (const w of perWeapon || []) {
@@ -29,13 +19,11 @@ export function damageByKind(perWeapon) {
     return out;
 }
 
-/** DPS that empties `hp` before the limit, over the time the fleet can actually fire. */
 export function requiredDps(hp, limit) {
     const firing = limit - BATTLE_START_DELAY;
     return hp > 0 && firing > 0 ? hp / firing : null;
 }
 
-/** The clear verdict in display terms, or null when the target carries no 내구. */
 export function verdictOf(result, limit) {
     const cc = result.clearCheck;
     const hp = result.target?.hp;
@@ -50,7 +38,6 @@ export function verdictOf(result, limit) {
     };
 }
 
-/** Stacked 장비 / 탄막 / 지속 피해 bar, scaled to the fleet's top DPS. */
 export function kindBarHTML(shipResult, maxDps) {
     const kinds = damageByKind(shipResult?.perWeapon);
     const parts = KINDS.filter(({ key }) => kinds[key] > 0);
@@ -83,12 +70,6 @@ export function buildStripHTML({ result, limit, bossName, bossPortrait }) {
         <span class="fs-strip-sub">${escapeHtml(sub)}</span>`;
 }
 
-/**
- * Main drawer body: target, verdict, fleet figures, per-ship bars, armor compare.
- * @param {object} p
- * @param {(ref:number) => {name:string, portrait:string}} p.shipInfo
- * @param {Array<{tier:number}>} p.tiers  the META boss's selectable tiers ([] for presets)
- */
 export function buildPanelHTML({ result, compare, limit, bossName, bossPortrait, tiers, activeTier, shipInfo }) {
     const target = result.target || {};
     const tierSelect = tiers.length > 1
@@ -96,15 +77,8 @@ export function buildPanelHTML({ result, compare, limit, bossName, bossPortrait,
             `<option value="${t.tier}"${t.tier === activeTier ? ' selected' : ''}>T${t.tier}</option>`).join('')}</select></span>`
         : '';
 
-    // A META boss's own always-on 받는 피해 skill is already inside every number
-    // below, so it is named here rather than left as an invisible multiplier —
-    // 요크타운's -60% otherwise reads as the fleet being bad.
-    // The burn debuff half is split back out: it is already inside target.injureRatio
-    // but it is the FLEET's doing, and labelling it 보스 스킬 would say the opposite.
     const fromDots = target.injureFromDots || 0;
     const injure = (target.injureRatio || 0) - fromDots;
-    // Every number here goes through the weapon armor-mod (damageType[armorType-1]),
-    // so 장갑 decides which weapons are worth bringing more than 회피/대공 do.
     const armor = ['경장', '중형', '중장'][(target.armorType || 0) - 1] || '';
     const chips = [
         armor ? `<span class="badge badge--neutral">${armor}</span>` : '',
@@ -167,17 +141,13 @@ export function buildPanelHTML({ result, compare, limit, bossName, bossPortrait,
         </div>`;
 }
 
-/** 타겟 조건: time limit, 난이도/적응 (presets only) and the editable enemy stats. */
 export function buildConditionsHTML(tgt, target) {
     const seg = (action, attr, current, options) => `<div class="btn-group">${options.map(([v, label]) =>
         `<button type="button" class="btn btn-secondary btn-sm dmg-adapt-btn${v === current ? ' is-active' : ''}" data-action="${action}" data-${attr}="${v}" aria-pressed="${v === current}">${label}</button>`).join('')}</div>`;
-    // A META boss has neither; its tier select is the equivalent.
     const adaptRow = tgt.kind === 'meta' ? '' : `<div class="dmg-adapt-row">
         ${seg('dmg-difficulty', 'difficulty', tgt.difficulty || 'hard', [['hard', '하드'], ['normal', '일반']])}
         ${seg('dmg-adapt', 'adapt', tgt.adapt, [['base', '기본'], ['noAdapt', '무적응'], ['full', '완전적응']])}</div>`;
 
-    // The placeholder carries the value in use when the field is blank. `target` has
-    // already resolved every default, so it IS what the sim just used.
     const ov = tgt.overrides || {};
     const fields = [['hp', '내구'], ['level', '레벨'], ['evasion', '회피'], ['antiAir', '대공'], ['armorReduce', '경감']]
         .map(([k, label]) => {
@@ -190,14 +160,12 @@ export function buildConditionsHTML(tgt, target) {
         ${fields}</div>`;
 }
 
-/** Collapsed-row summary for 타겟 조건. */
 export function conditionsSummary(tgt, target) {
     return [`${tgt.window}초`,
         target?.evasion != null ? `회피 ${fmt(target.evasion)}` : '',
         target?.antiAir != null ? `대공 ${fmt(target.antiAir)}` : ''].filter(Boolean).join(' · ');
 }
 
-/** Everything the total leaves out, as text lines. Disclosed rather than guessed at. */
 export function excludedItems(result, shipName) {
     const items = [];
     const boss = result.target?.unmodeledBuffs || 0;

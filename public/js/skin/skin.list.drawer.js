@@ -1,20 +1,8 @@
-/**
- * skin.list.drawer.js
- * Loaded on first use: the detail drawer (right side on desktop, bottom sheet on
- * phones) that shows one skin or the 내 컬렉션 (옷장 / 장바구니) view, plus the two
- * Modal.astro dialogs it opens: 전체 일러 (painting composited with its default
- * face, as on the detail page) and 캡처용 (a screenshot-friendly wish list).
- */
 import { openModal, setupModal, lockBodyScroll, unlockBodyScroll, showToast } from '../utils.js';
 import { composeDefaultPainting } from './skin.expression.js';
 import { ensureExpressionManifest } from '../expression-manifest.js';
 import { h, icon, fmt, gemImg, art, price, rchip, saleText, saleLong, tagList, SWATCHES, VALUE_ICONS } from './skin.list.cards.js';
 
-/**
- * @param {object} core - page store
- * @param {HTMLElement} pageRoot - made inert while the drawer is open
- * @returns {{openSkin: Function, openCollection: Function, refresh: Function}}
- */
 export function createDrawer(core, pageRoot) {
     const el = document.getElementById('sl-drawer');
     const backdrop = document.getElementById('sl-drawer-backdrop');
@@ -26,13 +14,12 @@ export function createDrawer(core, pageRoot) {
     const paintLink = document.getElementById('sl-paint-link');
     const shareBody = document.getElementById('sl-share-body');
 
-    let mode = null; // 'skin' | 'coll' while open
+    let mode = null;
     let cur = null;
     let collTab = 'owned';
     let groupMode = 'type';
     let lastFocus = null;
 
-    /** Re-render without dropping keyboard focus: refocus the control with the same data-act. */
     function keepFocus(render) {
         const act = body.contains(document.activeElement) ? document.activeElement.dataset.act : null;
         render();
@@ -62,13 +49,10 @@ export function createDrawer(core, pageRoot) {
     }
     closeBtn.addEventListener('click', close);
     backdrop.addEventListener('click', close);
-    // Capture phase: runs before setupModal's Escape handler, so an open modal
-    // above the drawer closes alone.
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && mode && !document.querySelector('.c-modal.active')) close();
     }, true);
 
-    // ----- 전체 일러 -------------------------------------------------------
     let paintGen = 0;
     let paintUrl = null;
     function releasePainting() {
@@ -78,7 +62,6 @@ export function createDrawer(core, pageRoot) {
     paintImg.closest('.c-modal').setAttribute('aria-label', '전체 일러스트');
     setupModal('sl-paint-modal', { restoreFocus: true, onClose: () => { releasePainting(); paintImg.removeAttribute('src'); } });
 
-    /** painting.png has a face hole: composite the default face; else painting → ASMR → shipyard. */
     async function openPainting(s) {
         releasePainting();
         const gen = paintGen;
@@ -103,7 +86,6 @@ export function createDrawer(core, pageRoot) {
         paintImg.src = chain.shift();
     }
 
-    // ----- 캡처용 -----------------------------------------------------------
     shareBody.closest('.c-modal').setAttribute('aria-label', '캡처용 찜 목록');
     setupModal('sl-share-modal', { restoreFocus: true });
     function openShare(list) {
@@ -120,7 +102,6 @@ export function createDrawer(core, pageRoot) {
         openModal('sl-share-modal', { focusFirst: true });
     }
 
-    // ----- one skin ----------------------------------------------------------
     function renderSkin() {
         const s = cur;
         const owned = core.isOwned(s.id);
@@ -169,7 +150,6 @@ export function createDrawer(core, pageRoot) {
         body.scrollTop = 0;
     }
 
-    // ----- 내 컬렉션 ---------------------------------------------------------
     function renderCollection() {
         const tabs = h('div', { class: 'sl-seg sl-dr-tabs' }, [['owned', `옷장 ${core.coll.owned.size}`], ['cart', `장바구니 ${core.coll.wanted.size}`]].map(([k, l]) => h('button', {
             type: 'button', dataset: { act: `tab-${k}` }, 'aria-pressed': String(collTab === k), onclick: () => { collTab = k; keepFocus(renderCollection); },
@@ -214,7 +194,6 @@ export function createDrawer(core, pageRoot) {
         body.scrollTop = 0;
     }
 
-    /** Collection changed (here, on a card, or in another tab): repaint what's open. */
     function refresh() {
         if (mode === 'skin') keepFocus(renderSkin);
         else if (mode === 'coll') keepFocus(renderCollection);

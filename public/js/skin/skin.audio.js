@@ -1,34 +1,13 @@
-/**
- * skin.audio.js
- * Audio playback controller for skin voice lines.
- * Manages a single shared audio instance and synchronized volume sliders across
- * the skin detail and skin list pages.
- */
-
 import { createIcon } from '../utils.js';
-
-// ===== State =====
 
 const state = {
     currentAudio: null,
     currentPlayButton: null,
     currentLabel: '',
     globalVolume: 0.3,
-    // Playback observers (skin detail's player bar). Empty for the pages that
-    // only delegate clicks — notifying then costs one no-op Set iteration.
     playbackSubscribers: new Set()
 };
 
-// ===== Playback =====
-
-/**
- * Observe the shared audio element so a UI can follow playback it did not start.
- * The callback receives `{ playing, label, currentTime, duration }` on play, on
- * every `timeupdate`, once metadata lands (so the progress denominator is real),
- * and on stop/end.
- * @param {(snapshot: {playing: boolean, label: string, currentTime: number, duration: number}) => void} callback
- * @returns {() => void} Unsubscribe
- */
 function subscribePlayback(callback) {
     if (typeof callback !== 'function') return () => {};
     state.playbackSubscribers.add(callback);
@@ -36,11 +15,8 @@ function subscribePlayback(callback) {
 }
 
 /**
- * Push a playback snapshot to every subscriber.
- * `playing` is passed in rather than read off `audio.paused` because `play()`
- * resolves asynchronously — the element is still paused on the tick the click
- * handler starts it, so reading it would report every fresh play as stopped.
- * One throwing subscriber must not stop the others or break playback itself.
+ * `playing` is passed in, not read off `audio.paused`: play() resolves asynchronously, so a fresh play would
+ * be reported as stopped.
  */
 function notifyPlayback(playing) {
     const audio = state.currentAudio;
@@ -60,10 +36,6 @@ function notifyPlayback(playing) {
     });
 }
 
-/**
- * Stop any currently playing audio and reset its play button to the idle state.
- * Clears the tracked audio and button references so the next play starts fresh.
- */
 function stopCurrentAudio() {
     if (state.currentAudio) {
         state.currentAudio.pause();
@@ -79,16 +51,6 @@ function stopCurrentAudio() {
     notifyPlayback(false);
 }
 
-/**
- * Toggle playback for the clicked `.play-voice-btn`; stops any other playing audio first.
- * If the same button is clicked while playing, it acts as a stop. If a different button is
- * clicked, the previous audio stops and the new clip starts, registering an `ended` listener
- * to auto-reset the button when playback finishes naturally.
- *
- * `data-label` is optional: pages with a player bar (skin detail) stamp each row's
- * label on its button so the bar can name the running track; the pages that only
- * delegate clicks (skin list, cn-preview) omit it and the label stays empty.
- */
 function handlePlayClick(event) {
     const button = event.target.closest('.play-voice-btn');
     if (!button) return;
@@ -121,36 +83,18 @@ function handlePlayClick(event) {
 }
 
 /**
- * Move the playhead of whatever is currently playing.
- *
- * Guarded on a FINITE duration, not merely on there being an audio element:
- * until `loadedmetadata` lands the duration is NaN, and assigning a currentTime
- * against it throws in some engines — the player bar's seek slider is live from
- * the moment a clip starts, which is exactly that window.
- * @param {number} seconds - clamped into [0, duration]
+ * Checks for a FINITE duration, not just an audio element: it is NaN until `loadedmetadata`, and assigning
+ * currentTime against it throws in some engines.
  */
 function seekTo(seconds) {
     const audio = state.currentAudio;
     if (!audio || !Number.isFinite(audio.duration)) return;
     audio.currentTime = Math.min(Math.max(0, seconds), audio.duration);
-    // `timeupdate` follows a seek, but not before the next frame — push now so the
-    // readout tracks the drag instead of lagging a tick behind the thumb.
-    // Unconditionally `true`, not `!audio.paused`: play() resolves a tick after the
-    // click that starts it, and the seek bar goes live at `loadedmetadata`, which
-    // can land first — reading `paused` in that window would announce a stop and
-    // blank the bar mid-drag. Nothing in this module ever pauses, so a tracked
-    // element is a playing one.
+    // `timeupdate` lags a frame behind the thumb, so push now. Always `true`, not `!audio.paused`: play() may
+    // not have resolved yet, and that would announce a stop mid-drag.
     notifyPlayback(true);
 }
 
-// ===== Volume =====
-
-// Volume state handlers — react to slider input and sync state/icons
-/**
- * Handle a `.volume-slider` input event: update global volume and apply it to any
- * currently playing audio. Syncs all slider values and percentage labels on the page
- * (both detail and list pages may have sliders), then refreshes the volume icon.
- */
 function handleVolumeChange(event) {
     state.globalVolume = event.target.value / 100;
 
@@ -172,10 +116,6 @@ function handleVolumeChange(event) {
     updateVolumeIcon();
 }
 
-/**
- * Update all `.volume-icon` elements to reflect the current volume level.
- * Picks between mute, low, and high icon classes based on three thresholds (0 / < 0.5 / ≥ 0.5).
- */
 function updateVolumeIcon() {
     document.querySelectorAll('.volume-icon').forEach(icon => { icon.className = volumeIconClass(); });
 }
@@ -187,11 +127,6 @@ function volumeIconClass() {
     return `${icon} volume-icon`;
 }
 
-// Volume DOM helpers — build and wire the slider UI
-/**
- * Return a volume slider widget element initialized to the current global volume.
- * The label and slider both reflect `state.globalVolume` at call time.
- */
 function createVolumeControlElement() {
     const volumePercentage = Math.round(state.globalVolume * 100);
 
@@ -216,22 +151,10 @@ function createVolumeControlElement() {
     return container;
 }
 
-/**
- * Bind the volume input listener on every current `.volume-slider`. Safe to call
- * again after sliders are re-rendered.
- *
- * No remove-first bookkeeping: `handleVolumeChange` is one module-level function,
- * so every call passes the SAME reference, and `addEventListener` with an identical
- * (type, callback, capture) triple on the same target is a no-op per spec. The
- * tracking array this used to keep could therefore never prevent a duplicate that
- * could happen.
- */
 function attachVolumeListeners() {
     document.querySelectorAll('.volume-slider')
         .forEach(slider => slider.addEventListener('input', handleVolumeChange));
 }
-
-// ===== Exports =====
 
 export {
     stopCurrentAudio,

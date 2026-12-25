@@ -1,10 +1,3 @@
-/* ==========================================================================
-   RESEARCH TRACKER — LIST
-   Filter bar, source groups, ship rows, toggles
-   ========================================================================== */
-
-/* --- Filter bar --- */
-
 .rt-filters {
   display: flex;
   flex-wrap: wrap;
@@ -31,7 +24,6 @@
   font-size: 0.7rem;
 }
 
-/* Shared chip sizing so rarity and status rows feel uniform. */
 .rt-rarity-btn,
 .rt-status-btn {
   display: inline-flex;
@@ -61,13 +53,10 @@
 .rt-rarity-btn:active,
 .rt-status-btn:active { transform: translateY(1px); }
 
-/* Inactive chips are faded so "active = included in filter" reads clearly. */
 .rt-rarity-btn:not(.active),
 .rt-status-btn:not(.active) {
   opacity: 0.55;
 }
-
-/* --- Rarity chips: active state uses the rarity color --- */
 
 .rt-rarity-btn.active {
   color: #fff;
@@ -96,8 +85,6 @@
   color: var(--rarity-n-text);
 }
 
-/* --- Status chips: semantic active colors --- */
-
 .rt-status-btn.active {
   color: #fff;
   border-color: transparent;
@@ -112,8 +99,6 @@
   background: var(--warning-color);
   color: #3a2400;
 }
-
-/* --- Source groups --- */
 
 .rt-source-groups {
   display: flex;
@@ -203,20 +188,10 @@
   display: block;
 }
 
-/* auto-fill + minmax gives us 2 columns only when each card has enough room
- * (≥ 360 px) to fit icon + name + badges + toggles + pts comfortably. At mid-range
- * viewport widths the grid falls back to 1 column automatically, so the cramped
- * "between desktop 2-col and mobile 1-col" state disappears without a breakpoint. */
 .rt-ship-grid {
   --grid-min: 360px;
   --grid-gap: var(--spacing-xs) var(--spacing-sm);
 }
-
-/* --- Ship row ---
- * Grid: [icon] [main column] [toggles] [pts]
- * Main column is a flex stack: header line (name + type icon + rarity badge)
- * and an optional second line with the drop location for map/archive ships.
- */
 
 .rt-ship-row {
   display: grid;
@@ -284,11 +259,6 @@
   flex-shrink: 0;
 }
 
-/* Rarity badge — every rarity now uses a gradient background like UR did before,
- * so the badges read as a unified set instead of UR being the only colorful one.
- * SSR-N gradients are defined locally because theme.css only ships --rarity-ur-bg.
- * Height is fixed to 18px so the badge sits flush with the name text and stays
- * shorter than the 22px type icon (matches the row's vertical rhythm). */
 .rt-row-rarity {
   display: inline-flex;
   align-items: center;
@@ -336,8 +306,6 @@
   color: var(--rarity-n-text, #37474f);
 }
 
-/* --- Drop location label (map or war archive) --- */
-
 .rt-row-location {
   display: inline-flex;
   align-items: center;
@@ -374,16 +342,6 @@
 .rt-row-location-shop .rt-row-location-icon {
   color: var(--accent-green, var(--success-color));
 }
-
-/* --- Toggles ---
- * Each toggle has a distinct semantic color when checked so "checked/unchecked"
- * reads at a glance in both themes:
- *   입수 (obtained)  → success green
- *   120  (max level) → info blue
- *   풀돌 (max LB)    → warning gold
- * Unchecked state is a clean flat outline, not grayscale, so light mode still
- * has clear contrast against the card background.
- */
 
 .rt-row-toggles {
   display: inline-flex;
@@ -428,14 +386,12 @@
 
 .rt-toggle input:active + span { transform: translateY(1px); }
 
-/* Generic checked fallback (should be overridden by the per-type rules below). */
 .rt-toggle input:checked + span {
   background: var(--primary-color);
   border-color: var(--primary-color);
   color: #fff;
 }
 
-/* 입수 (obtained) — success green */
 .rt-toggle-get input:checked + span {
   background: var(--success-color);
   border-color: var(--success-color);
@@ -444,7 +400,6 @@
               0 2px 4px var(--overlay-lighter, rgba(0,0,0,0.12));
 }
 
-/* 120 (max level) — info blue */
 .rt-toggle-level input:checked + span {
   background: var(--info-color);
   border-color: var(--info-color);
@@ -453,7 +408,6 @@
               0 2px 4px var(--overlay-lighter, rgba(0,0,0,0.12));
 }
 
-/* 풀돌 (max limit break) — warning gold */
 .rt-toggle-upgrade input:checked + span {
   background: var(--warning-color);
   border-color: var(--warning-color);
@@ -461,8 +415,6 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--warning-color) 25%, transparent),
               0 2px 4px var(--overlay-lighter, rgba(0,0,0,0.12));
 }
-
-/* --- Ship row point display (current / total) --- */
 
 .rt-row-pts {
   display: inline-flex;
@@ -496,8 +448,6 @@
   color: var(--success-color);
 }
 
-/* --- Manual (pinned) group accent --- */
-
 .rt-group-manual .rt-group-header {
   border-left: 3px solid var(--success-color);
 }
@@ -523,7 +473,6 @@
   color: #fff;
 }
 
-/* Widen the ship-row grid template for rows inside the manual group to fit the ✕ button */
 .rt-group-manual .rt-ship-row {
   grid-template-columns: 32px minmax(0, 1fr) auto auto auto;
 }

@@ -1,42 +1,30 @@
-/**
- * dorm.grid.js
- * Isometric canvas grid renderer and interaction handler for the dorm simulator.
- * Manages camera (pan/zoom), furniture placement/drag/rotation/deletion,
- * sprite loading, and all canvas drawing for the 12×12 isometric grid.
- * Part of the dorm module group (viewer + data + grid + panel).
- */
 import { getFurniture, getFurnitureSpriteUrl } from './dorm.data.js';
 
 let state;
 let canvas, ctx;
 
-// ===== Constants =====
 const GRID_SIZE = 12;
-const TILE_W = 48;  // Isometric tile width
-const TILE_H = 24;  // Isometric tile height (2:1 ratio)
+const TILE_W = 48;
+const TILE_H = 24;
 
-// ===== Camera =====
 const camera = { x: 0, y: 0, zoom: 1 };
 const ZOOM_MIN = 0.4;
 const ZOOM_MAX = 2.5;
 const ZOOM_STEP = 0.1;
 
-// ===== Interaction State =====
-let hoverCell = null;       // {x, y} grid cell under cursor
-let dragFurnitureId = null;  // Furniture ID being dragged from panel
-let dragRotated = false;     // Rotation state of drag ghost
+let hoverCell = null;
+let dragFurnitureId = null;
+let dragRotated = false;
 let isPanning = false;
 let panStart = { x: 0, y: 0 };
-let dragPlacedItem = null;   // Placed item being repositioned
-let dragPlacedOffset = null; // Offset from item origin to grab point
-let pendingDrag = null;      // Click on placed item, becomes drag on mouse move
+let dragPlacedItem = null;
+let dragPlacedOffset = null;
+let pendingDrag = null;
 
-// ===== Sprite Cache =====
 const SPRITE_CACHE_LIMIT = 160;
 const spriteCache = new Map();
 const spriteLoading = new Set();
 
-// ===== Colors =====
 const COLORS = {
     gridLine: 'rgba(120, 140, 180, 0.3)',
     gridBorder: 'rgba(120, 140, 180, 0.6)',
@@ -51,17 +39,10 @@ const COLORS = {
     placeholderText: 'rgba(200, 210, 230, 0.8)',
 };
 
-/** Receive the shared state reference from dorm.viewer.js. */
 export function setup(stateRef) {
     state = stateRef;
 }
 
-// ===== Public API =====
-
-/**
- * Initialize the canvas grid: size it, center the camera, bind all events,
- * and start the animation loop.
- */
 export function init(canvasElement) {
     canvas = canvasElement;
     ctx = canvas.getContext('2d');
@@ -69,8 +50,6 @@ export function init(canvasElement) {
     centerCamera();
     bindEvents();
     rafId = requestAnimationFrame(renderLoop);
-    // Pause the continuous render loop while the tab is hidden — the canvas
-    // isn't visible and the loop would otherwise burn CPU/GPU in the background.
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             if (rafId !== null) cancelAnimationFrame(rafId);
@@ -81,17 +60,12 @@ export function init(canvasElement) {
     });
 }
 
-// Drag-from-panel and click-to-place enter/exit the same internal state,
-// but are exposed as two separate pairs for caller clarity.
-
-/** Begin drag-from-panel placement mode for the given furniture ID. */
 export function startDrag(furnitureId) {
     dragFurnitureId = furnitureId;
     dragRotated = false;
     canvas.parentElement.classList.add('place-ready');
 }
 
-/** Cancel an in-progress drag-from-panel, resetting all drag state. */
 export function cancelDrag() {
     if (dragPlacedItem) releasePlacedItem(false);
     dragFurnitureId = null;
@@ -99,7 +73,6 @@ export function cancelDrag() {
     canvas.parentElement.classList.remove('drag-active');
 }
 
-/** Let go of a grabbed item: on the hovered cell when `drop` and it fits, else where it was. */
 function releasePlacedItem(drop) {
     const { idx } = dragPlacedItem;
     const item = state.grid.placed[idx];
@@ -119,23 +92,17 @@ function releasePlacedItem(drop) {
     updateToolbarState();
 }
 
-/** Begin click-to-place mode (touch/mobile fallback for drag). */
 export function startPlacementMode(furnitureId) {
     dragFurnitureId = furnitureId;
     dragRotated = false;
     canvas.parentElement.classList.add('place-ready');
 }
 
-/** Cancel click-to-place mode. */
 export function cancelPlacementMode() {
     dragFurnitureId = null;
     canvas.parentElement.classList.remove('place-ready');
 }
 
-/**
- * Rotate the item being placed or dragged; with none, the selected placed item
- * (reverted if the rotated position would be invalid).
- */
 export function rotateSelected() {
     if (dragFurnitureId !== null) {
         if (getFurniture(dragFurnitureId)?.canRotate) dragRotated = !dragRotated;
@@ -144,7 +111,6 @@ export function rotateSelected() {
         if (!item) return;
         const furniture = getFurniture(item.furnitureId);
         if (!furniture || !furniture.canRotate) return;
-        // Remove occupancy BEFORE flipping (so we clear the correct cells)
         removeFromOccupancy(item);
         item.rotated = !item.rotated;
         const size = getPlacedSize(item);
@@ -152,7 +118,6 @@ export function rotateSelected() {
             !hasOverlap(item.x, item.y, size[0], size[1], state.selected)) {
             addToOccupancy(item, state.selected);
         } else {
-            // Revert rotation if invalid
             item.rotated = !item.rotated;
             addToOccupancy(item, state.selected);
         }
@@ -160,7 +125,6 @@ export function rotateSelected() {
     }
 }
 
-/** Remove the currently selected placed item and clear its occupancy cells. */
 export function deleteSelected() {
     if (state.selected === null) return;
     const item = state.grid.placed[state.selected];
@@ -171,7 +135,6 @@ export function deleteSelected() {
     updateToolbarState();
 }
 
-/** Remove all placed furniture and reset the occupancy grid. */
 export function clearAll() {
     state.grid.placed = [];
     state.grid.cells = createEmptyGrid();
@@ -180,7 +143,6 @@ export function clearAll() {
     updateToolbarState();
 }
 
-/** Sum the comfort value of all placed furniture items. */
 function getComfort() {
     let total = 0;
     for (const item of state.grid.placed) {
@@ -190,8 +152,6 @@ function getComfort() {
     }
     return total;
 }
-
-// ===== Coordinate Transforms =====
 
 function gridToScreen(gx, gy) {
     const sx = (gx - gy) * (TILE_W / 2) * camera.zoom + camera.x;
@@ -207,9 +167,6 @@ function screenToGrid(sx, sy) {
     return { x: Math.floor(gx), y: Math.floor(gy) };
 }
 
-// ===== Grid State =====
-
-/** Return a fresh GRID_SIZE×GRID_SIZE 2D array of nulls (no occupancy). */
 export function createEmptyGrid() {
     const cells = [];
     for (let x = 0; x < GRID_SIZE; x++) {
@@ -242,7 +199,6 @@ function isFloorType(type) {
 function isWallValid(belong, gx, gy, w, h) {
     if (belong === 1) return true; // Floor furniture — no wall restriction
     if (belong === 2) {
-        // Wall furniture — at least one edge must touch grid boundary
         return gx === 0 || gy === 0 || gx + w >= GRID_SIZE || gy + h >= GRID_SIZE;
     }
     if (belong === 3) return gy === 0; // Left wall
@@ -250,11 +206,6 @@ function isWallValid(belong, gx, gy, w, h) {
     return true;
 }
 
-/**
- * Check whether furnitureId can be placed at (gx, gy) with given rotation.
- * Returns false if out of bounds, violates wall rules, or overlaps another item
- * (excluding excludeIdx so a dragged item doesn't block its own prior position).
- */
 function canPlace(furnitureId, gx, gy, rotated, excludeIdx) {
     const furniture = getFurniture(furnitureId);
     if (!furniture) return false;
@@ -263,8 +214,7 @@ function canPlace(furnitureId, gx, gy, rotated, excludeIdx) {
     const [w, h] = rotated ? [baseH, baseW] : [baseW, baseH];
     if (!isInBounds(gx, gy, w, h)) return false;
     if (!isWallValid(furniture.belong, gx, gy, w, h)) return false;
-    // Floor types don't block placement
-    if (isFloorType(furniture.type)) return true; // floor/wallpaper can stack freely
+    if (isFloorType(furniture.type)) return true;
     return !hasOverlap(gx, gy, w, h, excludeIdx !== undefined ? excludeIdx : -1);
 }
 
@@ -297,7 +247,6 @@ function removeFromOccupancy(item) {
 function getPlacedSize(item) {
     const furniture = getFurniture(item.furnitureId);
     if (!furniture) return [1, 1];
-    // Game size is [depth, width] — swap to [gridX, gridY] for our coordinate system
     const [w, h] = [furniture.size[1], furniture.size[0]];
     return item.rotated ? [h, w] : [w, h];
 }
@@ -313,13 +262,6 @@ function placeFurnitureAt(furnitureId, gx, gy, rotated) {
     return true;
 }
 
-// ===== Sprite Loading =====
-
-/**
- * Return a cached sprite Image for the given picture key, or null if it's
- * still loading. Kicks off the background fetch on the first call per key;
- * stores null in the cache on error so repeat calls don't retry endlessly.
- */
 function getSprite(picture) {
     if (!picture) return null;
     if (spriteCache.has(picture)) return touchSpriteCache(picture);
@@ -333,7 +275,7 @@ function getSprite(picture) {
         spriteLoading.delete(picture);
     };
     img.onerror = () => {
-        cacheSprite(picture, null); // Mark as missing
+        cacheSprite(picture, null);
         spriteLoading.delete(picture);
     };
     return null;
@@ -380,8 +322,6 @@ function addSpritePicture(pictures, furnitureId) {
     if (furniture?.picture) pictures.add(furniture.picture);
 }
 
-// ===== Rendering =====
-
 let rafId = null;
 
 function renderLoop() {
@@ -419,9 +359,7 @@ function drawGrid() {
     ctx.strokeStyle = COLORS.gridLine;
     ctx.lineWidth = 0.5;
 
-    // Draw diamond grid
     for (let i = 0; i <= GRID_SIZE; i++) {
-        // Lines parallel to x-axis
         const startX = gridToScreen(i, 0);
         const endX = gridToScreen(i, GRID_SIZE);
         ctx.beginPath();
@@ -429,7 +367,6 @@ function drawGrid() {
         ctx.lineTo(endX.x, endX.y);
         ctx.stroke();
 
-        // Lines parallel to y-axis
         const startY = gridToScreen(0, i);
         const endY = gridToScreen(GRID_SIZE, i);
         ctx.beginPath();
@@ -438,7 +375,6 @@ function drawGrid() {
         ctx.stroke();
     }
 
-    // Draw border
     ctx.strokeStyle = COLORS.gridBorder;
     ctx.lineWidth = 1.5;
     const tl = gridToScreen(0, 0);
@@ -503,7 +439,6 @@ function drawAreaDiamond(gx, gy, w, h, fillColor, strokeColor) {
 }
 
 function drawPlacedFurniture() {
-    // Sort by depth (y + x for isometric ordering)
     const sorted = state.grid.placed
         .map((item, idx) => item ? { ...item, idx } : null)
         .filter(Boolean)
@@ -524,12 +459,6 @@ function drawPlacedFurniture() {
     }
 }
 
-/**
- * Draw a furniture sprite scaled to fit its isometric diamond footprint.
- * The sprite is centered horizontally on the diamond and bottom-aligned,
- * with the furniture's pixel offset applied afterwards. Rotation is simulated
- * by mirroring the sprite horizontally around the diamond center.
- */
 function drawFurnitureSprite(item, furniture, sprite, w, h) {
     const top = gridToScreen(item.x, item.y);
     const right = gridToScreen(item.x + w, item.y);
@@ -568,7 +497,6 @@ function drawFurnitureSprite(item, furniture, sprite, w, h) {
 function drawFurniturePlaceholder(item, furniture, w, h) {
     drawAreaDiamond(item.x, item.y, w, h, COLORS.placeholderFill, COLORS.placeholderStroke);
 
-    // Draw name text
     const center = gridToScreen(item.x + w / 2, item.y + h / 2);
     ctx.fillStyle = COLORS.placeholderText;
     ctx.font = `${11 * camera.zoom}px sans-serif`;
@@ -592,7 +520,6 @@ function drawDragGhost() {
 
     drawAreaDiamond(hoverCell.x, hoverCell.y, w, h, color, null);
 
-    // Also draw sprite ghost if available
     const sprite = getSprite(furniture.picture);
     if (sprite) {
         ctx.globalAlpha = 0.6;
@@ -620,8 +547,6 @@ function drawHoverHighlight() {
     drawCellDiamond(hoverCell.x, hoverCell.y, COLORS.hover);
 }
 
-// ===== Hit Testing =====
-
 function findPlacedItemAt(gx, gy) {
     for (let i = state.grid.placed.length - 1; i >= 0; i--) {
         const item = state.grid.placed[i];
@@ -634,8 +559,6 @@ function findPlacedItemAt(gx, gy) {
     return -1;
 }
 
-// ===== Event Handling =====
-
 function bindEvents() {
     canvas.addEventListener('mousemove', handleMouseMove);
     canvas.addEventListener('mousedown', handleMouseDown);
@@ -644,7 +567,6 @@ function bindEvents() {
     canvas.addEventListener('wheel', handleWheel, { passive: false });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // Drag-and-drop from panel
     const container = canvas.parentElement;
     container.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -654,16 +576,13 @@ function bindEvents() {
     });
     container.addEventListener('drop', handleDrop);
 
-    // Keyboard
     document.addEventListener('keydown', handleKeyDown);
 
-    // Resize
     window.addEventListener('resize', () => {
         resizeCanvas();
         centerCamera();
     });
 
-    // Zoom buttons
     state.elements.btnZoomIn?.addEventListener('click', () => {
         const rect = canvas.getBoundingClientRect();
         zoomAt(rect.width / 2, rect.height / 2, ZOOM_STEP);
@@ -689,7 +608,6 @@ function handleMouseMove(e) {
         return;
     }
 
-    // Activate pending drag on first move
     if (pendingDrag && !dragPlacedItem) {
         const item = pendingDrag.item;
         dragPlacedItem = { ...item, idx: pendingDrag.idx };
@@ -712,11 +630,6 @@ function handleMouseMove(e) {
     hoverCell = screenToGrid(pos.x, pos.y);
 }
 
-/**
- * Handle left-click (place / select) and right/middle-click (start pan).
- * Left-click while in placement mode places furniture; otherwise hits-tests
- * placed items and queues a pending drag that only activates on mousemove.
- */
 function handleMouseDown(e) {
     const pos = getMousePos(e);
     const grid = screenToGrid(pos.x, pos.y);
@@ -736,13 +649,11 @@ function handleMouseDown(e) {
         return;
     }
 
-    // Hit-test placed furniture; if found, queue a drag that activates on mousemove.
     const idx = findPlacedItemAt(grid.x, grid.y);
     if (idx >= 0) {
         state.selected = idx;
         updateToolbarState();
 
-        // Prepare for potential drag (only activates on mouse move)
         const item = state.grid.placed[idx];
         pendingDrag = { idx, item, grabOffset: { x: grid.x - item.x, y: grid.y - item.y } };
         return;
@@ -760,7 +671,6 @@ function handleMouseUp(e) {
     }
 
     if (pendingDrag) {
-        // Click only — no drag happened, just clear pending.
         pendingDrag = null;
         return;
     }
@@ -828,8 +738,6 @@ function zoomAt(sx, sy, delta) {
     camera.x = sx - (sx - camera.x) * scale;
     camera.y = sy - (sy - camera.y) * scale;
 }
-
-// ===== Stats =====
 
 function updateStats() {
     const comfort = getComfort();

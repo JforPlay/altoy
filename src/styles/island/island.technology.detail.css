@@ -1,17 +1,7 @@
-/* =============================================================================
-   island.technology.detail.css
-   Part of the island.technology style split (formerly island.technology.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   7. TECH DETAIL PANEL
-   ========================================================================== */
-
 .tech-detail-content {
     padding: 1.5rem;
 }
 
-/* Detail Header */
 .tech-detail-header {
     display: flex;
     align-items: center;
@@ -46,10 +36,6 @@
     gap: 0.5rem;
 }
 
-/* `.tech-category-badge` = `.badge` + inline category color (exception).
-   `.tech-level-badge` = `.badge.badge--neutral` (CSS unification Wave 1). */
-
-/* Description */
 .tech-description {
     font-size: 0.9375rem;
     color: var(--island-text-secondary);
@@ -57,7 +43,6 @@
     margin: 0;
 }
 
-/* Requirements */
 .no-requirements {
     font-size: 0.875rem;
     color: var(--island-text-tertiary);
@@ -125,20 +110,16 @@
     font-weight: 500;
 }
 
-/* Requirement category: `.badge` + inline category color (exception);
-   keeps only its currentColor outline. */
 .requirement-category-badge {
     border: 1px solid currentColor;
 }
 
-/* Requirement quest: `.badge` + brand-green color exception. */
 .requirement-quest-badge {
     background-color: rgba(67, 181, 129, 0.15);
     color: var(--accent-green);
     border: 1px solid var(--accent-green);
 }
 
-/* Formula Stats */
 .formula-stats {
     display: flex;
     flex-direction: column;
@@ -178,7 +159,6 @@
     color: var(--island-text-primary);
 }
 
-/* Formula Costs */
 .formula-costs {
     margin-top: 1rem;
     padding-top: 1rem;
@@ -239,7 +219,6 @@
     font-weight: 500;
 }
 
-/* Completion Tips */
 .completion-tips {
     padding: 1rem;
     background: var(--island-success-soft);

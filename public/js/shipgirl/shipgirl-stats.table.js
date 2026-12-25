@@ -1,28 +1,16 @@
 'use strict';
 
-/**
- * shipgirl-stats.table.js
- * Sortable, paginated ranking tables for the ship info and skin info tabs.
- * Renders column headers (with click-to-sort), per-page rows with ship icons,
- * rarity chips, and stat/skin count cells, plus a page-number pagination strip.
- */
-
 import { createImgElement, IMG_FALLBACKS, shipIconUrl } from '../utils.js';
 import {
     getNationalityName,
     getShipTypeName,
 } from './shipgirl-stats.data.js';
 
-// ===== Constants =====
-
 const ROWS_PER_PAGE = 50;
 
 // Inverted (rarest=highest) for descending table sort; not utils.RARITY_ORDER.
 const RARITY_ORDER = { UR: 5, SSR: 4, SR: 3, R: 2, N: 1 };
 
-// ===== Column Definitions =====
-
-/** @type {Array<{key: string, label: string, sortKey?: string, className?: string, sortable?: boolean, isStat?: boolean, hidden?: boolean}>} */
 const SHIP_COLUMNS = [
     { key: 'compare', label: '', className: 'col-compare', sortable: false },
     { key: 'icon', label: '', sortable: false },
@@ -43,7 +31,6 @@ const SHIP_COLUMNS = [
     { key: 'asw', label: '대잠', sortKey: 'asw', isStat: true, hidden: true },
 ];
 
-/** @type {Array<{key: string, label: string, sortKey?: string, className?: string, sortable?: boolean}>} */
 const SKIN_COLUMNS = [
     { key: 'compare', label: '', className: 'col-compare', sortable: false },
     { key: 'icon', label: '', sortable: false },
@@ -60,8 +47,6 @@ const SKIN_COLUMNS = [
     { key: 'daysSinceLast', label: '경과일', sortKey: 'skin.daysSinceLast' },
 ];
 
-// ===== State =====
-
 let state;
 
 export function setup(stateRef) {
@@ -73,16 +58,6 @@ export function setup(stateRef) {
     state.shipExpanded = false;
 }
 
-// ===== Cell Builders =====
-
-/**
- * Render the 등급 cell: the effective rarity (개조-bumped when the toggle is on)
- * plus a PR/DR marker for research ships. The two are separate badges because
- * PR/DR refines a rarity rather than replacing it — a PR ship is still SSR.
- *
- * @param {HTMLElement} td
- * @param {Object} entry - shipStats entry
- */
 function appendRarityCell(td, entry) {
     const rarity = entry.rarity ?? '';
     const span = document.createElement('span');
@@ -118,14 +93,12 @@ function appendIconCell(td, entry) {
     }));
 }
 
-/** A number, greyed out at zero (`zero` is what the cell then shows). */
 function fillNumberCell(td, value, zero = 0) {
     td.classList.add('stat-cell');
     td.classList.toggle('stat-zero', value === 0);
     td.textContent = value === 0 ? zero : value;
 }
 
-/** Column key → cell writer; a key without one is a plain stat (ship table) or skin count (skin table). */
 const CELLS = {
     compare: appendCompareCell,
     icon: appendIconCell,
@@ -143,8 +116,6 @@ const CELLS = {
         td.textContent = (days != null && days !== '' && days !== -1) ? `${days}일` : '-';
     },
 };
-
-// ===== Sort Helpers =====
 
 function getSortValue(entry, sortKey) {
     if (sortKey === 'name') return entry.ship.name;
@@ -181,8 +152,6 @@ function sortData(data, sortConfig) {
         return multiplier * (va - vb);
     });
 }
-
-// ===== Table Head =====
 
 function renderTableHead(kind, columns, sortConfig) {
     const thead = document.getElementById(`${kind}TableHead`);
@@ -227,8 +196,6 @@ function renderTableHead(kind, columns, sortConfig) {
     thead.innerHTML = '';
     thead.appendChild(tr);
 }
-
-// ===== Pagination =====
 
 function renderPagination(kind, currentPage, totalPages) {
     const container = document.getElementById(`${kind}Pagination`);
@@ -304,17 +271,11 @@ function getPageNumbers(current, total) {
     return result;
 }
 
-// ===== Tables =====
-
 const COLUMNS = { ship: SHIP_COLUMNS, skin: SKIN_COLUMNS };
 
 export const renderShipTable = () => renderTable('ship');
 export const renderSkinTable = () => renderTable('skin');
 
-/**
- * Render the ship-info ('ship') or skin-info ('skin') ranking table for its current page
- * and sort state: thead with sort indicators, one page of rows, pagination strip.
- */
 function renderTable(kind) {
     const source = state.filteredShipStats || state.shipStats;
     if (!source) return;

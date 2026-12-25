@@ -1,12 +1,3 @@
-/* =============================================================================
-   global.navbar.css
-   Part of the global style split (formerly global.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   2. NAVBAR - GENERAL STYLES
-   ========================================================================== */
-
 .navbar {
   position: sticky;
   top: 0;
@@ -31,10 +22,6 @@
   margin: 0 auto;
   gap: 1.5rem;
 }
-
-/* ==========================================================================
-   3. NAVBAR - LOGO & MENU ITEMS
-   ========================================================================== */
 
 .nav-logo {
   color: #ffffff;
@@ -70,15 +57,9 @@
   border-color: var(--highlight-strong);
 }
 
-/* Reserve the icon box. Material Symbols are ligature fonts, so before the font
-   loads each icon renders as its literal word ("light_mode", "search", "menu")
-   at fallback-font width — which wrapped .nav-menu to two rows and then snapped
-   back on font swap. That was the site-wide CLS source (measured 2026-08-25:
-   nav 59px -> 39px on every page). `font-display` does not help — invisible
-   fallback text still takes the fallback width.
-   Scoped to .navbar on purpose: `overflow: hidden` moves an inline-block's
-   baseline to its bottom margin edge, so the same rule applied site-wide would
-   nudge icon/text alignment in every component that uses these icons inline. */
+/* Reserve the icon box: until the font loads an icon renders as its literal word ("light_mode") and wraps
+   .nav-menu to two rows. Scoped to .navbar because `overflow: hidden` moves an inline-block's baseline and
+   would shift inline icons elsewhere. */
 .navbar .material-symbols-outlined {
   display: inline-block;
   width: 1em;
@@ -112,7 +93,6 @@
   position: relative;
 }
 
-/* Direct top-level nav link (NAV_STRUCTURE { label, key } entries — no dropdown) */
 .nav-links-direct {
   display: flex;
   align-items: center;
@@ -128,22 +108,12 @@
   color: #ffffff;
 }
 
-/* ==========================================================================
-   4. NAVBAR - MEGA MENU
-   ========================================================================== */
-
 .mega-dropdown {
   position: static;
 }
 
-/* `pointer-events: none` is what makes the CLOSED panel inert, and it is not
-   optional. `visibility` is in the transition list, and visibility interpolates
-   DISCRETELY — every intermediate value of the 0.2s fade-out computes to
-   `visible`. `opacity: 0` does not remove an element from hit-testing, so for a
-   full 200ms after the pointer leaves, an invisible 336px-tall slab spanning the
-   whole page width (this box is `left: 0; right: 0` against .navbar, because
-   .mega-dropdown is position: static) stayed clickable under the navbar. Brush it
-   on the way back and :hover re-matched, so the menu re-expanded on its own. */
+/* `pointer-events: none` keeps the closed panel inert: `visibility` transitions discretely, so during the
+   0.2s fade-out the invisible full-width panel would still take the mouse and :hover would reopen it. */
 .mega-menu {
   position: absolute;
   left: 0;
@@ -159,9 +129,6 @@
   border-top: 2px solid #404040;
 }
 
-/* Desktop only hover behavior
-   On desktop (>768px): Mega menus open on hover
-   On mobile (≤768px): Mega menus become accordions (click to toggle) */
 @media screen and (min-width: 769px) {
   .mega-dropdown:hover .mega-menu {
     opacity: 1;
@@ -170,22 +137,9 @@
     transform: translateY(0);
   }
 
-  /* The hover BRIDGE, and the reason the rule above cannot ship alone.
-     .mega-dropdown's box is exactly the link's box, while the open panel starts
-     lower — at least .navbar's own padding, which belongs to no hoverable element.
-     Until now the cursor only crossed it because the fading panel was still
-     catching the mouse; making the panel inert without this leaves the menu
-     unreachable for anyone who crosses the gap slowly. .nav-links is already
-     position: relative, so this costs no layout.
-     The gap is NOT a constant. A short label beside a wrapped one ends well above
-     the panel (measured 2026-10-11: up to 31px at 769-1000px on default pages,
-     71px on the homepage at ~790px, where labels squeeze to one glyph per line),
-     and the homepage's hover lift + border widen it further — the old fixed 10px
-     bridge left a dead strip on the homepage at EVERY width. So it exists only
-     while hovered and is sized past the worst case: the panel is open whenever it
-     is and, coming later in tree order, paints over the overhang (hit-tested:
-     every overlapping px lands on the panel; the shortest panel is 352px), so the
-     excess never reaches page content. */
+  /* Hover bridge: the panel starts below the link's box, and without this the menu closes while the pointer
+     crosses the gap. The gap varies with label wrapping, so the height is past the worst case; the open panel
+     paints over the overhang. */
   .mega-dropdown:hover > .nav-links::before {
     content: '';
     position: absolute;
@@ -265,7 +219,6 @@
   font-weight: 400;
 }
 
-/* Arrow indicator for mega menu dropdown */
 .mega-dropdown > .nav-links::after {
   content: "";
   display: inline-block;
@@ -279,11 +232,6 @@
   transition: transform 0.2s ease;
 }
 
-/* ==========================================================================
-   5. THEME (LIGHT & DARK)
-   ========================================================================== */
-
-/* Light Theme */
 .navbar.navbar-light {
   background: linear-gradient(135deg, var(--card-bg) 0%, var(--section-bg) 100%);
   box-shadow: 0 2px 12px var(--overlay-06);
@@ -349,10 +297,6 @@
   color: var(--text-primary);
 }
 
-/* Theme Toggle Button
-   Switches between light and dark mode
-   Theme preference is saved to localStorage via global.script.js */
-
 .theme-toggle {
   background: var(--highlight-subtle);
   border: 1px solid var(--highlight-soft);
@@ -384,7 +328,6 @@
   background: var(--overlay-lighter);
 }
 
-/* Theme Icon Visibility */
 .theme-icon-hidden {
   display: none;
 }
@@ -405,13 +348,6 @@ body.dark-mode .theme-icon-moon {
   display: block;
 }
 
-/* ==========================================================================
-   6. MOBILE & RESPONSIVE STYLES
-   ========================================================================== */
-
-/* Hamburger Menu Icon (visible on mobile ≤768px)
-   Toggles navigation menu visibility
-   Animated rotation when active (90deg) */
 .menu-icon {
   display: none;
   cursor: pointer;
@@ -430,12 +366,6 @@ body.dark-mode .theme-icon-moon {
   transform: rotate(90deg);
 }
 
-/* Mobile Responsive Styles (≤768px)
-   Key behaviors:
-   - Navbar uses flexbox with flex-wrap to stack menu below
-   - Hamburger icon appears (order: logo → theme → hamburger → menu)
-   - Mega menus become accordions (click to expand/collapse)
-   - Navigation menu uses max-height transition for smooth animation */
 @media screen and (max-width: 768px) {
   .navbar {
     padding: 0.75rem 1rem;
@@ -500,17 +430,12 @@ body.dark-mode .theme-icon-moon {
     border-radius: 0;
   }
 
-  /* Mobile mega menu becomes an accordion */
   .mega-dropdown {
     position: relative;
   }
 
-  /* max-height, not just the inherited opacity/visibility: `position: static`
-     puts the panel back in FLOW, and `visibility: hidden` hides a box without
-     reclaiming its space. So every closed dropdown still reserved its full panel
-     height and the open menu read as one label followed by a screen of nothing.
-     mainpage.responsive.css carried this rule privately, which is why the
-     homepage was the one page that looked right. */
+  /* `position: static` puts the closed panel back in flow and `visibility: hidden` does not reclaim its
+     space, so max-height collapses it. */
   .mega-menu {
     position: static;
     width: 100%;
@@ -528,8 +453,7 @@ body.dark-mode .theme-icon-moon {
     background: var(--overlay-lightest);
   }
 
-  /* pointer-events must be restored here too — the closed-state rule above is
-     unscoped, so without this the touch accordion opens and its links are dead. */
+  /* The closed-state rule above is unscoped: without pointer-events here the accordion opens with dead links. */
   .mega-dropdown.active .mega-menu {
     opacity: 1;
     visibility: visible;
@@ -571,7 +495,6 @@ body.dark-mode .theme-icon-moon {
     font-size: 0.75rem;
   }
 
-  /* Arrow rotation on mobile */
   .mega-dropdown > .nav-links::after {
     transition: transform 0.2s ease;
   }

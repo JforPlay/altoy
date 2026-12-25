@@ -1,11 +1,6 @@
 /**
- * Tests for public/js/cache.db.js — the IndexedDB JSON cache with
- * DATA_VERSION-gated invalidation.
- *
- * A minimal in-memory IndexedDB fake covers exactly the API surface CacheDB
- * uses (open / get / put / delete / clear / timestamp-index cursor). Each test
- * imports cache.db.js with a unique query string to get a fresh module instance,
- * because the version-gate check (`_ensureCacheVersion`) runs once per module.
+ * Each test imports cache.db.js with a unique query string to get a fresh module instance:
+ * `_ensureCacheVersion` runs once per module.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,11 +11,8 @@ let importCounter = 0;
 const freshCacheDb = () => import(`${CACHE_DB_URL}?t=${++importCounter}`);
 
 /**
- * Install a fake indexedDB + IDBKeyRange. Async completion is modeled with
- * setTimeout(0) so request.onsuccess / tx.oncomplete handlers (assigned
- * synchronously after the call, as CacheDB does) are always in place first.
- * @param {{url: string, data: *, timestamp: number}[]} initialRecords
- * @returns {Map<string, object>} the live backing store, for seeding/asserting
+ * Completion is deferred with setTimeout(0) because CacheDB assigns request.onsuccess / tx.oncomplete after
+ * the call.
  */
 function installFakeIDB(t, initialRecords = []) {
     const records = new Map(initialRecords.map((r) => [r.url, r]));
@@ -83,7 +75,6 @@ function installFakeIDB(t, initialRecords = []) {
     return records;
 }
 
-/** Stub global fetch with a call counter. */
 function installFakeFetch(t, payload = { fromNetwork: true }) {
     const calls = { count: 0 };
     globalThis.fetch = async () => { calls.count++; return { ok: true, json: async () => payload }; };

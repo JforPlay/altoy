@@ -1,13 +1,3 @@
-/**
- * Build the 함순이 관계도 data (public/data/relmap/, git-ignored):
- * - relmap_graph.json    — nodes with baked layout, links, nations, classes, provinces (page boot)
- * - relmap_evidence.json — quotes, partner lists and story refs per link (first selection)
- *
- * Runs in `npm run data:split` after split_story_data.mjs, whose
- * story_actor_index.json it reads. All logic lives in relmap-graph.mjs.
- *
- * Usage: node scripts/split_relmap_data.mjs
- */
 import fs from 'fs';
 import { buildRelmap, classDiff } from './relmap-graph.mjs';
 
@@ -21,7 +11,6 @@ if (!voicelines.some((e) => (e['함대 특수대사'] || []).some((x) => Array.i
 const full = read('public/data/ship_info_data.json');
 const fullList = Array.isArray(full) ? full : Object.values(full);
 const shipTags = Object.fromEntries(fullList.map((s) => [s.gid, s.tag_list || []]));
-// 함대 기술 class names (fleet_tech_ship_class); some carry a trailing space
 const classTable = Object.fromEntries(fullList.filter((s) => s.class_name).map((s) => [s.gid, s.class_name.trim()]));
 
 const { graph, evidence, warnings } = buildRelmap({
@@ -36,7 +25,6 @@ const { graph, evidence, warnings } = buildRelmap({
     aliases: read('src/data/relmap_aliases.json'),
 });
 
-// the last build, for the class-change report (absent on a fresh checkout / CI)
 const prevGraph = fs.existsSync(`${OUT_DIR}/relmap_graph.json`) ? read(`${OUT_DIR}/relmap_graph.json`) : null;
 fs.mkdirSync(OUT_DIR, { recursive: true });
 const write = (name, data) => {

@@ -1,15 +1,8 @@
 /**
- * shipgirl-tracker.status-menu.js
- * One shared anchored status menu for the tracker's 호감작/스작 chips: direct
- * state selection instead of click-to-cycle. Single DOM shell reused across
- * all rows (event delegation scale); ≤480px the same shell renders as a
- * bottom sheet via CSS. Keyboard: Arrows/Home/End roam, Enter/Space select,
- * Escape/outside click/Tab close (Tab lets focus move on naturally, per the
- * ARIA APG menu pattern). Focus return is the CALLER's job — selection
- * re-renders the trigger's cell, so the caller re-queries and refocuses.
+ * Focus return is the caller's job: a selection re-renders the trigger's cell, so the caller re-queries and
+ * refocuses.
  */
 
-/** Pure roving index for menu keyboard nav (node-tested). */
 export function menuNav(current, key, length) {
     if (key === 'ArrowDown') return (current + 1) % length;
     if (key === 'ArrowUp') return (current - 1 + length) % length;
@@ -42,9 +35,7 @@ export function createStatusMenu() {
 
     function onKeydown(e) {
         if (e.key === 'Escape') { e.stopPropagation(); close({ refocus: true }); return; }
-        // ARIA APG menu pattern: Tab closes the menu and lets focus move to the
-        // next element in the page's natural tab sequence — no preventDefault,
-        // no trapping.
+        // ARIA APG menu pattern: Tab closes the menu and focus moves on. No preventDefault, no trapping.
         if (e.key === 'Tab') { close(); return; }
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -89,8 +80,7 @@ export function createStatusMenu() {
         shell.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');
 
-        // Anchor below the trigger, clamped to the viewport (CSS turns the
-        // shell into a bottom sheet ≤480px and overrides these).
+        // At 480px and below the CSS makes the shell a bottom sheet and overrides these.
         const r = trigger.getBoundingClientRect();
         const w = shell.offsetWidth, h = shell.offsetHeight;
         shell.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;

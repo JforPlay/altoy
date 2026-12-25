@@ -1,12 +1,3 @@
-/* =============================================================================
-   island.restaurant.responsive.css
-   Part of the island.restaurant style split (formerly island.restaurant.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   7. RESPONSIVE DESIGN
-   ========================================================================== */
-
 @media (max-width: 1200px) {
     .restaurant-controls {
         grid-template-columns: 1fr;

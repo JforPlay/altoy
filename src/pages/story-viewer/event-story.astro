@@ -1,9 +1,4 @@
 ---
-/**
- * Event Story Archive Viewer
- * Year-sectioned, filterable index of all limited-time event storylines.
- * Reuses the shared StoryViewer engine (event-selection → memory → player).
- */
 import Layout from '../../layouts/Layout.astro';
 import StoryPlayer from '../../components/StoryPlayer.astro';
 import '../../styles/story-viewer/story-viewer.common.vars.css';
@@ -24,7 +19,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div id="event-selection-view">
         <header class="viewer-header">
             <h1 class="header-title">이벤트 스토리 모음</h1>
-            {/* subtype names are the game's own labels (gametip memory_actiivty_*) */}
             <div class="event-subtype-chips" role="group" aria-label="이벤트 유형 필터">
                 <button type="button" class="chip" data-subtype-chip="1" aria-pressed="false">E.X.</button>
                 <button type="button" class="chip" data-subtype-chip="2" aria-pressed="false">S.P.</button>

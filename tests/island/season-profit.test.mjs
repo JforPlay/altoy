@@ -1,4 +1,3 @@
-/** 순수익: gathered ingredients cost their points, and the season calculator reads the 자원 tab's own figures. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

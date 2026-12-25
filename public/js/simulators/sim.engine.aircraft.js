@@ -1,11 +1,3 @@
-/**
- * sim.engine.aircraft.js
- * One carrier plane on the stage (sim.engine.common.js). Mirrors BattleAircraftUnit: it leaves
- * the ship already moving, climbs, and wanders between rows while it flies on. It fires each of
- * its weapons once, when that weapon first sees the enemy.
- * Used by the weapon / cross-fleet / aircraft sims and the equipment skin preview.
- */
-
 import { DATA_FOR_TOY_BASE } from '../utils.js';
 
 const CLIMB_HEIGHT = 10;    // BattleConfig.AircraftHeight
@@ -13,10 +5,8 @@ const CRUISE_HEIGHT = 15;   // BattleAircraftUnit.HEIGHT
 const SQUARE = 2;           // BattleConst.WeaponSearchType
 
 /**
- * Whether a plane's weapon can see an enemy dx ahead and dy to the side (battleweaponunit.lua
- * GetFilteredList). A square search reads `angle` / `axis_angle` as distances ahead / behind and
- * ignores `range`. Unlike the game, a plane still off the enemy's row at half its range fires
- * anyway: on a stage with one enemy it would otherwise often fly past without dropping.
+ * battleweaponunit.lua GetFilteredList. A square search reads `angle` / `axis_angle` as distances ahead /
+ * behind.
  */
 export function weaponSees(weapon, dx, dy) {
     const angle = weapon.angle ?? 360;
@@ -30,17 +20,13 @@ export function weaponSees(weapon, dx, dy) {
 
 export class AircraftEntity {
     /**
-     * @param {object} options
-     * @param {object} options.aircraftData  aircraft_template record, base already merged in
-     * @param {{min,max}} options.rows       rows the plane wanders between
-     * @param {{id, weapon}[]} [options.weapons]  what it carries, for onFireWeapon(id)
-     * @param {number} [options.launchAngle] degrees; slows the plane down until `launchTime` is over
-     * @param {number} [options.launchTime]  seconds before it flies straight and may fire
+     * aircraftData: the aircraft_template record, base already merged in. launchAngle (degrees) slows the
+     * plane down until `launchTime` (seconds) is over; only then may it fire.
      */
     constructor(options) {
         this.engine = options.engine;
         this.aircraftData = options.aircraftData;
-        this.waiting = [...(options.weapons || [])]; // not fired yet
+        this.waiting = [...(options.weapons || [])];
         this.targetX = options.targetX;
         this.targetY = options.targetY;
         this.iconUrl = options.iconUrl;
@@ -60,7 +46,7 @@ export class AircraftEntity {
 
         this.element = null;
         this.shouldRemove = false;
-        this.onFireWeapon = null; // called once per weapon: (weaponId)
+        this.onFireWeapon = null;
 
         this._createElement();
 
@@ -122,7 +108,7 @@ export class AircraftEntity {
         this._rafId = requestAnimationFrame(animate);
     }
 
-    /** Advance by `delta` game ticks (1/30 s). battleaircraftunit.lua Update / UpdateSpeed. */
+    /** `delta` is in game ticks (1/30 s). battleaircraftunit.lua Update / UpdateSpeed. */
     _update(delta) {
         this.age += delta / 30;
         const launched = this.age >= this.launchTime;
@@ -155,7 +141,7 @@ export class AircraftEntity {
         const screenPos = this.engine.bulletEngine.gameToScreen(this.x, this.y);
         const scale = this.engine.bulletEngine.scale;
 
-        const sizeScale = Math.max(0.1, this.altitude / CRUISE_HEIGHT); // grows while it climbs
+        const sizeScale = Math.max(0.1, this.altitude / CRUISE_HEIGHT);
 
         const altitudeOffset = this.altitude * scale;
         const baseSize = this.element.classList.contains('has-icon') ? 40 : 20;
@@ -168,7 +154,6 @@ export class AircraftEntity {
         });
     }
 
-    /** Immediately stop the aircraft: cancel animation frame, remove DOM element. */
     destroy() {
         this.shouldRemove = true;
         if (this._rafId) {

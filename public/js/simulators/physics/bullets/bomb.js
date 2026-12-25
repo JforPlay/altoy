@@ -1,18 +1,7 @@
 /**
- * physics/bullets/bomb.js
- * BombBulletUnit — bullet types 2 (BOMB) and 16. Mirrors the game's
- * BattleBombBulletUnit (battlebombbulletunit.lua) plus the airdrop spawn
- * geometry from the view layer's getHeightAdjust (battlebullet.lua:226-239).
- *
- * An airdrop bomb is aimed at an `explodePos` — a planar {x, y} point the
- * firing pipeline supplies. It spawns above that point (and, with dropOffset,
- * behind it), then falls under gravity onto it. The game's explodePos vertical
- * component is always BombDetonateHeight; this core keeps the vertical
- * implicit (the BOMB_DETONATE_HEIGHT constant).
- *
- * Coordinate model: `position {x, y}` is the horizontal plane, `altitude` the
- * vertical axis. A bomb's horizontal `speed` drifts it toward explodePos while
- * `verticalSpeed` (solved at spawn) carries the descent.
+ * Types 2 (BOMB) and 16: battlebombbulletunit.lua plus the airdrop spawn geometry of getHeightAdjust
+ * (battlebullet.lua:226-239). explodePos is planar {x, y}: its height in the game is always
+ * BombDetonateHeight.
  */
 
 import { BulletUnit } from '../bullet-unit.js';
@@ -24,32 +13,21 @@ const DEG_PER_RAD = 180 / Math.PI;
 export class BombBulletUnit extends BulletUnit {
   constructor(opts = {}) {
     super(opts);
-    // The base defaults gravity to 0; a bomb defaults to BattleConfig.GRAVITY.
     if (opts.gravity == null) this.gravity = GRAVITY;
-    // Mode flag: airdrop (default true for back-compat) repositions the bomb
-    // above explodePos and aims at it; non-airdrop spawns at spawnX/spawnY
-    // (already placed by super) and aims at explodePos only if one is supplied.
     this.airdrop = opts.airdrop ?? true;
-    this.explodePos = opts.explodePos ?? null;            // both modes; null = aim-by-yAngle
+    this.explodePos = opts.explodePos ?? null;
     this.direction = opts.direction ?? 1;                 // host facing (+1 / -1)
     this.offsetY = opts.offsetY ?? AIRCRAFT_HEIGHT;       // drop height; game uses host y
-    this.dropOffset = opts.dropOffset ?? false;           // spawn behind the aim point?
-    this.launchVrtSpeed = opts.launchVrtSpeed ?? null;    // explicit vertical-speed override
+    this.dropOffset = opts.dropOffset ?? false;
+    this.launchVrtSpeed = opts.launchVrtSpeed ?? null;
     this.explodeTime = opts.explodeTime ?? null;          // extra_param.timeToExplode, seconds
     this.barragePriority = !!opts.barragePriority;
     this.barrageLowPriority = !!opts.barrageLowPriority;
     this.fixToRange = !!opts.fixToRange;
-    this.offset = opts.offset ?? { x: 0, y: 0 };          // the shot's barrage offset
+    this.offset = opts.offset ?? { x: 0, y: 0 };
     this.barrageAngle = opts.barrageAngle ?? 0;
   }
 
-  /**
-   * Resolve the spawn geometry, then the vertical speed that brings the bomb down on
-   * explodePos. An airdrop bomb is placed above that point (getHeightAdjust,
-   * battlebullet.lua) and, with dropOffset, behind it; a launched one leaves from
-   * spawnX / spawnY. Without an explodePos it just falls.
-   * Mirrors battlebombbulletunit.lua SetSpawnPosition.
-   */
   SetSpawnPosition() {
     const convertedVelocity = this.velocity * BULLET_SPEED_CONVERT;
     if (this.airdrop) {
@@ -86,11 +64,7 @@ export class BombBulletUnit extends BulletUnit {
     }
   }
 
-  /**
-   * Point the bomb at its landing spot; with barrageLowPriority it keeps the pattern's
-   * own angle. A bomb never steers: the game always gives it doNothing, whatever
-   * acceleration its record carries (battlebombbulletunit.lua InitSpeed).
-   */
+  /** With barrageLowPriority the bomb keeps the pattern's own angle (battlebombbulletunit.lua InitSpeed). */
   InitSpeed() {
     if (this.explodePos && !this.barrageLowPriority) {
       this.yAngle = Math.atan2(
@@ -103,12 +77,8 @@ export class BombBulletUnit extends BulletUnit {
   }
 
   /**
-   * Advance one tick, then apply the bomb detonation rule. The base Update
-   * already sets reachDestFlag from the altitude check; BattleBombBulletUnit.
-   * IsOutRange (battlebombbulletunit.lua:37-51) overrides it — a bomb with a
-   * timeToExplode deadline detonates ONLY on the timer, never on altitude. The
-   * precast `_exist` gate is not modelled (the sim spawns a bomb only once it
-   * exists).
+   * battlebombbulletunit.lua:37-51: a bomb with a timeToExplode deadline detonates only on the timer, never
+   * on altitude.
    */
   Update() {
     super.Update();

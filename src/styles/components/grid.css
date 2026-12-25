@@ -1,34 +1,14 @@
-/* =================================================================
-   RESPONSIVE GRID — canonical auto-fill card/cell grid (CSS unification Wave 2)
-   ---------------------------------------------------------------------
-   Apply `.card-grid` to any container that should lay its children out as a
-   responsive grid of equal-width tracks. The shared repeat() formula lives
-   here once; each consumer supplies only what differs:
-     --grid-min : the track min-width (REQUIRED per consumer; e.g. 200px, 8.75rem,
-                  min(22rem,100%), clamp(80px,10vw,120px) — any valid length).
-     --grid-gap : the gap (OPTIONAL; defaults to --spacing-md = 1rem). Accepts a
-                  single value or a two-value "row col" gap, on --spacing-* tokens
-                  so it auto-follows default/accent/dark spacing.
-
-   Responsive: override --grid-min (and/or --grid-gap) inside the consumer's own
-   @media block — no need to restate grid-template-columns.
-
-   Sparse grids that should STRETCH their items to fill the row use auto-fit via
-   the .card-grid--fit modifier (auto-fill keeps empty phantom tracks; auto-fit
-   collapses them — a behavioral choice kept per consumer, not unified).
-
-   A higher-specificity consumer rule (e.g. `.shipgirl-grid.list-view`) still wins
-   for mode switches; this global component loads before page CSS so a page's own
-   --grid-min and mode overrides both apply.
-
-   Loaded globally via Layout.astro — no per-page import needed.
-   ================================================================= */
+/* .card-grid  auto-fill grid of equal-width tracks
+   .card-grid--fit  auto-fit: the items of a sparse row stretch to fill it
+   --grid-min (200px)  track min-width, any length incl. min() / clamp()
+   --grid-gap (--spacing-md)  one value or "row col"
+   For responsive changes override the hooks in the page's own @media block. */
 .card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--grid-min, 200px), 1fr));
   gap: var(--grid-gap, var(--spacing-md));
-  /* Rows keep their content height. The default (stretch) blows a short result
-     set up to fill a container taller than it, e.g. a full-screen mobile picker. */
+  /* The default (stretch) blows a short result set up to fill a taller container, e.g. a full-screen mobile
+     picker. */
   align-content: start;
 }
 

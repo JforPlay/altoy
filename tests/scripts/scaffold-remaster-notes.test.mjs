@@ -1,8 +1,3 @@
-/**
- * Tests for scripts/scaffold-remaster-notes.mjs: it lays out an empty `[]` slot
- * for every 선택 복각 banner and reward so notes can be typed straight in, and it
- * never loses text already written. main() is CLI-guarded and never runs on import.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scaffoldRemasterNotes, formatRemasterNotes } from '../../scripts/scaffold-remaster-notes.mjs';

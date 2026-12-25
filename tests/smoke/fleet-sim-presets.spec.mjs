@@ -1,21 +1,6 @@
 /**
- * Guards for fleet-sim curated presets (R4). Each assertion locks a claim the
- * release makes by construction:
- *   - the 추천 편성 button is gated on the file: an empty preset file ships no
- *     dead entry point, a populated one reveals it
- *   - a preset row is built from the code, not from what the author typed —
- *     ship names and the fleet count come out of the decode
- *   - 불러오기 IS the share-restore path, so the author's damage target comes
- *     along; a per-boss build whose numbers point elsewhere is worthless
- *   - a multi-fleet preset restores every fleet
- *   - a code that no longer decodes is dropped rather than offered as a load
- *     that would clear the user's fleet
- *   - folded in from the icebox: the save library can rename and overwrite in
- *     place, and both survive a reload
- *
- * Preset payloads are stubbed rather than read from src/data: the shipped file
- * is empty (the user authors it), and pinning the suite to its contents would
- * break the moment they add a row.
+ * Preset payloads are stubbed, not read from src/data: the user authors that file, and pinning the suite to
+ * its contents would break the moment they add a row.
  */
 import { test, expect } from '@playwright/test';
 
@@ -35,7 +20,7 @@ const rows = (page) => page.locator('#preset-list .save-slot-item');
 const tabs = (page) => page.locator('#fleet-tabs [data-action="switch-fleet"]');
 const slot0 = (page) => page.locator('.ship-card[data-slot="0"]');
 
-/** Serve a preset file. Must run before goto — the button is gated at boot. */
+/** Must run before goto: the button is gated at boot. */
 async function stubPresets(page, presets) {
     await page.route('**/data/fleet_sim_presets.json', (route) => route.fulfill({
         status: 200,
@@ -71,7 +56,6 @@ test('presets render from their code, not from what the author typed', async ({ 
     await expect(first.locator('.preset-note')).toHaveText('테스트용 메모');
     await expect(first.locator('.save-slot-boss-tier')).toHaveText('T3');
 
-    // The count is across every fleet the preset carries, not just the first.
     await expect(rows(page).nth(1).locator('.save-slot-meta')).toHaveText('2척 · 2함대');
     await expect(rows(page).nth(1).locator('.preset-fleet-label')).toHaveText(['1함대', '2함대']);
 });
@@ -85,8 +69,6 @@ test('loading a preset brings the authored damage target with it', async ({ page
     await expect(page.locator('#presetModal')).toBeHidden();
 
     expect(await shipName(page)).toBe('애리조나');
-    // A per-boss build whose damage panel points at the default preset target
-    // would report numbers for a fight the preset is not about.
     await expect(page.locator('.dmg-target-name')).toContainText('브리스톨');
 });
 
@@ -117,10 +99,6 @@ test('a preset whose code no longer decodes is dropped, not offered', async ({ p
     await expect(rows(page).locator('.save-slot-name')).toHaveText('브리스톨 T3 · 전함');
 });
 
-// ===== Folded in from the icebox: rename + overwrite in place =====
-
-/** Put a named ship in slot 0. By name, not index — roster order gives no
- *  stable index for a specific ship. */
 async function addNamedShip(page, name) {
     await slot0(page).locator('.ship-card-add').click();
     await expect(page.locator('#ship-picker-grid .picker-item').first()).toBeVisible();

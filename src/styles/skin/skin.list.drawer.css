@@ -1,9 +1,3 @@
-/* =============================================================================
-   skin.list.drawer.css — 스킨 모음집 detail drawer (the global .drawer shell:
-   right side below the navbar; .drawer--sheet makes it a bottom sheet ≤768px)
-   showing one skin or 내 컬렉션, and the two Modal.astro dialogs it opens:
-   #sl-paint-modal (전체 일러) and #sl-share-modal (캡처용).
-============================================================================= */
 .sl-drawer {
   --drawer-top: var(--sl-nav);
   --drawer-height: calc(100% - var(--sl-nav));
@@ -51,7 +45,6 @@
 .sl-dr-sibs button.is-cur { border-color: var(--primary-color); }
 .sl-dr-sibs img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
 
-/* 내 컬렉션: tabs, 옷장 stats + grouped mini grid, 장바구니 rows + totals */
 .sl-dr-tabs button { padding: 0.5rem; font-size: 0.84rem; }
 .sl-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
 .sl-stats > div { padding: 0.55rem; border-radius: var(--radius-md); background: var(--sl-soft); display: grid; gap: 0.1rem; }
@@ -76,7 +69,6 @@
 .sl-dr-body .sl-empty { padding: 3rem 1rem; }
 .sl-dr-body .sl-empty small { font-size: 0.76rem; }
 
-/* 전체 일러 */
 #sl-paint-modal .c-modal-dialog { max-width: min(96vw, 1100px); max-height: none; margin: 4vh auto; padding: 0; overflow: hidden; background: var(--sl-stage); border-color: transparent; }
 #sl-paint-modal .modal-close { z-index: 2; top: 0.6rem; right: 0.6rem; padding: 0.45rem; border-radius: var(--radius-md); background: var(--overlay-60); color: #fff; opacity: 1; }
 .sl-paint { display: block; width: 100%; min-height: 50vh; max-height: 84vh; object-fit: contain; }
@@ -84,7 +76,6 @@
 .sl-paint-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.7rem 1rem; color: #fff; font-size: 0.85rem; }
 .sl-paint-cap a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 
-/* 캡처용 */
 #sl-share-modal .c-modal-dialog { max-width: min(92vw, 760px); }
 .sl-share-head { display: flex; align-items: baseline; gap: 0.75rem; margin: 0 2rem 0.75rem 0; font-size: 1.1rem; }
 .sl-share-head span { color: var(--text-muted); font-size: 0.8rem; }

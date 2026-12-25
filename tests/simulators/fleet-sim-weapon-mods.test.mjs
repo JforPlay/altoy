@@ -1,27 +1,8 @@
 /**
- * Weapon-scoped skill modifiers — 주포 장전 단축 and its paired 주포 피해 감소.
- *
- * Two engine effects that scope to a WEAPON rather than to the ship, and neither
- * is a stat:
- *   BattleBuffAddReloadRequirement → `weaponReloadRatio` + `wtype`
- *     (weapon_property.type: 23 전함 주포, 16 어뢰, "airAssist" the carrier cycle)
- *   BattleBuffAddBulletAttr        → `slotDamageRatio` + `slots` (1-based equip index)
- *
- * THREE THINGS ARE LOAD-BEARING and none is visible in the JSON:
- *
- *  - The two are a MATCHED PAIR on the ships that carry them. 괴츠 폰 베를리힝겐
- *    halves her 주포 reload and pays -45% on that slot; honouring only the reload
- *    half reports her ~1.8x too high.
- *  - PERMANENT IN THE CONFIG IS NOT PERMANENT IN THE FIGHT. Most emitted entries
- *    cut only the first salvo (프린스 오브 웨일즈 -85%, 상 마르티뉴 -80%) and are
- *    torn down by a removal edge the config walk cannot see, so consumption is
- *    gated on an allowlist read off each skill's own KR text.
- *  - Neither attr may reach the stat table or the flat damage-ratio table. They
- *    have their own names precisely so `BATTLE_ATTR_TO_STAT` and `sumDamageBuffs`
- *    cannot pick them up, and a rename that collided would silently add a 50%
- *    reload stat to a ship.
- *
- * Reads only committed data (never a data:split artifact).
+ * `weaponReloadRatio` + `wtype` (weapon_property.type: 23 전함 주포, 16 어뢰, "airAssist")
+ * `slotDamageRatio` + `slots` (1-based equip index)
+ * A MATCHED PAIR: honouring only the reload half reports 괴츠 ~1.8x too high. Most emitted entries cut only the
+ * first salvo, hence the allowlist.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -71,13 +52,10 @@ test('the two attrs never leak into the stat total or the flat damage ratio', ()
     const goetz = byName('괴츠 폰 베를리힝겐');
     const buffs = resolvePassiveBuffs(goetz, fleetOf(goetz), 0);
 
-    // sumDamageBuffs maps damageRatio* only — a weapon-scoped row must contribute
-    // nothing, to any bucket, flat or indexed.
     assert.deepEqual(sumDamageBuffs(buffs), {
         bullet: 0, cannon: 0, air: 0, torpedo: 0, byArmor: {}, byAmmo: {}, byTag: {},
     });
 
-    // ...and the names must stay distinct from every stat attr the calc loop reads.
     const statAttrs = new Set(['durability', 'cannonPower', 'airPower', 'torpedoPower',
         'antiAirPower', 'dodgeRate', 'attackRating', 'loadSpeed', 'antiSubPower']);
     for (const attr of ['weaponReloadRatio', 'slotDamageRatio']) {
@@ -100,9 +78,8 @@ test('the allowlist gates consumption — an un-allowlisted skill emits but neve
 });
 
 test('every allowlisted skill still resolves to a weapon-scoped row', () => {
-    // The allowlist is private to calc.js on purpose, so drive it the way the sim
-    // does: a fleet of one, per owning ship. A data refresh that renames or drops
-    // one of these ids would silently turn its modifier off.
+    // The allowlist is private to calc.js on purpose, so drive it the way the sim does: a fleet of one, per
+    // owning ship.
     const expected = {
         152340: { reload: { [BB_MAIN_GUN]: -0.5 }, damage: { [MAIN_GUN_SLOT]: -0.45 } },
         18350: { reload: { [BB_MAIN_GUN]: -0.4 }, damage: {} },

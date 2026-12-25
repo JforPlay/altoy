@@ -1,9 +1,3 @@
-/**
- * 건조 시간표 popup: opens from the header without optional downloads, filters
- * by digit-prefix search / pool / 등급, keeps chart bars fixed and disabled when
- * empty, jumps on bar click, opens a candidate's detail, and fits a phone.
- * Expectations are re-derived from the committed lite data.
- */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
@@ -99,7 +93,6 @@ test('filters that match nothing show the empty state; empty bars are disabled',
     await page.locator('#btRarity').selectOption('UR');
     await expect(page.locator('#btRows .bt-cards .shipgirl-card')).toHaveCount(match('special', 'UR').length);
 
-    // A pool + 등급 combination with no ships at all exercises the empty state.
     const empty = POOL_KEYS.flatMap((pool) => RARITIES.map((rarity) => ({ pool, rarity })))
         .find(({ pool, rarity }) => match(pool, rarity).length === 0);
     expect(empty, 'lite data has no empty pool + 등급 combination').toBeTruthy();
@@ -109,7 +102,6 @@ test('filters that match nothing show the empty state; empty bars are disabled',
     await expect(page.locator('#btRows')).toContainText('조건에 맞는 함순이가 없습니다.');
     await expect(page.locator('#btSummary')).toHaveText(/^0명 · 0개 건조 시간$/);
 
-    // Back to a non-empty view: every bar is disabled exactly when its bucket is empty.
     await page.locator('.bt-pools [data-pool="special"]').click();
     await page.locator('#btRarity').selectOption('UR');
     const counts = new Map();

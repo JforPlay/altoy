@@ -1,8 +1,3 @@
-/**
- * Regressions found by the 2026-12 audit: one short behaviour check per bug that only
- * shows in a browser. Run after `npm run build`:
- *   SMOKE_PORT=4399 npx playwright test tests/smoke/annual-audit-fixes.spec.mjs
- */
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
 import { seedFuse } from './helpers.mjs';

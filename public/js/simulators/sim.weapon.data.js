@@ -1,25 +1,15 @@
-/**
- * sim.weapon.data.js
- * Data loader for the weapon simulator page (sim.weapon.main.js).
- * Loads skill and chunk-index data upfront; weapon/barrage/bullet data is loaded
- * on-demand per chunk when a skill is selected (~100 KB per chunk).
- * Part of the simulators module group.
- */
-
 import { fetchJSONWithCache } from '../utils.js';
 import { WeaponChunkData } from './sim.weapon.chunks.js';
 
 /** A period this long is how often the skill comes round, not a pause inside one volley. */
 const CADENCE_SECONDS = 10;
 
-/** Cast a fixed number of times, close together: part of one activation. */
 const isTimedCast = (effect) => effect.quota != null && (effect.time || 0) < CADENCE_SECONDS;
 
 /**
- * Seconds at which one activation casts an effect. The pipeline copies `time` (cast period,
- * seconds) and `quota` (most casts) from the buff that casts the skill: 비토리오 쿠니베르티
- * 0.5 × 6 is six casts half a second apart, while 20 with no quota is "every 20 s", of which
- * the sim shows one. Times count from the skill's first cast.
+ * The pipeline copies `time` (cast period, seconds) and `quota` (most casts) from the buff that casts the
+ * skill. 비토리오 쿠니베르티 0.5 × 6 is six casts half a second apart; 20 with no quota is "every 20 s", of which the
+ * sim shows one. Times count from the skill's first cast.
  */
 function castDelays(effect, firstCast) {
     if (!isTimedCast(effect) || !effect.time) return [0];
@@ -49,17 +39,13 @@ export class WeaponSimData extends WeaponChunkData {
         }
     }
 
-    /** Load everything a skill fires. Call this before firing it or drawing its weapon cards. */
     async ensureSkillWeaponsLoaded(skillId, level = '1') {
         await this.ensureWeapons(this.getWeaponIdsFromSkill(skillId, level).map((info) => info.weaponId));
     }
 
     /**
-     * Extract weapon IDs from a skill's effect_list at the given level.
-     * Falls back through level → '1' → root effect_list to handle different data shapes.
-     * One entry per weapon AND moment (`delay`, seconds): a skill can fire the same weapon
-     * again later (카가 67750 at 0 / 0.1 / 0.2 / 0.3 s). Two casts at the same moment overlap
-     * exactly. See castDelays for `time` / `quota`.
+     * Falls back through level → '1' → root effect_list to handle different data shapes. Two casts at the
+     * same moment overlap exactly.
      */
     getWeaponIdsFromSkill(skillId, level = '1') {
         const weaponInfoList = [];
@@ -79,12 +65,8 @@ export class WeaponSimData extends WeaponChunkData {
 
         if (!effectList) return weaponInfoList;
 
-        // Track the last effect's target_choise so "TargetSameToLastEffect"
-        // inherits it, mirroring battleskillunit.lua:68 (_lastEffectTarget is set
-        // per effect; TargetSameToLastEffect returns it). The resolved choise
-        // drives the firing aim decision — NOT weapon.aim_type — because skill
-        // weapons fire via SingleFire, which ignores aim_type (see
-        // targetChoiceAimsAtEnemy + sim.weapon.controller.js fireSingleBullet).
+        // "TargetSameToLastEffect" inherits the last effect's target_choise (battleskillunit.lua:68,
+        // _lastEffectTarget is set per effect).
         let lastTargetChoise;
         const firstCast = Math.min(...effectList
             .filter((e) => e.arg_list?.weapon_id && isTimedCast(e))
@@ -106,7 +88,7 @@ export class WeaponSimData extends WeaponChunkData {
                     weaponInfoList.push({
                         weaponId,
                         delay,
-                        // §E6: the Lua emitter class, so the shotgun one can be picked.
+                        // The Lua emitter class.
                         emitter: effect.arg_list.emitter,
                         // null = the effect resolved no enemy → fire forward.
                         targetChoise: targetChoise ?? null,
@@ -145,9 +127,8 @@ export class WeaponSimData extends WeaponChunkData {
     }
 
     /**
-     * Raw skill_data_template entry (name/desc/desc_get/desc_get_add).
-     * Unlike getSkillById, this does NOT require the skill to be in
-     * skill_weapon_data — cross-fleet trigger skills live only in the template.
+     * Unlike getSkillById, this also finds skills that are not in skill_weapon_data: cross-fleet trigger
+     * skills live only in the template.
      */
     getSkillTemplate(skillId) {
         return this.skillTemplateData[skillId] || null;

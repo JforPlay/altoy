@@ -1,11 +1,3 @@
-/**
- * equip.detail.js
- * Renders the slide-in detail panel for a selected equipment entry.
- * Part of the equip viewer module group (viewer + data + detail + compare + upgrade).
- * State is shared via a ref passed to setup() from equip.viewer.js.
- * Covers: canvas icon compositing, stat rows, weapon/aircraft params, skills, upgrade costs, scrap info.
- */
-
 import { showToast, resolveUrl, DATA_FOR_TOY_BASE, escapeHtml } from '../utils.js';
 import {
     getEquipIconUrl, getRarityBgUrl, getFullEquipData, getLevelStatistics,
@@ -19,7 +11,6 @@ import {
 import { formatDps } from './equip.compare.logic.js';
 import { renderHearingComment } from './equip.hearing-view.js';
 
-/** Ammo type name mapping (matches equip.ammo field / equip_ammo_type_X i18n keys) */
 const AMMO_TYPE_NAMES = {
     1: '철갑탄',
     2: '고폭탄',
@@ -35,32 +26,20 @@ const AMMO_TYPE_NAMES = {
 };
 
 /**
- * Escape a game text field for innerHTML, dropping the Unity `<color=…>` wrapper
- * two 장비 descriptions carry. Those tags are markup for the game's own renderer,
- * not HTML — unescaped they parse as unknown elements and vanish, which is what
- * they look like today; escaped without this they'd read as literal `<color=…>`.
+ * Two 장비 descriptions carry a Unity `<color=…>` wrapper: markup for the game's own renderer, not HTML, so
+ * drop it before escaping or it reads as literal text.
  */
 function escapeGameText(text) {
     return escapeHtml(String(text ?? '').replace(/<\/?color(=[^>]*)?>/g, ''));
 }
 
 let state;
-/** Cached canvas from the last rendered icon (used for download) */
 let iconCanvas = null;
 
-/** Receive shared state from equip.viewer.js. */
 export function setup(stateRef) {
     state = stateRef;
 }
 
-// ===== Panel Header Title =====
-
-/**
- * Set the pinned panel-header bar to the equipment name (+ optional 별명 badge).
- * The header is the always-reachable close bar on mobile (the drawer fills the
- * viewport there), so it carries the identity of what's open. textContent only —
- * names/aliases are data values.
- */
 export function setDetailPanelTitle(name, alias = null) {
     const titleEl = document.getElementById('detailPanelTitle');
     if (!titleEl) return;
@@ -77,13 +56,6 @@ export function setDetailPanelTitle(name, alias = null) {
     }
 }
 
-// ===== Show Detail View =====
-
-/**
- * Load full equipment data by ID and render it into the detail panel.
- * Resets current level to 0 and clears the icon canvas on each call.
- * Returns the resolved equipment object, or null if not found.
- */
 export async function showDetailView(equipId) {
     const panelContent = document.getElementById('detailPanelContent');
     if (!panelContent) return;
@@ -104,14 +76,6 @@ export async function showDetailView(equipId) {
     return equip;
 }
 
-// ===== SP (특수 장비) Detail =====
-
-/**
- * Render the detail panel for an SP weapon. Separate from renderDetail because
- * SP weapons have their own data shape (attr pairs, level progression, skill
- * upgrades) and share none of the equip level/upgrade sections.
- * Returns false when the weapon or the panel is missing; the caller opens the panel.
- */
 export async function showSPWeaponDetail(spId) {
     const spWeapon = getSPWeaponRawData(spId);
     const panelContent = document.getElementById('detailPanelContent');
@@ -145,7 +109,6 @@ export async function showSPWeaponDetail(spId) {
             </div>`;
     }
 
-    // Only unique (전용) SP weapons have skill upgrades
     let skillHTML = '';
     if (spWeapon.skill_upgrade && spWeapon.skill_upgrade.length > 0) {
         const skillRows = [];
@@ -206,19 +169,11 @@ export async function showSPWeaponDetail(spId) {
     `;
     setDetailPanelTitle(spWeapon.name);
 
-    // SP weapons don't participate in the upgrade tree system
     const researchLink = document.getElementById('detailResearchLink');
     if (researchLink) researchLink.style.display = 'none';
     return true;
 }
 
-// ===== Render Detail =====
-
-/**
- * Build and inject the full detail panel HTML for the given equipment.
- * Sections are conditionally rendered based on available data fields.
- * ENHANCE_CAP caps the visible level range by rarity (e.g., rarity 2 → max +3).
- */
 function renderDetail(equip) {
     const panelContent = document.getElementById('detailPanelContent');
     if (!panelContent) return;
@@ -250,7 +205,6 @@ function renderDetail(equip) {
         </div>
     `;
 
-    // 한줄평 (장비 청문회) — placed before stats; all reviews shown here
     if (hearingEntry && (hearingEntry.reviews || []).length > 0) {
         const reviewsHtml = hearingEntry.reviews
             .map(r => `<div class="hearing-comment">${renderHearingComment(r)}</div>`)
@@ -266,7 +220,6 @@ function renderDetail(equip) {
         `;
     }
 
-    // Level selector
     if (maxLevel > 1) {
         html += `
             <div class="level-selector-section">
@@ -280,7 +233,6 @@ function renderDetail(equip) {
         `;
     }
 
-    // Attribute stats
     if (equip.attr_info && equip.attr_info.length > 0) {
         html += `
             <div class="stats-section">
@@ -297,7 +249,6 @@ function renderDetail(equip) {
         `;
     }
 
-    // Weapon info (damage + ammo type)
     const ammoName = equip.ammo != null && equip.ammo !== 10 ? AMMO_TYPE_NAMES[equip.ammo] : null;
     if (level.damage || ammoName) {
         let weaponRows = '';
@@ -318,16 +269,12 @@ function renderDetail(equip) {
         `;
     }
 
-    // Aircraft parameters (for aircraft equip types)
     html += renderAircraftParams(equip, level);
 
-    // Weapon parameters (from weapon_property.json via weapon_id)
     html += renderWeaponParams(equip, level);
 
-    // Skills
     html += renderSkillSection(level);
 
-    // Compatible ship types
     if ((equip.part_main && equip.part_main.length > 0) || (equip.part_sub && equip.part_sub.length > 0)) {
         html += `
             <div class="ship-types-section">
@@ -365,7 +312,6 @@ function renderDetail(equip) {
         `;
     }
 
-    // Upgrade costs table
     if (maxLevel > 1) {
         html += `
             <div class="upgrade-section">
@@ -389,7 +335,6 @@ function renderDetail(equip) {
         `;
     }
 
-    // Scrap info
     if (level.scrap_gold || (level.scrap_items && level.scrap_items.length > 0)) {
         html += `
             <div class="stats-section">
@@ -411,13 +356,6 @@ function renderDetail(equip) {
     compositeIcon(equip);
 }
 
-// ===== Canvas Icon Compositing =====
-
-/**
- * Draw the rarity background and equipment icon onto the detail canvas.
- * Images are loaded with crossOrigin=anonymous so the canvas can be exported.
- * Stores the finished canvas reference in iconCanvas for download.
- */
 function compositeIcon(equip) {
     const canvas = document.getElementById('detailIconCanvas');
     if (!canvas) return;
@@ -442,7 +380,6 @@ function compositeIcon(equip) {
         equipImg.onload = () => {
             const padding = 8;
             const area = size - padding * 2;
-            // Maintain aspect ratio (object-fit: contain)
             const ratio = Math.min(area / equipImg.naturalWidth, area / equipImg.naturalHeight);
             const w = equipImg.naturalWidth * ratio;
             const h = equipImg.naturalHeight * ratio;
@@ -452,24 +389,16 @@ function compositeIcon(equip) {
             iconCanvas = canvas;
         };
         equipImg.onerror = () => {
-            // BG already drawn, keep it
             iconCanvas = canvas;
         };
         equipImg.src = iconUrl;
     };
     bgImg.onerror = () => {
-        // Clear canvas on failure
         ctx.clearRect(0, 0, size, size);
     };
     bgImg.src = bgUrl;
 }
 
-// ===== Render Helpers =====
-
-/**
- * Render aircraft-level stats (speed, dodge, dodge_limit, crash_DMG) for aircraft equip types.
- * Uses the first weapon_id → aircraft_template, merged with the base level's template.
- */
 function renderAircraftParams(equip, level) {
     if (!AIRCRAFT_TYPES.has(equip.type)) return '';
 
@@ -478,7 +407,6 @@ function renderAircraftParams(equip, level) {
 
     const weaponIds = level.weapon_id || baseIds;
 
-    // Use the first aircraft_template entry for the aircraft-level stats, merged with base
     const aircraft = getMergedAircraftTemplate(baseIds[0], weaponIds[0]);
     if (!aircraft) return '';
 
@@ -503,9 +431,6 @@ function renderAircraftParams(equip, level) {
     `;
 }
 
-/** One combined "이론 DPS" row (경장/중형/중장) from getTheoreticalSurfaceDps, or '' when null.
- *  A per-equip surface total (aircraft sum ordnance over the airstrike cadence × 2.2, guns
- *  excluded; surface mounts use their own 사속) — see equip.data.js getTheoreticalSurfaceDps. */
 function renderSurfaceDpsRow(surface) {
     if (!surface) return '';
     const [l, m, h] = surface.dps;
@@ -513,35 +438,22 @@ function renderSurfaceDpsRow(surface) {
         + `<td>경장 ${formatDps(l)}<br>중형 ${formatDps(m)}<br>중장 ${formatDps(h)}</td></tr>`;
 }
 
-/**
- * Build table rows for a single merged weapon property object.
- * Reads damage_type from bullet_template for armor modifiers (대갑 배율).
- * Does NOT use equip.ammo for ammo type — that's rendered separately via AMMO_TYPE_NAMES.
- * @param wp merged weapon property
- * @param {?{dps:number[]}} surfaceDps  combined 이론 DPS to inject directly under this weapon's
- *        대갑 비례 row — passed ONLY for single-weapon equips (then the equip total == this
- *        weapon). Multi-weapon (aircraft) append one combined row at the section end instead.
- */
 function renderWeaponParamsRows(wp, surfaceDps = null) {
     let rows = '';
 
-    // Damage
     if (wp.damage != null) {
         rows += `<tr><th>화력</th><td>${wp.damage}</td></tr>`;
     }
 
-    // Range
     if (wp.range) {
         const rangeText = wp.min_range ? `${wp.min_range} - ${wp.range}` : `${wp.range}`;
         rows += `<tr><th>색적 범위</th><td>${rangeText}</td></tr>`;
     }
 
-    // Angle
     if (wp.angle != null) {
         rows += `<tr><th>색적 각도</th><td>${wp.angle}°</td></tr>`;
     }
 
-    // Corrected
     if (wp.corrected != null) {
         rows += `<tr><th>대미지 수정 비율</th><td>${wp.corrected}%</td></tr>`;
     }
@@ -550,41 +462,34 @@ function renderWeaponParamsRows(wp, surfaceDps = null) {
         rows += `<tr><th>무기 사속</th><td>${reloadMaxToSeconds(wp.reload_max)}s</td></tr>`;
     }
 
-    // Firing pattern (barrage timing)
     const firingPattern = getFiringPattern(wp);
     if (firingPattern) {
         rows += `<tr><th>발사 패턴</th><td>${escapeHtml(firingPattern)}</td></tr>`;
     }
 
-    // Attack attribute ratio
     if (wp.attack_attribute_ratio != null) {
         rows += `<tr><th>속성 효율</th><td>${wp.attack_attribute_ratio}%</td></tr>`;
     }
 
-    // Bullet info
     const bulletIds = wp.bullet_ID || [];
     for (const bid of bulletIds) {
         const bullet = getBulletTemplate(bid);
         if (!bullet) continue;
 
-        // Armor modifiers (damage_type)
         const dt = bullet.damage_type;
         if (dt && dt.length >= 3) {
             rows += `<tr><th>대갑 비례(장갑 배율)</th><td>경장 ${Math.round(dt[0] * 100)}%<br>중형 ${Math.round(dt[1] * 100)}%<br>중장 ${Math.round(dt[2] * 100)}%</td></tr>`;
-            // Single-weapon equips show the 이론 DPS right under 대갑 비례 (once).
             if (surfaceDps) {
                 rows += renderSurfaceDpsRow(surfaceDps);
                 surfaceDps = null;
             }
         }
 
-        // Hit range
         const ht = bullet.hit_type;
         if (ht && typeof ht === 'object' && !Array.isArray(ht) && ht.range != null) {
             rows += `<tr><th>피해 범위</th><td>${ht.range}</td></tr>`;
         }
 
-        // Spread (randomOffsetX * randomOffsetZ)
         const ep = bullet.extra_param;
         if (ep && typeof ep === 'object' && !Array.isArray(ep)) {
             const ox = ep.randomOffsetX;
@@ -598,19 +503,10 @@ function renderWeaponParamsRows(wp, surfaceDps = null) {
     return rows;
 }
 
-/**
- * Render the weapon parameters section for the current level.
- * Every weapon shows a grouped header with its name (from weapon_name.json).
- * Multi-weapon entries fall back to a positional "무기 N" label; a single
- * unnamed weapon gets no header (the positional label would be meaningless).
- */
 function renderWeaponParams(equip, level) {
     const weapons = getMergedWeaponProperties(equip, level);
     if (!weapons.length) return '';
 
-    // Combined per-equip "이론 DPS" (sums surface weapons; aircraft = ordnance over airstrike×2.2,
-    // guns excluded). Single-weapon equips inject it under 대갑 비례; multi-weapon (aircraft) append
-    // one combined row after all blocks — a single weapon's 대갑 비례 can't host a multi-weapon sum.
     const surface = getTheoreticalSurfaceDps(equip, level);
     const single = weapons.length === 1;
 
@@ -642,7 +538,6 @@ function renderWeaponParams(equip, level) {
     `;
 }
 
-/** Render skill info section for skill_id and hidden_skill_id */
 function renderSkillSection(level) {
     const skills = level.skill_id || [];
     const hiddenSkills = level.hidden_skill_id || [];
@@ -680,10 +575,6 @@ function renderSkillSection(level) {
     `;
 }
 
-/**
- * Build attribute stat rows for the current level, appending reload speed and anti_siren if present.
- * Reload is sourced from the primary weapon (not aircraft chain) — see getPrimaryWeaponProperty.
- */
 function renderStatsRows(equip, level) {
     let rows = equip.attr_info.map(attr => {
         const value = level[`attr_${attr.index}_value`] || 0;
@@ -693,13 +584,11 @@ function renderStatsRows(equip, level) {
         </tr>`;
     }).join('');
 
-    // Reload speed from the primary weapon
     const reloadSeconds = reloadMaxToSeconds(getPrimaryWeaponProperty(equip, level)?.reload_max);
     if (reloadSeconds != null) {
         rows += `<tr><th>사속</th><td>${reloadSeconds}s</td></tr>`;
     }
 
-    // Check for anti_siren in statistics data
     const stats = getLevelStatistics(level.id);
     if (stats && stats.anti_siren) {
         const percent = (stats.anti_siren / 100).toFixed(0);
@@ -712,19 +601,16 @@ function renderStatsRows(equip, level) {
     return rows;
 }
 
-/** Get prop icon URL from property ID */
 function getPropIconUrl(propId) {
     return `${DATA_FOR_TOY_BASE}/props/${propId}.webp`;
 }
 
-/** Render a list of [propId, quantity] pairs as icon + quantity chips */
 function renderItemChips(items) {
     return items.map(it =>
         `<span class="prop-chip"><img class="prop-icon" src="${getPropIconUrl(it[0])}" alt="${it[0]}" loading="lazy">x${it[1]}</span>`
     ).join(' ');
 }
 
-/** Render one row per level with gold cost and material chips. Highlights the current level. */
 function renderUpgradeRows(equip) {
     return equip.levels.map((lvl, i) => {
         const isCurrent = i === state.currentLevel;
@@ -738,7 +624,6 @@ function renderUpgradeRows(equip) {
     }).join('');
 }
 
-/** Render gold and item rows for the scrap reward section. */
 function renderScrapRows(level) {
     let rows = '';
     if (level.scrap_gold) {
@@ -750,13 +635,6 @@ function renderScrapRows(level) {
     return rows;
 }
 
-// ===== Update on Level Change =====
-
-/**
- * Refresh all level-dependent sections when the slider moves.
- * Updates the level display, stats, damage value, upgrade table, scrap table,
- * and dynamic sections (aircraft params, weapon params, skills) without a full re-render.
- */
 function updateLevelDisplay(equip) {
     const level = equip.levels[state.currentLevel] || equip.levels[0];
 
@@ -791,7 +669,6 @@ function updateLevelDisplay(equip) {
     updateDynamicSection('skillTableBody', renderSkillSection(level));
 }
 
-/** Update a dynamic section's tbody content, toggling visibility */
 function updateDynamicSection(tbodyId, fullHtml) {
     const tbody = document.getElementById(tbodyId);
     if (!tbody) return;
@@ -805,9 +682,6 @@ function updateDynamicSection(tbodyId, fullHtml) {
     }
 }
 
-// ===== Event Listeners =====
-
-/** Attach the level slider input handler after panel HTML is injected. */
 function setupDetailListeners(equip) {
     const levelSlider = document.getElementById('levelSlider');
     if (levelSlider) {
@@ -818,13 +692,6 @@ function setupDetailListeners(equip) {
     }
 }
 
-// ===== Icon Download =====
-
-/**
- * Download the composited equipment icon as a PNG.
- * Falls back to the current equip in state if none is passed.
- * Toasts a warning if the canvas hasn't finished rendering yet.
- */
 export function downloadEquipIcon(equip) {
     if (!equip) equip = state.currentEquip;
     if (!equip) return;

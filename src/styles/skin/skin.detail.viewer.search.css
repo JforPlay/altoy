@@ -1,22 +1,5 @@
-/* =========================================================================
-   skin.detail.viewer.search.css — 함순이 찾아보기 + 랜덤 modal
-   (/skin/skin-detail-viewer, renewal 2026-09-21 §6). Driven by
-   public/js/skin/skin.detail.search.js.
-
-   Layout shape: the Modal.astro dialog becomes a NON-scrolling flex column so
-   the filter row and the count/random footer stay pinned and only the result
-   grid scrolls — the same pattern the fleet-sim pickers use.
-
-   Shared components do the heavy lifting: `.filter-bar` (filter row),
-   `.card-grid` (results), `.card-hover` (cards) and rarity.css's `.rarity-badge`
-   treatment on a `.rarity-N…UR` palette class — so nothing here re-declares a
-   grid formula or a rarity colour. Every other colour is a theme.css token.
-   ========================================================================= */
-
-/* ── dialog shell ────────────────────────────────────────────────────────
-   The ID prefix outranks Modal.astro's own scoped styles. max-width stays on
-   the component's inline maxWidth prop (960px); at phone widths the dialog is
-   narrower than that anyway, so the mobile block below never needs to beat it. */
+/* The ID prefix outranks Modal.astro's own scoped styles. max-width stays on the component's inline maxWidth
+   prop. */
 #skin-search-modal .c-modal-dialog {
   display: flex;
   flex-direction: column;
@@ -24,8 +7,7 @@
   overflow: hidden;
 }
 
-/* Non-scrolling chrome: title, filters, 더 보기, footer. Without this the
-   flex column would squash them to make room for the grid. */
+/* Without this the flex column would squash them to make room for the grid. */
 #skin-search-modal .c-modal-title,
 .sdv-search-filters,
 .sdv-search-more,
@@ -33,10 +15,6 @@
   flex: 0 0 auto;
 }
 
-/* ── filter row ──────────────────────────────────────────────────────────
-   The markup carries the canonical `.filter-bar` (components/filter-bar.css);
-   only what differs is here — the fields are label-over-control stacks, so the
-   row aligns on their baselines rather than centres. */
 .sdv-search-filters {
   --filter-bar-gap: var(--spacing-sm);
 
@@ -44,9 +22,7 @@
   margin-bottom: var(--spacing-md);
 }
 
-/* Basis kept small on purpose: six fields have to share ONE row inside a 960px
-   dialog (14rem + 5 × 8.5rem overflowed it and dropped 스킨 타입 onto a line of
-   its own, full width). They grow to fill from there. */
+/* Basis kept small on purpose: six fields have to share ONE row inside a 960px dialog. */
 .sdv-search-field {
   display: flex;
   flex: 1 1 7rem;
@@ -55,8 +31,6 @@
   min-width: 0;
 }
 
-/* The name box narrows the whole grid, so it leads the row and takes the slack
-   the five selects leave. */
 .sdv-search-field--name {
   flex: 2 1 10rem;
 }
@@ -91,10 +65,6 @@
   box-shadow: var(--focus-ring);
 }
 
-/* ── results grid ────────────────────────────────────────────────────────
-   Layout comes from the global `.card-grid`; this supplies only its two hooks
-   plus the scroll behaviour. `align-content: start` keeps a short result set at
-   the top instead of stretching a single row over the whole panel. */
 .sdv-search-results {
   --grid-min: 7rem;
   --grid-gap: var(--spacing-sm);
@@ -111,7 +81,6 @@
   grid-column: 1 / -1;
 }
 
-/* ── result card ─────────────────────────────────────────────────────── */
 .sdv-card {
   display: flex;
   flex-direction: column;
@@ -147,10 +116,6 @@
   object-fit: cover;
 }
 
-/* `.rarity-badge` (solid --r fill + its paired --r-text) sits on top of the
-   portrait, so it also takes a hairline scrim: SSR's pale amber over a white
-   uniform still needs an edge. Rectangular per the chip rule — the shared
-   treatment's own radius is pill-ish at this size. */
 .sdv-card-rarity {
   position: absolute;
   bottom: 0.2rem;
@@ -181,15 +146,11 @@
   text-overflow: ellipsis;
 }
 
-/* ── 더 보기 ─────────────────────────────────────────────────────────── */
 .sdv-search-more {
   align-self: center;
   margin-top: var(--spacing-sm);
 }
 
-/* ── count + random footer ───────────────────────────────────────────────
-   The random button lives here, under the same count it acts on: filtering IS
-   how you narrow the random pick, and the layout has to say so. */
 .sdv-search-foot {
   display: flex;
   flex-wrap: wrap;
@@ -211,7 +172,6 @@
   font-size: 0.8rem;
 }
 
-/* ── mobile ──────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   #skin-search-modal .c-modal-dialog {
     height: 100%;

@@ -1,9 +1,3 @@
-/* =============================================================================
-   story-viewer.common.modals.css
-   Part of the story-viewer.common style split (formerly story-viewer.common.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* --- Modals --- */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -31,7 +25,6 @@
   box-shadow: 0 10px 30px var(--overlay-strong);
 }
 
-/* Summary modal content styling */
 #summary-modal-content h2 {
   font-size: 1.8rem;
   color: var(--accent-color);
@@ -65,8 +58,6 @@
   border-radius: 4px;
 }
 
-/* Modal close = canonical `.btn .btn-close`; only the absolute positioning in
-   the modal corner stays local (per the button-component contract). */
 .close-modal-btn {
   position: absolute;
   top: 0.5rem;
@@ -89,9 +80,7 @@
   margin-right: 0.5em;
 }
 
-/* --- Full-script transcript (per-story modal + group 전체 대사 모아보기) --- */
-
-/* Title + copy button row; padding-right clears the absolute corner close button. */
+/* padding-right clears the absolute corner close button. */
 .script-modal-toolbar {
   display: flex;
   align-items: center;
@@ -128,7 +117,6 @@
   margin-top: 0;
 }
 
-/* Game dialogue keeps its own line breaks. */
 .full-script-content .transcript-say {
   white-space: pre-line;
 }

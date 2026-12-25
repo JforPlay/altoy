@@ -1,10 +1,3 @@
-/**
- * shipgirl-info.js
- * Main entry point for the shipgirl info page.
- * Owns shared state, wires sub-modules (data, detail, maps), handles filtering/rendering/routing,
- * and sets up keyboard/swipe/touch navigation between ship detail views.
- */
-
 import { createImg, getUrlParam, IMG_FALLBACKS, showToast, resolveUrl, getStorageItem, setStorageItem, setupModal, debounce, escapeHtml, showElement, hideElement } from '../utils.js';
 import {
     setup as setupData,
@@ -21,69 +14,40 @@ import {
 import { setup as setupSkillSearch } from './shipgirl-info.skill-search.js';
 import { setup as setupTimer, restoreTimerFromHistory, hideTimer } from './shipgirl-info.timer.js';
 
-// ===== State =====
 const state = {
-    /** @type {ShipDataLite[]} */
     shipgirlData: [],
-    /** @type {ShipData[]|null} */
     fullShipData: null,
-    /** @type {Promise<ShipData[]>|null} */
     fullShipDataPromise: null,
-    /** @type {ShipDataLite[]} */
     filteredData: [],
-    /** @type {ShipData|null} */
     currentShip: null,
-    /** @type {number} */
     currentLevel: 100,
-    /** @type {string} */
     currentLimitBreak: '',
-    /** @type {string} */
     currentFavorability: 'love',
-    /** @type {string} */
     currentEnhancement: 'complete',
-    /** @type {boolean} */
     currentRetrofit: true,
-    /** 안샨-class only: the 후열 form instead of 전열. @type {boolean} */
     currentRetrofitRear: false,
-    /** @type {Object<string, string>} */
     nationalityData: {},
-    /** @type {Object<string, string>} */
     attrTypeData: {},
-    /** @type {Object<string, string>} */
     shipTypeData: {},
-    /** @type {Object<string, string>} */
     skillIconData: {},
-    /** @type {Object<string, number>} */
     skillToIconId: {},
-    /** @type {Object} */
     skillDataTemplate: {},
-    /** @type {Object} engine-derived effect tags, keyed by skill id */
     skillTags: {},
-    /** @type {string} */
     viewMode: 'grid',
 
-    // Construction-specific filters
     currentConstructionType: 'all',
 
-    // Retrofit filter: 'all' (default) or 'yes' (only retrofittable). The first
-    // activation loads fullShipData and builds retrofitGidSet.
     currentRetrofitFilter: 'all',
-    /** @type {Set<number>|null} */
     retrofitGidSet: null,
 
-    // Pressed lite-flag toggles (`has_sp_weapon`, `has_ex_voice`), ANDed.
-    /** @type {Set<string>} */
     flagFilters: new Set(),
 
-    // DOM Elements (set during init)
     elements: {},
 
-    // Callbacks for sub-modules
     showMainView: null,
     navigateToDetail: null
 };
 
-// ===== DOM Elements =====
 const mainView = document.getElementById('mainView');
 const detailView = document.getElementById('detailView');
 const shipgirls = document.getElementById('shipgirls');
@@ -92,31 +56,20 @@ const rarityFilter = document.getElementById('rarityFilter');
 const backButton = document.getElementById('backButton');
 const loading = document.getElementById('loading');
 
-// Store DOM elements in state for sub-modules
 state.elements = { mainView, detailView, shipgirls, searchInput, rarityFilter, backButton, loading };
 
-// Set by setupStickyFilterRail(); lets showMainView() re-evaluate the rail's
-// stuck/frosted state after it resets scroll to top.
 let resyncStickyRail = null;
 
-// Initialize sub-modules with shared state reference
 setupData(state);
 setupDetail(state);
 setupMaps(state);
 setupSkillSearch(state);
 setupTimer(state);
 
-// ===== Initialization =====
-
-/**
- * Bootstrap the page: load the lite catalog and display mappings, populate
- * filters, handle the initial URL route, and set up page listeners.
- */
 async function init() {
     try {
         showElement(loading);
 
-        // Prevent browser from restoring scroll position
         if ('scrollRestoration' in history) {
             history.scrollRestoration = 'manual';
         }
@@ -124,10 +77,8 @@ async function init() {
         await Promise.all([loadData(), loadMappings()]);
         hideElement(loading);
 
-        // Populate filter options BEFORE setting up event listeners
         populateFilterOptions();
 
-        // Initialize stats counter
         updateFilterStats();
 
         handleRoute();
@@ -141,14 +92,6 @@ async function init() {
     }
 }
 
-/**
- * Sticky filter rail. The rail (#filterRail) is CSS `position: sticky` and pins
- * just below the global navbar; this wires the two dynamic bits CSS can't do:
- *   1. set --rail-top to the LIVE navbar height (the navbar is itself sticky), and
- *   2. toggle `.stuck` the moment the rail reaches the navbar's underside, which
- *      fades in its frosted backdrop (it stays transparent/minimal until then).
- * Purely visual — no effect on filtering. rAF-throttled, passive listeners.
- */
 function setupStickyFilterRail() {
     const rail = document.getElementById('filterRail');
     if (!rail) return;
@@ -164,7 +107,7 @@ function setupStickyFilterRail() {
     let ticking = false;
     const sync = () => {
         ticking = false;
-        if (!rail.offsetParent) return; // hidden (detail view open) — leave state as-is
+        if (!rail.offsetParent) return;
         rail.classList.toggle('stuck', rail.getBoundingClientRect().top <= navH + 1);
     };
     resyncStickyRail = sync;
@@ -178,14 +121,12 @@ function setupStickyFilterRail() {
     sync();
 }
 
-// ===== Event Listeners =====
 function setupEventListeners() {
     searchInput.addEventListener('input', debounce(filterShipgirls, 120));
     rarityFilter.addEventListener('change', filterShipgirls);
     document.getElementById('shipTypeFilter').addEventListener('change', filterShipgirls);
     document.getElementById('nationalityFilter').addEventListener('change', filterShipgirls);
 
-    // Construction filter
     const constructionFilter = document.getElementById('constructionFilter');
     if (constructionFilter) {
         constructionFilter.addEventListener('change', (e) => {
@@ -194,8 +135,6 @@ function setupEventListeners() {
         });
     }
 
-    // Retrofit filter — boolean toggle. Its first activation owns the optional
-    // full-data request and remains retryable after a failed request.
     const retrofitFilter = document.getElementById('retrofitFilter');
     if (retrofitFilter) {
         retrofitFilter.addEventListener('click', async () => {
@@ -220,7 +159,6 @@ function setupEventListeners() {
         });
     }
 
-    // Lite-flag toggles — the flags ship in ship_info_lite.json, so no fetch.
     document.querySelectorAll('#filterRail [data-flag]').forEach(btn => {
         btn.addEventListener('click', () => {
             const next = btn.getAttribute('aria-pressed') !== 'true';
@@ -238,14 +176,11 @@ function setupEventListeners() {
         if (shipName) navigateToDetail(shipName, card.dataset.gid);
     });
 
-    // Info popup is handled globally by global.script.js
-
     backButton.addEventListener('click', () => history.back());
 
     const homeButton = document.getElementById('homeButton');
     if (homeButton) {
         homeButton.addEventListener('click', () => {
-            // Update the URL to the main page and re-run the router
             history.pushState(null, '', resolveUrl('shipgirl/shipgirl-info/'));
             handleRoute();
         });
@@ -258,13 +193,11 @@ function setupEventListeners() {
         restoreFocus: true
     });
 
-    // Prev/Next navigation buttons
     const prevShipBtn = document.getElementById('prevShipBtn');
     const nextShipBtn = document.getElementById('nextShipBtn');
     if (prevShipBtn) prevShipBtn.addEventListener('click', () => navigatePrevNext(-1));
     if (nextShipBtn) nextShipBtn.addEventListener('click', () => navigatePrevNext(1));
 
-    // Keyboard navigation (arrows) in detail view
     document.addEventListener('keydown', (e) => {
         if (detailView.style.display === 'none') return;
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
@@ -272,7 +205,6 @@ function setupEventListeners() {
         if (e.key === 'ArrowRight') { e.preventDefault(); navigatePrevNext(1); }
     });
 
-    // Swipe gesture in detail view
     let touchStartX = 0;
     let touchStartY = 0;
     detailView.addEventListener('touchstart', (e) => {
@@ -299,7 +231,7 @@ function setupEventListeners() {
             gridViewBtn.setAttribute('aria-selected', 'true');
             listViewBtn.setAttribute('aria-selected', 'false');
             setStorageItem('shipgirl-view-mode', 'grid');
-            renderShipgirls(); // Re-render with grid layout
+            renderShipgirls();
         });
 
         listViewBtn.addEventListener('click', () => {
@@ -310,7 +242,7 @@ function setupEventListeners() {
             listViewBtn.setAttribute('aria-selected', 'true');
             gridViewBtn.setAttribute('aria-selected', 'false');
             setStorageItem('shipgirl-view-mode', 'list');
-            renderShipgirls(); // Re-render with list layout
+            renderShipgirls();
         });
 
         const savedView = getStorageItem('shipgirl-view-mode', 'grid');
@@ -320,9 +252,7 @@ function setupEventListeners() {
     }
 }
 
-// ===== Filtering & Rendering =====
 function populateFilterOptions() {
-    // Populate ship type filter
     const shipTypeFilter = document.getElementById('shipTypeFilter');
     const uniqueShipTypes = [...new Set(state.shipgirlData.map(ship => String(ship.type)))].sort((a, b) => parseInt(a) - parseInt(b));
 
@@ -332,7 +262,6 @@ function populateFilterOptions() {
             return `<option value="${type}">${shipType ? shipType.type_name : `함종 ${type}`}</option>`;
         }).join('');
 
-    // Populate nationality filter
     const nationalityFilter = document.getElementById('nationalityFilter');
     const uniqueNationalities = [...new Set(state.shipgirlData.map(ship => String(ship.nationality)))].sort((a, b) => parseInt(a) - parseInt(b));
 
@@ -350,17 +279,13 @@ function filterShipgirls() {
     const selectedNationality = document.getElementById('nationalityFilter').value;
 
     state.filteredData = state.shipgirlData.filter(ship => {
-        // Add safety checks for undefined values
         const matchesSearch = !searchTerm || (ship.name && ship.name.toLowerCase().includes(searchTerm));
         const matchesRarity = !selectedRarity || ship.rarity === selectedRarity;
         const matchesShipType = !selectedShipType || String(ship.type) === selectedShipType;
         const matchesNationality = !selectedNationality || String(ship.nationality) === selectedNationality;
 
-        // Construction type filter
         const matchesConstruction = state.currentConstructionType === 'all' || ship[state.currentConstructionType] === true;
 
-        // Retrofit filter — if the lookup Set isn't built yet (full data still
-        // loading), don't hide anything; the change-handler awaits before applying.
         let matchesRetrofit = true;
         if (state.currentRetrofitFilter !== 'all' && state.retrofitGidSet) {
             const has = state.retrofitGidSet.has(ship.gid);
@@ -406,16 +331,13 @@ function createGridCard(ship) {
     const hasValidIcon = shipTypeInfo.icon && shipTypeInfo.icon !== 'undefined';
     const rarityClass = String(ship.rarity || '').toLowerCase();
 
-    // Construction chips (top-left). 한정 first, then build-pool flags.
     let badges = '';
     if (ship.limited) badges += '<span class="badge gbadge limited">★ 한정</span>';
     if (ship.light) badges += '<span class="badge gbadge">소형</span>';
     if (ship.heavy) badges += '<span class="badge gbadge">중형</span>';
     if (ship.special) badges += '<span class="badge gbadge">특형</span>';
 
-    // Always-visible detail rows: 함종·진영, then 드랍 when present.
-    // 건조 timer is intentionally omitted in grid mode — it lives on the detail page now,
-    // which caps each card at 3 text rows (name + 함종·진영 + 드랍).
+    // No 건조 timer in grid mode on purpose: it is on the detail page, and a card is capped at 3 text rows.
     const typeName = escapeHtml(shipTypeInfo.type_name);
     const natName = escapeHtml(nationalityInfo.name);
     const typeCell = hasValidIcon
@@ -459,14 +381,12 @@ function createListCard(ship) {
         ? `<img src="${shipTypeInfo.icon}" alt="${typeName}">${typeName}`
         : typeName;
 
-    // Right-cluster construction badges.
     let badges = '';
     if (ship.limited) badges += '<span class="badge lbadge limited">★ 한정</span>';
     if (ship.light) badges += '<span class="badge lbadge">소형</span>';
     if (ship.heavy) badges += '<span class="badge lbadge">중형</span>';
     if (ship.special) badges += '<span class="badge lbadge">특형</span>';
 
-    // Right-cluster 건조 / 드랍 info.
     let info = '';
     if (ship.timer) {
         info += `<span class="linfo"><i class="fas fa-hammer"></i>건조 ${escapeHtml(formatTimer(ship.timer))}</span>`;
@@ -493,7 +413,6 @@ function createListCard(ship) {
     `;
 }
 
-/** Summarize a ship's drop areas as a compact string (e.g. "1지, 3지, 5지 외 2개"). */
 function getCompactMapDisplay(maps) {
     if (!maps || maps.length === 0) return '';
 
@@ -507,7 +426,6 @@ function getCompactMapDisplay(maps) {
 
     if (mapAreas.length === 0) return '';
 
-    // Show up to 3 areas, then add "외 N개"
     const displayAreas = mapAreas.slice(0, 3);
     const remaining = mapAreas.length - 3;
 
@@ -519,9 +437,6 @@ function getCompactMapDisplay(maps) {
     return display;
 }
 
-// ===== Navigation =====
-
-/** Convert a raw "HH:MM:SS" timer string to a Korean human-readable format. */
 function formatTimer(timer) {
     if (!timer || timer === '건조시간 없음') return timer;
     const parts = timer.split(':');
@@ -543,17 +458,11 @@ function updateFilterStats() {
     const totalCount = state.shipgirlData.length;
     const filteredCount = state.filteredData.length;
 
-    // The counter is rendered twice (header on phones, rail on desktop).
     document.querySelectorAll('[data-stat="total"]').forEach(el => { el.textContent = totalCount; });
     document.querySelectorAll('[data-stat="filtered"]').forEach(el => { el.textContent = filteredCount; });
 }
 
-// ===== Navigation & Routing =====
-
-
 function navigateToDetail(shipName, gid) {
-    // Carry the stable gid in the URL when known (name kept for readable/shareable
-    // links). The detail view resolves gid first — see shipgirl-info.resolve.js.
     const query = `?ship=${encodeURIComponent(shipName)}${gid != null ? `&gid=${encodeURIComponent(gid)}` : ''}`;
     history.pushState({ shipName, gid }, '', resolveUrl(`shipgirl/shipgirl-info/${query}`));
     handleRoute();
@@ -571,7 +480,6 @@ function handleRoute() {
         restoreTimerFromHistory();
     }
 
-    // Reset scroll position to top
     window.scrollTo(0, 0);
 }
 
@@ -579,7 +487,6 @@ function showMainView() {
     mainView.style.display = 'block';
     detailView.style.display = 'none';
 
-    // Only populate filters if they haven't been populated yet
     if (document.getElementById('shipTypeFilter').options.length === 1) {
         populateFilterOptions();
     }
@@ -587,10 +494,8 @@ function showMainView() {
     renderShipgirls();
     updateFilterStats();
 
-    // Reset scroll position to top
     window.scrollTo(0, 0);
 
-    // Re-evaluate the sticky rail's frosted state now that scroll is back at top.
     resyncStickyRail?.();
 }
 
@@ -628,13 +533,10 @@ function updateNavButtons() {
     if (counter) counter.textContent = `${index + 1} / ${state.filteredData.length}`;
 }
 
-// Store callbacks on state for sub-modules
 state.showMainView = showMainView;
 state.navigateToDetail = navigateToDetail;
 state.updateNavButtons = updateNavButtons;
 
-// ===== Start Application =====
-// Scroll to top button is handled globally by global.script.js
 init().then(() => {
     setupMapsModalListeners();
     setupMapBrowserListeners();

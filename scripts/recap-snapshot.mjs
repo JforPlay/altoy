@@ -1,24 +1,3 @@
-/**
- * recap-snapshot.mjs
- * Freeze one year of 한해 돌아보기 (/recap/) into src/data/recap/recap_<year>.json:
- * the year's new 함순이 and skins, its new (non-rerun) events, and the poll questions
- * with each candidate's code (U01…) baked in. `npm run data:sync` mirrors the file
- * into public/data/recap/.
- *
- * Why frozen: the codes are the shared key between the page and the Google Form's
- * option text ("U01 윌리엄 D 포터"), so they must never shift once the form exists.
- * Later data refreshes never touch the file; re-running this script is refused once
- * the file has a form block (pass --force only if the form is being rebuilt too).
- *
- * Usage:
- *   node scripts/recap-snapshot.mjs <year> [--force]   write the snapshot, print the form's option lists
- *   node scripts/recap-snapshot.mjs <year> --form "<link>"
- *       store the form: a 양식 미리 작성 link with one candidate ticked in each candidate question
- *       (other questions may stay blank). Turns on 투표 모드 for that year; `--form none` clears it.
- *
- * Adding a year: add it to YEARS below, run this, add a MAPPINGS line in
- * scripts/sync-data.mjs and the year to RECAP_YEARS in public/js/skin/recap.model.js.
- */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
@@ -29,22 +8,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const isMeta = (s) => s.name.includes('META');
 const isPaidMotion = (s) => s.price && ['듀얼', 'L2D+', 'L2D'].includes(tier(s));
 const isPetit = (s) => ['특수 쁘띠모션', '쁘띠모션'].includes(tier(s));
-// Collab = nationality 100+ (Collab, 넵튠, DOAXVV, 니어 …); 98 Universal (부린) is not. One question
-// each for collab 함순이 and skins (user decision 2026-12-15), so the other questions exclude them.
 const isCollab = (s) => COLLAB.has(s.faction);
 
-// One entry per year. `questions[].filter` picks that checkbox question's candidates
-// (개조 skins are never candidates); codes are numbered in release order per question.
 const YEARS = {
     2026: {
         start: '2025-12-31', // 「창공에 울리는 소리」 (렉싱턴Ⅱ, 윌리엄 D 포터)
-        title: '룽섭 1년 돌아보기', // shown after the big year
-        // Pass skins the event timeline has no 시즌 패스 entry for (user-confirmed 2026-12-14):
-        // Z47 (2/5), 아브로라 (4/2). 허먼Ⅱ 「허먼의 맛있는 마법」 is 배포.
+        title: '룽섭 1년 돌아보기',
         passIds: ['401472', '702013'],
         questions: [
-            // Same order as the live form (2026-12-15), so the page's Q1…Q9 match it. `required`
-            // mirrors the form's own setting (the page warns before opening the form).
             { key: 'U', group: '신규 함순이', name: 'UR', pick: 3, from: 'ships', filter: (s) => !isCollab(s) && s.rarity === 'UR' && !isMeta(s) },
             { key: 'S', group: '신규 함순이', name: 'SSR · SR', pick: 5, required: true, from: 'ships', filter: (s) => !isCollab(s) && !isMeta(s) && s.rarity !== 'UR' },
             { key: 'M', group: '신규 함순이', name: 'META', pick: 3, from: 'ships', filter: isMeta },
@@ -66,10 +37,8 @@ const iso = (d) => {
     return m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : null;
 };
 
-/** Build the snapshot object for one year from the current public/data. */
 function build(year, cfg) {
     const dates = readJson('public/data/skin/skin_release_dates.json');
-    // The full file, not the subset: it carries each skin's ship group ('클뜯 함순이 id').
     const rows = readJson('public/data/skin/skin_voiceline_data.json');
     const lite = readJson('public/data/ship_info_lite.json');
     const nat = readJson('public/data/mapping/nationality_mapping.json');
@@ -81,7 +50,6 @@ function build(year, cfg) {
         name: e['이벤트명'], kind: e['분류'], rerun: e['복각여부'] || '', link: e['링크'] || null,
         date: iso(e['날짜']), ships: String(e['함순이'] || '').split(',').map((s) => s.trim()).filter(Boolean),
     }));
-    // New events only (user decision): reruns and 상시편입 are not part of the year's look-back.
     const events = allEvents.filter((e) => e.date >= start && !['복각', '상시편입'].includes(e.rerun) && !/복각|상시편입/.test(e.name));
     // A skin can't be pinned to one event, so it carries every event of its update day.
     const eventOnDate = (d) => events.filter((e) => e.date === d).map((e) => e.name).join(' · ') || null;
@@ -100,14 +68,13 @@ function build(year, cfg) {
 
     const rawSkins = rows.filter((r) => inRange(String(r['클뜯 id'])) && r['스킨 타입 - 한글']).map((r) => {
         const id = String(r['클뜯 id']);
-        const gid = Number(r['클뜯 함순이 id']); // never id/10: the +3000 alt block (431234 → Z23 40123) breaks it
+        const gid = Number(r['클뜯 함순이 id']);
         const ship = byGid.get(String(gid));
         // Trimmed: Forms collapses stray spaces ('시나노 '), and option text must match exactly.
         const rowChar = String(r['함순이 이름'] || '').trim();
         const full = String(r['한글 함순이 + 스킨 이름'] || '').trim();
         return {
             kind: 'skin', id, gid, rowChar,
-            // The ship data's spelling, so one 함순이 reads the same in every question (렉싱턴Ⅱ, not 렉싱턴II).
             char: ship?.name || rowChar,
             name: full.startsWith(rowChar) ? full.slice(rowChar.length).trim() : full, full,
             type: r['스킨 타입 - 한글'],
@@ -117,8 +84,8 @@ function build(year, cfg) {
         };
     }).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
 
-    // One candidate per skin: 듀얼 forms and (입막음) variants are extra rows of the same purchase
-    // ("이름 (듀얼, L2D, 배경)" / "이름 (입막음)"). Keep the paid row, union the tags.
+    // 듀얼 forms and (입막음) variants are extra rows of the same purchase ("이름 (듀얼, L2D, 배경)" / "이름 (입막음)"): keep
+    // the paid row, union the tags.
     const merged = new Map();
     for (const s of rawSkins) {
         const base = s.name.replace(/\s*\([^)]*\)\s*$/, '');
@@ -131,8 +98,8 @@ function build(year, cfg) {
         merged.set(key, keep);
     }
 
-    // How a skin is obtained. The skin data has no source field (non-gem skins just have no price),
-    // so pass skins come from the timeline's 시즌 패스 entries ("<함순이> 스킨 획득 임무", same day).
+    // The skin data has no source field (non-gem skins just have no price), so pass skins come from the
+    // timeline's 시즌 패스 entries ("<함순이> 스킨 획득 임무", same day).
     const passByDay = new Set(timeline.filter((e) => e['분류'] === '시즌 패스').flatMap((e) =>
         [...String(e['임무 보상'] || '').matchAll(/([^,]+?)\s*스킨 획득 임무/g)].map((m) => `${iso(e['날짜'])}|${m[1].trim()}`)));
     const skins = [...merged.values()].map((s) => {
@@ -155,7 +122,6 @@ function build(year, cfg) {
     };
 }
 
-/** Top level pretty, one array item per line — reviewable diffs without a 10k-line file. */
 function stringify(snap) {
     const val = (v) => (Array.isArray(v)
         ? `[\n${v.map((x) => `    ${JSON.stringify(x)}`).join(',\n')}\n  ]`

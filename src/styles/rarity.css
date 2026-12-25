@@ -1,42 +1,13 @@
-/* =========================================================================
-   rarity.css — shared letter-grade rarity system (N · R · SR · SSR · UR)
+/* Never import this globally: the island and equipment pages use the same class stem for numeric
+   `.rarity-1…6`. */
 
-   TWO layers, both built on the global `--rarity-*` tokens in theme.css:
-
-   1. Palette  — `.rarity-N…UR` set `--r` (fill) + `--r-text` (paired text) and
-      nothing else. Treatment-agnostic and harmless on non-badge elements (a
-      filter chip that happens to carry `.rarity-SSR` just gets an unused var),
-      so the old `.info-section`-scoping workaround is no longer needed: colour
-      only lands where a treatment class below reads `--r`.
-
-   2. Treatments — drop one onto an element that also carries a `.rarity-X`:
-        .rarity-badge    full solid chip (UR = rainbow gradient)
-        .rarity-tint     full chip, faded fill + coloured text
-        .rarity-text     accent only — paints `color` (e.g. a name link)
-        .rarity-outline  accent only — paints `border-color`
-        .chip--rarity    bridge — feeds a filter `.chip`'s --chip-accent hook
-
-   Markup: `<span class="rarity-badge rarity-SSR">SSR</span>`,
-           `<a class="search-name rarity-text rarity-UR">…</a>`.
-
-   OPT-IN per page, never global-imported. Pages import it explicitly because a
-   blanket import would collide with the separate NUMERIC `.rarity-1…6` systems
-   (island, equipment) that reuse the same class stem. The colour SOURCE
-   (`--rarity-*` in theme.css) is global; this COMPONENT layer is opt-in. Global
-   UI that needs rarity colour but can't take the opt-in dependency
-   (e.g. global-search, loaded on every page) references the tokens directly.
-   ========================================================================= */
-
-/* ── 1. palette: per-grade colour vars (no visual on their own) ────────────
-   --r       fill (chip background)         --r-text  text paired with that fill
-   --r-fg    rarity as foreground/accent (readable on a card surface)          */
+/* --r: fill; --r-text: text paired with that fill; --r-fg: the rarity as text or accent on a card surface. */
 .rarity-N   { --r: var(--rarity-n);   --r-text: var(--rarity-n-text);   --r-fg: var(--rarity-n-fg); }
 .rarity-R   { --r: var(--rarity-r);   --r-text: var(--rarity-r-text);   --r-fg: var(--rarity-r-fg); }
 .rarity-SR  { --r: var(--rarity-sr);  --r-text: var(--rarity-sr-text);  --r-fg: var(--rarity-sr-fg); }
 .rarity-SSR { --r: var(--rarity-ssr); --r-text: var(--rarity-ssr-text); --r-fg: var(--rarity-ssr-fg); }
 .rarity-UR  { --r: var(--rarity-ur);  --r-text: var(--rarity-ur-text);  --r-fg: var(--rarity-ur-fg); }
 
-/* ── 2a. solid chip ───────────────────────────────────────────────────────── */
 .rarity-badge {
   padding: 0.1875rem 0.5rem;
   border-radius: 0.75rem;
@@ -45,7 +16,6 @@
   background-color: var(--r);
   color: var(--r-text);
 }
-/* UR overrides the flat fill with the animated rainbow */
 .rarity-badge.rarity-UR {
   background: var(--rarity-ur-bg);
   background-size: 200% 200%;
@@ -53,7 +23,6 @@
   animation: rainbow 4s ease infinite;
 }
 
-/* ── 2b. tinted chip: faded fill + coloured text ─────────────────────────── */
 .rarity-tint {
   padding: 0.1875rem 0.5rem;
   border-radius: 0.75rem;
@@ -63,17 +32,11 @@
   color: var(--r-fg);
 }
 
-/* ── 2c. accents: paint a single property on an existing element ──────────── */
 .rarity-text    { color: var(--r-fg); }
 .rarity-outline { border-color: var(--r-fg); }
 
-/* ── 2d. chip bridge: feed the palette into chip.css's active-fill hooks ─────
-   A filter/toggle `.chip` that also carries `.chip--rarity` + a `.rarity-X`
-   palette class fills its `.active` state with that tier's colour (via the
-   chip's own --chip-accent / --chip-accent-text hooks, see chip.css).
-   Consumers: secretary-story + shipgirl-stats rarity filters. Unknown grades
-   (PR / DR — no palette class) leave --r unset, so .chip.active falls back to
-   chip.css's default --accent-blue, exactly as before this was centralised. */
+/* Feeds the tier's colour into chip.css's active-fill hooks. Grades without a palette class (PR / DR) leave
+   --r unset and fall back to --accent-blue. */
 .chip--rarity { --chip-accent: var(--r); --chip-accent-text: var(--r-text); }
 
 @keyframes rainbow {
@@ -82,8 +45,6 @@
   100% { background-position: 0% 50%; }
 }
 
-/* The UR badge loops forever; hold it on a static frame for users who asked for
-   reduced motion. Shared file — this applies to every rarity-badge consumer. */
 @media (prefers-reduced-motion: reduce) {
   .rarity-badge.rarity-UR { animation: none; }
 }

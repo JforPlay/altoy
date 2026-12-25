@@ -1,26 +1,13 @@
-/**
- * dorm.data.js
- * Data loading and lookup helpers for the dorm furniture simulator.
- * Part of the dorm module group (viewer + data + grid + panel).
- * State is shared via a ref passed to setup() from dorm.viewer.js.
- */
 import { fetchJSON, resolveUrl, createSearchIndex, ensureFuse, DATA_FOR_TOY_BASE } from '../utils.js';
 
-/** @type {import('./dorm.viewer.js').DormState} */
 let state;
 
 const ASSET_BASE = DATA_FOR_TOY_BASE;
 
-/** Receive the shared state reference from dorm.viewer.js. */
 export function setup(stateRef) {
     state = stateRef;
 }
 
-/**
- * Load furniture and theme data.
- * Throws on fetch/shape failure — loadPageData in dorm.viewer.js owns the error/retry UI.
- * @returns {Promise<boolean>}
- */
 export async function loadData() {
     const data = await fetchJSON(resolveUrl('data/dorm/dorm_furniture_data.json'));
     if (!data || typeof data !== 'object') {
@@ -37,36 +24,20 @@ export async function loadData() {
     return true;
 }
 
-/**
- * Get furniture definition by ID.
- * @param {number|string} id
- */
 export function getFurniture(id) {
     return state.furniture[id] || null;
 }
 
-/**
- * Build URL for a furniture icon image.
- * @param {string} iconName — the `icon` field value from furniture data
- */
 export function getFurnitureIconUrl(iconName) {
     if (!iconName) return '';
     return `${ASSET_BASE}/furnitureicon/${encodeAssetPath(iconName)}.webp`;
 }
 
-/**
- * Build URL for a furniture sprite image.
- * @param {string} picture — the `picture` field value from furniture data (e.g., "chuanmo/yuekecheng")
- */
 export function getFurnitureSpriteUrl(picture) {
     if (!picture) return '';
     return `${ASSET_BASE}/furnitrues/${encodeAssetPath(picture)}.webp`;
 }
 
-/**
- * Build URL for a theme icon image.
- * @param {string} iconName — the `icon` field value from theme data
- */
 export function getThemeIconUrl(iconName) {
     if (!iconName) return '';
     return `${ASSET_BASE}/furnitureicon/${encodeAssetPath(iconName)}.webp`;
@@ -83,10 +54,6 @@ function encodeAssetPath(path) {
         .join('/');
 }
 
-/**
- * Get all themes sorted by order, plus a synthetic "no theme" group.
- * @returns {Array<{id: number, name: string, furnitureIds: number[]}>}
- */
 export function getThemesSorted() {
     const themed = Object.values(state.themes)
         .map(theme => ({
@@ -95,7 +62,6 @@ export function getThemesSorted() {
         }))
         .sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999));
 
-    // Collect furniture IDs that belong to a theme
     const themedIds = new Set();
     for (const theme of themed) {
         for (const fid of theme.furnitureIds) {
@@ -103,7 +69,6 @@ export function getThemesSorted() {
         }
     }
 
-    // Build "no theme" group from remaining furniture
     const noThemeIds = Object.keys(state.furniture)
         .map(Number)
         .filter(id => !themedIds.has(id));
@@ -123,14 +88,9 @@ export function getThemesSorted() {
     return themed;
 }
 
-/**
- * Search furniture by name.
- * @param {string} query
- * @returns {Set<number>} matching furniture IDs
- */
 export function searchFurniture(query) {
     const trimmed = query.trim();
-    if (!trimmed) return null; // null = show all
+    if (!trimmed) return null;
 
     if (state.searchIndex) {
         const results = state.searchIndex.search(trimmed);

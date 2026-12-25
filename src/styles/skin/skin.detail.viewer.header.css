@@ -1,18 +1,5 @@
-/* =============================================================================
-   skin.detail.viewer.header.css
-   Consumed by src/pages/shipgirl/cn-preview.astro ONLY since the 2026-09-21 console renewal; skin-detail-viewer.astro no longer imports it.
-   Part of the skin.detail.viewer style split (formerly skin.detail.viewer.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
+/* Imported by cn-preview.astro only; skin-detail-viewer.astro does not use this sheet. */
 
-   What used to be here — the page title row, the 함순이/스킨 <select> pair, the
-   랜덤 스킨 button and its whole filter modal, and .skin-detail-error — belonged to
-   the PRE-renewal detail viewer. cn-preview renders none of it, and the renewed
-   detail viewer stopped importing this sheet entirely, so those ~165 lines matched
-   nothing on either page and were deleted in the 2026-09-22 checkup. The skin info
-   box below is all cn-preview.js actually builds from this file.
-============================================================================= */
-
-/* --- Skin Info Box (Card Style) --- */
 .skin-info-box {
   display: flex;
   flex-wrap: wrap;

@@ -1,18 +1,4 @@
-/**
- * shipgirl-tracker-utils.js
- * Utility helpers for shipgirl-tracker.js: checkbox parsing, search dropdown,
- * and tracker item DOM creation. Exported as a single namespace object.
- */
-
 const ShipgirlTrackerUtils = {
-    /**
-     * Validate and normalize a tracker progress payload from `syncedStorage`.
-     * Defines the cross-tab sync contract shared by shipgirl-tracker and research-tracker:
-     * a plain object whose values are integers in the 3-bit checkbox-mask range [0, 7].
-     * Any malformed entry is silently dropped so a bad write in one tab can't poison the other.
-     * @param {unknown} value - The post-JSON.parse value handed in by syncedStorage (or null).
-     * @returns {Object<string, number>} Cleaned shipId → state map.
-     */
     parseProgress(value) {
         if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
 

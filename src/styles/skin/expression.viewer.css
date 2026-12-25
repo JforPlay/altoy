@@ -1,21 +1,7 @@
-/* =================================================================
-   Expression Viewer (Page-Specific Styles)
-   Requires: css/common.css + css/skin/skin.common.css
-   ================================================================= */
-
-/* --- Header & Search Section --- */
-/* centering now from .page-header--center; margin-bottom kept local. */
 .controls-header {
     margin-bottom: var(--spacing-xl);
 }
 
-/* Title row: the <h1> + info button share ONE centered, wrapping flex row.
-   Carries the canonical .page-header-title, so the component supplies
-   flex / align-items / justify-center / flex-wrap; we set the wider 1rem gap
-   via hook + the margin that separates the row from the search section below
-   (mirrors skin-detail-viewer; without it the search bar butts the title).
-   The button MUST live inside this row — putting .page-header-title on the bare
-   <h1> made the h1 a full-width flex block and dropped the button to a 2nd line. */
 .title-wrapper {
     --page-header-gap: var(--spacing-md);
     margin-bottom: var(--spacing-xl);
@@ -53,7 +39,6 @@
     color: var(--primary-light);
 }
 
-/* --- Dropdown Styles --- */
 .dropdown-container {
     position: relative;
     width: 100%;
@@ -176,10 +161,6 @@
     border-radius: var(--radius-sm);
 }
 
-/* Loading / empty / error states use the canonical .page-status component
-   (components/status.css, loaded globally) via renderStatus or static markup. */
-
-/* --- Main Content Layout (Master-Detail) --- */
 .main-content {
     display: grid;
     grid-template-columns: 320px 1fr;
@@ -187,7 +168,6 @@
     min-height: 70vh;
 }
 
-/* --- Character List Panel --- */
 .character-list {
     background: var(--bg-secondary);
     border-radius: var(--radius-lg);
@@ -230,7 +210,6 @@
     scrollbar-gutter: stable;
 }
 
-/* Character Card - Two-row layout for better name visibility */
 .character-card {
     display: flex;
     flex-direction: column;
@@ -290,11 +269,6 @@
     flex-shrink: 0;
 }
 
-/* Painting-type presence tags (기본 / 확대) migrated to the canonical .badge
-   component (components/badge.css) — emitted as `badge badge--info` /
-   `badge badge--neutral` by expression.viewer.js. */
-
-/* --- Viewer Panel --- */
 .viewer-panel {
     background: var(--bg-secondary);
     border-radius: var(--radius-lg);
@@ -323,7 +297,6 @@
     font-size: 1.125rem;
 }
 
-/* --- Viewer Content --- */
 .viewer-content {
     display: flex;
     flex-direction: column;
@@ -361,7 +334,6 @@
     border-radius: var(--radius-sm);
 }
 
-/* Painting Type Tabs */
 .painting-tabs {
     display: flex;
     gap: var(--spacing-xs);
@@ -403,7 +375,6 @@
     cursor: not-allowed;
 }
 
-/* --- Expression Selector --- */
 .expression-section {
     padding: var(--spacing-md) var(--spacing-lg);
     background: var(--bg-secondary);
@@ -466,7 +437,6 @@
     transform: scale(1.05);
 }
 
-/* --- Image Display --- */
 .image-display {
     flex: 1;
     overflow: auto;
@@ -490,8 +460,6 @@
     font: inherit;
 }
 
-/* The preview is ONE <canvas> with base + face already composited
-   (expression.viewer.js → skin.expression.js composeOverlay). */
 .face-overlay-container canvas.base-image {
     display: block;
     max-width: 100%;
@@ -507,10 +475,6 @@
     transform: scale(1.01);
 }
 
-/* Empty / error states for this page use the canonical .page-status component
-   (components/status.css, loaded globally) via renderStatus — no page rule needed. */
-
-/* --- Lightbox Modal --- */
 .lightbox-modal {
     position: fixed;
     top: 0;
@@ -593,7 +557,6 @@
     right: var(--spacing-lg);
 }
 
-/* Sit immediately left of the close button — same row, same size. */
 .lightbox-download {
     right: calc(var(--spacing-lg) + 3rem + var(--spacing-sm));
 }
@@ -612,7 +575,6 @@
     transform: scale(1.1) translateY(2px);
 }
 
-/* --- Responsive Styles --- */
 @media (max-width: 1024px) {
     .main-content {
         grid-template-columns: 280px 1fr;
@@ -620,7 +582,6 @@
 }
 
 @media (max-width: 768px) {
-    /* .title-wrapper already wraps (flex-wrap from --center); keep responsive font-size only. */
     .page-title {
         font-size: 1.25rem;
     }
@@ -691,10 +652,6 @@
         right: calc(var(--spacing-sm) + 2.5rem + var(--spacing-sm));
     }
 }
-
-/* =================================================================
-   DARK MODE OVERRIDES
-   ================================================================= */
 
 body.dark-mode .character-card {
     background: var(--bg-elevated);

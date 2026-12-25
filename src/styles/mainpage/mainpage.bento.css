@@ -1,7 +1,3 @@
-/* =====================================================
-   INFO AND EVENTS SECTION
-   ===================================================== */
-
 .info-and-events-section {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -77,10 +73,6 @@ body.dark-mode .patch-notes-content ul {
 .event-carousel {
   height: 100%;
 }
-
-/* =====================================================
-   BIRTHDAY SECTION
-   ===================================================== */
 
 .birthday-container {
   grid-column: span 2;
@@ -229,10 +221,6 @@ body.dark-mode .patch-notes-content ul {
   gap: 0.7rem;
 }
 
-/* =====================================================
-   BENTO GRID
-   ===================================================== */
-
 .bento-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -243,7 +231,6 @@ body.dark-mode .patch-notes-content ul {
   contain-intrinsic-size: 800px;
 }
 
-/* Bento Card Sizes */
 .bento-card.large {
   grid-column: span 4;
   grid-row: span 2;
@@ -259,7 +246,6 @@ body.dark-mode .patch-notes-content ul {
   grid-row: span 1;
 }
 
-/* Base Bento Card */
 .bento-card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
@@ -316,7 +302,6 @@ body.dark-mode .patch-notes-content ul {
   border: 2px solid var(--primary-alpha-30);
 }
 
-/* Dark Mode Bento Card Adjustments */
 body.dark-mode .bento-card::before {
   background: linear-gradient(
     135deg,
@@ -341,8 +326,6 @@ body.dark-mode .bento-card.featured {
 body.dark-mode .bento-card p {
   color: var(--highlight-70);
 }
-
-/* Bento Card Content */
 
 .card-icon {
   font-size: 2em;
@@ -394,15 +377,10 @@ body.dark-mode .card-meta {
   color: rgba(255, 255, 255, 0.5);
 }
 
-/* =====================================================
-   EXTERNAL LINKS SECTION
-   ===================================================== */
-
 .external-links-section {
   grid-column: 1 / -1;
-  /* Needs to span multiple outer-grid rows — the nested grid uses 120px
-     rows while the outer uses 90px, so the section overflows if it only
-     reserves 1 outer row. Span 2 fits the current single row of two cards. */
+  /* The nested grid's 120px rows overflow a single 90px outer row; span 2 fits its current single row of two
+     cards. */
   grid-row: span 2;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -417,9 +395,6 @@ body.dark-mode .card-meta {
   border: 1px solid var(--card-border);
 }
 
-/* "외부" label: canonical .badge base + .badge--info color (markup:
-   `badge badge--info external-badge`); this rule keeps ONLY the absolute
-   corner placement + its boxed border (no shape/font re-declared). */
 .external-badge {
   position: absolute;
   top: 0.75rem;
@@ -454,7 +429,6 @@ body.dark-mode .card-meta {
   background: rgba(255, 255, 255, 1);
 }
 
-/* Dark Mode External Links Adjustments */
 body.dark-mode .bento-card.external-link {
   background: var(--card-bg);
 }
@@ -467,7 +441,6 @@ body.dark-mode .external-link-desc {
   color: var(--highlight-60);
 }
 
-/* Dual External Links */
 .bento-card.dual-external {
   pointer-events: none;
 }
@@ -540,10 +513,6 @@ body.dark-mode .external-link-desc {
   font-size: 0.95em;
   font-weight: 600;
 }
-
-/* =====================================================
-   ANIMATIONS
-   ===================================================== */
 
 @keyframes fadeInUp {
   from {

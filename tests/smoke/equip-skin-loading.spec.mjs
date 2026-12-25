@@ -1,10 +1,3 @@
-/**
- * R1 loading boundary: the equipment-skin catalog must not warm the simulator
- * datasets, while the first preview and a skin deep link must still load them.
- *
- * This remains a Playwright smoke spec (`.spec.mjs`) because the boundary is a
- * browser request contract over the built site, not a DOM-free unit.
- */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
@@ -87,9 +80,7 @@ test('R1: simulator data starts on first skin preview, not catalog boot', async 
     }
 });
 
-// The deferral moved the simulator download onto the first preview, so the spinner
-// is the stage's only feedback. It has to actually render on the cold fire and
-// never appear again: startLoop re-fires every 3s and a per-cycle flash strobes.
+// startLoop re-fires every 3s, so a spinner on every cycle would strobe.
 test('R1: the first preview renders a loading spinner and later previews do not', async ({ page }) => {
     await seedFuse(page);
     let release;

@@ -1,31 +1,15 @@
-/* =============================================================================
-   shipgirl-stats.base.css
-   Part of the shipgirl-stats style split (formerly shipgirl-stats.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-
-/* ==========================================================================
-   SHIPGIRL STATS
-   Targets actual HTML class names from shipgirl-stats.astro and
-   JS-generated DOM from shipgirl-stats.*.js modules.
-   ========================================================================== */
-
-/* -- Body -- */
 body {
     color: var(--text-primary);
     transition: background var(--transition-base), color var(--transition-base);
 }
 
-/* -- App Container -- */
 .stats-app {
     max-width: 87.5rem;
     margin: 0 auto;
     padding: 1.25rem;
 }
 
-/* -- Header -- */
 .stats-header {
-    /* centering now from page-header--center; gap hook for the title row */
     --page-header-gap: var(--spacing-md);
     padding: var(--spacing-lg) var(--spacing-md) var(--spacing-md);
 }
@@ -46,7 +30,6 @@ body {
     margin: 0;
 }
 
-/* -- Tab Toggle -- */
 .tab-toggle-container {
     display: flex;
     justify-content: center;
@@ -113,7 +96,6 @@ body {
     color: var(--text-primary);
 }
 
-/* -- Tab Content -- */
 .tab-content {
     display: none;
 }
@@ -122,11 +104,6 @@ body {
     display: block;
 }
 
-/* -- Filter Bar -- */
-/* .filter-bar (flex row) and .filter-bar--card (boxed surface) are now the
-   canonical shared components from components/filter-bar.css (global via Layout).
-   .stats-filter-card adds the local overrides that differ from the canonical
-   card surface: --radius-lg, explicit border, gap hook, and margin. */
 .stats-filter-card {
     --filter-bar-gap: var(--spacing-md);
     border: 1px solid var(--border-color);
@@ -142,16 +119,10 @@ body {
     gap: var(--spacing-sm);
 }
 
-/* Inner .filter-bar rows stay centered in the card. */
 .filter-bar-inner .filter-bar {
     justify-content: center;
 }
 
-/* Summary strip merged into the top of the filter card: name search + the tab's own
-   counts, centered as one cluster over the centered filter rows below. The search
-   keeps flex: 1, so it stretches to its max-width first and only the leftover width
-   is what centers. The two summary-content blocks swap with the tab, so only one is
-   ever laid out. */
 .filter-summary {
     display: flex;
     flex-wrap: wrap;
@@ -230,11 +201,8 @@ body {
     min-width: unset;
 }
 
-/* -- Filter Groups -- */
-/* The 개조 buttons sit between two native selects. Padding already matches
-   (.btn and .filter-select are both 0.5rem/0.875rem), but .btn's line-height: 1
-   gives a 14px line box against the select's ~18px, so the two render 4px apart.
-   Match the line box rather than hardcoding a height. */
+/* `.btn` has line-height: 1, which renders it 4px shorter than the native selects beside it. Match the line
+   box rather than hardcoding a height. */
 .filter-group .btn {
     line-height: 1.3;
 }
@@ -246,9 +214,7 @@ body {
 }
 
 .filter-group-label {
-    /* Breathing room between the group name and the controls it labels — the
-       .filter-group gap also spaces the controls from each other, so widening
-       that would loosen the button row too. */
+    /* Not the .filter-group gap: that also spaces the controls from each other. */
     margin-right: var(--spacing-sm);
     font-size: 0.7rem;
     font-weight: 700;
@@ -258,7 +224,6 @@ body {
     white-space: nowrap;
 }
 
-/* -- Rarity Chips -- */
 .rarity-chips {
     display: flex;
     flex-wrap: wrap;
@@ -266,18 +231,8 @@ body {
     align-items: center;
 }
 
-/* Rarity-tier active-fill now comes from the shared `.chip--rarity` bridge in
-   rarity.css (the grade chips carry `chip--rarity rarity-<grade>` in the markup).
-   "전체" (data-rarity="") + gimmick chips keep the default --accent-blue. */
-
-/* Two rows: the five tiers across the top, PR/DR parked directly UNDER the tier
-   each one refines, so containment (PR are SSR, DR are UR) reads off the layout
-   instead of needing a legend.
-   `minmax(2.9rem, auto)` gives every column the same floor width — without it N
-   and R render half the width of SSR and the top row reads as debris rather than
-   a scale — while `auto` lets a column grow to the wider of its two chips, which
-   is what keeps PR square under SSR. The row gap is tight so the pair binds as
-   one block instead of looking like an accidental wrap. */
+/* PR/DR sit directly under the tier each one refines (PR are SSR, DR are UR). Without the 2.9rem floor, N and
+   R render half the width of SSR. */
 .rarity-chips--tiered {
     display: grid;
     grid-template-columns: repeat(6, minmax(2.9rem, auto));
@@ -294,8 +249,6 @@ body {
 .rarity-chips--tiered .chip[data-rarity="PR"] { grid-area: 2 / 5; }
 .rarity-chips--tiered .chip[data-rarity="DR"] { grid-area: 2 / 6; }
 
-/* Hairline dropping from the parent tier into the row gap — makes the offset
-   second row read as deliberate subordination rather than a wrap. */
 .rarity-chips--tiered .chip[data-sub="research"] {
     position: relative;
 }
@@ -310,8 +263,6 @@ body {
     background: var(--border-color);
 }
 
-/* PR/DR refine SSR/UR rather than adding tiers, so they take the same two fills
-   the research tracker sidebar uses and the pages read as one vocabulary. */
 .chip--research[data-rarity="PR"] {
     --chip-accent: var(--rarity-ssr);
     --chip-accent-text: var(--rarity-ssr-text);

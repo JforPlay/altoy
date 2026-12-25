@@ -1,20 +1,11 @@
 /**
- * event-timeline.groups.js
- * Pure grouping/date helpers for the event timeline page. No DOM, no module
- * side effects — node-testable (tests/event-timeline/).
- *
- * Grouping truth is the explicit 원본ID field on rerun/상시편입 rows in
- * kr_event_timeline.json, pointing at the anchor run's ID. Never fuzzy-matched
- * at runtime — names drift in the hand-maintained data (same lesson as gid
- * linking; the one-off normalizer lives only in dev/archive/event-timeline-rework/seed-event-groups.mjs).
+ * Runs are grouped by 원본ID on the rerun/상시편입 rows of kr_event_timeline.json, which points at the anchor run's
+ * ID. Never match by name at runtime: names drift in the hand-kept data.
  */
 
 const MS_PER_DAY = 86400000;
 
-/**
- * Parse an event 날짜 into a local-midnight Date, or null.
- * Formats: "2018. 5. 15" (KR) and "2017/09/21 ~ 2017/09/30" (JP range → start).
- */
+/** Formats: "2018. 5. 15" (KR) and "2017/09/21 ~ 2017/09/30" (JP range, gives the start). */
 export function parseEventDate(str) {
     if (typeof str !== 'string') return null;
     const head = str.split('~')[0];
@@ -29,19 +20,14 @@ export function parseEventDate(str) {
     return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day ? d : null;
 }
 
-/** Whole days from a to b (positive when b is later); null if either is missing. */
 export function daysBetween(a, b) {
     if (!a || !b) return null;
     return Math.floor((b - a) / MS_PER_DAY);
 }
 
 /**
- * Group event rows by 원본ID. Returns Map<key, group>:
- *   { key, runs, gaps, anchor, latestRun, latestStatus, latestDate }
- * runs = [{ event, date }] sorted date-asc (dateless runs last, in ID order);
- * gaps[i] = days between runs[i] and runs[i+1] (null when a date is missing).
- * Fail-soft: a 원본ID pointing at a missing ID keeps the row as its own group
- * (console.warn) so a bad hand-edit degrades to the old per-row rendering.
+ * gaps[i] = days between runs[i] and runs[i+1], null when a date is missing; dateless runs sort last. A 원본ID
+ * pointing at a missing ID keeps the row as its own group, so a bad hand edit still renders.
  */
 export function buildGroups(events) {
     const ids = new Set(events.map(e => String(e.ID)));
@@ -86,11 +72,6 @@ export function buildGroups(events) {
     return groups;
 }
 
-/**
- * Badge label for the gap arriving at runs[i]: "신규 후 +408일".
- * Prefix = the PREVIOUS run's 복각여부 (상시편입 → 상시; empty → 이전 런).
- * Null for the first run or when either date is missing.
- */
 export function gapLabel(group, i) {
     if (i < 1 || group.gaps[i - 1] == null) return null;
     const prev = group.runs[i - 1].event.복각여부;

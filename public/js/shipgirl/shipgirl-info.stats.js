@@ -1,10 +1,6 @@
 /**
- * shipgirl-info.stats.js
- * Pure stat math for the 능력치 계산기: base table pick, 개조 node gating, final value.
- *
  * Mirrors ship.lua getShipProperties / getProperties:
- *   calcFloor((기본 + 성장 × (Lv−1)/1000 + 강화) × 호감도 + Σ 개조 노드)
- * The 개조 bonus is added after affinity, so affinity never scales it.
+ * calcFloor((기본 + 성장 × (Lv−1)/1000 + 강화) × 호감도 + Σ 개조 노드)
  */
 
 /** transform_data_template effect key → ship stat key; the rest share one name. */
@@ -15,25 +11,13 @@ const EFFECT_TO_STAT = {
 
 const UNAFFECTED_STATS = new Set(['speed', 'luck']);
 
-/** 한계돌파 3: the last own rung, and what the final 개조 node of every ship needs. */
 const MAX_RUNG = 3;
 
 /**
- * Which 개조 nodes a ship at this level / 한계돌파 can have, and what they give.
- *
- * Nodes unlock on `level` and `star` (shipremouldlayer.lua canRemould). Every retrofit
- * tops out at exactly max stars, so a node's rung is counted down from its ship's
- * highest `star`. The hull moves to its 改 table only with the 근대화 node; the 안샨-class
- * 후열 form is a further switch node with its own level. Those switches grant no stats
- * and are not counted.
- *
- * @param {Object} ship ship_info_data entry with a `retrofit`
- * @param {Array|null} nodes retrofit_map entry's nodes; null (not loaded) treats the
- *   retrofit as one step available at 한계돌파 3
- * @param {{rung:number, level:number, rear?:boolean}} at
- * @returns {{bonus:Object<string,number>, done:number, total:number, level:number,
- *   complete:boolean, formKey:string|null, rearLevel:number|null}} `formKey` is the 改
- *   table once reached; `level` what the full retrofit needs
+ * Every retrofit tops out at max stars, so a node's rung is counted down from its ship's highest `star`. The
+ * 근대화 node and the 안샨-class 후열 switch change the stat table; the switch grants no stats and is not counted.
+ * nodes: null (not loaded) treats the retrofit as one step at 한계돌파 3. Returns formKey = the 改 table once
+ * reached, level = what the full retrofit needs.
  */
 export function resolveRetrofit(ship, nodes, { rung, level, rear = false }) {
     if (!nodes || !nodes.length) {
@@ -72,14 +56,6 @@ export function resolveRetrofit(ship, nodes, { rung, level, rear = false }) {
     };
 }
 
-/**
- * Every stat's parts and final value for one calculator state.
- * @param {Object} ship ship_info_data entry
- * @param {{tableKey:string, level:number, affinity:number, enhanced:boolean,
- *   retrofit:Object|null}} opts `tableKey` is the 한계돌파 table; `retrofit` a
- *   resolveRetrofit result, or null with 개조 off
- * @returns {Object<string,{base:number,growth:number,enhance:number,retrofit:number,total:number}>}
- */
 export function computeStats(ship, { tableKey, level, affinity, enhanced, retrofit }) {
     const key = retrofit?.formKey && ship.base[retrofit.formKey] ? retrofit.formKey : tableKey;
     const out = {};

@@ -1,26 +1,3 @@
-/**
- * recap.page.js
- * 한해 돌아보기 (/recap/?year=YYYY) page entry. Loads the year's frozen snapshot
- * (public/data/recap/recap_<year>.json), owns the page state (search, kind, facets,
- * density, 투표 모드, 결과) and the visitor's picks, and wires the full-illust viewer.
- *
- * - Picks: `recapPicks` = {v:1, d:{ [year]: codes[] }} via syncedStorage — Drive-synced
- *   (utils.js SYNCED_KEYS), so each year keeps the visitor's own record.
- * - The snapshot's `form` block turns 투표 모드 on; without it the button becomes
- *   내 선택 기록 (read-only, picks only) and appears only when there are picks.
- * - Plain fetchJSON, not fetchJSONWithCache: a `form` edit must reach visitors without
- *   a DATA_VERSION bump (the IndexedDB cache only clears on a bump).
- * - 투표 결과: a poll year (form block or published totals) keeps the tab. Years in RESULT_YEARS show the
- *   FINAL totals from recap_<year>_results.json (scripts/recap-results.mjs, run once after the poll closes),
- *   fetched on first open; any other poll year shows a waiting note and fetches nothing — there is no
- *   interim count, by user decision. ?view=result opens the tab directly (the tab keeps the URL in step).
- * - Modes (타임라인 / 투표 모드 / 결과) are tabs above the sticky bar, not in it: a mode is picked once,
- *   and the bar stays short for what applies to the current view.
- * - The viewer composites the full painting through skin.expression.js
- *   composeDefaultPainting, imported on first open; no manifest entry → the card image.
- *
- * Siblings: recap.model.js (pure logic, node-tested), recap.view.js (HTML builders).
- */
 import { requireElements, loadPageData, fetchJSON, syncedStorage, showElement, toggleElement,
     setupModal, openModal, showToast, getStorageItem, setStorageItem } from '../utils.js';
 import { RECAP_YEARS, RESULT_YEARS, pickYear, prepare, FACETS, filterItems, groupTimeline, parsePicks, cleanPicks,
@@ -28,7 +5,7 @@ import { RECAP_YEARS, RESULT_YEARS, pickYear, prepare, FACETS, filterItems, grou
 import * as view from './recap.view.js';
 
 const PICKS_KEY = 'recapPicks';
-const HOWTO_KEY = 'recapHowtoSeen'; // UI-only: the 사용법 popup opens by itself once per browser
+const HOWTO_KEY = 'recapHowtoSeen';
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -52,11 +29,10 @@ async function init() {
     const p = prepare(data);
     const canVote = !!p.form;
     const hasResults = RESULT_YEARS.includes(year);
-    const showRes = canVote || hasResults; // the tab waits for the final count while the poll runs
-    let res = null; // poll totals, fetched on first 결과 open
+    const showRes = canVote || hasResults;
+    let res = null;
     let resLoad = null;
 
-    // ----- picks (per year, synced) -----
     const store = syncedStorage(PICKS_KEY, {
         version: 1,
         parse: parsePicks,
@@ -76,7 +52,6 @@ async function init() {
     let flat = [];
     let panelOpen = false;
 
-    // ----- static header -----
     el.years.innerHTML = RECAP_YEARS.map((y) => `<a class="chip${y === year ? ' active' : ''}" href="?year=${y}"${y === year ? ' aria-current="page"' : ''}>${y}</a>`).join('');
     el.yr.textContent = String(year);
     el.title.textContent = p.title;
@@ -84,7 +59,6 @@ async function init() {
     el.tiles.innerHTML = view.heroTiles(p);
     showElement(el.page);
 
-    // ----- drawing -----
     function drawPanel(counts) {
         const active = FACETS.reduce((n, f) => n + state.sel[f.key].size, 0);
         el.fbtn.innerHTML = `필터${active ? `<span class="rc-n">${active}</span>` : ''}`;
@@ -154,9 +128,9 @@ async function init() {
             b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
         });
         toggleElement(el.tray, state.vote && canVote);
-        toggleElement(el.dens, mode === 'timeline'); // the ballot has one card size, the totals none
+        toggleElement(el.dens, mode === 'timeline');
         document.body.classList.toggle('rc-voting', state.vote && canVote);
-        document.body.classList.toggle('rc-results', state.res); // search / filters don't apply to totals
+        document.body.classList.toggle('rc-results', state.res);
     }
 
     function afterPicks() {
@@ -175,7 +149,6 @@ async function init() {
         afterPicks();
     }
 
-    // Rail follows the scroll position.
     let io;
     function watchSections() {
         io?.disconnect();
@@ -187,7 +160,6 @@ async function init() {
         el.content.querySelectorAll('.rc-month, .rc-qsec').forEach((s) => io.observe(s));
     }
 
-    // ----- full-illust viewer -----
     let vList = [];
     let vIdx = 0;
     let vGen = 0;
@@ -201,7 +173,6 @@ async function init() {
     document.getElementById('rc-viewer').setAttribute('aria-label', '전체 일러스트');
     setupModal('rc-viewer', { restoreFocus: true, onClose: () => { viewerOpen = false; releaseArt(); el.art.removeAttribute('src'); } });
 
-    /** Default-face composite of the painting (never painting.png bare); null → keep the card image. */
     function composite(it) {
         composer ||= Promise.all([import('./skin.expression.js'), import('../expression-manifest.js')]);
         return composer.then(async ([{ composeDefaultPainting }, { ensureExpressionManifest }]) => {
@@ -250,7 +221,6 @@ async function init() {
         if (b) pick(p.byCode.get(b.dataset.vpick));
     });
 
-    // ----- controls -----
     const segment = (group, btn) => group.querySelectorAll('.btn').forEach((x) => x.classList.toggle('is-active', x === btn));
     el.kind.addEventListener('click', (e) => {
         const b = e.target.closest('.btn');
@@ -272,7 +242,6 @@ async function init() {
         drawPanel(filterItems(p, state).counts); // not draw(): a full redraw would swallow the click that closed it
     }
     el.fbtn.addEventListener('click', () => setPanel(!panelOpen));
-    // A dropdown: a press outside the bar (or Escape) closes it.
     document.addEventListener('pointerdown', (e) => { if (panelOpen && !e.target.closest('.rc-bar')) setPanel(false); });
     document.addEventListener('keydown', (e) => { if (panelOpen && e.key === 'Escape') { setPanel(false); el.fbtn.focus(); } });
     el.panel.addEventListener('click', (e) => {
@@ -304,14 +273,10 @@ async function init() {
         savePicks();
         afterPicks();
     });
-    // 사용법 popup: opens by itself on the first 투표 모드 entry, then from the tray's 사용법 (always in view)
-    // or the intro's 사용법 보기.
     setupModal('rc-howto', { restoreFocus: true });
     const showHowto = () => openModal('rc-howto', { focusFirst: true });
     el.help.addEventListener('click', showHowto);
 
-    // Required questions left empty: the first press warns and scrolls there, the second opens the form
-    // (the form asks for them anyway; picking here is easier with the art in view).
     const GO_LABEL = el.go.textContent;
     let goWarned = false;
     function resetGo() { goWarned = false; el.go.textContent = GO_LABEL; }
@@ -329,7 +294,6 @@ async function init() {
         window.open(prefillUrl(p.form, codes, p), '_blank', 'noopener');
     });
 
-    // ----- modes (the 결과 totals are fetched on first open) -----
     function syncUrl() {
         const u = new URL(location.href);
         if (state.res) u.searchParams.set('view', 'result'); else u.searchParams.delete('view');

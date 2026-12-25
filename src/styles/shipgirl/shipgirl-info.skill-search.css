@@ -1,4 +1,3 @@
-/* ===== Skill Search Modal ===== */
 .skill-search-modal-content {
   --shipgirl-modal-width: 62rem;
 }
@@ -20,7 +19,6 @@
   padding: 1rem 1.25rem;
 }
 
-/* ===== Toolbar ===== */
 .skill-search-toolbar {
   display: flex;
   gap: 0.75rem;
@@ -44,17 +42,12 @@
   box-shadow: var(--focus-ring);
 }
 
-/* View toggle (스킬별 / 함순이별) = `.btn-group` of `.btn .btn-outline` with
-   `.is-active` on the selected one (accent-blue fill, contrast-safe in both
-   themes) — all from components/button.css. The compact toolbar sizing stays
-   local; the wrapper no longer needs its own border (the group joins them). */
 .skill-search-view-toggle .skill-view-btn {
   --btn-pad-y: 0.45rem;
   --btn-pad-x: 0.9rem;
   --btn-font-size: 0.9rem;
 }
 
-/* ===== Chip Rows ===== */
 .skill-chip-rows {
   display: flex;
   flex-direction: column;
@@ -104,7 +97,6 @@
   border-color: var(--primary-color);
 }
 
-/* ===== Meta Row ===== */
 .skill-search-meta {
   display: flex;
   justify-content: space-between;
@@ -131,14 +123,12 @@
   border-color: var(--primary-color);
 }
 
-/* ===== Empty State / Placeholder Results ===== */
 .skill-search-results {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-/* ===== Skill-Centric Result Card ===== */
 .skill-result-card {
   padding: 0.75rem 1rem;
   background: var(--section-bg);
@@ -268,7 +258,6 @@
   padding: 0 0.25rem;
 }
 
-/* ===== Batch-Render Sentinel ===== */
 .skill-search-sentinel {
   padding: 1rem;
   text-align: center;
@@ -276,13 +265,11 @@
   font-size: 0.85rem;
 }
 
-/* ===== Ship-Centric View ===== */
 .skill-search-results-ship {
   --grid-min: 22rem;
   --grid-gap: var(--spacing-sm);
 }
 
-/* Sentinel must span the full row inside the ship-grid layout. */
 .skill-search-results-ship .skill-search-sentinel {
   grid-column: 1 / -1;
 }
@@ -363,14 +350,12 @@
   text-overflow: ellipsis;
 }
 
-/* ===== Empty State Hint ===== */
 .skill-search-empty-hint {
   font-size: 0.85rem;
   color: var(--text-secondary);
   margin-top: 0.35rem;
 }
 
-/* ===== Responsive ===== */
 @media (max-width: 48rem) {
   .skill-search-toolbar {
     flex-direction: column;
@@ -405,7 +390,6 @@
   }
 }
 
-/* ===== Ship Meta Filter Row ===== */
 .skill-ship-filter-rows {
   display: flex;
   flex-direction: column;
@@ -431,9 +415,6 @@
   box-shadow: 0 0 0 2px var(--primary-alpha-15);
 }
 
-/* Rarity chips — active state uses the vivid rarity color as background;
-   paired `--rarity-{r}-text` tokens are already tuned for contrast on that
-   color. UR keeps its gradient background via the existing `--rarity-ur-bg`. */
 .skill-rarity-chip-ur.active {
   background: var(--rarity-ur-bg);
   color: var(--rarity-ur-text);

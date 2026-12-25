@@ -1,9 +1,6 @@
 /**
- * CN preview skin view: the detail panel must go through the skin detail
- * viewer's gallery — an expression strip and a composited canvas — never the
- * bare hole-punched painting.png. Both disappear silently when the expression
- * manifest lacks the CN ids (a selective §13 run leaves it stale) or when the
- * adapter stops handing the gallery the '클뜯 id' key, so this asserts them.
+ * The expression strip and canvas disappear silently when the expression manifest lacks the CN ids (a
+ * selective §13 run leaves it stale) or when the adapter stops handing the gallery the '클뜯 id' key.
  */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
@@ -31,13 +28,11 @@ test('skin view renders the expression strip, composite canvas and voice table',
     await expect(tile).toHaveClass(/is-active/);
     await expect(page.locator('#cn-preview-skin-title')).toContainText(withFaces.name);
 
-    // The gallery, not a bare <img>: strip + canvas come from skin.expression.js.
     const thumbs = page.locator('#image-gallery .expression-thumb');
     await expect(thumbs).toHaveCount(manifest[String(withFaces.id)].faces.length);
     await expect(page.locator('#image-gallery canvas.base-image').first()).toBeVisible();
     await expect(page.locator('#image-gallery img.gallery-top-banner')).toHaveCount(0);
 
-    // Picking a face moves the active thumb (the composite itself is covered by the viewer's own tests).
     await thumbs.nth(1).click();
     await expect(thumbs.nth(1)).toHaveClass(/active/);
 

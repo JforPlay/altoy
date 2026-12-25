@@ -1,4 +1,3 @@
-/* ===== Node Detail Overlay ===== */
 .map-node-overlay {
     position: fixed;
     bottom: var(--spacing-lg);
@@ -24,7 +23,6 @@
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* -- Overlay Header -- */
 .map-node-overlay-header {
     display: flex;
     align-items: center;
@@ -44,18 +42,15 @@
     color: var(--text-primary);
 }
 
-/* Node-overlay close: canonical .btn .btn-close (square); only the glyph size
-   kept as a difference (#app-scoped to win over .btn .material-symbols-outlined). */
+/* #app-scoped to win over .btn .material-symbols-outlined. */
 #app .map-node-overlay-close .material-symbols-outlined {
     font-size: 1.25rem;
 }
 
-/* -- Overlay Body -- */
 .map-node-overlay-body {
     padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
 }
 
-/* -- Info Grid (2-column layout for data zone) -- */
 .info-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -125,7 +120,6 @@
     line-height: 1.7;
 }
 
-/* Clear estimate mini stat grid */
 .clear-stats {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -157,7 +151,6 @@
     margin-top: 0.125rem;
 }
 
-/* Condition rows (world target conditions) */
 .condition-row {
     display: flex;
     align-items: center;
@@ -170,12 +163,10 @@
     opacity: 0.55;
 }
 
-/* Loop badge — color/shape via canonical .badge.badge--info; only layout kept. */
 .loop-badge {
     margin-top: 0.625rem;
 }
 
-/* -- Detail Card -- */
 .map-detail-card {
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -193,12 +184,10 @@
     border-left-color: var(--primary-color);
 }
 
-/* Fleet-type accent borders via :has() */
 .map-detail-card:has(.fleet-type--boss) {
     border-left-color: #ef4444;
 }
 
-/* Override hover for fleet-typed cards to keep their accent */
 .map-detail-card:has(.fleet-type--boss):hover {
     border-left-color: #ef4444;
 }
@@ -215,11 +204,9 @@
     line-height: 1.6;
 }
 
-/* Fleet type colors in detail */
 .fleet-type--normal { color: var(--text-secondary); }
 .fleet-type--boss   { color: #ef4444; }
 
-/* Stat requirement badges */
 .stat-req {
     display: inline-flex;
     align-items: center;
@@ -234,7 +221,6 @@
 .stat-req-name { color: var(--text-muted); }
 .stat-req-value { color: var(--primary-color); font-weight: 600; }
 
-/* Fleet limitation display */
 .fleet-limit-slot {
     display: inline-flex;
     align-items: center;
@@ -247,7 +233,6 @@
     margin: 0.125rem;
 }
 
-/* Drop list */
 .drop-list {
     display: flex;
     flex-wrap: wrap;
@@ -273,7 +258,6 @@
     flex-shrink: 0;
 }
 
-/* Drop group (expandable blueprint/box sets) */
 .drop-group {
     width: 100%;
 }
@@ -298,7 +282,6 @@
     padding-left: var(--spacing-sm);
 }
 
-/* Blueprint / box sub-items with larger icons and rarity bg */
 .drop-sub-item {
     display: inline-flex;
     align-items: center;
@@ -320,7 +303,6 @@
     flex-shrink: 0;
 }
 
-/* Rarity background tints for sub-item icons */
 /* Drop sub-item rarity: 2=R(blue), 3=SR(purple), 4=SSR(gold), 5=UR */
 .drop-sub-rarity-2 .drop-sub-icon { background: #3c9be822; }
 .drop-sub-rarity-2 { border-left-color: #3c9be866; }
@@ -331,7 +313,6 @@
 .drop-sub-rarity-5 .drop-sub-icon { background: rgba(239, 68, 68, 0.13); }
 .drop-sub-rarity-5 { border-left-color: var(--rarity-ur); }
 
-/* Ship drop grid (uses global .card-grid) */
 .ship-drop-grid {
     --grid-min: 4rem;
     --grid-gap: var(--spacing-sm);
@@ -376,8 +357,6 @@
     width: 100%;
 }
 
-/* Corner overlay micro-badge — color/shape via canonical .badge.badge--danger;
-   only positioning + the tiny corner-fit size overrides kept. */
 .ship-drop-boss {
     position: absolute;
     top: 0.125rem;
@@ -386,9 +365,6 @@
     padding: 0.0625rem 0.1875rem;
 }
 
-/* Ship drop rarity accent — only SSR/SR/UR are highlighted; colour is the
-   shared rarity foreground (rarity.css sets `--r-fg` from the card's
-   `.rarity-X`). Resting border is a faded accent that solidifies on hover. */
 .ship-drop-card.rarity-SSR,
 .ship-drop-card.rarity-SR,
 .ship-drop-card.rarity-UR { border-color: color-mix(in srgb, var(--r-fg) 40%, transparent); }
@@ -401,9 +377,6 @@
 .ship-drop-card.rarity-SR .ship-drop-name,
 .ship-drop-card.rarity-UR .ship-drop-name { color: var(--r-fg); }
 
-/* 보스 card — crosslink row into /map/boss-viewer. Portraits come from three
-   bundle families at different sizes (one is a 360x80 banner), so never assume
-   a square aspect ratio. */
 .map-boss-row {
     display: flex;
     align-items: center;

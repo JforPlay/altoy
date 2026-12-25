@@ -1,33 +1,12 @@
-/* =========================================================================
-   shipgirl-info.cards.css — 함순이 grid (gallery) + list view cards
-   Gallery = default grid: full-bleed shipyard art + low gradient scrim +
-   frosted construction chips + rarity chip + always-visible detail rows
-   (함종·진영, 건조, 드랍). List view = flush-left full-art thumb + name/meta +
-   right cluster (info / build badges / rarity chip).
+/* Scope only the card ROOT by mode (`.shipgirl-grid:not(.list-view) .shipgirl-card`). Inner elements take a
+   single class (`.shipgirl-card .art`), so rarity overrides such as `.shipgirl-card.ur .rchip` win without
+   escalation. */
 
-   Specificity discipline: ONLY the card ROOT is mode-scoped
-   (`.shipgirl-grid:not(.list-view) .shipgirl-card` vs `…list-view .shipgirl-card`)
-   because `.shipgirl-card` is shared between modes and the geometry differs.
-   Inner elements are scoped by a SINGLE class (`.shipgirl-card .art`) or are
-   uniquely named (`.gbadge`, `.lthumb`), keeping base specificity low so state /
-   rarity overrides (`.shipgirl-card.ur .rchip`, (0,3,0)) win without escalation.
-   Gallery and list never share inner class names, so no `:not()` guard is needed
-   on inner rules.
-
-   Tokens come from theme.css (rarity / accent / shadow / surface). The scrim
-   gradient is written inline with a body.dark-mode override (no new token).
-   The shared `.rarity-badge` letter-grade system now lives in rarity.css.
-   ========================================================================= */
-
-/* ===== Grid container ===== */
 .shipgirl-grid {
-  /* min 10.75rem (172px) → ~7 columns at the ~1360px (#app) content width */
   --grid-min: 10.75rem;
-  /* roomier row gap, same column gap → keeps the ~7-column density */
   --grid-gap: var(--spacing-lg) var(--spacing-md);
 }
 
-/* ===== Card root — geometry differs by mode, so these two stay mode-scoped ===== */
 .shipgirl-grid:not(.list-view) .shipgirl-card {
   position: relative;
   aspect-ratio: 3 / 4;
@@ -54,9 +33,6 @@
   transition: transform 0.18s, box-shadow 0.18s;
 }
 
-/* per-card rarity color (read by the gallery .rchip + list .lrchip + hover glow).
-   Declared on the bare `.shipgirl-card` so the per-rarity override (0,2,0) beats
-   the default (0,1,0); both sit below the inner-element rules that read --r. */
 .shipgirl-card     { --r: var(--rarity-n); }
 .shipgirl-card.n   { --r: var(--rarity-n); }
 .shipgirl-card.r   { --r: var(--rarity-r); }
@@ -64,8 +40,6 @@
 .shipgirl-card.ssr { --r: var(--rarity-ssr); }
 .shipgirl-card.ur  { --r: var(--rarity-ur); }
 
-/* ===== Gallery inner elements (single-class scope) ===== */
-/* full-bleed art */
 .shipgirl-card .art {
   position: absolute;
   inset: 0;
@@ -77,23 +51,20 @@
   transition: transform 0.5s cubic-bezier(.2, .7, .3, 1);
 }
 
-/* gradient scrim — concentrated low so it only darkens behind the text */
 .shipgirl-card .scrim {
   position: absolute;
   inset: 0;
   z-index: 1;
-  /* Carry the dark band higher (the name sits near the top of the text block, so the
-     old 0.22@40% stop left bright names hard to read against light art). */
+  /* The dark band sits high because the name is near the top of the text block: a lighter stop there leaves
+     it hard to read on light art. */
   background: linear-gradient(to top,
     rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.78) 22%, rgba(0, 0, 0, 0.46) 44%, rgba(0, 0, 0, 0.14) 60%, transparent 74%);
 }
 body.dark-mode .shipgirl-card .scrim {
-  /* cooler than pure black so the bottom band isn't a dead void on the dark page */
   background: linear-gradient(to top,
     rgba(7, 9, 14, 0.94) 0%, rgba(7, 9, 14, 0.8) 22%, rgba(7, 9, 14, 0.48) 44%, rgba(7, 9, 14, 0.16) 60%, transparent 74%);
 }
 
-/* top-left construction chips — bright frosted, legible on any art / theme */
 .shipgirl-card .badges {
   position: absolute;
   top: 0.55rem;
@@ -104,11 +75,7 @@ body.dark-mode .shipgirl-card .scrim {
   gap: 0.3rem;
   align-items: flex-start;
 }
-/* Construction-pool chips. Shape comes from the shared `.badge` base
-   (components/badge.css); the frosted fill is a page-local CONTEXT treatment
-   (must stay legible over arbitrary full-bleed art), so only colour/blur/shadow
-   live here — not padding/radius/font. `.limited` keeps its red override here
-   (rather than `.badge--danger`) so it still wins by specificity over `.gbadge`. */
+/* `.limited` keeps its red here, not via `.badge--danger`, so it wins by specificity over `.gbadge`. */
 .gbadge {
   background: rgba(255, 255, 255, 0.92);
   color: #1f2430;
@@ -119,7 +86,6 @@ body.dark-mode .shipgirl-card .scrim {
 }
 .gbadge.limited { background: #e7463b; color: #fff; border-color: rgba(255, 255, 255, 0.4); }
 
-/* top-right rarity chip */
 .shipgirl-card .rchip {
   position: absolute;
   top: 0.55rem;
@@ -134,10 +100,8 @@ body.dark-mode .shipgirl-card .scrim {
   background: var(--r);
   box-shadow: 0 2px 7px rgba(0, 0, 0, 0.42);
 }
-/* (0,3,0) beats the .shipgirl-card .rchip base (0,2,0) → UR gets the light pink */
 .shipgirl-card.ur .rchip { color: var(--rarity-ur-text); background: var(--rarity-ur-light); }
 
-/* bottom-anchored name + detail block on the art */
 .shipgirl-card .meta {
   position: absolute;
   left: 0;
@@ -189,7 +153,6 @@ body.dark-mode .shipgirl-card .scrim {
 }
 .shipgirl-card .drow .sep { opacity: 0.5; }
 
-/* ===== Gallery hover (root box-shadow is mode-scoped; art zoom is inner) ===== */
 .shipgirl-grid:not(.list-view) .shipgirl-card:hover {
   transform: translateY(var(--card-lift));
   box-shadow: 0 16px 34px var(--shadow-hover),
@@ -198,9 +161,6 @@ body.dark-mode .shipgirl-card .scrim {
 }
 .shipgirl-card:hover .art { transform: scale(1.07); }
 
-/* ===== Gallery dark-mode card definition (root, mode-scoped) =====
-   neutral hairline + top rim-light so the scrim bottom reads as a defined edge
-   against the near-black page (not a smudge) */
 body.dark-mode .shipgirl-grid:not(.list-view) .shipgirl-card {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
@@ -219,7 +179,6 @@ body.dark-mode .shipgirl-grid:not(.list-view) .shipgirl-card:hover {
               0 12px 32px color-mix(in srgb, var(--r) 42%, transparent);
 }
 
-/* ===== List view ===== */
 .shipgirl-grid.list-view {
   grid-template-columns: 1fr;
   gap: 0.55rem;
@@ -228,7 +187,6 @@ body.dark-mode .shipgirl-grid:not(.list-view) .shipgirl-card:hover {
   transform: translateY(var(--card-lift));
   box-shadow: var(--card-hover-shadow);
 }
-/* flush-left, full-height 3:4 art panel (left corners clipped by the row radius) */
 .lthumb {
   align-self: stretch;
   width: 57px;
@@ -284,8 +242,6 @@ body.dark-mode .shipgirl-grid:not(.list-view) .shipgirl-card:hover {
   white-space: nowrap;
 }
 .linfo i { opacity: 0.8; }
-/* List-view construction-pool chips. Shape from `.badge`; tint + `.limited`
-   red override stay page-local (same specificity reasoning as `.gbadge`). */
 .lbadge {
   background: color-mix(in srgb, var(--text-secondary) 16%, transparent);
   color: var(--text-primary);
@@ -301,5 +257,4 @@ body.dark-mode .shipgirl-grid:not(.list-view) .shipgirl-card:hover {
   background: var(--r);
   box-shadow: 0 1px 3px var(--shadow-color);
 }
-/* (0,3,0) beats the .lrchip base (0,1,0) → UR gets the light pink */
 .shipgirl-card.ur .lrchip { color: var(--rarity-ur-text); background: var(--rarity-ur-light); }

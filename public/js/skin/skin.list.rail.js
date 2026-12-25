@@ -1,21 +1,9 @@
-/**
- * skin.list.rail.js
- * The filter rail: a sidebar on desktop, the [필터] bottom sheet on phones (the sheet
- * toggle itself lives in the page entry). Sections: 내 컬렉션, 게임 정보, 외형 특성,
- * one collapsible block per facet. `sync()` repaints pressed states and live counts.
- */
 import { OWN_OPTIONS } from './skin.list.model.js';
 import { h, icon, fmt, SWATCHES, VALUE_ICONS, TAG_SHORT } from './skin.list.cards.js';
 
-// The two long single-value lists render as checkbox rows, top 6 shown.
 const LIST_FACETS = new Set(['type', 'faction']);
 const LIST_LIMIT = 6;
 
-/**
- * @param {object} core - page store (state, facets, toggle/clear/set*)
- * @param {{clearAll: Function, closeSheet: Function}} actions
- * @returns {{el: HTMLElement, sheetClose: HTMLElement, sync: Function}}
- */
 export function createRail(core, { clearAll, closeSheet }) {
     function option(f, v, layout, i) {
         const props = { type: 'button', dataset: { facet: f.key, value: v }, onclick: () => core.toggle(f.key, v) };
@@ -83,7 +71,6 @@ export function createRail(core, { clearAll, closeSheet }) {
             group('fa-user-tag', '외형 특성', '일러스트 기준', core.facets.filter((f) => f.group === 'look'))),
         h('div', { class: 'sl-rail-foot' }, railCount, showBtn));
 
-    /** Repaint pressed states, live counts and the clear/show buttons. `n` = active filters. */
     function sync({ results, counts }, n) {
         for (const opt of el.querySelectorAll('[data-facet][data-value]')) {
             const { facet, value } = opt.dataset;

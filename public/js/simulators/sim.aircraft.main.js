@@ -1,11 +1,3 @@
-/**
- * sim.aircraft.main.js
- * Main entry point for the aircraft simulator page.
- * Initializes the engine and AircraftSimData, populates the equipment selector,
- * renders weapon cards, and fires aircraft groups when the fire button is clicked.
- * Part of the simulators module group; mirrors sim.weapon.main.js structure.
- */
-
 import { getUrlParam, setUrlParams, resolveUrl, showElement, hideElement, createImgElement, DATA_FOR_TOY_BASE } from '../utils.js';
 import { SimulationEngine } from './sim.engine.common.js';
 import { AircraftSimData } from './sim.aircraft.data.js';
@@ -33,14 +25,12 @@ const RARITY_COLORS = {
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
-    // --- DOM Elements ---
     const { container, entities, visualLog, fireButton } = stageElements();
     const aircraftSelect = document.getElementById('aircraft-select');
     const weaponCardsContainer = document.getElementById('weapon-cards-container');
     const aircraftInfoCard = document.getElementById('aircraft-info-card');
     const levelToggleContainer = document.getElementById('level-toggle-container');
 
-    // --- State ---
     let currentLevelIndex = 0;
     let currentEquipId = null;
     let activeAircraft = [];
@@ -48,7 +38,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let fireToken = 0;
     const typeFilterButtons = [];
 
-    // --- Engine Initialization ---
     const simEngine = new SimulationEngine({
         container,
         gameCoords: SIM_GAME_COORDS,
@@ -64,7 +53,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let choicesInstance;
     let allDeduped = [];
 
-    // --- Initialize ---
     try {
         await aircraftSimData.loadData();
     } catch (error) {
@@ -77,7 +65,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     populateAircraftSelector();
     initTypeFilter();
 
-    // --- Event Listeners ---
     if (aircraftSelect) {
         aircraftSelect.addEventListener('change', async (e) => {
             currentLevelIndex = 0;
@@ -102,9 +89,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (selectedId && selectedId !== 'none') await updateAircraftDisplay(selectedId);
     }
 
-    // ===== Aircraft Selector =====
-
-    // --- Aircraft Selector (grouped by type with filter) ---
     function populateAircraftSelector(filterType = null) {
         if (!aircraftSelect) return;
         if (allDeduped.length === 0) allDeduped = aircraftSimData.getDeduplicatedList();
@@ -113,7 +97,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? allDeduped.filter(e => e.type_name === filterType)
             : allDeduped;
 
-        // Group by type_name
         const groups = {};
         for (const equip of filtered) {
             const typeName = equip.type_name || '기타';
@@ -182,9 +165,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         for (const btn of typeFilterButtons) setPressed(btn, btn === activeBtn);
     }
 
-    // ===== Display Update =====
-
-    // --- Update Display ---
     async function updateAircraftDisplay(equipId) {
         if (!equipId || equipId === 'none') {
             renderPlaceholder(weaponCardsContainer, '함재기를 선택하여 무기 정보를 확인하세요.');
@@ -198,7 +178,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         currentEquipId = equipId;
         setUrlParams({ equip: equipId }, { replace: true });
 
-        // Find lite data for this equip
         const equipLite = aircraftSimData.equipList.find(e => String(e.id) === String(equipId));
 
         try {
@@ -225,7 +204,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const iconUrl = equipLite.icon ? `${EQUIP_ICON_BASE}/${equipLite.icon}.webp` : '';
         const rarityColor = RARITY_COLORS[equipLite.rarity] || 'var(--text-muted)';
 
-        // Get aircraft template stats
         const weaponIds = aircraftSimData.getWeaponIdsForLevel(equipId, currentLevelIndex);
         const aircraftData = weaponIds.length > 0 ? aircraftSimData.getAircraftTemplate(weaponIds[0]) : null;
 
@@ -298,7 +276,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        // Clamp current level
         if (currentLevelIndex > maxLevel) currentLevelIndex = maxLevel;
 
         const levelLabel = `+${currentLevelIndex}`;
@@ -341,8 +318,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         weaponCardsContainer.replaceChildren(...cards);
     }
 
-    // ===== Firing Logic =====
-
     async function fireAircraft(equipId) {
         const weaponIds = aircraftSimData.getWeaponIdsForLevel(equipId, currentLevelIndex);
         if (weaponIds.length === 0) {
@@ -352,7 +327,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const token = ++fireToken;
         await aircraftSimData.ensureAircraftWeaponsLoaded(equipId, currentLevelIndex);
-        if (token !== fireToken) return; // fired again while the data loaded
+        if (token !== fireToken) return;
 
         const equipLite = aircraftSimData.equipList.find(e => String(e.id) === String(equipId));
         simEngine.logToScreen(`Launching: ${equipLite?.name || equipId} (+${currentLevelIndex})`);

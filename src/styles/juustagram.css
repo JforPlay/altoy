@@ -1,7 +1,4 @@
-/* ===== CSS Variables ===== */
-
 :root {
-    /* Light Mode */
     --bg-color: #f0f2f5;
     --card-bg: #ffffff;
     --text-color: #1c1e21;
@@ -12,8 +9,6 @@
     --button-hover-bg: #d8dadf;
     --accent-border: #1877f2;
     --shadow-color: rgba(0, 0, 0, 0.1);
-
-    /* Modern CSS: prefer reduced motion for accessibility */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -25,7 +20,6 @@
 }
 
 body.dark-mode {
-    /* Dark Mode */
     --bg-color: #18191a;
     --card-bg: #242526;
     --text-color: #e4e6eb;
@@ -38,8 +32,6 @@ body.dark-mode {
     --shadow-color: rgba(0, 0, 0, 0.3);
 }
 
-/* ===== Base / Layout ===== */
-
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg-color);
@@ -48,7 +40,6 @@ body {
     color: var(--text-color);
     transition: background-color 0.2s, color 0.2s;
 
-    /* Modern CSS improvements */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -59,14 +50,8 @@ body > header {
     color: var(--text-color);
 }
 
-/* ===== Filters ===== */
-
-/* Local overrides on top of .filter-bar + .filter-bar--card (global).
-   Canonical supplies: display:flex, flex-wrap, gap, bg, padding, border-radius, box-shadow.
-   padding delta: old 15px → canonical --spacing-md 1rem (16px), 1px — accepted.
-   border-radius: old 8px = --radius-md 0.5rem (8px) — exact match. */
 .filters-container {
-    --filter-bar-gap: 20px;       /* preserve original gap */
+    --filter-bar-gap: 20px;
     align-items: flex-end;        /* label+select bottom-align; canonical is center */
     max-width: 1400px;
     margin: 0 auto 20px;
@@ -101,7 +86,6 @@ body > header {
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-/* Modern focus styles - only show outline for keyboard navigation */
 .dropdown-container input:focus-visible {
     outline: 2px solid var(--accent-border);
     outline-offset: 2px;
@@ -151,20 +135,14 @@ body > header {
     outline-offset: -2px;
 }
 
-/* 필터 초기화: canonical .btn .btn-secondary (no local button rules). */
-
-/* ===== Main Layout ===== */
-
 .main-container {
     display: flex;
     gap: 20px;
     max-width: 1400px;
     margin: 0 auto;
-    align-items: stretch;            /* both columns share the row height */
-    min-height: calc(100vh - 185px); /* floor: keep the viewport-tall look for short posts */
+    align-items: stretch;
+    min-height: calc(100vh - 185px);
 }
-
-/* ===== Gallery (Character List) ===== */
 
 .gallery-col {
     flex: 1;
@@ -174,12 +152,11 @@ body > header {
 }
 
 .gallery-container {
-    /* Responsive grid via global .card-grid */
     --grid-min: clamp(80px, 10vw, 120px);
     --grid-gap: var(--spacing-sm);
     position: absolute;
     inset: 0;
-    overflow-y: auto;     /* scrolls internally when thumbnails exceed the post height */
+    overflow-y: auto;
     background-color: var(--card-bg);
     border: 1px solid var(--border-color);
     padding: 10px;
@@ -188,7 +165,6 @@ body > header {
     align-content: start;
     box-sizing: border-box;
 
-    /* Modern CSS: Smooth scrolling */
     scroll-behavior: smooth;
     overscroll-behavior: contain;
 }
@@ -213,7 +189,6 @@ body > header {
     transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out, opacity 0.3s ease-in-out;
 }
 
-/* Lazy loading placeholder effect */
 .gallery-thumbnail img.lazy {
     opacity: 0.3;
     background: linear-gradient(90deg, var(--border-color) 25%, var(--hover-bg) 50%, var(--border-color) 75%);
@@ -221,7 +196,6 @@ body > header {
     animation: shimmer 1.5s infinite;
 }
 
-/* Smooth fade-in when lazy image loads */
 .gallery-thumbnail img.loaded {
     animation: fadeIn 0.3s ease-in-out;
 }
@@ -248,25 +222,21 @@ body > header {
 
 .gallery-container .selected {
     border: 3px solid var(--accent-border);
-    /* Fallback for browsers without color-mix support */
     box-shadow: 0 0 8px rgba(29, 136, 242, 0.5);
-    /* Modern color-mix for better theme integration */
     box-shadow: 0 0 8px color-mix(in srgb, var(--accent-border) 50%, transparent);
 }
-
-/* ===== Post Display ===== */
 
 #post-display-wrapper {
     flex: 2;
     min-width: 400px;
-    display: flex;   /* let the card stretch to the shared column height */
+    display: flex;
 }
 
 .post-display-container {
     background-color: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: 8px;
-    flex: 1;         /* fill #post-display-wrapper; the height comes from the content */
+    flex: 1;
     display: flex;
     flex-direction: column;
     box-shadow: 0 2px 4px var(--shadow-color);
@@ -282,10 +252,8 @@ body > header {
 
 .post-content {
     padding: 25px;
-    flex-grow: 1;   /* fills the card on short posts, grows with comments on long ones.
-                       No overflow set → the panel height is content-driven, no inner scrollbar. */
+    flex-grow: 1;  /* No overflow set: the panel height is content-driven, no inner scrollbar. */
 
-    /* Modern CSS: Smooth scrolling */
     scroll-behavior: smooth;
 }
 
@@ -324,7 +292,7 @@ body > header {
 
 .post-image {
     width: 100%;
-    min-height: 200px; /* Reduce CLS */
+    min-height: 200px;
     max-height: 65vh;
     background-color: var(--hover-bg);
     border-radius: 8px;
@@ -393,8 +361,6 @@ body > header {
     color: var(--text-color);
 }
 
-/* ===== Commander Reply Section ===== */
-
 .commander-reply-section {
     padding: 15px 25px;
     border-top: 1px solid var(--border-color);
@@ -428,7 +394,6 @@ body > header {
     background-color: var(--button-hover-bg);
 }
 
-/* Modern accessibility improvements */
 .commander-options button:focus-visible {
     outline: 2px solid var(--accent-border);
     outline-offset: 2px;
@@ -441,10 +406,8 @@ body > header {
 .shipgirl-reply {
     margin-top: 15px;
     padding: 12px;
-    /* Fallback for browsers without color-mix support */
     background-color: rgba(29, 136, 242, 0.15);
     border: 1px solid rgba(29, 136, 242, 0.4);
-    /* Modern color-mix for better theme integration */
     background-color: color-mix(in srgb, var(--accent-border) 15%, transparent);
     border: 1px solid color-mix(in srgb, var(--accent-border) 40%, transparent);
     border-radius: 6px;
@@ -455,8 +418,6 @@ body > header {
 .reply-line + .reply-line {
     margin-top: 6px;
 }
-
-/* ===== Image Preview ===== */
 
 #image-preview {
     display: none;
@@ -470,13 +431,10 @@ body > header {
     pointer-events: none;
     z-index: 100;
 
-    /* Modern CSS: Performance optimization for animated elements */
     will-change: transform;
     backface-visibility: hidden;
-    transform: translateZ(0); /* Create GPU layer */
+    transform: translateZ(0);
 }
-
-/* ===== Responsive / Media Queries ===== */
 
 @media (max-width: 800px) {
     body {
@@ -485,7 +443,7 @@ body > header {
 
     .main-container {
         flex-direction: column;
-        min-height: 0;   /* drop the desktop height floor when stacked */
+        min-height: 0;
     }
 
     #post-display-wrapper,
@@ -495,7 +453,7 @@ body > header {
     }
 
     .gallery-container {
-        position: static;   /* back into normal flow under the post */
+        position: static;
         height: auto;
         max-height: 300px;
     }

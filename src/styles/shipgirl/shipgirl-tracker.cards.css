@@ -1,8 +1,3 @@
-/* ==========================================================================
-   SHIPGIRL TRACKER — SHIPS
-   #ship-list-container[data-view]: cards (.tk-card) | ledger (.tk-row) | wall (.tk-tile).
-   The strip, tiles, bonus rows and marks are shared with the detail panel.
-   ========================================================================== */
 .tk-results { padding: 20px 24px 40px; }
 #ship-list-container { display: grid; }
 #ship-list-container:has(> .page-status) { display: block; min-height: 70vh; }
@@ -10,7 +5,6 @@
 #ship-list-container[data-view='ledger'] { grid-template-columns: minmax(0, 1fr); }
 #ship-list-container[data-view='wall'] { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); gap: 7px; }
 
-/* ----- shared parts ----- */
 .tk-rar { padding: 1px 7px; border-radius: var(--radius-sm); background: var(--r); color: var(--r-text); font-size: 0.69rem; font-weight: 700; line-height: 1.5; }
 .tk-rar.rarity-UR { background: var(--rarity-ur-light); color: var(--rarity-ur-text); }
 .tk-pt { font-weight: 400; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -33,7 +27,6 @@
 .tk-bonus .hulls img { width: auto; height: 11px; border-radius: 2px; opacity: 0.6; transition: opacity 140ms; }
 .ship-card:hover .tk-bonus .hulls img { opacity: 1; }
 
-/* Untouched values stay plain; a filled box and colour mean something was recorded. */
 .tk-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .tk-tiles > * { min-width: 0; padding: 4px 8px 5px; border: 0; border-radius: var(--radius-md); background: color-mix(in srgb, var(--text-primary) 3%, transparent); text-align: left; }
 .tk-tiles button:hover { background: var(--primary-alpha-15); }
@@ -51,13 +44,11 @@
 .tk-marks .star.on { color: var(--warning-color); }
 .tk-marks .mark.on { color: var(--accent-blue-text); }
 
-/* ----- card ----- */
 .tk-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--card-bg); box-shadow: 0 4px 12px var(--shadow-color); transition: transform 160ms, border-color 160ms; }
 .tk-card:hover { transform: translateY(-3px); border-color: var(--r); }
 .tk-card .art { position: relative; aspect-ratio: 3 / 4; background: color-mix(in srgb, var(--accent-slate) 40%, black); }
 .tk-card .art > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .tk-card .art::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, var(--overlay-80) 80%); pointer-events: none; }
-/* dark: the art melts into the card instead of ending on a hard line */
 body.dark-mode .tk-card .art::after { background: linear-gradient(transparent, color-mix(in srgb, var(--card-bg) 80%, transparent) 60%, var(--card-bg)); }
 .tk-card.un .art > img, .tk-row.un .pic, .tk-tile.un > img { filter: grayscale(1); opacity: 0.5; }
 .tk-card .tk-rar { position: absolute; z-index: 2; top: 7px; right: 7px; }
@@ -82,7 +73,6 @@ body.dark-mode .tk-card .art::after { background: linear-gradient(transparent, c
 .tk-card .foot .m i { margin-right: 6px; }
 .tk-card .foot .has { color: var(--text-primary); }
 
-/* ----- row ----- */
 .tk-row { display: grid; grid-template-columns: 44px minmax(120px, 1fr) minmax(0, max-content) auto; align-items: center; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--tk-hair); border-left: 3px solid var(--r); background: var(--bg-secondary); }
 .tk-row:hover { background: var(--bg-elevated); }
 .tk-row .pic { display: block; width: 44px; height: 44px; border-radius: var(--radius-md); }
@@ -102,7 +92,6 @@ body.dark-mode .tk-card .art::after { background: linear-gradient(transparent, c
   .tk-row .in { grid-column: 1 / -1; grid-row: 2; grid-template-columns: 200px 332px 1fr 28px; }
 }
 
-/* ----- tile: one hue per ladder, so the colour says which one is shown ----- */
 [data-wall-metric='lv'] { --tk-wall: var(--accent-blue); }
 [data-wall-metric='skl'] { --tk-wall: var(--accent-purple); }
 [data-wall-metric='aff'] { --tk-wall: var(--accent-pink); }
@@ -117,7 +106,6 @@ body.dark-mode .tk-card .art::after { background: linear-gradient(transparent, c
 .tk-tile .bar { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--tk-wall); transition: width 180ms; }
 .tk-tile.top .hit { box-shadow: inset 0 0 0 2px var(--tk-wall); }
 
-/* ----- phones ----- */
 @media (max-width: 900px) {
   .tk-results { padding: 12px 12px 40px; }
   #ship-list-container[data-view='cards'] { grid-template-columns: repeat(auto-fill, minmax(min(166px, calc(50% - 5px)), 1fr)); gap: 10px; }
@@ -155,7 +143,6 @@ body.dark-mode .tk-card .art::after { background: linear-gradient(transparent, c
   .tk-row .tk-strip { grid-column: 1 / -1; }
   .tk-row .tk-tiles > * { padding: 5px 6px; }
 }
-/* two cards per row on the narrowest phones: the stat rows and long 진영 names give way first */
 @media (max-width: 380px) {
   .tk-results { padding-inline: 10px; }
   #ship-list-container[data-view='cards'] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

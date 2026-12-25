@@ -1,9 +1,3 @@
-/* =============================================================================
-   shipgirl-stats.dashboard.css
-   Part of the shipgirl-stats style split (formerly shipgirl-stats.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* -- Dashboard -- */
 .dashboard-section {
     margin-bottom: var(--spacing-lg);
 }
@@ -15,11 +9,8 @@
 }
 
 .dashboard-card {
-    /* A grid item's automatic minimum is its min-content width. A Chart.js
-       canvas keeps the inline width of the previous (wider) layout, so without
-       this the track stays locked at the old size on a desktop -> mobile
-       resize, the container never shrinks, Chart.js never resizes it back, and
-       the page overflows horizontally until reload. */
+    /* A Chart.js canvas keeps the inline width of the previous layout. Without this the track stays at the
+       old size on a desktop → mobile resize and the page overflows sideways until reload. */
     min-width: 0;
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -82,7 +73,6 @@
     min-height: 20rem;
 }
 
-/* -- Summary Card -- */
 .summary-content {
     display: flex;
     flex-wrap: wrap;
@@ -103,8 +93,7 @@
     transition: background var(--transition-fast);
 }
 
-/* One-line variant (총 : 886 명) — lives beside .summary-stat rather than in
-   base.css so it wins on source order instead of on specificity. */
+/* Lives beside .summary-stat, not in base.css, so it wins on source order. */
 .summary-stat--inline {
     flex-direction: row;
     align-items: baseline;
@@ -133,8 +122,6 @@
     width: 100%;
 }
 
-/* Colour comes from the shared palette (rarity.css `--r`/`--r-text`); this
-   class only owns its bespoke pill box. */
 .rarity-tag {
     display: inline-flex;
     align-items: center;
@@ -148,7 +135,6 @@
     color: var(--r-text);
 }
 
-/* -- Threshold Filters -- */
 .threshold-section {
     background: var(--card-bg);
     border: 1px solid var(--border-color);

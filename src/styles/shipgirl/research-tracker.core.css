@@ -1,18 +1,10 @@
-/* ==========================================================================
-   RESEARCH TRACKER — CORE
-   Page shell, sidebar/right-pane grid, header card, filter bar
-   ========================================================================== */
-
 .rt-page {
   max-width: 1400px;
   margin: 0 auto;
   padding: var(--spacing-md);
 }
 
-/* --- Header (matches shipgirl-tracker .st-page-header shape) --- */
-
 .rt-header {
-  /* boxed chrome now from page-header--boxed; hooks set page-specific values */
   --page-header-pad: 1.25rem;
   --page-header-shadow: var(--shadow-md);
   --page-header-mb: var(--spacing-md);
@@ -52,8 +44,6 @@
   color: var(--primary-color);
 }
 
-/* --- Two-column shell --- */
-
 .rt-shell {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -61,10 +51,6 @@
   align-items: start;
 }
 
-/* Sticky offset accounts for the global .navbar (position: sticky; top: 0; ~64px tall).
- * Without this, the sidebar's top edge scrolls underneath the navbar and the nation
- * tabs / faction summary get hidden. --navbar-height is set by the layout on pages
- * that care; the 64px fallback matches other sticky sidebars in this project. */
 .rt-sidebar {
   background: var(--card-bg);
   border-radius: var(--radius-lg);
@@ -86,11 +72,6 @@
   padding: var(--spacing-md);
   min-height: 400px;
 }
-
-/* Loading / empty / error states use the canonical .page-status component
-   (src/styles/components/status.css, loaded globally). */
-
-/* --- Page background (inherit project-wide gradient) --- */
 
 body {
   color: var(--text-primary);

@@ -1,11 +1,3 @@
-/**
- * chat-viewer.engine.js
- * Two-pane messenger viewer shared by JUUS 보기 (juus.js) and 3D숙소 JUUS (dorm3d.js):
- * chat list + search on the left, the open chat on the right, in 재생 (timed) or
- * 전체 대본 (whole script) mode. Owns state, listeners and timers; branching and
- * search live in chat-viewer.script.js, DOM builders in chat-viewer.render.js /
- * chat-viewer.search.js.
- */
 import {
     fetchJSONWithCache,
     loadPageData,
@@ -48,8 +40,8 @@ import { renderSearchResults } from './chat-viewer.search.js';
 
 const MODE_KEY = 'chatViewerMode';
 const SORT_KEY = 'chatViewerSort';
-const LINE_PAGE = 50;           // 대사 hits shown per page of results
-const NEAR_BOTTOM_PX = 150;     // 재생 auto-scrolls only when the reader is this close to the end
+const LINE_PAGE = 50;
+const NEAR_BOTTOM_PX = 150;
 
 function isRecord(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -57,13 +49,9 @@ function isRecord(value) {
 
 export class ChatViewerEngine {
     /**
-     * Create and immediately start a chat viewer instance.
-     * @param {Object} config
-     * @param {string} config.dataUrl - chat data JSON ({ chatKey: { storyId: story } })
-     * @param {string} [config.shipGroupIdUrl] - @아이디 map ({ ship_group: handle })
-     * @param {number} [config.defaultDelay=1300] - 재생 delay between lines (ms)
-     * @param {number} [config.initialDelay=100] - 재생 delay before the first line / after a pick or sticker (ms)
-     * @param {Object} [config.customHandlers] - `handleType4(line)`, called with `this` = engine in 재생
+     * dataUrl JSON: { chatKey: { storyId: story } }; shipGroupIdUrl JSON: { ship_group: handle }; delays in
+     * ms.
+     * customHandlers.handleType4(line) runs in 재생 with `this` = engine.
      */
     constructor(config) {
         this.dataUrl = config.dataUrl;
@@ -100,10 +88,10 @@ export class ChatViewerEngine {
 
         this.allData = {};
         this.usernames = {};
-        this.chats = new Map();   // chatKey → summary (row, header, search results)
-        this.rows = new Map();    // chatKey → list row
+        this.chats = new Map();
+        this.rows = new Map();
         this.hasGroups = false;
-        this.speakers = null;     // built on the first search
+        this.speakers = null;
         this.chatKey = null;
         this.storyId = null;
         this.picks = {};          // script index → picked reply flag
@@ -111,8 +99,8 @@ export class ChatViewerEngine {
         this.mode = getStorageItem(MODE_KEY, 'play') === 'full' ? 'full' : 'play';
         this.lineLimit = LINE_PAGE;
         this.lastQuery = '';
-        this.played = 0;          // 재생: visible items already on screen
-        this.lastGid = null;      // ship_group of the line above, for name/avatar collapsing
+        this.played = 0;
+        this.lastGid = null;
         this.activeTimers = [];
 
         this.init();
@@ -126,8 +114,6 @@ export class ChatViewerEngine {
         const scripts = this.story?.scripts;
         return Array.isArray(scripts) ? scripts : [];
     }
-
-    // ===== Boot =====
 
     async init() {
         const usernamesPromise = this.shipGroupIdUrl
@@ -156,7 +142,6 @@ export class ChatViewerEngine {
         this.syncModeButtons();
     }
 
-    /** One summary per chat — built once, reused by the list, the header and search. */
     summarize(key, stories) {
         const list = Object.values(stories);
         const first = list[0];
@@ -190,7 +175,7 @@ export class ChatViewerEngine {
             frag.append(row);
         }
         this.els.list.replaceChildren(frag);
-        if (!this.hasGroups) hideElement(this.els.kind); // Dorm3D: nothing to filter
+        if (!this.hasGroups) hideElement(this.els.kind);
         const sort = getStorageItem(SORT_KEY, 'new');
         this.els.sort.value = CHAT_SORTS[sort] ? sort : 'new';
         this.sortList();
@@ -242,8 +227,6 @@ export class ChatViewerEngine {
         });
     }
 
-    // ===== Sidebar =====
-
     applyKindFilter(kind) {
         for (const chip of this.els.filter.querySelectorAll('[data-kind]')) {
             const on = chip.dataset.kind === kind;
@@ -256,7 +239,6 @@ export class ChatViewerEngine {
         }
     }
 
-    /** Re-order the existing rows (append moves them); the kind filter's hidden rows stay hidden. */
     sortList() {
         const chats = [...this.chats.values()].sort(CHAT_SORTS[this.els.sort.value]);
         this.els.list.append(...chats.map((chat) => this.rows.get(chat.key)));
@@ -270,8 +252,6 @@ export class ChatViewerEngine {
         }
     }
 
-    // ===== Opening chats and stories =====
-
     openChat(key) {
         if (key === this.chatKey) { // keep the reader's place (phone: back, then the same row)
             this.els.app.dataset.view = 'chat';
@@ -282,8 +262,8 @@ export class ChatViewerEngine {
     }
 
     /**
-     * Show one story. `focus` (from search) switches to 전체 대본 — for the rest of the visit,
-     * without saving it as the remembered mode — and lands on its first hit.
+     * `focus` (from search) switches to 전체 대본 for the rest of the visit, without saving it as the remembered
+     * mode.
      */
     openStory(key, storyId, focus = null) {
         if (key !== this.chatKey) {
@@ -322,8 +302,6 @@ export class ChatViewerEngine {
         }
     }
 
-    // ===== Modes =====
-
     syncModeButtons() {
         for (const btn of this.els.mode.querySelectorAll('[data-mode]')) {
             const on = btn.dataset.mode === this.mode;
@@ -332,7 +310,6 @@ export class ChatViewerEngine {
         }
     }
 
-    /** 재생 → 전체 keeps the picks made so far; 전체 → 재생 starts over from line 1. */
     setMode(mode) {
         if (mode === this.mode) return;
         this.mode = mode;
@@ -346,7 +323,6 @@ export class ChatViewerEngine {
         this.renderStory();
     }
 
-    /** Re-render the open story from line 1 in the current mode (picks are kept). */
     renderStory() {
         this.clearTimers();
         this.played = 0;
@@ -369,10 +345,6 @@ export class ChatViewerEngine {
         this.els.log.append(frag);
     }
 
-    /**
-     * Node(s) for one walk item, tracking the same-speaker run that collapses name + avatar.
-     * A single-option choice draws no strip: there is nothing to switch to.
-     */
     nodesFor(item, playing) {
         if (item.type === 'choice') {
             this.lastGid = null;
@@ -396,9 +368,6 @@ export class ChatViewerEngine {
         return [node];
     }
 
-    // ===== 재생 =====
-
-    /** Show the next visible line after `delay`; stop at a choice (reply buttons) or the end. */
     playNext(delay = this.defaultDelay) {
         this.setTrackedTimeout(() => {
             const { items, pending } = visibleLines(this.scripts, this.picks);
@@ -420,7 +389,6 @@ export class ChatViewerEngine {
         }, delay);
     }
 
-    /** Record a 재생 reply; the data's own 지휘관 line for it plays next. */
     pickReply(flag) {
         const { pending } = visibleLines(this.scripts, this.picks);
         if (!pending) return;
@@ -440,9 +408,6 @@ export class ChatViewerEngine {
         log.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
     }
 
-    // ===== 전체 대본 =====
-
-    /** Switch one choice's branch in place, keeping that choice where it was on screen. */
     handleChoiceTab(event) {
         const tab = event.target.closest('.chat-choice-tab');
         const strip = tab?.closest('[data-choice]');
@@ -454,8 +419,6 @@ export class ChatViewerEngine {
         const after = this.els.log.querySelector(`[data-choice="${index}"]`);
         if (after) this.els.log.scrollTop += after.getBoundingClientRect().top - before;
     }
-
-    // ===== Search =====
 
     runSearch() {
         const query = this.els.search.value.trim();
@@ -507,7 +470,6 @@ export class ChatViewerEngine {
         }
     }
 
-    /** Land on search hit `at`: pick the branches that lead to it, render, center it. */
     goToHit(at) {
         const { hits } = this.focus;
         if (!hits.length) {
@@ -524,7 +486,6 @@ export class ChatViewerEngine {
         this.els.log.scrollTop = node.offsetTop - (this.els.log.clientHeight - node.offsetHeight) / 2;
     }
 
-    /** The ↑↓ bar for a story opened from search; hidden otherwise. */
     renderJump() {
         const focus = this.focus;
         if (!focus?.hits.length) {
@@ -535,9 +496,6 @@ export class ChatViewerEngine {
         showElement(this.els.jump);
     }
 
-    // ===== Timers =====
-
-    /** Schedule a timeout tracked for clearTimers(); drops itself from the list once it fires. */
     setTrackedTimeout(callback, delay) {
         const timer = setTimeout(() => {
             this.activeTimers = this.activeTimers.filter((t) => t !== timer);
@@ -547,7 +505,6 @@ export class ChatViewerEngine {
         return timer;
     }
 
-    /** Cancel every pending line so a story / mode switch never shows stale messages. */
     clearTimers() {
         this.activeTimers.forEach((timer) => clearTimeout(timer));
         this.activeTimers = [];

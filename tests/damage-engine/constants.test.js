@@ -1,4 +1,3 @@
-// tests/damage-engine/constants.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as C from '../../public/js/engine/damage/constants.js';
@@ -16,10 +15,10 @@ test('reload constants match battleconfig.lua K1/K2/K3', () => {
 });
 
 test('formula scalars', () => {
-  assert.equal(C.AIR_MIT_CONST, 150);   // DRATE[7]
-  assert.equal(C.LVL_ADV_CAP, 25);      // DRATE[1]
-  assert.equal(C.LVL_ADV_FACTOR, 0.02); // DRATE[2]
-  assert.equal(C.RANDOM_DAMAGE_EV, 1);  // (0+2)/2
+  assert.equal(C.AIR_MIT_CONST, 150);
+  assert.equal(C.LVL_ADV_CAP, 25);
+  assert.equal(C.LVL_ADV_FACTOR, 0.02);
+  assert.equal(C.RANDOM_DAMAGE_EV, 1);
   assert.equal(C.HIT_FLOOR, 0.1);
   assert.equal(C.PERCENT, 0.01);
   assert.equal(C.RATIO_PERCENT, 0.0001);

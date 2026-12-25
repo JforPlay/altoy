@@ -1,42 +1,21 @@
-/**
- * child-story.css
- * ---------------
- * Optimized styling for Navi, TB, and Lora Story Viewers
- * Features: Tab navigation, card grid layouts, modal windows
- * Used by: components/ChildStory.astro (TB, 네비, 로라)
- *
- * Responsive Font Scaling:
- * This CSS uses rem units for scalable elements that adapt to screen size.
- * Root font-size (from global.base.css):
- *   - Desktop: 16px (default)
- *   - Tablet (≤768px): 15px (6.25% smaller)
- *   - Mobile (≤480px): 14px (12.5% smaller)
- */
-
 :root {
-  /* Child-story brand palette — purple gradient identity, same in light & dark.
-     The -rgb form lets rgba() consumers vary alpha. */
+  /* Brand palette, same in light and dark. The -rgb form lets rgba() consumers vary alpha. */
   --child-story-primary: #667eea;
   --child-story-primary-rgb: 102, 126, 234;
   --child-story-secondary: #764ba2;
 }
-
-/* ========================================
-   HEADER & MAIN LAYOUT
-   ======================================== */
 
 .child-header {
   background: linear-gradient(135deg, var(--child-story-primary) 0%, var(--child-story-secondary) 100%);
   padding: 2.5rem 2rem;
   text-align: center;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  /* Override the sticky positioning from viewer-header class */
   position: static !important;
   z-index: auto !important;
 }
 
 .header-content {
-  max-width: 75rem; /* 1200px */
+  max-width: 75rem;
   margin: 0 auto;
 }
 
@@ -54,10 +33,6 @@
   margin: 0.5rem 0 0 0;
   font-weight: 300;
 }
-
-/* ========================================
-   TAB NAVIGATION
-   ======================================== */
 
 .tab-navigation {
   display: flex;
@@ -121,7 +96,6 @@
   font-size: 1.25rem;
 }
 
-/* Responsive tabs */
 @media (max-width: 768px) {
   .tab-navigation {
     gap: 0.25rem;
@@ -141,10 +115,6 @@
     font-size: 1.5rem;
   }
 }
-
-/* ========================================
-   TAB CONTENT
-   ======================================== */
 
 .tab-content {
   display: none;
@@ -166,31 +136,22 @@
   }
 }
 
-/* ========================================
-   GRID LAYOUT
-   ======================================== */
-
 .child-grid-container {
-  --grid-min: 17.5rem; /* 280px */
+  --grid-min: 17.5rem;
   --grid-gap: var(--spacing-lg);
   padding: 2rem;
-  max-width: 87.5rem; /* 1400px */
+  max-width: 87.5rem;
   margin: 0 auto;
 }
 
 @media (max-width: 768px) {
   .child-grid-container {
-    --grid-min: 15rem; /* 240px */
+    --grid-min: 15rem;
     --grid-gap: var(--spacing-md);
     padding: 1rem;
   }
 }
 
-/* ========================================
-   CARDS
-   ======================================== */
-
-/* Shared card styles for navi, tb, and lora */
 .child-card {
   position: relative;   /* anchors the read checkbox (story-viewer.read-marks.css) */
   background: white;
@@ -213,7 +174,6 @@
   background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
 }
 
-/* Taller aspect ratio for ending cards to show more of the image */
 #endings-content .child-card-image {
   aspect-ratio: 4 / 5;
 }
@@ -237,18 +197,12 @@
   line-height: 1.5;
 }
 
-/* Brand-gradient exception: adopts the canonical .badge base SHAPE
-   (components/badge.css) — emitted as `badge child-card-badge` — but keeps
-   its purple child-story gradient fill. Only color + the card spacing are local. */
+/* Brand exception: the .badge base shape with the child-story gradient fill. */
 .child-card-badge {
   background: linear-gradient(135deg, var(--child-story-primary), var(--child-story-secondary));
   color: white;
   margin-top: 0.75rem;
 }
-
-/* ========================================
-   POLAROID CARD SPECIAL STYLING
-   ======================================== */
 
 .polaroid-card {
   background: linear-gradient(145deg, #ffffff, #f8f9fa);
@@ -292,27 +246,20 @@
   vertical-align: middle;
 }
 
-/* Brand-gradient exception: adopts the canonical .badge base SHAPE
-   (components/badge.css) — emitted as `badge polaroid-group-badge` — keeping its
-   purple gradient fill, brand glow, and letter-spacing flourish. */
 .polaroid-group-badge {
   background: linear-gradient(135deg, var(--child-story-primary), var(--child-story-secondary));
   color: white;
   box-shadow: 0 2px 6px rgba(var(--child-story-primary-rgb), 0.3);
-  letter-spacing: 0.02rem; /* 0.3px */
+  letter-spacing: 0.02rem;
 }
 
-/* ========================================
-   PHOTO GALLERY
-   ======================================== */
-
 #photos-grid {
-  --grid-min: 8.75rem; /* 140px */
+  --grid-min: 8.75rem;
 }
 
 @media (max-width: 768px) {
   #photos-grid {
-    --grid-min: 7.5rem; /* 120px */
+    --grid-min: 7.5rem;
   }
 }
 
@@ -338,15 +285,11 @@
   background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
 }
 
-/* ========================================
-   POLAROID MODAL
-   ======================================== */
-
 .polaroid-modal-content {
   background: white;
   border-radius: 24px;
   padding: 2.5rem;
-  max-width: 56.25rem; /* 900px */
+  max-width: 56.25rem;
   width: 90%;
   max-height: 90vh;
   overflow-y: auto;
@@ -363,7 +306,7 @@
 .polaroid-images {
   position: relative;
   width: 100%;
-  max-width: 37.5rem; /* 600px */
+  max-width: 37.5rem;
   margin: 0 auto;
 }
 
@@ -385,8 +328,6 @@
   left: 0;
 }
 
-/* EXCEPTION: adopts the `.btn` base shape (inline-flex, focus-ring); keeps the
-   child-story gradient brand + big touch target + the icon-flip hover locally. */
 .flip-polaroid-btn {
   display: flex;
   align-items: center;
@@ -434,7 +375,7 @@
 }
 
 .polaroid-info-grid {
-  --grid-min: 12.5rem; /* 200px */
+  --grid-min: 12.5rem;
   --grid-gap: var(--spacing-lg);
 }
 
@@ -460,7 +401,7 @@
 
 .polaroid-info-item .material-symbols-outlined {
   color: var(--child-story-primary);
-  font-size: 1.5rem; /* 24px */
+  font-size: 1.5rem;
   flex-shrink: 0;
 }
 
@@ -470,7 +411,7 @@
   font-size: 0.85rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03rem; /* 0.5px */
+  letter-spacing: 0.03rem;
   margin-bottom: 0.25rem;
 }
 
@@ -480,10 +421,6 @@
   line-height: 1.6;
   font-size: 0.95rem;
 }
-
-/* ========================================
-   BACK BUTTON OVERRIDE
-   ======================================== */
 
 #back-to-tabs {
   display: flex;
@@ -504,10 +441,6 @@
   color: white;
   transform: translateX(-4px);
 }
-
-/* ========================================
-   RESPONSIVE ADJUSTMENTS
-   ======================================== */
 
 @media (max-width: 768px) {
   .header-title {
@@ -557,10 +490,6 @@
     border-width: 4px;
   }
 }
-
-/* ========================================
-   DARK MODE SUPPORT
-   ======================================== */
 
 body.dark-mode .child-header {
   background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);

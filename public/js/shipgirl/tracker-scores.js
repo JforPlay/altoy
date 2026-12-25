@@ -1,8 +1,3 @@
-/**
- * tracker-scores.js
- * 점수판 and 연구 목표 for the 육성트래커. Loaded when either dialog is first opened;
- * both draw from one computeScores() result (tracker-model.js) taken at that moment.
- */
 import { escapeHtml, fetchJSON, getStorageItem, setStorageItem } from '../utils.js';
 
 // Bare string, not an envelope: drive-sync.summary.js reads this format.
@@ -10,13 +5,6 @@ const GOAL_KEY = 'shipgirlTrackerSelectedGoal';
 const IMAGE_PLACEHOLDER = '<div class="goal-card-image-placeholder">?</div>';
 const toInt = (v) => parseInt(v, 10) || 0;
 
-/**
- * @param {object} ctx
- * @param {object[]} ctx.roster
- * @param {{nations: object, types: object, attrs: object}} ctx.maps
- * @param {() => object} ctx.getScores - fresh computeScores() result
- * @returns {Promise<{ renderScores: () => void, renderGoal: () => void }>}
- */
 export async function createScoreViews({ roster, maps, getScores }) {
     const [fleetTechGoalData, factionTechData] = await Promise.all([
         fetchJSON('data/shipgirl/fleet_tech_goal.json'),
@@ -27,7 +15,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
     const findShip = (name) => roster.find((s) => s.name === name)
         || roster.find((s) => s.name && (s.name.includes(name) || name.includes(s.name)));
 
-    /** The saved goal, or the first ship. */
     function getSelectedGoal() {
         const saved = getStorageItem(GOAL_KEY, null);
         return saved && fleetTechGoalData[saved] ? saved : Object.keys(fleetTechGoalData)[0];
@@ -40,16 +27,9 @@ export async function createScoreViews({ roster, maps, getScores }) {
         renderFactionTechBonuses(calculateFactionTechBonuses(byName));
     }
 
-    /**
-     * Calculates faction tech levels and bonuses based on current scores.
-     * Only uses: id, groupid, pt, add fields from fleet_tech_template.json
-     * @param {object} fleetTechByName - Fleet tech scores by nationality name.
-     * @returns {object} Faction tech levels and bonuses for each faction.
-     */
     function calculateFactionTechBonuses(fleetTechByName) {
         const factionBonuses = {};
 
-        // Process each nationality to find their faction groupid
         Object.entries(nationalityData).forEach(([natId, natData]) => {
             const groupId = parseInt(natId);
             if (isNaN(groupId) || groupId < 1 || groupId > 4) return;
@@ -57,7 +37,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
             const nationName = natData.name;
             const currentScore = fleetTechByName[nationName] || 0;
 
-            // Find highest tech level achieved based on pt (required score)
             let currentLevel = 0;
             let activeTechData = null;
 
@@ -74,9 +53,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
             }
 
             if (activeTechData && currentLevel > 0) {
-                // Build per-shipType per-attr bonus map
-                // add field format: [[ship_type_ids], attr_type, value]
-                // bonusByShipType: { shipTypeId: { attrType: value, ... }, ... }
                 const bonusByShipType = {};
 
                 activeTechData.add.forEach(([shipTypes, attrType, value]) => {
@@ -99,10 +75,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
         return factionBonuses;
     }
 
-    /**
-     * 함종 (rows) × 능력치 (columns) table.
-     * @param {object} cells - { shipTypeId: { attrId: text } }; a missing cell shows "-"
-     */
     function typeByAttrTable(cells) {
         const byNumber = (a, b) => a - b;
         const types = Object.keys(cells).sort(byNumber);
@@ -117,7 +89,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
         </table>`;
     }
 
-    /** 진영 기술 보너스: one level card per faction, then the bonuses of all factions added up. */
     function renderFactionTechBonuses(factionBonuses) {
         const container = document.getElementById('faction-tech-container');
         if (!container) return;
@@ -129,7 +100,7 @@ export async function createScoreViews({ roster, maps, getScores }) {
             return;
         }
 
-        const totals = {}; // { shipTypeId: { attrId: value } }
+        const totals = {};
         for (const { bonusByShipType } of factions) {
             for (const [typeId, attrs] of Object.entries(bonusByShipType)) {
                 totals[typeId] ??= {};
@@ -154,7 +125,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
             ${Object.keys(cells).length ? typeByAttrTable(cells) : ''}`;
     }
 
-    /** 진영 점수. @param {object} scores - { nationId: score } */
     function renderFleetTechTable(scores) {
         const container = document.getElementById('fleet-tech-container');
         if (!container) return;
@@ -168,7 +138,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
         </div>`;
     }
 
-    /** 함대 기술점수. @param {object} scores - { attrId: { shipTypeId: { get, level } } } */
     function renderStatTechTable(scores) {
         const container = document.getElementById('stat-tech-container');
         if (!container) return;
@@ -184,7 +153,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
         </div>`;
     }
 
-    /** The card for one goal ship: up to three unlock requirements with progress, and its icon. */
     function goalCardHtml(shipName) {
         const goal = fleetTechGoalData[shipName];
         const { byName, positions } = getScores();
@@ -193,7 +161,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
             const type = goal[`unlock_${i}_req_type`];
             const target = toInt(goal[`unlock_${i}_req_type_value`]);
             if (!nation || !type || !target) return null;
-            // '점수' = 진영 점수; anything else is a position (전열 / 후열) headcount.
             const current = (type === '점수' ? byName[nation] : positions[nation]?.[type]) || 0;
             return { label: `${nation} ${type}`, current, target, done: current >= target };
         }).filter(Boolean);
@@ -222,7 +189,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
         </div>`;
     }
 
-    /** Draw the selected goal: its card, the dropdown value and the buttons of its 기수. */
     function drawGoal() {
         const selected = getSelectedGoal();
         const { project } = fleetTechGoalData[selected];
@@ -240,7 +206,6 @@ export async function createScoreViews({ roster, maps, getScores }) {
         image?.addEventListener('error', () => { image.outerHTML = IMAGE_PLACEHOLDER; });
     }
 
-    /** Renders the goal tracker content inside #goal-modal-body. */
     function renderGoal() {
         const body = document.getElementById('goal-modal-body');
         if (!body) return;

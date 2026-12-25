@@ -1,27 +1,14 @@
-// ============================================
-// ALtoy Service Worker
-// Caches static assets and data for faster loads
-//
-// CACHE_VERSION must stay in sync with public/js/utils.js DATA_VERSION (semver).
-// Bump both whenever data files / deployed JS / CSS changes — a single bump
-// invalidates BOTH the SW caches (here) AND the IndexedDB JSON cache (utils.js).
-// See CLAUDE.md "Cache & Data Versioning" for the bump rules.
-// ============================================
-
 const CACHE_VERSION = '2.0.0';
 const STATIC_CACHE = `altoy-static-${CACHE_VERSION}`;
 const DATA_CACHE = `altoy-data-${CACHE_VERSION}`;
 
-// Derive base path from SW's own location (e.g. '/altoy' or '')
 const BASE = self.location.pathname.replace(/\/sw\.js$/, '');
 
-// Static assets to pre-cache on install
 const PRECACHE_ASSETS = [
     `${BASE}/js/utils.js`,
     `${BASE}/js/global.script.js`
 ];
 
-// Install: pre-cache critical static assets
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(STATIC_CACHE)
@@ -30,9 +17,7 @@ self.addEventListener('install', (event) => {
     );
 });
 
-// Activate: claim clients FIRST so any in-flight fetch sees the new SW, then
-// clean up old caches. Previous order (clean → claim) left a brief window
-// where the activating SW was responsible for fetches but had no claim yet.
+// Claim clients before the cleanup, so an in-flight fetch already sees the new SW.
 self.addEventListener('activate', (event) => {
     event.waitUntil((async () => {
         await self.clients.claim();
@@ -46,46 +31,31 @@ self.addEventListener('activate', (event) => {
     })());
 });
 
-// Fetch strategy:
-// - Data files (JSON): Stale-while-revalidate (serve cached, update in background)
-// - JS/CSS: Stale-while-revalidate. Network-first (2026-06-14 → 2026-08-26) made
-//   every returning visitor revalidate ~20 files per page load (+100–200 ms
-//   measured); the price of SWR is that the first page view after a deploy shows
-//   the previous build from cache while the new SW installs — global.init.js
-//   listens for `controllerchange` and offers a 새로고침 toast for that case.
-// - Images/fonts: Cache first, fallback to network (content-addressed, rarely change)
-// - External resources: Network only (don't cache CDN/GitHub raw)
+// JS/CSS are stale-while-revalidate on purpose: network-first made every page load revalidate ~20 files.
+// global.init.js offers a reload after a deploy.
 self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
 
-    // Skip non-GET requests
     if (event.request.method !== 'GET') return;
 
-    // Skip external resources (CDN, GitHub raw, fonts, analytics)
     if (url.origin !== self.location.origin) return;
 
-    // Data files: stale-while-revalidate
     if (url.pathname.includes('/data/') && url.pathname.endsWith('.json')) {
         event.respondWith(staleWhileRevalidate(event.request, DATA_CACHE));
         return;
     }
 
-    // JS/CSS: stale-while-revalidate (instant for returning visitors; see header)
     if (url.pathname.match(/\.(js|css)$/)) {
         event.respondWith(staleWhileRevalidate(event.request, STATIC_CACHE));
         return;
     }
 
-    // Images/fonts: cache first (content rarely changes at same URL)
     if (url.pathname.match(/\.(png|jpg|jpeg|webp|gif|svg|ico|woff2?)$/)) {
         event.respondWith(cacheFirst(event.request, STATIC_CACHE));
         return;
     }
 });
 
-/**
- * Cache-first strategy: serve from cache, fallback to network
- */
 async function cacheFirst(request, cacheName) {
     const cached = await caches.match(request);
     if (cached) return cached;
@@ -102,10 +72,6 @@ async function cacheFirst(request, cacheName) {
     }
 }
 
-/**
- * Stale-while-revalidate: serve from cache immediately,
- * update cache in background from network
- */
 async function staleWhileRevalidate(request, cacheName) {
     const cache = await caches.open(cacheName);
     const cached = await cache.match(request);

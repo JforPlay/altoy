@@ -1,35 +1,4 @@
-/**
- * story.effects.js
- * Per-line screen/dialogue/painting shake, flash curtains, multi-phase flashN
- * blink, and timed sound-effect scheduling for the story viewer — extracted
- * from story-viewer.engine.js.
- *
- * These are the visual/audio "effects" a script line can request (line.shakeTime,
- * line.dialogShake, line.shake / line.action[].shake, line.flashN, line.flashout/
- * flashin/flash, line.soundeffect). All mirror the game's storymgr.lua /
- * dialoguestoryplayer.lua / storyplayer.lua behavior; see each function's doc for
- * the exact data shape. NOTE the split: playFlashoutCover runs BEFORE its line
- * renders (the game covers the OLD scene and swaps content behind the curtain);
- * handleLineFlash runs at step start AFTER the render (flashin reveal + blink).
- *
- * Every function takes the StoryViewer engine instance as an explicit `ctx`
- * argument. Transient effect state (timers, running Web-Animations, lazily-built
- * overlay elements) lives on `ctx` as `_shakeTimer`, `_dialogShakeTimer`,
- * `_paintingShakeTimer`/`_paintingShakeEl`, `_flashNAnims`/`_flashNTimers`/
- * `_flashNOverlay`, `_flashAnims`/`_flashTimers`/`_flashOverlay`, and `_sfxTimer`.
- * The engine exposes clearLineEffects / handleLine* / clearFlashOverlay as thin
- * wrappers; _clearPaintingShake / _ensureFlashNOverlay / _ensureFlashOverlay are
- * module-private. handleLineSoundEffect defers to ctx.playSfx (audio playback
- * stays in the engine).
- */
-
-/**
- * Cancel any in-flight line-level effects (shake/flashN/sfx). Called on
- * non-advance renders so backward nav / jumps / resume don't leave a
- * stale animation playing after the user has moved past its step.
- */
 export function clearLineEffects(ctx) {
-    // Shake (whole viewer)
     const container = ctx.elements.viewerContainer;
     if (container) {
         clearTimeout(ctx._shakeTimer);
@@ -39,7 +8,6 @@ export function clearLineEffects(ctx) {
         container.style.removeProperty('--shake-duration');
         container.style.removeProperty('--shake-iterations');
     }
-    // DialogShake (dialogue box only)
     const dbox = ctx.elements.dialogueBox;
     if (dbox) {
         clearTimeout(ctx._dialogShakeTimer);
@@ -48,9 +16,7 @@ export function clearLineEffects(ctx) {
         dbox.style.removeProperty('--dialog-shake-duration');
         dbox.style.removeProperty('--dialog-shake-iterations');
     }
-    // PaintingShake (character portrait)
     _clearPaintingShake(ctx);
-    // FlashN
     if (ctx._flashNAnims) {
         ctx._flashNAnims.forEach(a => { try { a.cancel(); } catch (_) {} });
         ctx._flashNAnims = null;
@@ -60,28 +26,18 @@ export function clearLineEffects(ctx) {
         ctx._flashNTimers = null;
     }
     if (ctx._flashNOverlay) ctx._flashNOverlay.style.opacity = '0';
-    // Sound effect (cancel pending delayed SFX only; don't interrupt
-    // SFX already playing — those finish naturally via their own
-    // cleanup in playSfx).
+    // Cancels a pending delayed SFX only; one already playing finishes on its own.
     if (ctx._sfxTimer) { clearTimeout(ctx._sfxTimer); ctx._sfxTimer = null; }
 }
 
 /**
- * Apply full-screen shake from `line.shakeTime`.
- *
- * line.shakeTime — number (seconds)
- *   In the game (storyplayer.lua) this plays a looping Unity animation
- *   for the given duration. Only ~27 occurrences across all story data
- *   — reserved for dramatic moments (explosions, impacts).
- *
- * NOTE: `line.shake` is NOT a screen shake — it's a painting shake
- * handled by handleLinePaintingShake(). See storymgr.lua:991-994.
+ * line.shakeTime is in seconds (the game loops a Unity animation that long). `line.shake` is NOT a screen
+ * shake but a painting shake: handleLinePaintingShake (storymgr.lua:991-994).
  */
 export function handleLineShake(ctx, line) {
     const container = ctx.elements.viewerContainer;
     if (!container) return;
 
-    // Clear any prior shake first so we can re-apply cleanly.
     clearTimeout(ctx._shakeTimer);
     container.classList.remove('shake');
     container.style.removeProperty('--shake-x');
@@ -91,7 +47,6 @@ export function handleLineShake(ctx, line) {
 
     if (!Number.isFinite(line.shakeTime) || line.shakeTime <= 0) return;
 
-    // Derive iteration count from duration at a moderate cycle pace.
     const perCycleMs = 520;
     const number = Math.max(1, Math.round(line.shakeTime * 1000 / perCycleMs));
     const ampX = ctx.SHAKE_DEFAULT_X_PX;
@@ -113,19 +68,9 @@ export function handleLineShake(ctx, line) {
 }
 
 /**
- * Dialogue-box shake from `line.dialogShake`.
- *
- * Game data shape: { number, speed, x, delay? }
- *   number — cycles of back-and-forth movement
- *   speed  — SECONDS per cycle (fractional, e.g., 0.08, 0.09, 0.12)
- *            NOTE: completely different semantic from line.shake.speed
- *   x      — horizontal amplitude in px (e.g., 8.5, 11, 15)
- *   delay  — optional seconds before start
- *
- * Per dialoguestoryplayer.lua:303 this is `TweenMovex(dialogueWin, x,
- * origX, speed, delay, number)` — it shakes the dialogue box WINDOW
- * horizontally (not the whole screen). Used on emphatic lines to make
- * the textbox jitter as characters shout.
+ * dialogShake { number, speed, x, delay? }: speed is SECONDS per cycle (unlike line.shake.speed), delay in
+ * seconds, x in px.
+ * Game: TweenMovex(dialogueWin, x, origX, speed, delay, number), dialoguestoryplayer.lua:303.
  */
 export function handleLineDialogShake(ctx, line) {
     const dbox = ctx.elements.dialogueBox;
@@ -170,34 +115,13 @@ export function handleLineDialogShake(ctx, line) {
     }
 }
 
-/**
- * Painting/portrait shake from `line.action[]` entries with type="shake".
- *
- * Game data shape (per action entry):
- *   { type:"shake", x, y, dur, number, delay }
- *   x/y   — displacement in px (game coords, scaled down for web)
- *   dur   — seconds per ping-pong cycle
- *   number — how many ping-pong loops
- *   delay — seconds before start
- *
- * In the game this is TweenMove on the character painting with
- * setLoopPingPong. We apply a CSS animation to the painting element
- * on the active speaker's side.
- */
 export function handleLinePaintingShake(ctx, line) {
-    // Clear any prior painting shake.
     _clearPaintingShake(ctx);
 
-    // Two sources of painting shake (both use LeanTween.move on the
-    // painting in storymgr.lua):
-    //
-    // 1. line.shake = {number, speed, x?, y?}   (storymgr.lua:991-994)
-    //    speed is a divisor: duration = 1/speed seconds per tween
-    //    x defaults 0, y defaults 10 (game px)
-    //
-    // 2. line.action[].type="shake" = {x, y, dur, number, delay}
-    //    dur is direct duration in seconds    (storymgr.lua:1002-1003)
-    //    x defaults 0, y defaults 10 (game px)
+    // line.shake { number, speed, x?, y? } (storymgr.lua:991-994): speed is a divisor, 1/speed seconds per
+    // tween.
+    // line.action[] type "shake" { x, y, dur, number, delay } (storymgr.lua:1002-1003): dur is seconds.
+    // Both: x defaults to 0, y to 10 (game px).
     let ampX, ampY, perCycleMs, number, delayMs;
 
     const actionShake = Array.isArray(line.action)
@@ -207,13 +131,10 @@ export function handleLinePaintingShake(ctx, line) {
 
     if (!actionShake && !lineShake) return;
 
-    // Scale down game coords — game paintings are much larger than the
-    // web viewer's painting layer. Use ~15% of the raw value so the
-    // effect is noticeable without being jarring.
+    // Game paintings are much larger than this layer; ~15% is noticeable without being jarring.
     const scale = 0.15;
 
     if (actionShake) {
-        // action shake: dur is seconds per tween cycle
         number = Math.max(1, parseInt(actionShake.number, 10) || 2);
         const dur = Number.isFinite(actionShake.dur) && actionShake.dur > 0 ? actionShake.dur : 0.15;
         delayMs = Math.max(0, (actionShake.delay || 0) * 1000);
@@ -221,7 +142,6 @@ export function handleLinePaintingShake(ctx, line) {
         ampY = (Number.isFinite(actionShake.y) ? actionShake.y : 10) * scale;
         perCycleMs = Math.max(40, dur * 1000);
     } else {
-        // line.shake: speed is a divisor → duration = 1/speed seconds
         number = Math.max(1, parseInt(lineShake.number, 10) || 1);
         const speed = Number.isFinite(lineShake.speed) && lineShake.speed > 0 ? lineShake.speed : 1;
         delayMs = 0;
@@ -230,7 +150,6 @@ export function handleLinePaintingShake(ctx, line) {
         perCycleMs = Math.max(40, (1 / speed) * 1000);
     }
 
-    // Find the painting element for the current speaker's side.
     const side = line.side !== undefined ? line.side : 0;
     const paintingInfo = ctx.paintingsBySide.get(side);
     if (!paintingInfo?.element) return;
@@ -258,7 +177,6 @@ export function handleLinePaintingShake(ctx, line) {
     }
 }
 
-/** Clear any in-flight painting shake animation. */
 function _clearPaintingShake(ctx) {
     clearTimeout(ctx._paintingShakeTimer);
     ctx._paintingShakeTimer = null;
@@ -274,20 +192,10 @@ function _clearPaintingShake(ctx) {
 }
 
 /**
- * Multi-phase color blink from `line.flashN`.
- *
- * Game data shape: { alpha: [[from, to, dur, delay?], ...], color: [r,g,b] | [r,g,b,a] }
- *   Each alpha entry is one phase: tween opacity from→to over dur
- *   seconds, starting after `delay` seconds (cumulative from t=0, not
- *   between phases — verified against sample data where delays grow
- *   monotonically: 0, 0.2, 0.4, 0.6).
- *   color is normalized RGB(A) 0..1.
- *
- * Uses the dedicated flash-overlay element to avoid conflicting with
- * flashout/flashin curtains (which use story-flash-overlay).
+ * flashN { alpha: [[from, to, dur, delay?], ...], color: [r,g,b] or [r,g,b,a] in 0..1 }. Times in seconds; a
+ * phase's delay counts from t=0, not from the previous phase.
  */
 export function handleLineFlashN(ctx, line) {
-    // Cancel any previous flashN animation.
     if (ctx._flashNAnims) {
         ctx._flashNAnims.forEach(a => { try { a.cancel(); } catch (_) {} });
         ctx._flashNAnims = null;
@@ -299,7 +207,6 @@ export function handleLineFlashN(ctx, line) {
 
     const fn = line.flashN;
     if (!fn || !Array.isArray(fn.alpha) || fn.alpha.length === 0) {
-        // Hide any lingering flashN overlay.
         if (ctx._flashNOverlay) ctx._flashNOverlay.style.opacity = '0';
         return;
     }
@@ -337,7 +244,6 @@ export function handleLineFlashN(ctx, line) {
         ctx._flashNTimers.push(startTimer);
     });
 
-    // Cap total so runaway configurations don't leave the screen tinted.
     if (maxEndMs > ctx.FLASH_MAX_TOTAL_MS) maxEndMs = ctx.FLASH_MAX_TOTAL_MS;
     const cleanupTimer = setTimeout(() => {
         overlay.style.opacity = '0';
@@ -356,19 +262,14 @@ function _ensureFlashNOverlay(ctx) {
 }
 
 /**
- * Play `line.soundeffect` after `line.seDelay` seconds.
- *
- * FMOD event paths ('event:/battle/boom2') can't be loaded as web audio
- * — they reference FMOD Studio event IDs compiled into the game's audio
- * bank. We skip those and play only plain ID paths. (ctx.playSfx resolves
- * the cue to an audio_for_toy URL via story.bgm.js, which also returns
- * null for event:/ cues as a second line of defense.)
+ * FMOD `event:/...` paths are event IDs compiled into the game's audio bank; they cannot be loaded as web
+ * audio.
  */
 export function handleLineSoundEffect(ctx, line) {
     if (ctx._sfxTimer) { clearTimeout(ctx._sfxTimer); ctx._sfxTimer = null; }
     const sfxId = line.soundeffect;
     if (!sfxId || typeof sfxId !== 'string') return;
-    if (sfxId.startsWith('event:/')) return; // FMOD event — not available
+    if (sfxId.startsWith('event:/')) return;
     const delayMs = Math.max(0, (line.seDelay || 0) * 1000);
     if (delayMs === 0) {
         ctx.playSfx(sfxId);
@@ -380,11 +281,6 @@ export function handleLineSoundEffect(ctx, line) {
     }
 }
 
-/**
- * Cancel any in-flight flash animations/timers and reset the overlay
- * to transparent. Used on non-advance renders (back nav, jumps,
- * resume) so we never leave the screen stuck at a mid-fade opacity.
- */
 export function clearFlashOverlay(ctx) {
     if (ctx._flashAnims) {
         ctx._flashAnims.forEach(a => { try { a.cancel(); } catch (_) {} });
@@ -398,19 +294,10 @@ export function clearFlashOverlay(ctx) {
 }
 
 /**
- * Play `line.flashout` as a PRE-render cover over the *current* (old)
- * content. Game sequencing (storyplayer.lua Play :323-360): when leaving
- * step N-1 the player reads the NEXT step's flashout (GetNextStep →
- * Flashout(nextStep)) and tweens the curtain over the old scene; the new
- * step's content (UpdateBg/paintings) swaps behind the cover, and the
- * step's own flashin then reveals it. So flashout belongs BEFORE its
- * line's render — playing it after (the old behavior) shows the new
- * scene pop in, THEN a redundant blackout, which reads as a spurious
- * extra blackout on every transition (×4,698 in current story data).
- *
- * Returns the cover duration in ms (0 when the line has no flashout —
- * caller renders immediately). The CALLER owns the completion timer so
- * pending renders can be cancelled by back-nav/jumps.
+ * The game reads the NEXT step's flashout and covers the OLD scene with it, swaps the content behind, then
+ * the step's flashin reveals (storyplayer.lua Play :323-360). Played after the render it reads as a spurious
+ * extra blackout.
+ * Returns the cover's ms; the CALLER owns the timer so back-nav and jumps can cancel it.
  */
 export function playFlashoutCover(ctx, line) {
     const spec = line && line.flashout;
@@ -439,12 +326,9 @@ export function playFlashoutCover(ctx, line) {
 }
 
 /**
- * Build the phase plan for a `line.flash` blink (Lua StartBlinkAnimation,
- * storyplayer.lua:1484-1515): `number` cycles, each tweening alpha[0]→
- * alpha[1] over dur/2, holding `wait` seconds, then falling back to
- * alpha[0] over dur/2. `delay` offsets the whole sequence. Crucially the
- * blink always comes back DOWN — it never ends with the screen covered.
- * Returns [{at, from, to, dur}] with times in ms. Pure — node-testable.
+ * Lua StartBlinkAnimation (storyplayer.lua:1484-1515): `number` cycles, each alpha[0]→alpha[1] over dur/2,
+ * hold `wait` seconds, back to alpha[0] over dur/2; `delay` offsets the whole sequence. Returned times are in
+ * ms.
  */
 export function buildBlinkPlan(spec) {
     if (!spec || typeof spec !== 'object') return [];
@@ -464,22 +348,10 @@ export function buildBlinkPlan(spec) {
 }
 
 /**
- * Step-START flash effects: `flashin` reveal + `flash` blink. (The
- * flashout cover runs BEFORE the render — see playFlashoutCover.)
- *
- * `flashin` (storyplayer.lua flashEffect :1085-1091) pins the curtain at
- * alpha[0] IMMEDIATELY — even during its `delay`; the game sets
- * flashCg.alpha before starting the delayed tween. That pin is what
- * holds a post-flashout cover up while the new scene settles, then the
- * tween reveals it.
- *
- * `flash` is the Lua blink (storystep.lua:17 `blink = flash`,
- * {alpha, dur, number, wait, delay}) — white unless `black` (none of
- * the 26 lines in current data set it). See buildBlinkPlan.
- *
- * A step with NEITHER resets the overlay to transparent: the game's
- * per-step Reset (:1373) deactivates the flash panel, so a flashout
- * cover with no flashin disappears with a hard cut at the new step.
+ * `flashin` pins the curtain at alpha[0] at once, even during its `delay` (storyplayer.lua:1085-1091): that
+ * holds a flashout cover up while the scene settles. `flash` is the Lua blink (storystep.lua:17), white
+ * unless `black`.
+ * With neither, the overlay hard-cuts to transparent (the game's per-step Reset, :1373).
  */
 export function handleLineFlash(ctx, line) {
     if (ctx._flashAnims) {
@@ -508,7 +380,7 @@ export function handleLineFlash(ctx, line) {
         const durMs = Math.max(0, (flashin.dur || 0.5) * 1000);
         const delayMs = Math.max(0, (flashin.delay || 0) * 1000);
         overlay.style.backgroundColor = flashin.black ? 'rgb(0,0,0)' : 'rgb(255,255,255)';
-        overlay.style.opacity = String(a[0]); // pinned through the delay
+        overlay.style.opacity = String(a[0]);
         const startTimer = setTimeout(() => {
             if (durMs === 0) {
                 overlay.style.opacity = String(a[1]);
@@ -523,7 +395,6 @@ export function handleLineFlash(ctx, line) {
         }, delayMs);
         ctx._flashTimers.push(startTimer);
     } else {
-        // Reset semantics: no flashin → any leftover cover hard-cuts away.
         overlay.style.opacity = '0';
     }
 

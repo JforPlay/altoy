@@ -1,9 +1,3 @@
-/**
- * fleet-sim.equip-code-ui.js — 장비 코드 modal (내보내기/가져오기).
- * Owns the equipCodeModal DOM; codec logic lives in equip/equip-code.js and
- * the import policy in fleet-sim.code-apply.js (both pure). Wired from
- * main.js via setup(state, callbacks) like the picker module.
- */
 import { setupModal, openModal, showToast, showElement, hideElement, toggleElement } from '../utils.js';
 import {
     getShipByGid,
@@ -34,7 +28,6 @@ export function setup(stateRef, cbs) {
     _wireEvents();
 }
 
-/** Open the modal for a filled fleet slot: builds the export code eagerly. */
 export function openEquipCodeModal(slotIndex) {
     const slotConfig = state.getSlot(slotIndex);
     if (!slotConfig) return;
@@ -58,7 +51,7 @@ export function openEquipCodeModal(slotIndex) {
     if (code && exportInput) requestAnimationFrame(() => exportInput.select());
 }
 
-/** Rebuild the export input + copy state for a slot (no notices/pending reset). */
+/** Does not reset the notices or `pending`. */
 function _refreshExport(slotConfig) {
     const maps = getEquipCodeMaps();
     const exportInput = document.getElementById('equip-code-export');
@@ -68,10 +61,10 @@ function _refreshExport(slotConfig) {
     if (copyBtn) copyBtn.disabled = !code;
 }
 
-/** Current slot config → codec entries. The SP slot is plain state now — a 전용
- *  장비 is materialised into it at max level on ship select — so it encodes like
- *  any other slot. Reading the 전용 off ship data here instead would re-override
- *  a generic the user deliberately chose. */
+/**
+ * The SP slot is plain state. Do not read the 전용 off ship data here: that would override a generic the user
+ * deliberately chose.
+ */
 function _buildEntries(slotConfig) {
     const equips = (slotConfig.equips || [])
         .slice(0, 5)
@@ -100,7 +93,6 @@ function _wireEvents() {
             });
         });
     }
-    // 가져오기: decode → planImport → apply/gid-choice (see _handleApplyClick).
     const applyBtn = document.getElementById('equip-code-apply');
     if (applyBtn) applyBtn.addEventListener('click', _handleApplyClick);
     const switchBtn = document.getElementById('equip-code-apply-switch');
@@ -109,7 +101,6 @@ function _wireEvents() {
     if (onlyBtn) onlyBtn.addEventListener('click', () => _applyPending(false));
 }
 
-/** Render import warnings — textContent only (pasted codes are untrusted). */
 function _renderNotices(items) {
     const list = document.getElementById('equip-code-notices');
     if (!list) return;
@@ -122,14 +113,12 @@ function _renderNotices(items) {
 }
 
 function _hideGidActions() {
-    hideElement('equip-code-gid-actions'); // hub rule: never classList.add('hidden')
+    hideElement('equip-code-gid-actions');
 }
 
-/** Build the injected-predicate ctx for planImport from the live slot. */
 function _buildCtx(slotConfig, ship) {
     const isRetrofit = slotConfig.retrofit !== false && !!ship?.retrofit;
     const effectiveType = ship ? getEffectiveShipType(ship, isRetrofit) : null;
-    // allowed SP types for this ship type = types of its generic SP list
     const allowedSPTypes = new Set(
         ship ? getGenericSPWeapons(effectiveType).map(w => w.type) : []
     );
@@ -139,7 +128,6 @@ function _buildCtx(slotConfig, ship) {
             if (!ship) return false;
             const allowed = getSlotAllowedTypes(ship, slotIndex, isRetrofit);
             if (!allowed.length) return false;
-            // reuses the picker's own filter (type + ship_type_forbidden)
             return getEquipsByAllowedTypes(allowed, effectiveType)
                 .some(e => e.id === baseId);
         },
@@ -180,7 +168,6 @@ function _handleApplyClick() {
     const plan = planImport(decoded, _buildCtx(slotConfig, ship));
 
     if (plan.gidMismatch) {
-        // Full game code for a different 함순이 — let the user choose.
         pending = { decoded, plan };
         const msgEl = document.getElementById('equip-code-gid-msg');
         const other = getShipByGid(decoded.gid);
@@ -190,7 +177,6 @@ function _handleApplyClick() {
                 : '이 코드는 다른 함순이의 코드입니다.';
         }
         showElement('equip-code-gid-actions');
-        // hide the switch option when the ship is unknown or on the wrong row
         const canSwitch = !!other && shipsForSlot(activeSlot).some(s => s.gid === decoded.gid);
         toggleElement('equip-code-apply-switch', canSwitch);
         return;
@@ -199,7 +185,6 @@ function _handleApplyClick() {
     _applyPlan(plan);
 }
 
-/** gid-mismatch resolution buttons. switchShip=true → change 함순이 first. */
 function _applyPending(switchShip) {
     if (!pending) return;
     const { decoded } = pending;
@@ -231,10 +216,6 @@ function _applyPlan(plan) {
     if (plan.sp) {
         slotConfig.spWeapon = { id: plan.sp.baseId, level: plan.sp.level };
     }
-    // refresh the export string to reflect the newly applied loadout, and clear
-    // the import input so the modal doesn't invite double-applying — do this
-    // BEFORE painting notices so a plain openEquipCodeModal() refresh (which
-    // resets notices) can't wipe the per-slot notices we're about to render.
     _refreshExport(slotConfig);
     const importInput = document.getElementById('equip-code-import');
     if (importInput) importInput.value = '';

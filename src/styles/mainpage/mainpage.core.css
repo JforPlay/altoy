@@ -1,18 +1,10 @@
-/* =====================================================
-   CSS VARIABLES & THEME CONFIGURATION
-   ===================================================== */
-
-/* Light mode defaults + constants */
 body.mainpage {
-  /* Color Palette (mode-independent constants) */
   --primary: #0071eb;
   --primary-light: #4da3ff;
   --accent: #00a8e1;
 
-  /* Layout */
   --container-max-width: 1200px;
 
-  /* Light Theme colors */
   --bg-gradient-start: #ffffff;
   --bg-gradient-mid: #f5f5f5;
   --bg-gradient-end: #e8e8e8;
@@ -39,7 +31,6 @@ body.mainpage {
   --carousel-img-filter-active: saturate(0.6) contrast(0.9);
 }
 
-/* Dark Theme */
 body.mainpage.dark-mode {
   --bg-gradient-start: #000000;
   --bg-gradient-mid: #141414;
@@ -67,10 +58,6 @@ body.mainpage.dark-mode {
   --carousel-img-filter-active: brightness(0.7);
 }
 
-/* =====================================================
-   GLOBAL STYLES
-   ===================================================== */
-
 body.mainpage {
   background: linear-gradient(
     180deg,
@@ -87,10 +74,6 @@ body.mainpage {
   padding: 0;
   padding-top: 1rem;
 }
-
-/* =====================================================
-   LAYOUT CONTAINERS
-   ===================================================== */
 
 .home-container {
   max-width: var(--container-max-width);

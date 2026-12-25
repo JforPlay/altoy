@@ -29,7 +29,6 @@ test('an object with a tracker key becomes table.tracker, accels empty', () => {
 });
 
 test('numeric-keyed records plus a tracker key are both captured', () => {
-  // The game _accTable serialised: an array part (numeric keys) + a named key.
   const t = parseAccTable({
     1: { t: 0, u: 1, v: 0 },
     2: { t: 0.5, u: 2, v: 0 },
@@ -67,8 +66,7 @@ test('parsed records are fresh objects — mutating them never touches the input
 });
 
 test('records with zero-valued fields are preserved and sort by t correctly', () => {
-  // A real first event is often `{t: 0, u: 0, v: <something>}`. This pins that
-  // the t:0 record is not silently dropped and sorts before later records.
+  // A real first event is often `{t: 0, u: 0, v: <something>}`.
   const t = parseAccTable([{ t: 0, u: 0, v: 3 }, { t: 0.5, u: 0, v: -3 }]);
   assert.equal(t.accels.length, 2);
   assert.equal(t.accels[0].t, 0);

@@ -1,17 +1,10 @@
-/**
- * bgm-misc.js
- * Wires the bgm-misc page DOM to the Player controller. Rows expose ♥ (queue
- * toggle) and ▶ (preview-only). Sticky bar + drawer reflect player state.
- */
 import { fetchJSON, makeKeyboardActivatable, requireElements, syncedStorage } from '../utils.js';
 import { createPlayer, trackId } from './bgm-misc.player.js';
 import { createVisualizer } from './bgm.visualizer.js';
 
 const STORAGE_KEY = 'bgm-misc-player';
 
-// Section grouping by the stem's most meaningful usage kind (pipeline-supplied
-// `usage[]`); order doubles as pick precedence — 'scene' labels are raw class
-// names so they rank last among real usages.
+// Order doubles as pick precedence. 'scene' labels are raw class names, so they rank last among real usages.
 const KIND_ORDER = ['event', 'main', 'map', 'opsi', 'skin', 'island', 'furniture', 'login', 'scene', 'none'];
 const KIND_LABELS = {
     event: '이벤트',
@@ -84,7 +77,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    // Flat track index for id-based lookup (queue rehydrate, row events).
     const trackIndex = new Map();
     for (const stem of stems) {
         for (const t of orphans[stem].tracks) {
@@ -93,15 +85,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // Persistence wrapper. Stored shape = { queue: ids[], repeat, shuffle }.
     const storage = syncedStorage(STORAGE_KEY, {
         parse: (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : null,
         debounce: 150,
         version: 1,
         onRemoteChange: (next) => {
-            // Another tab changed the queue. Simplest correct behavior is to
-            // reload — keeps the player single-source-of-truth without a live
-            // remote-patch protocol. Volume alone must not: a reload stops the music.
+            // Another tab changed the queue: reload instead of patching the live player. A volume-only change
+            // must not, because a reload stops the music.
             const mine = [player.getQueue().map((t) => t.id), player.getRepeat(), player.isShuffle()];
             if (JSON.stringify(mine) === JSON.stringify([next?.queue, next?.repeat, next?.shuffle])) return;
             window.location.reload();
@@ -121,8 +111,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         barEl.removeAttribute('hidden');
     }
 
-    // ---- Row rendering (grouped into usage-kind sections) ----
-    // Undated stems sort last in both year orders; name breaks ties.
     const SORTS = {
         recent: (a, b) => (orphans[b].year || 0) - (orphans[a].year || 0) || a.localeCompare(b),
         oldest: (a, b) => (orphans[a].year || 9999) - (orphans[b].year || 9999) || a.localeCompare(b),
@@ -179,20 +167,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     listEl.appendChild(frag);
     updateCount(rows.length, rows.length);
 
-    // ---- Sort control ----
     const sortBtns = document.querySelectorAll('.bgm-misc-sort .btn');
     sortBtns.forEach(btn => btn.addEventListener('click', () => {
         sortBtns.forEach(b => b.classList.toggle('is-active', b === btn));
         const cmp = SORTS[btn.dataset.sort] || SORTS.recent;
         for (const s of sections) {
             s.rows.sort((r1, r2) => cmp(r1.stem, r2.stem));
-            // appendChild moves the existing nodes — rebuilds list order in place.
             listEl.appendChild(s.el);
             for (const r of s.rows) listEl.appendChild(r.el);
         }
     }));
 
-    // ---- Search ----
     let searchTimer = 0;
     searchEl.addEventListener('input', () => {
         window.clearTimeout(searchTimer);
@@ -209,8 +194,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateCount(shown, rows.length);
     }
 
-    // Single visibility renderer: search match × section collapse. An active
-    // search overrides collapse so matches are never invisibly hidden.
     function refreshVisibility() {
         const searching = searchEl.value.trim() !== '';
         for (const s of sections) {
@@ -230,10 +213,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         countEl.textContent = formatCount(shown, total);
     }
 
-    // ---- Visualizer ----
     const viz = createVisualizer(visualizerCanvas, { barCount: 32 });
 
-    // ---- Sticky bar ----
     playPauseBtn.addEventListener('click', () => player.togglePlayPause());
     prevBtn.addEventListener('click', () => player.prev());
     nextBtn.addEventListener('click', () => player.next());
@@ -248,7 +229,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     drawerToggleBtn.addEventListener('click', toggleDrawer);
 
-    // ---- Seek bar wiring ----
     function formatTime(sec) {
         if (!Number.isFinite(sec)) return '0:00';
         const m = Math.floor(sec / 60);
@@ -281,7 +261,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     seekEl.addEventListener('input', () => player.seekTo(seekEl.valueAsNumber));
 
-    // ---- Volume wiring ----
     let lastNonZeroVolume = audioEl.volume > 0 ? audioEl.volume : 0.1;
     volumeSliderEl.value = String(audioEl.volume);
     volumeSliderEl.addEventListener('input', () => {
@@ -299,7 +278,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // ---- Toast ----
     let toastTimer = 0;
     function showToast(message) {
         toastEl.textContent = message;
@@ -309,7 +287,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             toastEl.classList.remove('is-visible');
         }, 1500);
     }
-    // Click on the bar background (not on a button, canvas, or slider) toggles drawer.
     barEl.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
         if (e.target.closest('.bgm-misc-visualizer')) return;
@@ -330,15 +307,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         drawerToggleBtn.setAttribute('aria-label', open ? '재생 목록 닫기' : '재생 목록 열기');
     }
 
-    // ---- Player → UI sync ----
     player.on('state-change', renderPlayerState);
     player.on('queue-change', () => {
         renderQueue();
         renderRowFavoriteStates();
     });
     player.on('track-change', () => {
-        // Re-disable seek bar until new metadata loads (duration may still
-        // be the previous track's value until 'loadedmetadata' fires).
+        // Disabled until 'loadedmetadata' fires: until then the duration may still be the previous track's.
         seekEl.disabled = true;
         seekEl.value = 0;
         seekEl.style.setProperty('--bgm-misc-seek-pct', '0%');
@@ -379,7 +354,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         repeatBtn.setAttribute('aria-pressed', String(rep !== 'off'));
         repeatBtn.classList.toggle('is-on', rep !== 'off');
 
-        // Volume + mute sync
         const vol = player.getVolume();
         volumeSliderEl.value = String(vol);
         muteBtn.setAttribute('aria-pressed', String(vol === 0));
@@ -416,7 +390,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             remove.setAttribute('aria-label', '재생목록에서 제거');
             remove.addEventListener('click', (e) => {
                 e.stopPropagation();
-                player.toggleFavorite(t);  // toggling a favorited track removes it
+                player.toggleFavorite(t);
             });
 
             li.append(marker, name, remove);
@@ -454,7 +428,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // ---- Row construction ----
     function makeStemRow(stem, album) {
         const li = document.createElement('li');
         li.className = 'bgm-misc-row';
@@ -523,8 +496,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return li;
     }
 
-    // "year · label · label" line; past two usages it becomes a <details>
-    // whose "외 n곳" summary opens the full list grouped by kind.
     function makeUsage(year, usage) {
         const text = [year, ...usage.slice(0, 2).map(u => u.label)].filter(Boolean).join(' · ');
         if (usage.length <= 2) {
@@ -582,7 +553,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.setAttribute('aria-label', `미리듣기: ${track.cue}`);
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            // If this track is the active preview, toggle play/pause on it.
             const current = player.getCurrentTrack();
             if (current && current.id === track.id && player.getMode() === 'preview') {
                 player.togglePlayPause();
@@ -593,7 +563,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return btn;
     }
 
-    // Initial render.
     renderPlayerState();
     renderQueue();
     renderRowFavoriteStates();

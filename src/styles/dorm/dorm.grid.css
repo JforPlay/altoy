@@ -1,6 +1,3 @@
-/* src/styles/dorm/dorm.grid.css */
-/* Dorm viewer — isometric canvas, zoom controls */
-
 .canvas-container {
     flex: 1;
     position: relative;
@@ -23,7 +20,6 @@
     cursor: crosshair;
 }
 
-/* ── Zoom controls ── */
 .zoom-controls {
     position: absolute;
     bottom: var(--spacing-md);
@@ -33,17 +29,11 @@
     gap: 4px;
 }
 
-/* Zoom +/- = canonical `.btn .btn-icon` (square, rectangular, themed). Local
-   keeps only the over-canvas floating affordance (drop shadow) and the larger
-   +/- glyph. */
 .zoom-btn {
     font-size: 1.2rem;
     box-shadow: var(--shadow-sm);
 }
 
-/* ── Loading overlay ──
-   Minimal positioning wrapper: fills the canvas area and centers the canonical
-   .page-status inside it. Content/typography come from components/status.css. */
 .canvas-loading {
     position: absolute;
     inset: 0;

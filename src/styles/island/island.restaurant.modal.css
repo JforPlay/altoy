@@ -1,13 +1,3 @@
-/* ==========================================================================
-   ISLAND RESTAURANT - MODAL STYLES
-   Slot picker, menu selection, copy preset, planner result, and confirm modals
-   ========================================================================== */
-
-/* ==========================================================================
-   7. PLANNER SLOT PICKER (Critical Missing Styles)
-   ========================================================================== */
-
-/* Compact Slot Design */
 .planner-slot-custom {
     position: relative;
     background: var(--island-bg);
@@ -103,7 +93,6 @@
     letter-spacing: 0.05em;
 }
 
-/* Menu Selection Modal */
 .menu-selection-modal-overlay {
     position: fixed;
     inset: 0;
@@ -169,8 +158,6 @@
     color: var(--island-accent);
     font-size: 1.5rem;
 }
-
-/* Restaurant menu/copy modal close buttons migrated to canonical .btn.btn-close. */
 
 .menu-modal-body {
     display: flex;
@@ -362,7 +349,6 @@
     border-radius: 3px;
 }
 
-/* Copy Preset Modal */
 .copy-preset-description {
     text-align: center;
     color: var(--island-text-secondary);
@@ -458,11 +444,6 @@
     }
 }
 
-/* .planner-section-title is styled by the global .section-title base +
-   island.restaurant.planner.css hooks (CSS unify · Wave 2). The dead duplicate
-   that lived here (overridden by planner.css's later import) was removed so it
-   no longer competes with the base's hook-resolved border/color. */
-
 .planner-ingredient-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -519,7 +500,6 @@
     border: none;
 }
 
-/* Confirmation Modal Specifics */
 .confirm-modal-container {
     max-width: 400px;
     width: 90%;
@@ -553,8 +533,6 @@
     margin-top: 1.5rem;
 }
 
-/* Confirm dialog buttons migrated to canonical .btn (.btn-secondary/.btn-primary);
-   keep equal min-width so the 취소/확인 pair stays balanced. */
 .confirm-actions .btn {
     min-width: 100px;
 }

@@ -1,4 +1,3 @@
-// tests/damage-engine/targets.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ARMOR_PRESETS, makeTarget, DEFAULT_ADAPT } from '../../public/js/engine/damage/targets.js';
@@ -26,7 +25,7 @@ test('adapt tier swaps antiAir + hp only', () => {
   const noAdapt = makeTarget('heavy', { adapt: 'noAdapt' });
   assert.equal(noAdapt.antiAir, 501);
   assert.equal(noAdapt.hp, 2489989);
-  assert.equal(noAdapt.evasion, base.evasion); // unchanged across tiers
+  assert.equal(noAdapt.evasion, base.evasion);
 });
 
 test('overrides win over preset/tier', () => {
@@ -43,8 +42,6 @@ test('unknown preset/tier throws', () => {
 });
 
 test('difficulty defaults to 하드 and swaps hp + evasion only', () => {
-  // The user's stat sheets differ between 일반 and 하드 in exactly two columns;
-  // 대공/행운/장갑 are identical, which is why 대공 sits on the preset.
   const hard = makeTarget('medium');
   assert.equal(hard.difficulty, 'hard');
   assert.equal(hard.evasion, 89);
@@ -61,7 +58,6 @@ test('difficulty defaults to 하드 and swaps hp + evasion only', () => {
 test('difficulty and adapt tier compose', () => {
   assert.equal(makeTarget('heavy', { difficulty: 'normal', adapt: 'noAdapt' }).hp, 1897169);
   assert.equal(makeTarget('light', { difficulty: 'normal', adapt: 'full' }).hp, 844061);
-  // 대공 comes from the shared block, so it must not move with difficulty.
   assert.equal(makeTarget('light', { difficulty: 'normal', adapt: 'full' }).antiAir, 337);
 });
 
@@ -69,9 +65,6 @@ test('unknown difficulty throws', () => {
   assert.throws(() => makeTarget('heavy', { difficulty: 'lunatic' }));
 });
 
-// --- label tags (battleunit.lua:461-462) ----------------------------------
-// The two tags every unit carries into battle, and the whole vocabulary the
-// 특수 종류 피해 term matches against.
 test('Arbiter presets carry their 함종 + 세이렌 tags', () => {
   assert.deepEqual(makeTarget('light').tags, ['T_2', 'N_99']);    // Temperance XIV, CL
   assert.deepEqual(makeTarget('medium').tags, ['T_3', 'N_99']);   // Strength VIII, CA

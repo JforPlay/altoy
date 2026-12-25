@@ -1,17 +1,7 @@
-/**
- * secretary-story.js
- * Page script for the secretary story viewer, layered on top of the shared
- * StoryViewer engine. Adds per-shipgirl completion tracking (localStorage),
- * a three-state completion filter, multi-select faction + rarity chip filters,
- * a visible-count indicator, and Fuse.js search with highlight. Draws the grid
- * itself through the engine's config.renderEventGrid hook.
- */
 import { getStorageItem, setStorageItem, createSearchIndex, ensureFuse, makeKeyboardActivatable, renderStatus, DATA_FOR_TOY_BASE, dataForToyUrl } from '../utils.js';
 
 const COMPLETION_STORAGE_KEY = 'secretaryStoryCompletion';
 
-/* Rarity tier order, low → high. Used to render chips in a predictable order
-   regardless of which rarities happen to appear first in the data. */
 // Ascending + PR/DR tiers; not utils.RARITY_TIERS_DESC.
 const RARITY_ORDER = ['N', 'R', 'SR', 'SSR', 'UR', 'PR', 'DR'];
 
@@ -39,13 +29,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  // ===== State =====
-  let currentFilter = 'all'; // 'all' | 'completed' | 'unmarked'
-  const selectedFactions = new Set(); // empty = no faction filter
-  const selectedRarities = new Set(); // empty = no rarity filter
+  let currentFilter = 'all';
+  const selectedFactions = new Set();
+  const selectedRarities = new Set();
   let chipsBuilt = false;
-
-  // ===== Grid Rendering =====
 
   function renderEventEntries(entries) {
     const grid = document.getElementById('event-grid');
@@ -64,10 +51,8 @@ document.addEventListener('DOMContentLoaded', () => {
         eventId
       );
 
-      // Layer a skin_icon fallback under the shipyard portrait: a few skins
-      // (notably alt forms / collab outfits) lack a skin_shipyard file and
-      // would otherwise render as a blank card. CSS stacks the top URL over
-      // the second, so a 404 on top falls through transparently.
+      // A few skins (alt forms, collab outfits) have no skin_shipyard file: skin_icon is a second background
+      // layer, so a 404 on the top one falls through.
       if (event.iconFallback && event.icon) {
         const thumb = card.querySelector('.card-thumbnail');
         if (thumb) {
@@ -83,14 +68,6 @@ document.addEventListener('DOMContentLoaded', () => {
     updateVisibleCount(entries.length);
   }
 
-  // ===== Filter =====
-
-  /**
-   * Re-render the event grid filtered by the search text, the active completion
-   * state, faction chips, and rarity chips. Reads a fresh completion snapshot each
-   * call so toggles since the last render are reflected. Chip sets being
-   * empty means "no constraint" for that dimension.
-   */
   function applyFilter() {
     const done = getCompletionData();
     const allEntries = Object.entries(window.StoryViewer.storylineData || {});
@@ -102,8 +79,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (currentFilter === 'unmarked' && done[String(id)]) return false;
 
       if (selectedFactions.size > 0) {
-        // Entries without a nationality (e.g. 아카시) get hidden when any
-        // faction is selected — they simply don't match the user's choice.
         if (ev.nationality == null) return false;
         if (!selectedFactions.has(String(ev.nationality))) return false;
       }
@@ -118,8 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderEventEntries(entries);
   }
 
-  // ===== Visible Count Indicator =====
-
   function updateVisibleCount(visible) {
     const el = document.getElementById('visible-count');
     if (!el) return;
@@ -130,14 +103,6 @@ document.addEventListener('DOMContentLoaded', () => {
     el.append('표시된 함순이 ', num, ` / ${total}명`);
   }
 
-  // ===== Chip Filter Rows =====
-
-  /**
-   * Build the faction and rarity chip rows from the rarities and nationalities
-   * actually present in storylineData. Idempotent — bails out after the first
-   * successful build. Called once we know storylineData and nationality
-   * mapping are both available.
-   */
   function buildChipRows() {
     if (chipsBuilt) return;
     const storylineData = window.StoryViewer.storylineData || {};
@@ -154,11 +119,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const factionContainer = document.getElementById('faction-chips');
     if (factionContainer) {
       factionContainer.textContent = '';
-      // Sort numerically for stable, intuitive ordering (USS=1, HMS=2, …)
       const sorted = Array.from(factionIds).sort((a, b) => Number(a) - Number(b));
       sorted.forEach((natId) => {
         const info = nationalityMap[natId];
-        if (!info) return; // skip unknown nationality IDs
+        if (!info) return;
         const chip = makeChip({
           extraClass: 'chip--icon',
           ariaLabel: info.name || info.code || `faction ${natId}`,
@@ -193,7 +157,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const rarityContainer = document.getElementById('rarity-chips');
     if (rarityContainer) {
       rarityContainer.textContent = '';
-      // Render in canonical tier order, then any unknown tiers at the end.
       const known = RARITY_ORDER.filter((r) => rarities.has(r));
       const unknown = Array.from(rarities).filter((r) => !RARITY_ORDER.includes(r));
       [...known, ...unknown].forEach((rarity) => {
@@ -220,7 +183,6 @@ document.addEventListener('DOMContentLoaded', () => {
     chipsBuilt = true;
   }
 
-  /** Build one toggle chip. onToggle receives the new active state. */
   function makeChip({ extraClass, ariaLabel, title, dataAttr, children, onToggle }) {
     const chip = document.createElement('button');
     chip.type = 'button';
@@ -239,7 +201,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return chip;
   }
 
-  /** "전체" reset chip: clears the bound Set and visually deactivates siblings. */
   function makeResetChip(boundSet, container) {
     const chip = document.createElement('button');
     chip.type = 'button';
@@ -247,7 +208,7 @@ document.addEventListener('DOMContentLoaded', () => {
     chip.textContent = '전체';
     chip.title = '필터 해제';
     chip.addEventListener('click', () => {
-      if (boundSet.size === 0) return; // already cleared, nothing to do
+      if (boundSet.size === 0) return;
       boundSet.clear();
       container.querySelectorAll('.chip.active').forEach((c) => {
         c.classList.remove('active');
@@ -257,8 +218,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     return chip;
   }
-
-  // ===== Completion Tracking =====
 
   function addCompletionBox(card, shipgirlId, isDone) {
     const checkbox = document.createElement('div');
@@ -281,8 +240,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     card.appendChild(checkbox);
   }
-
-  // ===== Search =====
 
   async function setupSearch() {
     await ensureFuse();
@@ -351,7 +308,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // ===== Filter Buttons =====
   const filterButtons = document.querySelectorAll('.filter-btn');
   filterButtons.forEach((button) => {
     button.setAttribute('aria-pressed', String(button.classList.contains('active')));
@@ -367,8 +323,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // ===== Engine Configuration =====
-
   const secretaryStoryConfig = {
     viewerType: 'secretary',
     dataPaths: [
@@ -379,7 +333,6 @@ document.addEventListener('DOMContentLoaded', () => {
       'data/mapping/nationality_mapping.json'
     ],
 
-    // One file per card: { memory_id, stories: { taskId: story } } (scripts/split_story_data.mjs).
     chapterDataPath: 'data/story-viewer/secretary_story_chapters/chapter_{id}.json',
 
     processLoadedData(viewer, jsonDataArray) {
@@ -420,9 +373,6 @@ document.addEventListener('DOMContentLoaded', () => {
           };
         } else if (viewer.shipgirlData[shipgirlId]) {
           const s = viewer.shipgirlData[shipgirlId];
-          // skin_shipyard is the same filename as skin_icon but a taller 3:4
-          // portrait — far more recognisable on the card. Some skins lack
-          // shipyard files; keep skin_icon as the bg-image fallback layer.
           const portrait = typeof s.icon === 'string'
             ? s.icon.replace('/skin_icon/', '/skin_shipyard/')
             : s.icon;
@@ -439,7 +389,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     },
 
-    // Runs once the data is in and again on every search input (debounced by the engine).
     renderEventGrid() {
       if (!chipsBuilt) {
         buildChipRows();
@@ -467,7 +416,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const icon =
           memory.story_icon === 'akashi'
             ? dataForToyUrl('memoryicon/akashi.webp')
-            : `${DATA_FOR_TOY_BASE}/memoryicon/memory_${String(memory.story_icon).toLowerCase()}.webp`; // memoryicon/ is lowercase-only
+            : `${DATA_FOR_TOY_BASE}/memoryicon/memory_${String(memory.story_icon).toLowerCase()}.webp`;
 
         memories.push({
           id: memory.id || taskId,

@@ -85,9 +85,6 @@ test('static import extraction covers imports, re-exports, and literal dynamic i
     ]);
 });
 
-// Documentation and literal data must not register as structure: the drift gate
-// below fails a build on any unrecorded finding, and JSDoc import types already
-// exist in this tree.
 test('JavaScript extraction follows syntax through comments, literals, and regexes', () => {
     const source = [
         '// window.Commented = 1;',
@@ -125,9 +122,6 @@ test('Astro extraction ignores module tags in comments and expression strings', 
     assert.deepEqual(extractPageModulePaths(source), ['/js/live.js']);
 });
 
-// A shared root module reaching into a feature's private tree couples every page
-// that loads it to that feature, so being a shared TARGET must not exempt it as
-// a SOURCE.
 test('cross-feature edges include shared root-level sources', () => {
     assert.equal(
         isCrossFeatureEdge('public/js/global.script.js', 'public/js/sync/drive-sync.ui.js'),
@@ -224,9 +218,6 @@ test('modernized routes cannot grandfather a return to multiple page entries', (
     assert.deepEqual(findModernizedRouteRegressions(current, baseline), [regression]);
 });
 
-// A parser reports a line and column but no file. The scan covers every browser
-// module and runs inside the blocking test below, so an unparseable one that does
-// not name itself leaves nothing to search for.
 test('an unparseable browser module names itself', () => {
     const root = mkdtempSync(join(tmpdir(), 'structure-check-'));
     try {
@@ -238,10 +229,6 @@ test('an unparseable browser module names itself', () => {
     }
 });
 
-// The advisory command runs with continue-on-error in CI, so only this test can
-// fail a build when structural debt grows. Existing debt stays grandfathered;
-// resolved and shrinking findings stay green so cleanup never needs a baseline
-// update to pass.
 test('committed baseline still covers the current tree', () => {
     const report = scanStructure(ROOT);
     const baseline = JSON.parse(

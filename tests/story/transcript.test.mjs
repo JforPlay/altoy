@@ -1,9 +1,3 @@
-/**
- * transcript.test.mjs
- * Pure transcript module: sequence-line parsing (moved from the engine),
- * script-line collection (say/narration/scene/choice), and the deterministic
- * plain-text serialization used by the modal's copy button.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -13,10 +7,7 @@ import {
     transcriptToPlainText,
 } from '../../public/js/story-viewer/story.transcript.js';
 
-// Stub actor resolver: numeric actor 1 -> named speaker, everything else narration.
 const resolve = (line) => (line.actor === 1 ? '라피' : (line.actorName || ''));
-
-// ===== formatSequenceLine (engine-parity spec for the module move) =====
 
 test('formatSequenceLine strips tags and maps <size=N> to a clamped scale', () => {
     assert.deepEqual(formatSequenceLine('<size=80>큰 글씨</size>'), { text: '큰 글씨', scale: 1.6 });
@@ -30,8 +21,6 @@ test('formatSequenceLine tolerates empty and non-string input', () => {
     assert.deepEqual(formatSequenceLine(null), { text: '', scale: 1 });
     assert.deepEqual(formatSequenceLine(undefined), { text: '', scale: 1 });
 });
-
-// ===== extractSequenceLines =====
 
 test('extractSequenceLines reads array-form sequence entries', () => {
     const line = { sequence: [['첫 번째 카드'], ['두 번째 카드', 9]] };
@@ -49,8 +38,6 @@ test('extractSequenceLines prefers sequence over signDate and drops empty entrie
     assert.deepEqual(extractSequenceLines({}), []);
     assert.deepEqual(extractSequenceLines(null), []);
 });
-
-// ===== collectTranscriptLines =====
 
 test('collects a spoken line with speaker and stripped markup', () => {
     const scripts = [{ actor: 1, say: '<color=#ff0000>적 발견!</color> 출격할게.' }];
@@ -103,8 +90,6 @@ test('tolerates empty or non-array scripts', () => {
     assert.deepEqual(collectTranscriptLines([], resolve), []);
     assert.deepEqual(collectTranscriptLines(null, resolve), []);
 });
-
-// ===== transcriptToPlainText =====
 
 test('serializes a multi-section group transcript with missing-data marker', () => {
     const sections = [

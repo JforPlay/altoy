@@ -1,10 +1,4 @@
-/**
- * Write maps/map_chapters.json (git-ignored): map_data_full.json without the fields the
- * map viewer never reads. Halves the download behind the first map click.
- * A field the pipeline adds later passes through until it is listed here.
- *
- * Usage: node scripts/split_map_data.mjs
- */
+/** A field the pipeline adds later passes through until it is listed in UNREAD. */
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +8,6 @@ export const UNREAD = new Set([
     'star_require_1', 'star_require_2', 'star_require_3', 'num_1', 'num_2', 'num_3', 'expedition_map_id', 'theme', 'port_id',
 ]);
 
-/** One fleet row as the viewer shows it: name, level, EXP. */
 const fleet = ({ name, level, exp, exp_commander, type }) => ({ name, level, exp, exp_commander, type });
 
 export function slimChapters(chapters) {

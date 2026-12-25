@@ -1,9 +1,3 @@
-/* =============================================================================
-   shipgirl-stats.compare.css
-   Part of the shipgirl-stats style split (formerly shipgirl-stats.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* -- Compare Bar (fixed bottom) -- */
 .compare-bar {
     position: fixed;
     bottom: 0;
@@ -66,12 +60,6 @@
     gap: var(--spacing-xs);
 }
 
-/* Compare-bar actions = canonical buttons (components/button.css):
-   비교하기 = `.btn .btn-primary` (accent-blue, fixes the old --primary-color+#fff
-   contrast trap), 초기화 = `.btn .btn-secondary`. No local rule needed — this also
-   drops the old 2rem pill radius for the canonical rectangular shape. */
-
-/* -- Compare Modal -- */
 .compare-modal {
     position: fixed;
     inset: 0;
@@ -126,15 +114,11 @@
     color: var(--primary-color);
 }
 
-/* Compare modal close = `.btn .btn-close` (components/button.css); it sits in
-   the header flex row (not absolutely positioned), so no local rule is needed. */
-
 .compare-modal-body {
     padding: var(--spacing-md);
     overflow-x: auto;
 }
 
-/* Compare grid (ship headers) */
 .compare-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -179,7 +163,6 @@
     line-height: 1.3;
 }
 
-/* Compare stat rows */
 .compare-stat-row {
     display: flex;
     border-bottom: 1px solid var(--border-color);

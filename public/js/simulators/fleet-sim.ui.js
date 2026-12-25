@@ -1,9 +1,3 @@
-/**
- * Fleet Build Simulator — UI Rendering Module
- * Renders ship cards (empty + populated), stats grids, reload times,
- * and fleet summary (tech bonuses + passive skills).
- */
-
 import { showElement, hideElement, IMG_FALLBACKS, resolveUrl, escapeHtml, renderStatus } from '../utils.js';
 import {
     fmt, kindBarHTML, maxDpsOf, buildPanelHTML, buildStripHTML, buildConditionsHTML, conditionsSummary, excludedItems,
@@ -25,27 +19,20 @@ import { simulateFleetDamage, effectiveProficiency } from './fleet-sim.damage.js
 import { ARMOR_PRESETS } from '../engine/damage/index.js';
 import { SLOT_COUNT } from './fleet-sim.saves.js';
 
-// ===== State =====
 let state;
 
-// ===== DOM Cache =====
-let cardElements = [];    // SLOT_COUNT .ship-card elements (indexed by data-slot)
+let cardElements = [];
 let summarySection = null;
 let techBonusList = null;
 let passiveSkillList = null;
 let loadingOverlay = null;
 let damageResultsEl = null;
 
-/** Track which slots have stats collapsed (persists across re-renders) */
 const statsCollapsed = new Set(Array.from({ length: SLOT_COUNT }, (_, i) => i));
 
-/** Last successfully computed damage result — used for per-weapon card breakdown */
 let _lastDamageResult = null;
-let _damageKey = null;   // fleet + target + 함대 기술 behind the last render started; null = none or failed
+let _damageKey = null;
 
-// ===== Constants =====
-
-/** Map equip numeric rarity → CSS attribute value */
 const EQUIP_RARITY_MAP = {
     6: 'ur',
     5: 'ssr',
@@ -62,26 +49,11 @@ const SP_RARITY_MAP = {
     2: 'r',
 };
 
-// ===== Setup =====
-
 export function setup(stateRef) {
     state = stateRef;
     _cacheDOM();
 }
 
-// ===== Public API =====
-
-/**
- * Toggle stats visibility for a given ship slot.
- */
-/**
- * Drop the cached damage result and supersede any in-flight damage render.
- * Cards match their per-weapon breakdown by gid, so a ship present in two
- * fleets would otherwise paint the other fleet's numbers after a switch — and
- * an in-flight render for the old fleet must not land either, which the token
- * bump handles (renderFleet skips renderDamagePanel entirely for an empty
- * fleet, so it cannot be relied on to bump the token itself).
- */
 export function clearDamageCache() {
     _lastDamageResult = null;
     _damageKey = null;
@@ -95,7 +67,6 @@ export function toggleStats(slotIndex) {
         statsCollapsed.add(slotIndex);
     }
 
-    // Toggle DOM directly without full re-render
     const card = cardElements[slotIndex];
     if (!card) return;
 
@@ -109,37 +80,26 @@ export function toggleStats(slotIndex) {
     }
 }
 
-/**
- * Full re-render of all 6 ship cards and fleet summary.
- * Called whenever fleet composition, levels, affinity, or equipment changes.
- */
 export function renderFleet() {
-    // 1. Calculate fleet tech bonuses (from tracker localStorage)
     const techBonuses = calculateFleetTechBonuses();
 
-    // 2-5. Stats + cards per group. Only the main fleet is positional (주력/전열/기함
-    // target modes); 잠수함대 and each 지원함대 row resolve passives among themselves.
     const fleetShips = _renderGroup(0, state.ships, techBonuses, true);
     _renderGroup(6, state.subFleets[state.activeSubFleet], techBonuses, false);
     _renderGroup(9, state.support.slice(0, 3), techBonuses, false);
     _renderGroup(12, state.support.slice(3), techBonuses, false);
 
-    // 6. Render fleet summary
     _renderFleetSummary(techBonuses, fleetShips);
 
     _renderScopeCounts();
     refreshCardPop();
 
-    // 7. Hide loading overlay
     if (loadingOverlay) {
         hideElement(loadingOverlay);
     }
 
-    // 8. Trigger async damage panel (fire-and-forget; updates DOM when resolved)
     const hasAnyShip = fleetShips.some(s => s !== null);
     if (damageResultsEl) {
         if (hasAnyShip) {
-            // 잠수함대 / 지원함대 edits land here too and change none of this.
             const key = JSON.stringify([state.ships, state.damageTarget, techBonuses]);
             if (key === _damageKey) return;
             _damageKey = key;
@@ -154,7 +114,6 @@ export function renderFleet() {
     }
 }
 
-/** Filled slots on the scope tabs: the selected 수상함대, every 잠수함대, both 지원 rows. */
 function _renderScopeCounts() {
     const filled = (slots) => slots.filter(Boolean).length;
     const main = document.getElementById('main-count');
@@ -165,14 +124,9 @@ function _renderScopeCounts() {
     if (support) support.textContent = `${filled(state.support)}/6`;
 }
 
-// ===== Card Rendering =====
-
 /**
- * Calculate and render one group of cards starting at card slot `offset`.
- * `positional` passes each ship's index so the 주력/전열/기함 modes resolve; a
- * non-positional group passes -1, where those modes match nobody (a 잠수함 is in
- * neither row) and self is matched by gid. Highlights compare within the group.
- * @returns {Array<object|null>} the group's ship data objects, positional
+ * With `positional` false each ship passes -1: the 주력/전열/기함 modes then match nobody, and self is matched by
+ * gid.
  */
 function _renderGroup(offset, slots, techBonuses, positional) {
     const ships = slots.map((s, i) => (s && s.gid ? getShipForSlot(s.gid, offset + i) : null));
@@ -181,14 +135,10 @@ function _renderGroup(offset, slots, techBonuses, positional) {
             resolvePassiveBuffs(ships[i], ships, positional ? i : -1, slots), ships[i])
         : null));
     const highlights = computeHighlights(results.map((r) => (r ? r.stats : null)));
-    // Uses _lastDamageResult from the previous calc for the main fleet's breakdowns
     results.forEach((r, i) => _renderCard(offset + i, r, highlights));
     return ships;
 }
 
-/**
- * Render a single ship card (empty or populated).
- */
 function _renderCard(slotIndex, calcResult, highlights) {
     const card = cardElements[slotIndex];
     if (!card) return;
@@ -206,9 +156,8 @@ function _renderCard(slotIndex, calcResult, highlights) {
         return;
     }
 
-    // Look up this ship's per-weapon result from the last damage calc (may be null on
-    // first render). Main fleet only — the sim never sees 잠수/지원, and a ship placed
-    // in both would otherwise borrow its main-fleet rows by gid.
+    // Main fleet only: rows are matched by gid, so a ship also placed in 잠수/지원 would borrow its main-fleet
+    // rows.
     const shipDmgResult = _lastDamageResult && slotIndex < 6
         ? (_lastDamageResult.perShip.find(s => s.ref === slotConfig.gid) || null)
         : null;
@@ -216,9 +165,6 @@ function _renderCard(slotIndex, calcResult, highlights) {
     _renderPopulatedCard(card, slotIndex, ship, slotConfig, calcResult, highlights, shipDmgResult);
 }
 
-/**
- * Render an empty card with "add ship" button.
- */
 function _renderEmptyCard(card, slotIndex) {
     card.className = 'ship-card ship-card--empty';
     card.draggable = false;
@@ -231,9 +177,6 @@ function _renderEmptyCard(card, slotIndex) {
     `;
 }
 
-/**
- * Render a populated card with all sections.
- */
 function _renderPopulatedCard(card, slotIndex, ship, slotConfig, calcResult, highlights, shipDmgResult = null) {
     card.className = 'ship-card';
     card.dataset.slot = slotIndex;
@@ -242,7 +185,6 @@ function _renderPopulatedCard(card, slotIndex, ship, slotConfig, calcResult, hig
     const frag = document.createDocumentFragment();
     const wrapper = document.createElement('div');
 
-    // Build all sections as HTML string for efficiency
     const isCollapsed = statsCollapsed.has(slotIndex);
     const html = [
         _buildIdentityHTML(slotIndex, ship, slotConfig, calcResult),
@@ -256,7 +198,6 @@ function _renderPopulatedCard(card, slotIndex, ship, slotConfig, calcResult, hig
 
     wrapper.innerHTML = html;
 
-    // Move children into fragment
     while (wrapper.firstChild) {
         frag.appendChild(wrapper.firstChild);
     }
@@ -264,16 +205,9 @@ function _renderPopulatedCard(card, slotIndex, ship, slotConfig, calcResult, hig
     card.innerHTML = '';
     card.appendChild(frag);
 
-    // Set up image error handlers after DOM insertion
     _setupImageFallbacks(card);
 }
 
-// ===== Section Builders =====
-
-/**
- * Build identity section: portrait, name, headline stats, and the two triggers
- * (config chip, ⋯ menu) whose panel lives in fleet-sim.card-menu.js.
- */
 function _buildIdentityHTML(slotIndex, ship, slotConfig, calcResult) {
     const typeNation = [_getShipTypeName(ship.type), _getNationalityName(ship.nationality)].filter(Boolean).join(' · ');
     const safeShipName = escapeHtml(ship.name || '');
@@ -313,33 +247,20 @@ function _buildIdentityHTML(slotIndex, ship, slotConfig, calcResult) {
     `;
 }
 
-/**
- * Build equip slots grid: up to 5 equip slots + optional SP weapon.
- */
 function _buildEquipSlotsHTML(slotIndex, ship, slotConfig) {
     const equips = slotConfig.equips || [];
     const isRetrofit = slotConfig.retrofit !== false && !!ship.retrofit;
     let slotsHTML = '';
 
-    // 5 standard equip slots (indices 0-4)
     for (let i = 0; i < 5; i++) {
         slotsHTML += _buildSingleEquipSlotHTML(slotIndex, i, equips[i], ship, isRetrofit);
     }
 
-    // 6th cell: SP weapon slot
     slotsHTML += _buildSPSlotHTML(slotIndex, ship, slotConfig);
 
     return `<div class="equip-slots-grid">${slotsHTML}</div>`;
 }
 
-/**
- * Build a single equip slot cell.
- *
- * The caption names the equip on filled slots and the slot type on empty
- * ones, so every cell can be read without relying on the icon alone. The
- * `title` attribute carries `slotName: equipName` in both states for hover
- * and assistive tech.
- */
 function _buildSingleEquipSlotHTML(slotIndex, equipIndex, equipConfig, ship, isRetrofit) {
     const slotName = getSlotName(ship, equipIndex, isRetrofit);
     const safeSlotName = escapeHtml(slotName);
@@ -368,10 +289,7 @@ function _buildSingleEquipSlotHTML(slotIndex, equipIndex, equipConfig, ship, isR
     const enhanceLevel = equipConfig.level || 0;
     const safeEquipName = escapeHtml(equip.name || '');
 
-    // Weapon slots (0-2) carry an equipment-efficiency multiplier (max-LB +
-    // retrofit). effectiveProficiency fills gaps with `?? 1`, so a `!= null`
-    // guard is always true — gate on the VALUE instead, or every card prints
-    // six copies of 100%.
+    // effectiveProficiency fills gaps with `?? 1`, so a `!= null` guard is always true: gate on the VALUE.
     let effBadge = '';
     if (equipIndex < 3) {
         const eff = effectiveProficiency(ship, isRetrofit)[equipIndex];
@@ -405,11 +323,6 @@ function _buildSingleEquipSlotHTML(slotIndex, equipIndex, equipConfig, ship, isR
     `;
 }
 
-/**
- * Build the SP weapon (6th) slot. One path: whatever the slot holds is a real,
- * selectable weapon with a live level badge — a 전용 장비 is materialised into
- * slot state on ship select, so it no longer needs a display-only branch.
- */
 function _buildSPSlotHTML(slotIndex, ship, slotConfig) {
     const spConfig = slotConfig.spWeapon;
     if (spConfig && spConfig.id) {
@@ -418,7 +331,6 @@ function _buildSPSlotHTML(slotIndex, ship, slotConfig) {
             const iconUrl = getSPWeaponIconUrl(spWeapon.icon);
             const bgUrl = getRarityBgUrl(spWeapon.rarity + 1);
             const safeName = escapeHtml(spWeapon.name || '');
-            // The stats include the module's random roll at its max — say so, and by how much.
             const rolls = spRandomRolls(spWeapon);
             const rollText = rolls.map((r) => `${r.label} +${r.value}`).join(' · ');
             const title = rolls.length ? `${safeName}&#10;랜덤 스탯 최대치 적용: ${escapeHtml(rollText)}` : safeName;
@@ -445,7 +357,6 @@ function _buildSPSlotHTML(slotIndex, ship, slotConfig) {
         }
     }
 
-    // Nothing equipped — empty slot that opens the SP picker
     return `
         <div class="equip-slot sp-slot"
              role="button"
@@ -460,16 +371,11 @@ function _buildSPSlotHTML(slotIndex, ship, slotConfig) {
         </div>`;
 }
 
-/** Helper to get SP weapon data from state */
 function _getSPWeaponDataById(id) {
     if (!state.spWeaponData || !state.spWeaponData.weapons) return null;
     return state.spWeaponData.weapons[String(id)] || null;
 }
 
-/**
- * Build the card foot: DPS bar, reload times, DPS and the 상세 toggle. Only the main
- * fleet has damage figures — the sim never sees 잠수/지원.
- */
 function _buildFootHTML(slotIndex, calcResult, isCollapsed, shipResult) {
     const reloads = ((calcResult && calcResult.reloads) || []).map(({ label, seconds }) =>
         `<span class="reload-item">${escapeHtml(String(label))} <span class="reload-value">${seconds.toFixed(2)}s</span></span>`).join('');
@@ -486,9 +392,6 @@ function _buildFootHTML(slotIndex, calcResult, isCollapsed, shipResult) {
     `;
 }
 
-/**
- * Build stats grid: 2-column grid with 8 stats.
- */
 function _buildStatsHTML(slotIndex, calcResult, highlights) {
     const stats = calcResult ? calcResult.stats : null;
     const breakdown = calcResult ? calcResult.breakdown : null;
@@ -505,7 +408,6 @@ function _buildStatsHTML(slotIndex, calcResult, highlights) {
         const displayValue = isZero ? '---' : Math.floor(value);
         const marker = (!isZero && isBest) ? '<span class="stat-best-marker">★</span>' : '';
 
-        // Breakdown line: base + equip + tech + buff
         let breakdownHTML = '';
         if (!isZero && breakdown && breakdown[key]) {
             breakdownHTML = _buildBreakdownHTML(breakdown[key]);
@@ -523,10 +425,6 @@ function _buildStatsHTML(slotIndex, calcResult, highlights) {
     return `<div class="ship-stats-grid">${rows}</div>`;
 }
 
-/**
- * Build compact breakdown HTML for a single stat.
- * Shows: base + non-zero bonus components.
- */
 function _buildBreakdownHTML(bd) {
     const parts = [];
     parts.push(`<span class="bd-base">${bd.base}</span>`);
@@ -541,16 +439,12 @@ function _buildBreakdownHTML(bd) {
         parts.push(`<span class="bd-buff">+${bd.buffRatio}<small>(${pct}%)</small></span>`);
     }
 
-    // Only show breakdown if there are bonuses beyond base
     if (parts.length <= 1) return '';
 
     return `<span class="stat-breakdown">${parts.join('')}</span>`;
 }
 
-/**
- * Build the headline-stat strip. Returns '' rather than an empty wrapper when there is
- * nothing to show. 대공 stays in 상세: it never feeds the boss DPS this page is about.
- */
+/** 대공 stays in 상세: it never feeds the boss DPS this page is about. */
 function _buildVitalsHTML(calcResult) {
     const items = pickVitalStats(calcResult ? calcResult.stats : null)
         .filter(({ key }) => key !== 'antiair')
@@ -562,11 +456,6 @@ function _buildVitalsHTML(calcResult) {
     return items ? `<div class="ship-vitals">${items}</div>` : '';
 }
 
-// ===== Fleet Summary =====
-
-/**
- * Render fleet summary section (tech bonuses + passive skills).
- */
 function _renderFleetSummary(techBonuses, fleetShips) {
     const hasAnyShip = fleetShips.some(s => s !== null);
 
@@ -581,9 +470,6 @@ function _renderFleetSummary(techBonuses, fleetShips) {
     _renderPassiveSkills(fleetShips);
 }
 
-/**
- * Render fleet tech bonus list.
- */
 function _renderTechBonuses(techBonuses) {
     if (!techBonusList) return;
     _setText('sum-tech', techBonuses ? `${Object.keys(techBonuses).length}개 적용` : '기록 없음');
@@ -603,9 +489,6 @@ function _renderTechBonuses(techBonuses) {
     const frag = document.createDocumentFragment();
 
     for (const [groupId, data] of Object.entries(techBonuses)) {
-        // 함종 기술 has no level and no pt threshold — it is a flat per-hull-type
-        // sum — so it reports how many hull types it is currently feeding instead
-        // of a fabricated Lv.undefined (0pt).
         const item = document.createElement('div');
         item.className = 'tech-bonus-item';
         const name = document.createElement('span');
@@ -623,13 +506,9 @@ function _renderTechBonuses(techBonuses) {
     techBonusList.appendChild(frag);
 }
 
-/**
- * Render passive skills list (unique skills from all fleet members).
- */
 function _renderPassiveSkills(fleetShips) {
     if (!passiveSkillList) return;
 
-    // Collect unique passive skill IDs across all fleet members
     const seenSkillIds = new Set();
     const skillEntries = [];
 
@@ -682,16 +561,11 @@ function _renderPassiveSkills(fleetShips) {
     passiveSkillList.appendChild(frag);
 }
 
-// ===== Internal Helpers =====
-
 function _setText(id, text) {
     const el = document.getElementById(id);
     if (el) el.textContent = text;
 }
 
-/**
- * Cache DOM element references for re-use.
- */
 function _cacheDOM() {
     // Indexed by slot, never pushed: a missing card must not shift the ones after it.
     cardElements = [];
@@ -706,9 +580,6 @@ function _cacheDOM() {
     damageResultsEl = document.getElementById('damage-results');
 }
 
-/**
- * Set up image onerror fallback handlers on all images within a card.
- */
 function _setupImageFallbacks(card) {
     const images = card.querySelectorAll('img');
     for (const img of images) {
@@ -719,37 +590,21 @@ function _setupImageFallbacks(card) {
     }
 }
 
-/**
- * Get ship type display name from ship type ID.
- */
 function _getShipTypeName(typeId) {
     if (!state.shipTypeData) return '';
     const typeInfo = state.shipTypeData[String(typeId)];
     return typeInfo ? typeInfo.type_name : '';
 }
 
-/**
- * Get nationality display name from nationality ID.
- */
 function _getNationalityName(natId) {
     if (!state.nationalityData) return '';
     const natInfo = state.nationalityData[String(natId)];
     return natInfo ? natInfo.name : '';
 }
 
-// ===== Damage Panel =====
-
-/**
- * How one salvo is composed: 함재기/포좌 count x shots each.
- *
- * Both numbers are already inside `oneSalvoExpected`, so this is read-only
- * detail — but it is the only place the plane count per slot is visible, and
- * that count moves with 한계돌파 (프리츠 루메이 2/2/1 -> 4/4/1), so a build that
- * looks wrong can be checked here instead of guessed at.
- */
+/** Read-only detail: both numbers are already inside `oneSalvoExpected`. */
 function _volleyLabel(w) {
     if (!w.mounts || !w.bulletsPerSalvo) return '';
-    // A skill barrage counts the shells that reach the boss, rarely a whole number.
     const num = (n) => String(+n.toFixed(1));
     const each = num(w.bulletsPerSalvo / w.mounts);
     const title = w.cadence && w.mounts === 1
@@ -758,20 +613,11 @@ function _volleyLabel(w) {
     return ` <span class="dmg-volley" title="${escapeHtml(title)}">${w.mounts}×${each}</span>`;
 }
 
-/**
- * Build per-weapon breakdown table HTML for a ship's damage result.
- * Shown inside the stats collapsible. Returns empty string if no data.
- */
 function _buildWeaponBreakdownHTML(shipResult) {
     if (!shipResult || !Array.isArray(shipResult.perWeapon) || shipResult.perWeapon.length === 0) return '';
-    // Salvo counts are rolled up to the sim window, which is the kill time when
-    // the boss dies first — so the column header cannot say a fixed 90초.
     const winLabel = (_lastDamageResult?.window ?? 90).toFixed(1).replace(/\.0$/, '');
-    // An excluded weapon (a 주력 함선's out-of-range 부포) keeps its row so the
-    // build stays legible, with the DPS struck through to say it is not in the total.
-    // The label carries the reason too: --text-muted vs the table's own colour is a
-    // 185/220 grey step that does not read at a glance, and dimming further would
-    // trade one unreadable thing for a contrast failure.
+    // An excluded weapon keeps its row, with the DPS struck through. The label carries the reason too:
+    // dimming the row further would be a contrast failure.
     const rows = shipResult.perWeapon.map((w) => `
         <tr class="${w.cadence ? 'dmg-row-barrage' : ''}${w.excluded ? ' dmg-row-excluded' : ''}">
             <td>${escapeHtml(w.label || '')}${_volleyLabel(w)}${w.excluded ? ' · 사거리 밖' : ''}</td>
@@ -780,30 +626,19 @@ function _buildWeaponBreakdownHTML(shipResult) {
             <td>${w.salvoCount % 1 ? w.salvoCount.toFixed(1) : w.salvoCount}</td>
             <td>${w.excluded ? `<s>${fmt(w.dps)}</s>` : fmt(w.dps)}</td>
         </tr>`).join('');
-    // A barrage's activation count can be fractional (proc chance is an expected
-    // value over the window), so it's formatted above rather than printed raw.
-    // Two different answers, so two different notes: the trigger could not be read
-    // at all, vs it was read and this loadout never fires it (unequipped ship,
-    // carrier, 대공 slot). One shared message called both a failure and made an
-    // empty or carrier card look broken.
     const unmodeled = (shipResult.unmodeledBarrages
         ? `<p class="dmg-unmodeled-note">발동 조건이 아직 구현되지 않은 탄막 ${shipResult.unmodeledBarrages}개는 제외되었습니다.</p>`
         : '')
         + (shipResult.inactiveBarrages
         ? `<p class="dmg-unmodeled-note">현재 편성에서 발동하지 않는 탄막 ${shipResult.inactiveBarrages}개는 제외되었습니다.</p>`
         : '')
-        // A burn whose payload needs something the sim does not track (a share of the
-        // target's CURRENT hp — no reachable record uses one today). Its own note
-        // because it is a different gap from a barrage the table cannot read.
         + (shipResult.unmodeledDots
         ? `<p class="dmg-unmodeled-note">계산에 필요한 값이 없는 지속 피해 ${shipResult.unmodeledDots}개는 제외되었습니다.</p>`
         : '')
-        // Third note, same D3 contract: the row is there, the damage is not, so say why.
         + (shipResult.perWeapon.some((w) => w.excluded)
         ? '<p class="dmg-unmodeled-note">주력함대의 부포는 사거리가 짧아 보스에게 닿지 않으므로 합계에서 제외되었습니다.</p>'
         : '');
-    // Hit and crit come from the ship's stats, not the weapon, so one figure covers the
-    // table (a 지속 피해 row has neither).
+    // Hit and crit come from the ship's stats, not the weapon, so one figure covers the table.
     const rated = shipResult.perWeapon.find((w) => w.hitRate != null);
     const line = [`일격 ${fmt(shipResult.oneShotExpected)}`, `${winLabel}초 누적 ${fmt(shipResult.total)}`,
         ...(rated ? [`명중 ${Math.round(rated.hitRate * 100)}%`, `치명 ${Math.round(rated.critRate * 100)}%`] : [])].join(' · ');
@@ -815,12 +650,7 @@ function _buildWeaponBreakdownHTML(shipResult) {
     </table><p class="dmg-weapon-line">${escapeHtml(line)}</p>${unmodeled}`;
 }
 
-/**
- * Async render of the damage results section.
- * Runs the active target plus the L/M/H compare strip and updates the DOM.
- * Mount point: #damage-results.
- */
-let _renderToken = 0;   // serializes async damage renders — only the latest call writes the DOM
+let _renderToken = 0;
 
 async function renderDamagePanel(container) {
     if (!state.damageTarget) return;
@@ -828,14 +658,11 @@ async function renderDamagePanel(container) {
     if (!hasAnyShip) { _renderEmptyResult(); return; }
 
     const tgt = state.damageTarget;
-    const myToken = ++_renderToken;   // a newer render will supersede this one
+    const myToken = ++_renderToken;
 
-    // The drawer sits beside the cards being edited, so a recalculation dims the old
-    // figures instead of blanking them.
     if (container.querySelector('.dmg-panel')) container.setAttribute('aria-busy', 'true');
     else renderStatus(container, '계산 중...', 'loading', { compact: true });
 
-    // Resolve active preset result + L/M/H compare strip in parallel
     let result, compareResults;
     try {
         const preset = (presetKey) => simulateFleetDamage(state.ships, {
@@ -860,15 +687,12 @@ async function renderDamagePanel(container) {
         return;
     }
 
-    // Drop a stale result if a newer render started while we awaited (latest wins).
     if (myToken !== _renderToken) return;
 
-    // Store for next renderFleet card pass (per-weapon breakdown)
     _lastDamageResult = result;
 
     const isMeta = tgt.kind === 'meta';
     const boss = isMeta && tgt.bossId != null ? getMetaBoss(tgt.bossId) : null;
-    // A META bossId IS the playable ship's gid.
     const bossShip = boss ? getShipByGid(tgt.bossId) : null;
     const view = {
         result,
@@ -900,23 +724,15 @@ async function renderDamagePanel(container) {
     _setupImageFallbacks(strip);
     _setupImageFallbacks(container);
 
-    // After updating the panel DOM, re-render the per-weapon breakdown in ship cards
-    // (without triggering a full re-render — just update the breakdown tables in-place)
     _updateCardBreakdowns(result);
 }
 
-/** Drawer and strip with nothing to calculate. */
 function _renderEmptyResult() {
     damageResultsEl.removeAttribute('aria-busy');
     renderStatus(damageResultsEl, '1함대에 함순이를 추가하면 계산 결과가 표시됩니다.', 'empty', { compact: true });
     document.getElementById('result-strip-body').innerHTML = '<span class="fs-strip-sub is-empty">계산 결과</span>';
 }
 
-/**
- * Update per-weapon breakdown tables in already-rendered ship cards.
- * Called after the async damage result arrives so cards reflect the new data
- * without a full re-render (which would reset the expanded/collapsed toggle).
- */
 function _updateCardBreakdowns(damageResult) {
     const max = maxDpsOf(damageResult);
     for (let i = 0; i < 6; i++) {
@@ -929,12 +745,8 @@ function _updateCardBreakdowns(damageResult) {
         const collapsibleInner = card.querySelector('.ship-stats-collapsible-inner');
         if (!collapsibleInner) continue;
 
-        // Remove existing breakdown table AND every unmodelled-barrage note sibling —
-        // _buildWeaponBreakdownHTML returns up to four sibling nodes (table +
-        // an unreadable-trigger note + a no-activation note + an out-of-range
-        // 부포 note), and a patch path
-        // that removes fewer than it appends orphans a stale note on every
-        // recompute.
+        // Remove every sibling _buildWeaponBreakdownHTML returns, not only the table: one left behind is an
+        // orphaned stale note after each recompute.
         const existing = collapsibleInner.querySelector('.dmg-weapon-table');
         if (existing) existing.remove();
         collapsibleInner.querySelectorAll('.dmg-unmodeled-note, .dmg-weapon-line').forEach((n) => n.remove());

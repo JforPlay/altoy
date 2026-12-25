@@ -1,4 +1,3 @@
-// tests/story/story-portrait.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveStoryPortrait, MINI_PORTRAITS } from '../../public/js/story-viewer/story.portrait.js';

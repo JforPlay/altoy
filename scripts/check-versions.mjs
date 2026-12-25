@@ -1,12 +1,3 @@
-#!/usr/bin/env node
-/**
- * Verifies that the SW cache version and the IndexedDB data version stay in sync.
- *
- * The two caches (Service Worker + IndexedDB) are bumped together — bumping just
- * one leaves the other stale on first visit. This check fails the build when
- * they drift, so the dual-bump rule from CLAUDE.md "Cache & Data Versioning"
- * is enforced rather than relying on memory.
- */
 import { readFileSync } from 'node:fs';
 
 const utilsContent = readFileSync('public/js/utils.js', 'utf8');

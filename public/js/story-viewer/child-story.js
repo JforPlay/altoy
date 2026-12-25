@@ -1,13 +1,3 @@
-/**
- * child-story.js
- * Tabbed story viewer engine for Navi, TB, and Lora child story pages.
- * The page (src/components/ChildStory.astro) says which child it is in data-child;
- * what differs between the three is the CHILDREN table below.
- *
- * Handles: memories, endings, polaroids, photos, and config-driven custom
- * categories. Delegates actual script playback to the shared StoryViewer engine
- * (story-viewer.engine.js) by patching its loadData and returnToMemorySelection.
- */
 import './story-viewer.engine.js'; // first: its DOMContentLoaded handler creates window.StoryViewer
 import { fetchJSON, resolveUrl, getUrlParam, setUrlParams, hideElement, showElement, toggleElement, makeKeyboardActivatable, createMaterialIcon, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
 
@@ -15,10 +5,6 @@ const DAILY = { id: 'daily', defaultTitlePrefix: '일상', badgePrefix: '일상'
 const numbered = (prefix, count) => Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
 const planPhotos = (prefix) => [...numbered(prefix, 12), `${prefix}15`]; // the game has no 13 or 14
 
-/**
- * images / photos: folders in the image CDN; photoList: file names for the photo tab;
- * categories: the tabs read out of the story data, by the prefix of their story keys.
- */
 const CHILDREN = {
     tb: {
         images: 'educatepolaroid',
@@ -52,7 +38,6 @@ const CHILDREN = {
     }
 };
 
-/** Create the viewer for one child: 'tb', 'navi' or 'lora'. Start it with viewer.init(). */
 function createTabStoryViewer(type) {
     const child = CHILDREN[type];
     const own = (name) => `data/story-viewer/${type}_${name}.json`;
@@ -77,45 +62,35 @@ function createTabStoryViewer(type) {
     };
 
     const viewer = {
-        // Configuration
         config: config,
 
-        // Data storage
         memoriesData: {},
         endingsData: {},
         polaroidsData: {},
-        customCategoriesData: {}, // For visits/affection/daily/etc
+        customCategoriesData: {},
         storyData: {},
         shipgirlData: {},
         iconMappingData: {},
         storyIconMap: {},
 
-        // Converted data for story engine
         convertedStorylineData: {},
 
-        // Current state
         boundImageErrorHandler: null,
 
-        // DOM elements
         elements: {
-            // Tab navigation
             tabBtns: document.querySelectorAll('.tab-btn'),
             tabContents: document.querySelectorAll('.tab-content'),
 
-            // Grids
             memoriesGrid: document.getElementById('memories-grid'),
             endingsGrid: document.getElementById('endings-grid'),
             polaroidsGrid: document.getElementById('polaroids-grid'),
             photosGrid: document.getElementById('photos-grid'),
 
-            // Views
             tabNavView: document.getElementById('tab-navigation-view'),
             storyViewerView: document.getElementById('story-viewer-view'),
 
-            // Buttons
             backToTabs: document.getElementById('back-to-tabs'),
 
-            // Polaroid modal
             polaroidModal: document.getElementById('polaroid-modal'),
             closePolaroidModal: document.getElementById('close-polaroid-modal'),
             polaroidImgFront: document.getElementById('polaroid-img-front'),
@@ -123,16 +98,13 @@ function createTabStoryViewer(type) {
             flipPolaroidBtn: document.getElementById('flip-polaroid-btn'),
             polaroidInfo: document.getElementById('polaroid-info'),
 
-            // Error container
             errorContainer: document.getElementById('error-container'),
         },
 
-        // ===== Initialization =====
         async init() {
             this.showLoadingState();
 
             try {
-                // Add custom category grids to elements
                 this.config.categories.forEach(cat => {
                     this.elements[`${cat.id}Grid`] = document.getElementById(`${cat.id}-grid`);
                     this.customCategoriesData[cat.id] = {};
@@ -142,7 +114,6 @@ function createTabStoryViewer(type) {
                 this.convertDataForEngine();
                 this.setupEventListeners();
                 this.setupBrowserBackButton();
-                // Engine first: the grids' read checkboxes need its readLog + viewerType.
                 this.initStoryViewer();
                 this.populateAllGrids();
                 this.preloadFirstImages();
@@ -153,16 +124,10 @@ function createTabStoryViewer(type) {
             }
         },
 
-        /** Show a loading indicator while data is being fetched. */
         showLoadingState() {
-            // Canonical .page-status loading state (status.css).
             renderStatus(this.elements.memoriesGrid, '데이터 로딩 중...', 'loading');
         },
 
-        /**
-         * Fetch all data sources in parallel, store them, build the icon lookup map,
-         * and extract per-category story entries from the raw story data.
-         */
         async loadAllData() {
             try {
                 const [memoriesData, endingsData, polaroidsData, storyData, shipgirlData, iconMappingData] = await Promise.all([
@@ -181,10 +146,8 @@ function createTabStoryViewer(type) {
                 this.shipgirlData = shipgirlData;
                 this.iconMappingData = iconMappingData;
 
-                // Build reverse lookup map
                 this.buildStoryIconMap();
 
-                // Extract custom categories data
                 this.config.categories.forEach(cat => {
                     this.extractCategoryData(cat);
                 });
@@ -195,10 +158,6 @@ function createTabStoryViewer(type) {
             }
         },
 
-        /**
-         * Build a reverse lookup from story key → {icon, title} using iconMappingData.
-         * Keys are lowercased to match the lowercase story keys used in storyData.
-         */
         buildStoryIconMap() {
             this.storyIconMap = {};
             for (const id in this.iconMappingData) {
@@ -235,14 +194,9 @@ function createTabStoryViewer(type) {
             }
         },
 
-        /**
-         * Transform raw memories, endings, and custom categories into the engine's
-         * expected {id, name, child[]} structure and store in convertedStorylineData.
-         */
         convertDataForEngine() {
             this.convertedStorylineData = {};
 
-            // Memories
             this.convertedStorylineData['memory'] = {
                 id: 'memory',
                 name: `${this.config.type.toUpperCase()} Memories`,
@@ -263,7 +217,6 @@ function createTabStoryViewer(type) {
                 })
             };
 
-            // Endings
             this.convertedStorylineData['ending'] = {
                 id: 'ending',
                 name: `${this.config.type.toUpperCase()} Endings`,
@@ -284,7 +237,6 @@ function createTabStoryViewer(type) {
                 })
             };
 
-            // Custom categories
             this.config.categories.forEach(cat => {
                 this.convertedStorylineData[cat.id] = {
                     id: cat.id,
@@ -300,9 +252,7 @@ function createTabStoryViewer(type) {
             });
         },
 
-        // ===== Event Listeners =====
         setupEventListeners() {
-            // Tab navigation
             this.elements.tabBtns.forEach((btn, index) => {
                 btn.setAttribute('role', 'tab');
                 btn.setAttribute('aria-selected', String(btn.classList.contains('active')));
@@ -321,13 +271,11 @@ function createTabStoryViewer(type) {
                 content.setAttribute('role', 'tabpanel');
             });
 
-            // Back to tabs button
             this.elements.backToTabs?.addEventListener('click', (e) => {
                 e.preventDefault();
                 this.returnToTabs();
             });
 
-            // Polaroid modal
             this.elements.closePolaroidModal?.addEventListener('click', () => {
                 this.closePolaroidModal();
             });
@@ -348,9 +296,6 @@ function createTabStoryViewer(type) {
             });
         },
 
-        /**
-         * Browser back/forward: play the story the restored URL names, or show the tabs.
-         */
         setupBrowserBackButton() {
             window.addEventListener('popstate', () => {
                 if (getUrlParam('story')) this.handleUrlParameters();
@@ -358,7 +303,6 @@ function createTabStoryViewer(type) {
             });
         },
 
-        // ===== Tab Switching =====
         switchTab(tabName) {
             this.elements.tabBtns.forEach(btn => {
                 const active = btn.dataset.tab === tabName;
@@ -372,7 +316,6 @@ function createTabStoryViewer(type) {
             });
         },
 
-        // ===== Grid Population =====
         populateAllGrids() {
             this.populateMemoriesGrid();
             this.populateEndingsGrid();
@@ -384,7 +327,6 @@ function createTabStoryViewer(type) {
         },
 
         populateMemoriesGrid() {
-            // Use DocumentFragment for batch insertion (single reflow)
             const fragment = document.createDocumentFragment();
             Object.values(this.memoriesData).forEach(memory => {
                 const card = this.createMemoryCard(memory);
@@ -434,7 +376,6 @@ function createTabStoryViewer(type) {
             this.elements.photosGrid.replaceChildren(fragment);
         },
 
-        // ===== Card Creation =====
         createInteractiveCard(className, title, onClick) {
             const card = document.createElement('div');
             card.className = className;
@@ -584,8 +525,6 @@ function createTabStoryViewer(type) {
         },
 
         addImageErrorHandler(img) {
-            // Shared handler is created once and reused across all cards.
-            // { once: true } auto-removes it after the first error, preventing memory leaks.
             if (!this.boundImageErrorHandler) {
                 const placeholderImage = this.config.placeholderImage;
                 this.boundImageErrorHandler = function(event) {
@@ -599,7 +538,6 @@ function createTabStoryViewer(type) {
             img.addEventListener('error', this.boundImageErrorHandler, { once: true });
         },
 
-        // ===== URL & State Management =====
         updateUrl(category, storyId, clear = false) {
             if (clear) {
                 history.pushState({}, '', window.location.pathname);
@@ -620,16 +558,10 @@ function createTabStoryViewer(type) {
             }
         },
 
-        // ===== Story Playback =====
         playStory(category, id) {
             this.playStoryById(category, id);
         },
 
-        /**
-         * Load and start the specified story by category and ID.
-         * Resets the StoryViewer engine state directly — bypasses normal
-         * event/memory selection so back navigation stays within this viewer.
-         */
         playStoryById(category, storyId, updateUrl = true) {
             const eventData = this.convertedStorylineData[category];
             if (!eventData) {
@@ -655,7 +587,6 @@ function createTabStoryViewer(type) {
             hideElement(this.elements.tabNavView);
             showElement(this.elements.storyViewerView);
 
-            // Scroll to top when entering story viewer
             window.scrollTo(0, 0);
 
             if (window.StoryViewer) {
@@ -690,7 +621,6 @@ function createTabStoryViewer(type) {
             showElement(this.elements.tabNavView);
         },
 
-        // ===== Polaroid Modal =====
         showPolaroidDetail(polaroid) {
             const frontUrl = polaroid.pic
                 ? `${this.config.imageUrls.base}${polaroid.pic}.webp`
@@ -707,7 +637,6 @@ function createTabStoryViewer(type) {
             showElement(this.elements.polaroidImgFront);
             hideElement(this.elements.polaroidImgBack);
 
-            // Use the shared error handler with { once: true } for auto-cleanup
             this.addImageErrorHandler(this.elements.polaroidImgFront);
             this.addImageErrorHandler(this.elements.polaroidImgBack);
 
@@ -761,12 +690,6 @@ function createTabStoryViewer(type) {
             toggleElement(this.elements.polaroidImgBack, isFrontVisible);
         },
 
-        // ===== Story Viewer Initialization =====
-        /**
-         * Patch window.StoryViewer so it uses this viewer's pre-loaded data
-         * instead of fetching its own. Also overrides loadData and
-         * returnToMemorySelection to integrate with the tab-based UI.
-         */
         initStoryViewer() {
             const viewerConfig = {
                 viewerType: this.config.type,
@@ -779,7 +702,6 @@ function createTabStoryViewer(type) {
             };
 
             if (window.StoryViewer) {
-                // Capture by value so the overridden function doesn't capture `this`
                 const convertedData = this.convertedStorylineData;
                 const shipgirlData = this.shipgirlData;
                 const returnToTabsFn = this.returnToTabs.bind(this);
@@ -798,13 +720,11 @@ function createTabStoryViewer(type) {
         },
 
         preloadFirstImages() {
-            // Kick off background image load for the first story so it's ready when the user clicks.
             const firstMemory = Object.values(this.memoriesData)[0];
             if (firstMemory) {
                 const storyKey = firstMemory.lua || firstMemory.performance;
                 const story = this.storyData[storyKey?.toLowerCase()];
                 if (story && story.scripts) {
-                    // Preload first background image
                     const firstBgLine = story.scripts.find(line => line.bgName);
                     if (firstBgLine) {
                         const img = new Image();
@@ -814,7 +734,6 @@ function createTabStoryViewer(type) {
             }
         },
 
-        // ===== Error Handling =====
         showError(message) {
             this.elements.errorContainer.textContent = message;
             showElement(this.elements.errorContainer);

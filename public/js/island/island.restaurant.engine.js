@@ -1,11 +1,3 @@
-/**
- * island.restaurant.engine.js
- * Restaurant sub-engine for the island module. Manages restaurant tabs, rank/event/shipgirl selectors,
- * menu list rendering, preferences persistence, and cross-tab navigation with the resource module.
- * Delegates calculations to island.restaurant.calc.js and lazy-loads the planner UI on first use.
- * Registers as window.RestaurantModule.
- */
-
 import { fetchJSON, showElement, hideElement, formatTime, getStorageItem, setStorageItem, renderStatus, loadPageData, DATA_FOR_TOY_BASE, dataForToyUrl } from '../utils.js';
 import {
     RANK_COEFFICIENTS, RANK_NAMES, ATTRIBUTE_NAMES, ATTRIBUTE_RANK_VALUES,
@@ -16,8 +8,6 @@ import {
 } from './island.restaurant.calc.js';
 
 'use strict';
-
-// ===== Constants (engine-only) =====
 
 const RANK_ICONS = {
     bronze: dataForToyUrl('island/islandrestaurant/rank_tong.webp'),
@@ -33,8 +23,6 @@ const RANK_COLORS = {
     diamond: '#b9f2ff'
 };
 
-// Keep the normal restaurant cards independent from the optional planner
-// module. The planner owns the same four-image map inside its lazy boundary.
 const RARITY_BACKGROUNDS = {
     1: dataForToyUrl('island/rarity_grey.webp'),
     2: dataForToyUrl('island/rarity_blue.webp'),
@@ -47,33 +35,29 @@ const STORAGE_KEY_EVENTS = 'island-restaurant-events';
 const STORAGE_KEY_SHIPGIRL1 = 'island-restaurant-shipgirl1';
 const STORAGE_KEY_SHIPGIRL2 = 'island-restaurant-shipgirl2';
 
-// ===== State =====
-
 const state = {
     restaurants: {},
     items: {},
     recipes: {},
     shopPurchaseData: {},    // { item_id: [required_item_id, cost, pack_size] }
-    recipeIndex: {},         // { recipeId: recipe } for O(1) lookup
-    recipeCategoryIndex: {}, // { recipeId: categoryId } for O(1) lookup
+    recipeIndex: {},
+    recipeCategoryIndex: {},
     dependencyGraph: {
-        producedBy: {},      // itemId -> recipe ids that produce it
-        usedBy: {}           // itemId -> recipe ids that use it
+        producedBy: {},
+        usedBy: {}
     },
     selectedRestaurant: null,
     selectedRank: 'silver',
     activeEvents: new Set(),
     menuIndex: {},           // { formulaId: [{ restaurantId, itemId }] }
     highlightFormulaId: null,
-    uniqueSubAttributes: [], // [1, 2, 3, 4, 5, 6] - unique sub_attribute IDs from all menus
-    shipgirl1Attr: { main: 'E' },  // Main (경영) + dynamic sub-attributes added in init
+    uniqueSubAttributes: [],
+    shipgirl1Attr: { main: 'E' },
     shipgirl2Attr: { main: 'E' },  // Only active when rank >= gold
-    // Caches
     costCache: {},
     salesCache: {}
 };
 
-// Initialize the always-needed calculation module with the shared state.
 setupCalc(state);
 
 let plannerModule = null;
@@ -81,19 +65,11 @@ let plannerModulePromise = null;
 let plannerViewPromise = null;
 let plannerImportFailures = 0;
 
-// ===== Initialization =====
-
-/**
- * Load restaurant, recipe, and shop data; build all normal-view indices and initialize its UI.
- * Preferences (rank, events, shipgirl attributes) are restored from localStorage.
- */
 async function init(sharedData) {
-    // Use shared item data
     if (sharedData && sharedData.items) {
         state.items = sharedData.items;
     }
 
-    // Load module-specific data
     const [restaurantData, recipesData, shopData] = await Promise.all([
         fetchJSON('data/island/island_manage_restaurant.json'),
         fetchJSON('data/island/recipes.json'),
@@ -101,11 +77,8 @@ async function init(sharedData) {
     ]);
 
     state.restaurants = restaurantData;
-    // normalizeArrayFields() repairs recipe array fields the Lua→JSON
-    // pipeline emits as `{}` for empty values (see resource engine).
     state.recipes = window.IslandEngine.normalizeArrayFields(recipesData);
 
-    // Build data structures for tree-based cost calculation
     buildMenuIndex();
     state.shopPurchaseData = window.IslandEngine.buildShopDataIndex(shopData);
     const { recipeIndex, recipeCategoryIndex } = window.IslandEngine.buildRecipeIndices(state.recipes);
@@ -114,16 +87,13 @@ async function init(sharedData) {
     state.dependencyGraph = window.IslandEngine.buildDependencyGraph(state.recipes);
     findUniqueSubAttributes();
 
-    // Initialize default attribute values for all sub-attributes
     state.uniqueSubAttributes.forEach(attrId => {
         if (!state.shipgirl1Attr[attrId]) state.shipgirl1Attr[attrId] = 'E';
         if (!state.shipgirl2Attr[attrId]) state.shipgirl2Attr[attrId] = 'E';
     });
 
-    // Load saved preferences
     loadPreferences();
 
-    // Select first restaurant by default
     const restaurantIds = getRestaurantIds();
     const firstRestaurantId = restaurantIds[0];
 
@@ -131,7 +101,6 @@ async function init(sharedData) {
         state.selectedRestaurant = firstRestaurantId;
     }
 
-    // Render UI
     renderRestaurantTabs();
     renderRankSelector();
     renderEventToggles();
@@ -142,9 +111,6 @@ async function init(sharedData) {
     return true;
 }
 
-// ===== Data Structure Builders =====
-
-/** Build a reverse index from formulaId → [{restaurantId, restaurantName, itemId}] for cross-tab navigation. */
 function buildMenuIndex() {
     state.menuIndex = {};
     Object.entries(state.restaurants).forEach(([restaurantId, restaurant]) => {
@@ -170,7 +136,6 @@ function getRestaurantIds() {
 function findUniqueSubAttributes() {
     const subAttributeSet = new Set();
 
-    // Iterate through all restaurants and their menu items
     Object.values(state.restaurants).forEach(restaurant => {
         (restaurant.item_id || []).forEach(([itemId]) => {
             const item = state.items[itemId];
@@ -183,18 +148,12 @@ function findUniqueSubAttributes() {
         });
     });
 
-    // Convert to sorted array
     state.uniqueSubAttributes = Array.from(subAttributeSet).sort((a, b) => a - b);
 }
 
-/**
- * Pre-calculate the master ingredient list across all menus for the planner's ingredient summary.
- * Uses category 1 and 2 as stop nodes to avoid expanding raw material chains.
- */
 function buildMasterIngredientList() {
-    const allIngredients = {}; // Map itemId -> info
+    const allIngredients = {};
 
-    // Iterate all menus in all restaurants
     Object.values(state.restaurants).forEach(restaurant => {
         if (!restaurant.item_id) return;
         restaurant.item_id.forEach(([_, formulaId]) => {
@@ -217,17 +176,9 @@ function buildMasterIngredientList() {
         });
     });
 
-    // Group by location
     state.masterIngredients = groupIngredientsByLocation(allIngredients);
 }
 
-// ===== Optional Planner Boundary =====
-
-/**
- * Load and initialize the planner once. Concurrent callers share the same
- * promise; a failed import is not retained so the standard retry action can
- * start a fresh request.
- */
 function loadPlannerModule() {
     if (plannerModule) return Promise.resolve(plannerModule);
     if (plannerModulePromise) return plannerModulePromise;
@@ -257,9 +208,8 @@ function loadPlannerModule() {
 }
 
 /**
- * Show the standard loading/error/retry states while the planner boundary is
- * loading. A failed attempt keeps this promise pending until the user retries,
- * preventing duplicate loaders when the sub-tab is selected repeatedly.
+ * A failed attempt keeps this promise pending until the user retries, so re-selecting the sub-tab does not
+ * start a second loader.
  */
 function ensurePlannerView() {
     if (plannerModule) {
@@ -288,8 +238,6 @@ function ensurePlannerView() {
 
     return plannerViewPromise;
 }
-
-// ===== Preferences =====
 
 function loadPreferences() {
     try {
@@ -325,24 +273,17 @@ function savePreferences() {
         setStorageItem(STORAGE_KEY_SHIPGIRL1, JSON.stringify(state.shipgirl1Attr));
         setStorageItem(STORAGE_KEY_SHIPGIRL2, JSON.stringify(state.shipgirl2Attr));
 
-        // Clear sales cache as preferences affecting calculation have changed
         state.salesCache = {};
     } catch (error) {
         console.error('[Restaurant] Failed to save preferences:', error);
     }
 }
 
-// ===== Cross-Tab Navigation =====
-
 function getRestaurantsForRecipe(formulaId) {
     if (!formulaId) return [];
     return (state.menuIndex[formulaId] || []).map(entry => ({ ...entry }));
 }
 
-/**
- * Switch to the restaurant tab and highlight a specific menu card.
- * Called from the resource module when the user clicks "view in restaurant".
- */
 function navigateToMenu(formulaId, restaurantId) {
     const targets = state.menuIndex[formulaId] || [];
     if (!targets.length) return;
@@ -373,8 +314,6 @@ function focusMenuCard(formulaId) {
         setTimeout(() => card.classList.remove('menu-card-highlight'), 1200);
     }
 }
-
-// ===== Restaurant Tabs =====
 
 function renderRestaurantTabs() {
     const container = document.getElementById('restaurant-tabs');
@@ -412,7 +351,6 @@ function renderRestaurantTabs() {
 function selectRestaurant(restaurantId) {
     state.selectedRestaurant = restaurantId;
 
-    // Update Tabs UI
     document.querySelectorAll('.restaurant-tab').forEach(tab => {
         tab.classList.toggle('active', tab.dataset.restaurantId === restaurantId);
     });
@@ -422,7 +360,6 @@ function selectRestaurant(restaurantId) {
     const menuContainer = document.querySelector('.restaurant-menu-container');
     const controls = document.querySelector('.restaurant-controls');
 
-    // Also hide/show floating bar if it exists (though we deprecate it)
     const floatingBar = document.getElementById('meal-planner-bar');
 
     if (restaurantId === 'planner') {
@@ -438,15 +375,12 @@ function selectRestaurant(restaurantId) {
         showElement(menuList);
         showElement(menuContainer);
         showElement(controls);
-        // showElement(floatingBar); // Optional: show floating bar? Or rely on Planner tab
 
         renderMenuList();
     }
 
     return Promise.resolve(true);
 }
-
-// ===== Rank Selector =====
 
 function renderRankSelector() {
     const container = document.getElementById('rank-selector');
@@ -491,8 +425,6 @@ function selectRank(rank) {
     renderMenuList();
 }
 
-// ===== Event Toggles =====
-
 function renderEventToggles() {
     const container = document.getElementById('event-toggles');
     if (!container) return;
@@ -533,8 +465,6 @@ function selectEvent(eventKey) {
     savePreferences();
     renderMenuList();
 }
-
-// ===== Shipgirl Attribute Selectors =====
 
 function renderShipgirlSelectors() {
     renderShipgirlSelector(1, 'shipgirl-1-selector', state.shipgirl1Attr);
@@ -616,11 +546,6 @@ function updateShipgirlAttribute(shipgirlNum, attrKey, rank) {
     renderMenuList();
 }
 
-// ===== Menu List =====
-
-// Wire delegated click on the static `#restaurant-menu-list` container.
-// Called once from init — innerHTML is rebuilt each render but the container
-// itself persists, so this listener survives.
 function bindMenuListEvents() {
     const container = document.getElementById('restaurant-menu-list');
     if (!container) return;
@@ -687,8 +612,6 @@ function createMenuCard(itemId, formulaId, restaurantId) {
     });
 
     const rarityBackground = RARITY_BACKGROUNDS[item.rarity] || '';
-
-    // Planner quantity
 
     return `
         <div class="menu-card" data-item-id="${itemId}" data-formula-id="${formulaId}">
@@ -811,8 +734,6 @@ function createMenuCard(itemId, formulaId, restaurantId) {
         </div>
     `;
 }
-
-// ===== Public API =====
 
 window.RestaurantModule = {
     init,

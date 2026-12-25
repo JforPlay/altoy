@@ -1,21 +1,3 @@
-/* =============================================================================
-   global.components.css
-   Part of the global style split (formerly global.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   8. GLOBAL UTILITY COMPONENTS
-   ==========================================================================
-
-   These components are available globally across all pages.
-   Usage: Simply add the HTML structure and functionality is automatic.
-   Styling is consistent but can be overridden in page-specific CSS.
-   ========================================================================== */
-
-/* --- Scroll to Top Button ---
-   Usage: Add button with .scroll-to-top class to any page
-   Auto-shows when scrolled >300px (handled by global.script.js)
-   Note: Some pages override this (event-timeline.css) */
 .scroll-to-top {
   position: fixed;
   bottom: 2rem;
@@ -63,21 +45,17 @@
   transform: translateY(-3px);
 }
 
-/* Let the scroll-to-top button animate instead of disappearing */
 .scroll-to-top.hidden {
   /* cancel the global .hidden display:none for this component only */
   display: flex !important;
 
-  /* animate to the "hidden" state instead of popping out */
   opacity: 0;
   visibility: hidden;
   transform: translateY(100px);
-  pointer-events: none; /* prevents clicks while hidden */
+  pointer-events: none;
 }
 
-/* While a slide-in drawer is open the page behind is scrim-dimmed and modal,
-   but the button (z-999) sits one above the drawer band (z-998) and would paint
-   over the drawer's own footer. Slide it away for the duration. */
+/* The button (z-999) sits above the drawer band (z-998) and would paint over the drawer's footer. */
 body:has(.drawer.open) .scroll-to-top {
   opacity: 0;
   visibility: hidden;
@@ -85,16 +63,12 @@ body:has(.drawer.open) .scroll-to-top {
   pointer-events: none;
 }
 
-/* Optional: respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .scroll-to-top {
     transition: none;
   }
 }
 
-/* --- Info Button ---
-   Usage: <button class="info-button"><i class="material-symbols-outlined">info</i></button>
-   Inline variant: Add .info-button-inline for smaller buttons in page titles */
 #info-button,
 .info-button {
   background: none;
@@ -110,7 +84,6 @@ body:has(.drawer.open) .scroll-to-top {
   justify-content: center;
 }
 
-/* Inline variant for smaller buttons in page titles */
 .info-button-inline {
   font-size: 0.7em;
   padding: 0.25rem;
@@ -129,10 +102,6 @@ body:has(.drawer.open) .scroll-to-top {
   outline-offset: 2px;
 }
 
-/* --- Info Popup (Modal) ---
-   Usage: Create overlay with .info-popup, add .visible class to show
-   Contains .info-popup-content with .popup-header and .popup-body
-   Used for help dialogs, instructions, and feature explanations */
 #info-popup,
 .info-popup {
   position: fixed;
@@ -240,7 +209,6 @@ body:has(.drawer.open) .scroll-to-top {
   font-weight: 600;
 }
 
-/* Dark Mode Info Popup Overrides */
 body.dark-mode .info-popup {
   background: var(--overlay-opaque);
 }
@@ -249,10 +217,6 @@ body.dark-mode .popup-header {
   background: linear-gradient(135deg, var(--section-bg) 0%, var(--surface-card) 100%);
 }
 
-/* --- Dropdown Container (for Fuse.js search) ---
-   Usage: Wrap search input in .dropdown-container
-   Results shown in .dropdown-content with fuzzy match highlighting
-   Fuse.js must be loaded globally (via default.html) */
 .dropdown-container {
   position: relative;
   width: 100%;
@@ -354,9 +318,7 @@ body.dark-mode .popup-header {
   border-left: 3px solid transparent;
 }
 
-/* This `display: block` outranks the UA `[hidden]{display:none}`, so an option
-   hidden via el.hidden stayed visible (juustagram's search filtered nothing).
-   Same guard as badge.css / chip.css. */
+/* The `display: block` above beats the UA [hidden] rule, so options hidden with el.hidden need this. */
 .dropdown-content a[hidden],
 .dropdown-content .dropdown-option[hidden] {
   display: none;
@@ -370,8 +332,7 @@ body.dark-mode .popup-header {
     var(--primary-alpha-20) 0%,
     transparent 100%
   );
-  /* NOT #fff: the hover fill is a 20%-alpha tint, so it stays light in light mode
-     and fixed white text vanishes on it (CLAUDE.md fill/text contrast rule). */
+  /* Not #fff: the hover fill is a 20%-alpha tint and stays light in light mode. */
   color: var(--text-primary);
   border-left-color: var(--accent-blue);
   padding-left: 1.25rem;

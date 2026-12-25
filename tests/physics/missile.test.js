@@ -10,7 +10,7 @@ test('MissileBulletUnit: LAUNCH state at spawn, verticalSpeed = launchVrtSpeed, 
     extraParam: { launchVrtSpeed: 5, launchRiseTime: 1, fallTime: 2, gravity: -0.05 },
   });
   m.FixRange();
-  m.SetSpawnPosition();                       // mirrors world.spawnBullet's call
+  m.SetSpawnPosition();
   m.InitSpeed();
   assert.equal(m._state, 'launch');
   assert.equal(m.verticalSpeed, 5);
@@ -18,8 +18,7 @@ test('MissileBulletUnit: LAUNCH state at spawn, verticalSpeed = launchVrtSpeed, 
 });
 
 test('MissileBulletUnit: LAUNCH -> ATTACK transitions when timeElapsed > launchRiseTime', () => {
-  // launchRiseTime = 3 ticks. State is LAUNCH until timeElapsed strictly
-  // exceeds the threshold (Lua uses `>`).
+  // launchRiseTime = 3 ticks. LAUNCH ends only when timeElapsed strictly exceeds it (the Lua uses `>`).
   const m = new MissileBulletUnit({
     velocity: 10, yAngle: 0, range: 100, rangeOffset: 0,
     spawnX: 0, spawnY: 0, spawnAltitude: 5,
@@ -49,14 +48,13 @@ test('MissileBulletUnit: ATTACK freezes gravity', () => {
   m.FixRange();
   m.SetSpawnPosition();
   m.InitSpeed();
-  m.timeElapsed += 2 * TICK_SECONDS;          // past launchRiseTime
+  m.timeElapsed += 2 * TICK_SECONDS;
   m.Update();
   assert.equal(m._state, 'attack');
   assert.equal(m.gravity, 0, 'gravity zeroed at CompleteRise');
 });
 
 test('MissileBulletUnit: CompleteRise verticalSpeed formula = -(altitude / fallTime) * TICK_SECONDS', () => {
-  // altitude = 6, fallTime = 2. Expected verticalSpeed = -(6 / 2) * (1/30) = -0.1.
   const m = new MissileBulletUnit({
     velocity: 10, yAngle: 0, range: 100, rangeOffset: 0,
     spawnX: 0, spawnY: 0, spawnAltitude: 6,
@@ -66,17 +64,14 @@ test('MissileBulletUnit: CompleteRise verticalSpeed formula = -(altitude / fallT
   m.FixRange();
   m.SetSpawnPosition();
   m.InitSpeed();
-  m.timeElapsed += 2 * TICK_SECONDS;          // past launchRiseTime
+  m.timeElapsed += 2 * TICK_SECONDS;
   m.Update();
-  // Within rounding — the altitude has advanced one tick of verticalSpeed
-  // before CompleteRise reads it. We assert structure: verticalSpeed is
-  // negative (descending) and matches the formula against m.altitude AT
-  // the moment of CompleteRise.
+  // The altitude has moved one tick of verticalSpeed before CompleteRise reads it, so only the sign is
+  // checked.
   assert.ok(m.verticalSpeed < 0, 'verticalSpeed is descending in ATTACK');
 });
 
 test('MissileBulletUnit: CompleteRise yAngle = atan2(explodePos - spawnPos) in degrees', () => {
-  // spawn (0,0), explode (10, 10) -> yAngle = atan2(10, 10) = 45 degrees.
   const m = new MissileBulletUnit({
     velocity: 10, yAngle: 0, range: 100, rangeOffset: 0,
     spawnX: 0, spawnY: 0, spawnAltitude: 5,
@@ -92,13 +87,8 @@ test('MissileBulletUnit: CompleteRise yAngle = atan2(explodePos - spawnPos) in d
 });
 
 test('MissileBulletUnit: CompleteRise re-derives velocity so planar distance fits in fallTime', () => {
-  // spawn (0,0), explode (12, 0), fallTime = 2 s. velocity = 1 keeps the
-  // LAUNCH-phase per-tick speed (1*0.2 = 0.2) small enough that the bullet
-  // doesn't overshoot during the single LAUNCH tick before CompleteRise.
-  // After 1 tick of base Update: position.x = 0.2 (still well short of 12).
-  // remainingDist = 12 - 0.2 = 11.8.
-  // perTickPlanar = 11.8 * TICK_SECONDS / 2.
-  // velocity = perTickPlanar / 0.2.
+  // velocity 1 keeps the LAUNCH-phase step small (0.2 per tick), so the bullet does not overshoot before
+  // CompleteRise.
   const m = new MissileBulletUnit({
     velocity: 1, yAngle: 0, range: 100, rangeOffset: 0,
     spawnX: 0, spawnY: 0, spawnAltitude: 5,
@@ -110,8 +100,6 @@ test('MissileBulletUnit: CompleteRise re-derives velocity so planar distance fit
   m.InitSpeed();
   m.timeElapsed += 2 * TICK_SECONDS;
   m.Update();
-  // The Lua uses pg.Tool.FilterY(explodePos - position):Magnitude() — UNSIGNED
-  // planar distance. velocity in BulletUnit is a magnitude.
   const dxRemaining = 12 - m.position.x;
   const expectedVelocity = (dxRemaining * TICK_SECONDS / 2) / BULLET_SPEED_CONVERT;
   assert.ok(Math.abs(m.velocity - expectedVelocity) < 1e-6,
@@ -119,8 +107,6 @@ test('MissileBulletUnit: CompleteRise re-derives velocity so planar distance fit
 });
 
 test('MissileBulletUnit: ATTACK detonation when altitude <= BOMB_DETONATE_HEIGHT', () => {
-  // Force a quick ATTACK -> detonate sequence. spawnAltitude just above
-  // BOMB_DETONATE_HEIGHT; verticalSpeed will be negative after CompleteRise.
   const m = new MissileBulletUnit({
     velocity: 10, yAngle: 0, range: 100, rangeOffset: 0,
     spawnX: 0, spawnY: 0, spawnAltitude: BOMB_DETONATE_HEIGHT + 0.01,
@@ -130,7 +116,6 @@ test('MissileBulletUnit: ATTACK detonation when altitude <= BOMB_DETONATE_HEIGHT
   m.FixRange();
   m.SetSpawnPosition();
   m.InitSpeed();
-  // Past launchRiseTime, run a few ATTACK ticks; altitude must cross.
   for (let i = 0; i < 5; i++) {
     m.timeElapsed += TICK_SECONDS;
     m.Update();
@@ -141,9 +126,6 @@ test('MissileBulletUnit: ATTACK detonation when altitude <= BOMB_DETONATE_HEIGHT
 });
 
 test('MissileBulletUnit: ATTACK detonation does NOT fire in LAUNCH state', () => {
-  // Bullet sits just above the floor in LAUNCH; gravity pulls it under,
-  // but the detonation check is gated to ATTACK so reachDestFlag stays
-  // false until LAUNCH ends.
   const m = new MissileBulletUnit({
     velocity: 10, yAngle: 0, range: 100, rangeOffset: 0,
     spawnX: 0, spawnY: 0, spawnAltitude: BOMB_DETONATE_HEIGHT + 0.05,
@@ -153,21 +135,15 @@ test('MissileBulletUnit: ATTACK detonation does NOT fire in LAUNCH state', () =>
   m.FixRange();
   m.SetSpawnPosition();
   m.InitSpeed();
-  // Step a couple of ticks; bullet descends but state is LAUNCH.
   for (let i = 0; i < 3; i++) {
     m.timeElapsed += TICK_SECONDS;
     m.Update();
   }
   assert.equal(m._state, 'launch');
-  // Even if altitude is now <= BOMB_DETONATE_HEIGHT, the ATTACK gate keeps
-  // reachDestFlag false until LAUNCH ends. The base Update's gravity-bullet
-  // branch may flip reachDestFlag through the altitude check, but that's
-  // a separate concern documented in Step 3 of the implementation.
+  // reachDestFlag is not asserted: the base Update's altitude check may set it in LAUNCH too.
 });
 
 test('MissileBulletUnit: no-explode coast — _completeRise without explodePos does not throw', () => {
-  // Harness-only path: when explodePos is null (no firing pipeline), the
-  // state transition still runs but the re-aim math is skipped.
   const m = new MissileBulletUnit({
     velocity: 10, yAngle: 30, range: 100, rangeOffset: 0,
     spawnX: 0, spawnY: 0, spawnAltitude: 5,

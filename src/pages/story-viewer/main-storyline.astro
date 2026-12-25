@@ -1,8 +1,4 @@
 ---
-/**
- * Main Storyline Timeline
- * Converted from pages/story-viewer/main-storyline.html
- */
 import Layout from '../../layouts/Layout.astro';
 import Modal from '../../components/Modal.astro';
 import '../../styles/story-viewer/story-viewer.faction-filter.css';
@@ -10,10 +6,8 @@ import '../../styles/story-viewer/main-storyline.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-{/* define:vars injects CSS vars as inline styles on the component's slotted
-   elements (descendants of <body>), never on :root/<body> — and CSS custom
-   properties only inherit downward, so body::before could never read it. Write
-   the build-time URL straight onto :root so body::before resolves it. */}
+{/* Not define:vars: that puts the variable inline on slotted elements below <body>, and custom properties only
+    inherit downward, so body::before could never read it. */}
 <style is:global set:html={`:root { --storyline-bg: url("${base}/assets/img/background.webp"); }`}></style>
 
 

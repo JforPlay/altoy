@@ -1,11 +1,7 @@
-/* Base body line-height — formerly inherited from common.css (import dropped
-   2026-06-21; the body margin:0 reset now lives globally in global.base.css).
-   Self-supplied here so page text keeps its 1.6 rhythm. */
 body {
   line-height: 1.6;
 }
 
-/* ===== Map Viewer Custom Properties ===== */
 :root {
     --map-sidebar-width: 15rem;
     --map-cell-size: 2.625rem;
@@ -17,7 +13,6 @@ body {
     --map-font-lg: 1rem;
 }
 
-/* ===== Utility Classes ===== */
 .mt-xs { margin-top: var(--spacing-xs); }
 .mb-xs { margin-bottom: var(--spacing-xs); }
 .ml-sm { margin-left: var(--spacing-sm); }
@@ -36,7 +31,6 @@ body {
 .map-btn-icon { font-size: 1.1rem; }
 .map-btn-icon-sm { font-size: 1rem; vertical-align: middle; }
 
-/* ===== Map Viewer Layout ===== */
 #app {
     min-height: 100vh;
     max-width: 87.5rem;
@@ -47,7 +41,6 @@ body {
     color: var(--text-primary);
 }
 
-/* -- Tab Bar -- */
 .map-tabs {
     display: flex;
     align-items: center;
@@ -85,18 +78,14 @@ body {
     font-weight: 600;
 }
 
-/* -- Search Buttons in Tab Bar (canonical .btn .btn-ghost .btn-sm; only
-   tab-bar margin kept here as a layout difference) -- */
 .map-search-btn { margin: var(--spacing-xs); }
 
-/* -- Main Layout -- */
 .map-layout {
     display: flex;
     flex: 1;
     min-height: 0;
 }
 
-/* -- Sidebar -- */
 .map-sidebar {
     width: var(--map-sidebar-width);
     min-width: var(--map-sidebar-width);
@@ -140,7 +129,6 @@ body {
     transform: rotate(0deg);
 }
 
-/* Sidebar accordion animation */
 .sidebar-group-items {
     overflow: hidden;
     max-height: 50rem;
@@ -186,7 +174,6 @@ body {
     border-left-color: var(--primary-color);
 }
 
-/* -- Center Content -- */
 .map-center {
     flex: 1;
     overflow: auto;
@@ -215,7 +202,6 @@ body {
     margin-top: 0.2rem;
 }
 
-/* -- Quick Stats Bar -- */
 .map-stats {
     display: flex;
     gap: var(--spacing-xs);
@@ -257,14 +243,12 @@ body {
 .map-stat-chip .stat-value--yes { color: var(--success-color); }
 .map-stat-chip .stat-value--no { color: var(--danger-color); }
 
-/* -- Map Zone -- */
 .map-zone {
     background: var(--card-bg);
     border-bottom: 1px solid var(--border-color);
     padding: 1.75rem 2rem 1.5rem;
 }
 
-/* -- Data Zone -- */
 .data-zone {
     padding: 1.5rem 2rem 2.5rem;
     background: var(--section-bg);
@@ -281,10 +265,6 @@ body {
     border-bottom: 1px solid var(--border-color);
 }
 
-/* -- Compare Button: canonical .btn .btn-primary .btn-sm (no local rule) -- */
-
-/* -- Center placeholder (hosts the canonical .page-status empty/error state,
-   stretching it to fill the center panel so the message sits centered). -- */
 .map-center-placeholder {
     display: flex;
     flex: 1;
@@ -294,7 +274,6 @@ body {
     flex: 1;
 }
 
-/* -- Search Modal -- */
 .map-search-overlay {
     position: fixed;
     top: 0;
@@ -342,8 +321,7 @@ body {
 
 .map-search-header-spacer { flex: 1; }
 
-/* Search-modal close: canonical .btn .btn-close (square); only the glyph size
-   kept as a difference (#app-scoped to win over .btn .material-symbols-outlined). */
+/* #app-scoped to win over .btn .material-symbols-outlined. */
 #app .map-search-close .material-symbols-outlined {
     font-size: 1.2rem;
 }

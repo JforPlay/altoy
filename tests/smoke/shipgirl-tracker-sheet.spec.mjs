@@ -1,17 +1,12 @@
 /**
- * shipgirl-tracker-sheet.spec.mjs
- * Focused coverage for the tracker's Google Sheet import (phase 2).
- *
- * The pasted fixture is a verbatim copy of the user's real sheet — tab
- * separated, header cells carrying cosmetic newlines, display + computed
- * columns present — so this exercises the actual paste path, not a tidy one.
+ * The pasted fixture is a verbatim copy of the user's real sheet (tab separated, header cells carrying
+ * cosmetic newlines, display + computed columns), so this exercises the actual paste path, not a tidy one.
  */
 
 import { test, expect } from '@playwright/test';
 
 const URL = 'shipgirl/shipgirl-tracker/';
 
-// Header exactly as the sheet copies it, including the newlines inside cells.
 const HEADER = [
     'ID', '사진', '이름', '레어도', '함종', '진영',
     '"개장\n가능?"', '"개장\n여부"', '즐겨찾기', '"획득/육성\n여부"',
@@ -51,7 +46,6 @@ test('pasting the real sheet format previews a usable match count', async ({ pag
     await page.fill('#sheet-paste', SAMPLE);
 
     await expect(page.locator('.sheet-summary')).toContainText('3척 인식');
-    // A Sheets copy must be detected as TSV, not CSV.
     await expect(page.locator('#sheet-status')).toContainText('TSV');
     await expect(page.locator('#sheet-apply-btn')).toBeEnabled();
     await expect(page.locator('#sheet-apply-btn')).toContainText('3척 적용');
@@ -78,7 +72,6 @@ test('applying writes through to the cards and the summary', async ({ page }) =>
     await expect(card.locator('[data-action="skl"]')).toContainText('완료');
     await expect(card.locator('[data-action="fav"]')).toHaveAttribute('aria-pressed', 'true');
 
-    // The 성정 유닛 counters recompute from the imported caps.
     await expect(page.locator('#unit1-120-invested')).not.toHaveText('0');
 });
 
@@ -138,6 +131,5 @@ test('a failed ship list is fetched again when the modal is reopened', async ({ 
     await page.click('#sheet-modal .modal-close');
     await expect(page.locator('#sheet-modal')).toBeHidden();
     await openSheet(page);
-    // What was pasted before the failure is still there and now reads.
     await expect(page.locator('.sheet-summary')).toContainText('3척 인식');
 });

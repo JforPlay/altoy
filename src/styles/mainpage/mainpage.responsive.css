@@ -1,7 +1,3 @@
-/* =====================================================
-   RESPONSIVE DESIGN - TABLET
-   ===================================================== */
-
 @media (max-width: 1024px) {
   .hero-carousel {
     height: 350px;
@@ -41,12 +37,7 @@
   }
 }
 
-/* =====================================================
-   RESPONSIVE DESIGN - MOBILE
-   ===================================================== */
-
 @media (max-width: 768px) {
-  /* Navbar Mobile */
   .navbar {
     width: calc(100% - 2rem);
     padding: 0.75rem;
@@ -57,7 +48,6 @@
     top: 0.5rem;
   }
 
-  /* Ensure body has top padding on mobile too */
   body {
     padding-top: 1rem;
   }
@@ -70,9 +60,7 @@
     flex-wrap: wrap;
   }
 
-  /* The open menu overlays the carousel, and the navbar tint (0.95/0.92 alpha) let
-     the artwork bleed through the whole list. Opaque while open; the closed bar keeps
-     its translucent look. Colors match the desktop mega-menu. */
+  /* Opaque while the menu is open: the navbar tint would let the carousel artwork bleed through the list. */
   .navbar:has(.nav-menu.active) {
     background: #ffffff;
   }
@@ -81,7 +69,6 @@
     background: #0a0a0a;
   }
 
-  /* Mobile Mega Menus - only customize mega-menu, let global.navbar.css handle nav-menu */
   .mega-menu {
     position: static;
     width: 100%;
@@ -124,14 +111,12 @@
     padding-left: 2.75rem;
   }
 
-  /* Container & Content */
   .home-container {
     padding: 1rem;
     padding-top: 100px;
     padding-bottom: 2rem;
   }
 
-  /* Hero Carousel Mobile */
   .hero-carousel {
     height: 280px;
     border-radius: 8px;
@@ -197,7 +182,6 @@
     width: 24px;
   }
 
-  /* Bento Grid Mobile */
   .bento-grid {
     grid-template-columns: 1fr;
     grid-auto-rows: auto;
@@ -219,7 +203,6 @@
     grid-row: auto;
   }
 
-  /* Dual Links Mobile */
   .dual-links-container {
     flex-direction: column;
     gap: 0.5rem;
@@ -243,10 +226,6 @@
     align-items: flex-start;
   }
 }
-
-/* =====================================================
-   RESPONSIVE DESIGN - SMALL MOBILE
-   ===================================================== */
 
 @media (max-width: 480px) {
   .hero-carousel {
@@ -287,10 +266,6 @@
     right: 0.6rem;
   }
 }
-
-/* =====================================================
-   RESPONSIVE - INFO AND EVENTS & EVENT CAROUSEL
-   ===================================================== */
 
 @media (max-width: 768px) {
   .info-and-events-section {
@@ -354,13 +329,8 @@
   .event-carousel-header {
     flex-direction: column;
     align-items: flex-start;
-    /* gap: 0.5rem; */
   }
 }
-
-/* =====================================================
-   ACCESSIBILITY
-   ===================================================== */
 
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -1,25 +1,14 @@
-/**
- * equip-skin.data.js
- * Data loading and asset URL helpers for the equipment skin viewer.
- * Part of the equip skin viewer group (equip-skin-viewer.js + equip-skin.data.js + equip-skin.preview.js).
- * Loads equip skin/theme JSON on init; sim data (weapon/barrage/bullet) deferred to first preview fire.
- */
 import { fetchJSON, fetchJSONWithCache, resolveUrl, DATA_FOR_TOY_BASE } from '../utils.js';
 
-/** Equipment type display names */
 const EQUIP_TYPE_NAMES = {
     1: '구축함포', 2: '경순함포', 3: '중순함포', 4: '전함포',
     5: '어뢰', 6: '대공포', 7: '전투기', 8: '뇌격기', 9: '폭격기',
     10: '설비', 11: '대구경포', 12: '수상기', 13: '잠수어뢰', 15: '대잠기',
 };
 
-/** Rarity display */
-
-/** External asset base URLs */
 const EQUIP_ICON_BASE = `${DATA_FOR_TOY_BASE}/equips/`;
 const SKIN_SPRITE_BASE = `${DATA_FOR_TOY_BASE}/equip_skin_sprites/`;
 
-/** Aircraft equip_type codes (checked against skin.equip_type array, not skin.type) */
 const AIRCRAFT_EQUIP_TYPES = new Set([7, 8, 9, 12, 15]);
 
 export function isAircraftSkin(skin) {
@@ -40,20 +29,15 @@ class EquipSkinData {
         this.themes = {};
         this.themeList = [];
 
-        // Sim data (loaded on demand)
         this.weaponData = {};
         this.barrageData = {};
         this.bulletData = {};
         this.simDataLoaded = false;
         this._simDataPromise = null;
 
-        // Sprite image cache
         this._spriteCache = {};
     }
 
-    /**
-     * Load skin and theme JSON in parallel; populate themeList sorted by id.
-     */
     async loadData() {
         const [skins, themes] = await Promise.all([
             fetchJSON(resolveUrl('data/equip/equip_skin_template.json')),
@@ -63,7 +47,6 @@ class EquipSkinData {
         this.skins = skins;
         this.themes = themes;
 
-        // Build sorted theme list (exclude 'all' key)
         this.themeList = Object.values(themes)
             .filter(t => t && t.id)
             .sort((a, b) => a.id - b.id);
@@ -71,10 +54,6 @@ class EquipSkinData {
         return { skins, themes };
     }
 
-    /**
-     * Lazy-load sim data (weapon/barrage/bullet) for the preview engine.
-     * Called on first fire; no-ops on subsequent calls.
-     */
     async loadSimData() {
         if (this.simDataLoaded) return;
         if (this._simDataPromise) return this._simDataPromise;
@@ -124,10 +103,6 @@ class EquipSkinData {
         return `${SKIN_SPRITE_BASE}${encodeURIComponent(bulletName)}.webp`;
     }
 
-    /**
-     * Preload a sprite image and cache it
-     * @returns {Promise<HTMLImageElement|null>}
-     */
     async preloadSprite(bulletName) {
         if (!bulletName) return null;
         if (this._spriteCache[bulletName]) return this._spriteCache[bulletName];
@@ -141,8 +116,6 @@ class EquipSkinData {
             img.src = this.getSpriteUrl(bulletName);
         });
     }
-
-    // Weapon resolution uses SimulationEngine.resolveWeapon() — no duplication here
 }
 
 export { EquipSkinData };

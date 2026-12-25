@@ -1,19 +1,6 @@
-/**
- * map.detail.js
- * Renders all map detail panels: info cards, stats chips, node overlays, world/archive/exploration views.
- * Part of the map module group (viewer + data + detail + grid + compare).
- * calcClearEstimate is also exported and used by map.compare.js for the compare table.
- */
-
 import { resolveUrl, shipgirlInfoUrl, getItemIconUrl, renderStatus, escapeHtml, fetchJSONWithCache, shipIconUrl } from '../utils.js';
 import { getShipDropsForChapter, getShipInfo, getShipInfoByGid } from './map.data.js';
 
-/**
- * Lazy boss index for the 보스 card's name + portrait, fetched on the first
- * detail-panel render rather than at page boot: it is 37 KB gzipped and the map
- * viewer's boot payload is tracked by `npm run report:route-boot`. Resolves to
- * null on failure — the card just hides.
- */
 let bossIndexPromise = null;
 function ensureBossIndex() {
     if (!bossIndexPromise) {
@@ -23,11 +10,6 @@ function ensureBossIndex() {
     return bossIndexPromise;
 }
 
-/**
- * Fill the 보스 card once the index arrives; drop it if this icon is unknown.
- * boss-format.js is imported dynamically rather than at module scope so the map
- * viewer's boot payload stays flat — it is only needed once a detail panel opens.
- */
 async function fillBossCard(targetEl, icon) {
     const card = targetEl.querySelector('.map-boss-card');
     if (!card) return;
@@ -49,14 +31,12 @@ async function fillBossCard(targetEl, icon) {
          <a class="btn btn-sm btn-outline" href="${escapeHtml(href)}">보스 도감</a>`;
 }
 
-/** Property limitation stat names → Korean */
 const STAT_NAMES = {
     level: '레벨', cannon: '포격', torpedo: '뇌장', air: '항공',
     antiaircraft: '대공', reload: '장전', hit: '명중', dodge: '회피',
     speed: '속력', luck: '운',
 };
 
-/** Ship type codes → Korean (for limitation display) */
 const SHIP_TYPE_NAMES = {
     1: '구축', 2: '경순', 3: '중순', 4: '순전', 5: '전함',
     6: '경항모', 7: '항모', 8: '잠수', 9: '항순', 10: '항전',
@@ -77,9 +57,8 @@ const STAR_CONDITIONS = {
 };
 
 /**
- * Calculate battle composition and estimates for a chapter clear.
- * Rules: elites first, boss as soon as it appears, normals fill the rest.
- * Multi-stage boss (model=12): multiple boss fights with separate refresh counts.
+ * Elites first, boss as soon as it appears, normals fill the rest. model 12 = multi-stage boss: several boss
+ * fights with separate refresh counts.
  */
 export function calcClearEstimate(chapter) {
     const exps = chapter.expeditions || {};
@@ -89,8 +68,6 @@ export function calcClearEstimate(chapter) {
     const limit = chapter.use_oil_limit || [];
     const isMultiBoss = chapter.model === 12 && chapter.multi_boss_refresh;
 
-    // For multi-stage boss: total non-boss battles = boss_refresh,
-    // but there are multiple boss fights interspersed
     const bossCount = isMultiBoss ? bossFleets.length : (bossFleets.length > 0 ? 1 : 0);
     const preBossBattles = chapter.boss_refresh || 0;
     const totalBattles = preBossBattles + bossCount;
@@ -101,22 +78,19 @@ export function calcClearEstimate(chapter) {
     const championBattles = (chapter.ai_refresh || []).reduce((a, b) => a + b, 0);
     const strongNormalSpawns = (chapter.elite_refresh || []).reduce((a, b) => a + b, 0);
 
-    // Clamp to remaining pre-boss slots in case a map over-declares. `eliteBattles` kept as
-    // the variable name for historical compat (EXP calc below slices eliteFleets by it).
+    // Clamp to the remaining pre-boss slots in case a map over-declares. `eliteBattles` counts 강한 일반; the EXP
+    // calc below slices eliteFleets by it.
     const eliteBattles = Math.min(strongNormalSpawns, Math.max(0, preBossBattles - championBattles));
     const normalBattles = Math.max(0, preBossBattles - championBattles - eliteBattles);
 
-    // EXP calculations
     const eliteExps = eliteFleets.slice(0, eliteBattles).map(f => f.exp || 0);
     const normalExps = normalFleets.map(f => f.exp || 0);
     const bossExpTotal = bossFleets.reduce((sum, f) => sum + (f.exp || 0), 0);
 
-    // Commander EXP
     const eliteCmdExps = eliteFleets.slice(0, eliteBattles).map(f => f.exp_commander || 0);
     const normalCmdExps = normalFleets.map(f => f.exp_commander || 0);
     const bossCmdTotal = bossFleets.reduce((sum, f) => sum + (f.exp_commander || 0), 0);
 
-    // Ship EXP: elite sum + normal avg * normalBattles + all bosses
     const eliteExpTotal = eliteExps.reduce((a, b) => a + b, 0);
     const normalAvgExp = normalExps.length > 0 ? normalExps.reduce((a, b) => a + b, 0) / normalExps.length : 0;
     const normalExpMin = normalExps.length > 0 ? Math.min(...normalExps) : 0;
@@ -126,7 +100,6 @@ export function calcClearEstimate(chapter) {
     const shipExpMax = eliteExpTotal + normalExpMax * normalBattles + bossExpTotal;
     const shipExpAvg = Math.round(eliteExpTotal + normalAvgExp * normalBattles + bossExpTotal);
 
-    // Commander EXP
     const eliteCmdTotal = eliteCmdExps.reduce((a, b) => a + b, 0);
     const normalAvgCmd = normalCmdExps.length > 0 ? normalCmdExps.reduce((a, b) => a + b, 0) / normalCmdExps.length : 0;
     const cmdExpAvg = Math.round(eliteCmdTotal + normalAvgCmd * normalBattles + bossCmdTotal);
@@ -140,11 +113,9 @@ export function calcClearEstimate(chapter) {
         oilMob = limit[0];
         oilBoss = limit[1];
         oilSub = limit.length >= 3 ? limit[2] : 0;
-        // Mob battles (elite + normal) use mob cap, boss battles use boss cap
         oilTotal = oilMob * preBossBattles + oilBoss * bossCount;
     }
 
-    // EXP per oil ratio
     const expPerOil = oilTotal > 0 ? (shipExpAvg / oilTotal) : null;
 
     return {
@@ -168,7 +139,6 @@ export function calcClearEstimate(chapter) {
     };
 }
 
-/** One card of the detail grid. `tone` picks the icon color (.info-card-icon--*). */
 function infoCard({ icon, tone, label, body, extraClass = '' }) {
     return `<div class="info-card${extraClass}">
         <div class="info-card-header">
@@ -182,7 +152,6 @@ function infoCard({ icon, tone, label, body, extraClass = '' }) {
 const imgTag = (cls, src, alt = '') =>
     (src ? `<img class="${cls}" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" data-onfail="hide">` : '');
 
-/** 함순이 드랍 card. `drops`: [{ ship, bossOnly, pity }] */
 function shipDropCard(drops) {
     const cards = drops.map(({ ship, bossOnly, pity }) => {
         const name = escapeHtml(ship.name);
@@ -199,7 +168,6 @@ function shipDropCard(drops) {
     });
 }
 
-/** 별 조건: star conditions, clears to 100%, threat levels, loop badge. */
 function starCard(chapter) {
     let body = '';
     for (let i = 1; i <= 3; i++) {
@@ -228,7 +196,6 @@ function starCard(chapter) {
     return infoCard({ icon: 'star', tone: 'star', label: '별 조건', body });
 }
 
-/** 클리어 정보: battles, fuel and EXP for one clear. */
 function clearCard(chapter, est) {
     const stat = (label, value, sub) => `<div class="clear-stat">
         <div class="clear-stat-label">${label}</div>
@@ -236,9 +203,8 @@ function clearCard(chapter, est) {
         ${sub ? `<div class="clear-stat-sub">${sub}</div>` : ''}
     </div>`;
 
-    // 강한 일반 (type-4) and 일반 (type-6) are both "mob battles" in the game's auto-mode
-    // battle-count display — they tick the same boss_refresh counter. Merge for display;
-    // the internal eliteBattles split is still used by the EXP estimate.
+    // 강한 일반 (type-4) and 일반 (type-6) are both "mob battles" in the game's auto-mode count: they tick the same
+    // boss_refresh counter, so merge them for display.
     const mobBattles = est.eliteBattles + est.normalBattles;
     const stats = [stat('전투 횟수', `${est.totalBattles}전`, [
         est.championBattles > 0 ? `엘리트 ${est.championBattles}` : null,
@@ -270,7 +236,6 @@ function clearCard(chapter, est) {
     return infoCard({ icon: 'bar_chart', tone: 'oil', label: '클리어 정보', body });
 }
 
-/** 아이템 드랍: plain items, and boxes shown as a header with their contents. */
 function itemDropCard(drops) {
     const label = (name) => `<span class="drop-item-name">${escapeHtml(name)}</span>`;
     const items = drops.map((drop) => {
@@ -287,15 +252,10 @@ function itemDropCard(drops) {
     });
 }
 
-/**
- * Render the main info card grid: star conditions, boss, clear estimate, property limitations,
- * fleet limitations, item drops, and ship drops. A card shows only when the chapter has its data.
- */
 export function renderMapInfo(chapter, targetEl) {
     if (!chapter) return;
     const cards = [starCard(chapter)];
 
-    // Shell only; fillBossCard() adds name + portrait once the lazy boss index resolves.
     const bossIcon = Array.isArray(chapter.icon) ? chapter.icon[0] : null;
     if (bossIcon) {
         cards.push(infoCard({
@@ -306,7 +266,6 @@ export function renderMapInfo(chapter, targetEl) {
     const est = calcClearEstimate(chapter);
     if (est.totalBattles > 0) cards.push(clearCard(chapter, est));
 
-    // Hard mode only: stat floors, then the ship types each slot accepts.
     if (chapter.property_limitation?.length > 0) {
         cards.push(infoCard({
             icon: 'tune', tone: 'fleet', label: '출격 조건',
@@ -334,7 +293,6 @@ export function renderMapInfo(chapter, targetEl) {
     if (bossIcon) fillBossCard(targetEl, bossIcon);
 }
 
-/** Quick stat chips. `yes` true / false colors the value. */
 function statChips(chips) {
     return chips.map(({ icon, label, value, yes }) => `<div class="map-stat-chip">
         <span class="stat-icon material-symbols-outlined">${icon}</span>
@@ -343,7 +301,6 @@ function statChips(chips) {
     </div>`).join('');
 }
 
-/** Render quick stats chips (oil, ammo, air dominance, boss refresh, fleet count, oil cap) for standard maps. */
 export function renderStats(chapter, targetEl) {
     if (!chapter) return;
     const hasOilCap = chapter.use_oil_limit?.length >= 2;
@@ -358,7 +315,6 @@ export function renderStats(chapter, targetEl) {
     ]);
 }
 
-/** Render world chapter stat chips (enemy level, difficulty). */
 export function renderWorldStats(chapter, targetEl) {
     targetEl.innerHTML = statChips([
         { icon: 'swords', label: '적 레벨', value: `Lv.${chapter.expedition_level}` },
@@ -400,7 +356,6 @@ function specialDropCard(chapter) {
     return infoCard({ icon: 'emoji_events', tone: 'star', label: `특별 보상 (${drop.count}회 클리어)`, extraClass: ' full-width', body });
 }
 
-/** Archive chapters: the standard cards, then the special reward and the per-map ship drops. */
 export function renderArchiveInfo(chapter, targetEl) {
     renderMapInfo(chapter, targetEl);
     const drops = chapter.ship_drops_archive || [];
@@ -411,7 +366,6 @@ export function renderArchiveInfo(chapter, targetEl) {
     targetEl.querySelector('.info-grid')?.insertAdjacentHTML('beforeend', extra);
 }
 
-/** Render world chapter info cards: clear conditions (exploration maps only) and basic info. */
 export function renderExplorationInfo(chapter, targets, targetEl) {
     const cards = [];
     if (targets.length > 0) {
@@ -432,11 +386,6 @@ export function renderExplorationInfo(chapter, targets, targetEl) {
     targetEl.innerHTML = `<div class="info-grid">${cards.join('')}</div>`;
 }
 
-/**
- * Render fleet detail for the clicked grid node in the floating overlay.
- * Maps attachType to the correct expedition list (boss/elite/normal/guarder/champion).
- * Shows only name, level, EXP, and commander EXP — no ship list.
- */
 export function renderNodeDetail(attachType, chapter, targetEl, titleEl) {
     const exps = chapter.expeditions || {};
     let fleets = [];
@@ -446,15 +395,12 @@ export function renderNodeDetail(attachType, chapter, targetEl, titleEl) {
         fleets = exps.boss || [];
         title = '보스 함대';
     } else if (attachType === 12) {
-        // Champion (엘리트 in-game): from ai_expedition_list
         fleets = exps.champion || [];
         title = '엘리트 함대';
     } else if (attachType === 4) {
-        // 강한 일반: elite fleets + guarder fleets
         fleets = [...(exps.elite || []), ...(exps.guarder || [])];
         title = '강한 일반 · 호위 함대';
     } else {
-        // Normal enemy (6, 7): normal + guarder fleets
         fleets = [...(exps.normal || []), ...(exps.guarder || [])];
         title = '일반 · 호위 함대';
     }

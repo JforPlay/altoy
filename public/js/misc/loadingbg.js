@@ -1,12 +1,5 @@
-/**
- * loadingbg.js
- * Gallery viewer for in-game loading illustrations.
- * Image list is fetched from the GitHub API; supports name search and a lightbox with arrow navigation.
- */
-
 import { IMG_FALLBACKS, createImgElement, debounce, hideElement, openModal, closeModal, setupModal, requireElements } from '../utils.js';
 
-// ===== Configuration & State =====
 const GITHUB_REPO = 'JforPlay/data_for_toy';
 const FOLDER_PATH = 'loadingbg';
 
@@ -14,7 +7,6 @@ let images = [];
 let currentImageIndex = 0;
 let filteredImages = [];
 
-// ===== DOM References =====
 const gallery = document.getElementById('gallery');
 const galleryStatus = document.getElementById('gallery-status');
 const lightbox = document.getElementById('lightbox');
@@ -48,12 +40,6 @@ function toImage(file) {
     };
 }
 
-// ===== Data Loading =====
-
-/**
- * Fetch the image list from the GitHub Contents API, filter to image extensions,
- * and populate the gallery. Strips extension from filenames to build display names.
- */
 async function fetchImageList() {
     try {
         const apiUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${FOLDER_PATH}`;
@@ -83,8 +69,6 @@ async function fetchImageList() {
         hideElement(loading);
     }
 }
-
-// ===== Gallery & Lightbox =====
 
 function createGalleryItem(image, index) {
     const item = document.createElement('button');
@@ -123,8 +107,6 @@ function renderGallery() {
     gallery.appendChild(fragment);
     setGalleryStatus('');
 }
-
-// ===== Search =====
 
 function updateSearch(value) {
     const searchTerm = value.trim().toLowerCase();
@@ -174,8 +156,6 @@ function showPrevImage() {
     currentImageIndex = (currentImageIndex - 1 + filteredImages.length) % filteredImages.length;
     updateLightboxImage();
 }
-
-// ===== Event Listeners =====
 
 function onLightboxKeydown(event) {
     if (!lightbox.classList.contains('active')) return;

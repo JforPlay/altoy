@@ -1,8 +1,3 @@
-/**
- * Filter rail layout: two rail lines on desktop with the counter in the rail;
- * on phones the counter moves to the header row and the three flag toggles
- * share one line without clipping or horizontal page scroll.
- */
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
 import { seedFuse } from './helpers.mjs';

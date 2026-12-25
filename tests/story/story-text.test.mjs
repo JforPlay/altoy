@@ -1,7 +1,3 @@
-/**
- * story-text.test.mjs
- * KR nameColor correction map (dialoguestep.lua:14-32 parity).
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { correctKrNameColor } from '../../public/js/story-viewer/story.text.js';

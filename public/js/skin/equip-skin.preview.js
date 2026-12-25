@@ -1,10 +1,6 @@
 /**
- * equip-skin.preview.js
- * Canvas-based preview engine for equipment skins. Fires what the game's own preview fires
- * (view/common/weaponpreviewer.lua) through the weapon sim's engine: the skin's weapons one
- * after another, straight ahead, a plane skin as a flight of planes and then a sample drop.
- * Part of the equip skin viewer group (equip-skin-viewer.js + equip-skin.data.js + equip-skin.preview.js).
- * Provides loop/pause/speed playback controls on top of the underlying engine.
+ * Fires what the game's own preview fires (view/common/weaponpreviewer.lua): the skin's weapons one after
+ * another, straight ahead; a plane skin is a flight of planes and then a sample drop.
  */
 import { showElement, hideElement } from '../utils.js';
 import { SimulationEngine } from '../simulators/sim.engine.common.js';
@@ -13,8 +9,6 @@ import { fireWeaponShells } from '../simulators/sim.weapon.fire.js';
 import { emitterShots } from '../engine/damage/salvo-timing.js';
 import { isAircraftSkin, shellSpriteName } from './equip-skin.data.js';
 
-// Zoomed-in view centered on vanguard↔enemy area
-// Slightly wider for aircraft to have room to fly. 110 units X, ~1.8x zoom vs full sim.
 const GAME_COORDS = {
     totalArea: { minX: -65, minY: 38, maxX: 45, maxY: 78 },
     playerArea: { minX: -65, minY: 38, maxX: 15, maxY: 78 }
@@ -52,16 +46,11 @@ class EquipSkinPreview {
         this._fireToken = 0;
         this._loadingEl = container.querySelector('#preview-loading');
 
-        // Dynamic style element for skin sprite overrides
         this._styleEl = document.createElement('style');
         this._styleEl.id = 'esv-skin-style';
         document.head.appendChild(this._styleEl);
     }
 
-    /**
-     * Create and configure the SimulationEngine: register vanguard/enemy entities,
-     * set layout/scale, and wire the pixel area to the DOM container.
-     */
     init() {
         this.engine = new SimulationEngine({
             container: this.container,
@@ -100,10 +89,6 @@ class EquipSkinPreview {
         this.engine.setData(barrageData, bulletData);
     }
 
-    /**
-     * Dress the stage in the skin: its planes and its shells. The shell picture sits centred
-     * on the engine's own (much smaller) shell element, so it follows its position and turn.
-     */
     applySkinSprites(planeImg, shellImg) {
         const plane = planeImg ? `
             #simulation-container .aircraft-entity .aircraft-icon {
@@ -111,7 +96,7 @@ class EquipSkinPreview {
                 height: auto;
                 transform: scaleX(-1); /* skins face right; AircraftEntity flips for icons that face left */
             }` : '';
-        const height = 48; // Large enough to clearly see skin sprite details
+        const height = 48;
         const shell = shellImg ? `
             #simulation-container .bullet {
                 background: none;
@@ -131,17 +116,13 @@ class EquipSkinPreview {
         this._styleEl.textContent = plane + shell;
     }
 
-    /**
-     * Fire one round of the skin's preview; while looping, the next round follows it.
-     */
     async fireSkin(skin) {
         const fireToken = ++this._fireToken;
         this.clearAll();
         this.currentSkin = skin;
 
-        // The first fire downloads the simulator data (~32 MiB raw) with nothing
-        // on the stage. Only the cold path gets the spinner: once loaded,
-        // startLoop re-fires every few seconds and a per-cycle flash would strobe.
+        // Spinner on the cold path only: once loaded, the loop re-fires every few seconds and a per-cycle
+        // flash would strobe.
         if (!this.data.simDataLoaded) showElement(this._loadingEl);
         try {
             await this.data.loadSimData();
@@ -195,8 +176,6 @@ class EquipSkinPreview {
             }
         }
     }
-
-    // === PLAYBACK CONTROLS ===
 
     startLoop(skin) {
         this.stopLoop();

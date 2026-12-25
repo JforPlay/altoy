@@ -1,4 +1,3 @@
-// tests/damage-engine/salvo.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeSalvo } from '../../public/js/engine/damage/salvo.js';

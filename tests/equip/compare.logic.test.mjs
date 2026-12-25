@@ -11,8 +11,6 @@ import {
 
 const round2 = arr => arr.map(x => Math.round(x * 100) / 100);
 
-// ===== compareRowFlags =====
-
 test('compareRowFlags: higher-is-better flags max best, min worst', () => {
   assert.deepEqual(compareRowFlags([10, 20, 30], 'higher'), ['worst', 'neutral', 'best']);
 });
@@ -48,8 +46,6 @@ test('compareRowFlags: NaN treated like null (neutral)', () => {
 test('compareRowFlags: two values, lower-is-better', () => {
   assert.deepEqual(compareRowFlags([1.25, 2.5], 'lower'), ['best', 'worst']);
 });
-
-// ===== buildComparisonRows =====
 
 test('buildComparisonRows: attaches flags per cell and keeps metadata', () => {
   const rows = buildComparisonRows([
@@ -90,22 +86,15 @@ test('buildComparisonRows: keeps a row where only one item has the stat (all neu
   assert.deepEqual(rows[0].cells.map(c => c.flag), ['neutral', 'neutral']);
 });
 
-// ===== theoreticalDps =====
-// DPS = damage × (coefficient/100) × bullets × armorMod / reloadSeconds
-// (cannon-form equip-only "이론 DPS"; excludes ship firepower/reload stats).
-
 test('theoreticalDps: full formula — damage×coef×bullets×armorMod/reload', () => {
-  // 80 × 1.25 × 2 × 0.8 / 4 = 40
   assert.equal(theoreticalDps({ damage: 80, coefficient: 125, bullets: 2, armorMod: 0.8, reloadSeconds: 4 }), 40);
 });
 
 test('theoreticalDps: coefficient defaults to 100% when null', () => {
-  // 80 × 1 × 1 × 1 / 4 = 20
   assert.equal(theoreticalDps({ damage: 80, coefficient: null, bullets: 1, armorMod: 1, reloadSeconds: 4 }), 20);
 });
 
 test('theoreticalDps: armorMod defaults to 1 when null', () => {
-  // 100 × 1 × 1 × 1 / 2 = 50
   assert.equal(theoreticalDps({ damage: 100, coefficient: 100, bullets: 1, armorMod: null, reloadSeconds: 2 }), 50);
 });
 
@@ -140,9 +129,6 @@ test('theoreticalDps: NaN inputs → null', () => {
   assert.equal(theoreticalDps({ damage: 80, coefficient: 100, bullets: 1, armorMod: NaN, reloadSeconds: 4 }), null);
 });
 
-// ===== formatDps =====
-// Integers at/above 100 (decimals are noise at that scale); one decimal below.
-
 test('formatDps: below 100 keeps one decimal', () => {
   assert.equal(formatDps(47.36), '47.4');
 });
@@ -158,10 +144,6 @@ test('formatDps: 100 is the boundary — rendered as an integer', () => {
 test('formatDps: above 100 rounds to an integer', () => {
   assert.equal(formatDps(150.7), '151');
 });
-
-// ===== combinedSurfaceDps =====
-// Per-armor-type [L,M,H] surface DPS summed over an equip's weapons. Surface mounts use each
-// weapon's own reload; aircraft sum ORDNANCE only (guns excluded) over airstrikeReload × 2.2.
 
 test('combinedSurfaceDps: AIRCRAFT_DPS_FACTOR is the wiki airstrike multiplier 2.2', () => {
   assert.equal(AIRCRAFT_DPS_FACTOR, 2.2);
@@ -184,7 +166,6 @@ test('combinedSurfaceDps: surface does NOT exclude isGun weapons (exclusion is a
 });
 
 test('combinedSurfaceDps: aircraft excludes the gun, divides by airstrikeReload × 2.2', () => {
-  // gun skipped; ordnance: 100 × 2 × mod / (10 × 2.2 = 22). Ordnance reloadSeconds is ignored.
   const r = combinedSurfaceDps(
     [
       { damage: 100, coefficient: 100, bullets: 1, mods: [1, 1, 1], reloadSeconds: 1, isGun: true },
@@ -196,7 +177,6 @@ test('combinedSurfaceDps: aircraft excludes the gun, divides by airstrikeReload 
 });
 
 test('combinedSurfaceDps: aircraft sums multiple ordnance, each with its own armor mod', () => {
-  // (100×1×1·mod + 50×2×1·mod) / 22 — mirrors Spearfish torpedo + rockets (opposite profiles).
   const r = combinedSurfaceDps(
     [
       { damage: 100, coefficient: 100, bullets: 1, mods: [1, 1, 1], isGun: false },
@@ -238,12 +218,7 @@ test('combinedSurfaceDps: weapons with null mods are skipped', () => {
   assert.deepEqual(round2(r), [50, 50, 50]);
 });
 
-// cycleExtra = salvo firing time + auto_aftercast, extending the SURFACE denominator
-// (reloadSeconds + cycleExtra). The wiki's gun cycle; aircraft ignore it (×2.2 already
-// captures the airstrike cycle). Absent cycleExtra must behave exactly as before.
-
 test('combinedSurfaceDps: surface cycleExtra extends the denominator (reload + extra)', () => {
-  // 100 × 1 / (2 + 0.2 = 2.2) = 45.4545 per armor
   const r = combinedSurfaceDps(
     [{ damage: 100, coefficient: 100, bullets: 1, mods: [1, 1, 1], reloadSeconds: 2, cycleExtra: 0.2, isGun: false }],
     { isAircraft: false, airstrikeReload: null }
@@ -260,7 +235,6 @@ test('combinedSurfaceDps: absent cycleExtra is treated as 0 (backward compatible
 });
 
 test('combinedSurfaceDps: aircraft IGNORE cycleExtra (airstrike ×2.2 owns the cycle)', () => {
-  // ordnance 100 × 2 / (10 × 2.2 = 22) = 9.09 — cycleExtra on the descriptor must not apply
   const r = combinedSurfaceDps(
     [{ damage: 100, coefficient: 100, bullets: 2, mods: [1, 1, 1], reloadSeconds: 99, cycleExtra: 5, isGun: false }],
     { isAircraft: true, airstrikeReload: 10 }

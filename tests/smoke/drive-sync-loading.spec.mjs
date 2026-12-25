@@ -1,15 +1,9 @@
-/**
- * R6 loading boundary: static routes render only the lightweight Drive Sync
- * trigger. The UI/engine/auth/API stack loads on first activation, remains
- * cached after mount, and can retry a failed module request.
- */
 import { test, expect } from '@playwright/test';
 
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(60_000);
 test.beforeEach(async ({ page }) => {
-    // The feature boundary is entirely same-origin. Blocking optional fonts and
-    // analytics keeps DOMContentLoaded deterministic in offline test runs.
+    // Blocking external fonts and analytics keeps DOMContentLoaded deterministic in offline test runs.
     await page.route(/^https:\/\//, (route) => route.abort());
 });
 

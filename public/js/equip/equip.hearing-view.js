@@ -1,31 +1,17 @@
-/**
- * equip.hearing-view.js
- * 청문회 (commentary) render mode for the equipment viewer.
- * Renders the shared, already-filtered equip list (state.filteredData) as
- * enriched cards: icon + name + 별명 + stats + the FIRST 한줄평 (full text), with
- * a "+N 한줄평 더" affordance when an equip has more reviews (all reviews live in
- * the detail panel). Commented-only; SP weapons excluded.
- * Part of the equip viewer module group; shares state via setup(stateRef, ctx).
- */
-
 import { escapeHtml, renderStatus } from '../utils.js';
 import { getEquipIconUrl, getRarityBgUrl, getHearingEntry } from './equip.data.js';
 
 let state;
 let ctx;
 
-/** Receive shared state + viewer callbacks ({ sortEquips }). */
 export function setup(stateRef, context) {
     state = stateRef;
     ctx = context || {};
 }
 
 /**
- * Render one 한줄평 string into the inner HTML of a `.hearing-comment` bubble.
- * Each REAL line break (\n) becomes its own `.hearing-line` block, so the
- * inter-line gap (CSS) applies ONLY between actual lines — a long line that
- * soft-wraps to fit the card width stays tight. Each line is escaped.
- * Shared by the card (buildHearingCard) and the detail panel (equip.detail.js).
+ * Each real line break becomes its own `.hearing-line`, so the CSS gap applies only between actual lines, not
+ * where a long line soft-wraps.
  */
 export function renderHearingComment(text) {
     return String(text || '')
@@ -34,12 +20,6 @@ export function renderHearingComment(text) {
         .join('');
 }
 
-/**
- * Render the 청문회 grid into #equipGrid: commented, non-SP entries from
- * state.filteredData, grouped by type, each type group a masonry block.
- * Cards within a group honor the active sort (via ctx.sortEquips) so the sort
- * control behaves identically to 그리드 mode.
- */
 export function renderHearingGrid() {
     const grid = state.elements.equipGrid;
     if (!grid) return;
@@ -52,7 +32,6 @@ export function renderHearingGrid() {
         return;
     }
 
-    // Group by type — mirror renderEquipGrid's grouping
     const groups = new Map();
     for (const equip of visible) {
         const typeName = equip.type_name2 || equip.type_name || `타입 ${equip.type}`;
@@ -84,7 +63,6 @@ export function renderHearingGrid() {
     grid.appendChild(fragment);
 }
 
-/** Build one enriched 청문회 card element. */
 function buildHearingCard(equip) {
     const entry = getHearingEntry(equip.id);
     const iconUrl = getEquipIconUrl(equip.icon);

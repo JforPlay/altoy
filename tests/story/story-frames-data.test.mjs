@@ -1,9 +1,4 @@
-// tests/story/story-frames-data.test.mjs
-/**
- * painting_frames.json guard (spec §5): every row is [x, y, w, h, W, H] in
- * painting.png px, finite, with a positive frame and canvas — a zero or NaN
- * frame size would place a painting at Infinity/NaN with no error anywhere.
- */
+/** A zero or NaN frame size would place a painting at Infinity/NaN with no error anywhere. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

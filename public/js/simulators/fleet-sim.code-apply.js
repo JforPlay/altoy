@@ -1,18 +1,8 @@
-/**
- * fleet-sim.code-apply.js — pure import policy for pasted 장비 코드.
- * Turns a decodeEquipCode() result + injected predicates into an apply/skip
- * plan, so the rules (spec §2.5) are node-testable without DOM or data
- * singletons. Notices are pre-built Korean strings; the UI renders them via
- * textContent (codes are untrusted input).
- */
-
-/** @returns {{apply: Array<{slot,baseId,level}>, sp: {baseId,level}|null, notices: string[], gidMismatch: boolean}} */
 export function planImport(decoded, ctx) {
     const plan = { apply: [], sp: null, notices: [], gidMismatch: false };
 
     plan.gidMismatch = !!(decoded.gid && ctx.shipGid && decoded.gid !== ctx.shipGid);
 
-    // decode-level failures the user should see (1-based slot numbers)
     for (const err of decoded.errors || []) {
         if (err.kind === 'unknown-equip') {
             plan.notices.push(`슬롯 ${err.slot + 1}: 알 수 없는 장비 ID — 건너뜀`);
@@ -39,8 +29,7 @@ export function planImport(decoded, ctx) {
         plan.apply.push({ slot, baseId: entry.baseId, level });
     });
 
-    // A 전용-장비 함순이 can hold a generic SP weapon too, so the old
-    // refuse-the-whole-field rule is gone — what matters is WHOSE 전용 it is.
+    // A 전용-장비 함순이 can hold a generic SP weapon too: what matters is WHOSE 전용 it is.
     if (decoded.sp) {
         const info = ctx.spInfo(decoded.sp.baseId);
         if (!info) {

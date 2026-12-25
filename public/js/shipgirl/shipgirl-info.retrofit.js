@@ -1,21 +1,13 @@
-/*
- * shipgirl-info.retrofit.js — retrofit node map for the shipgirl-info detail view.
- *
- * Lazy-loads retrofit_map.json on the first retrofittable ship viewed, then
- * renders that ship's node grid (Layout A — game-faithful) into the
- * #retrofitMapSection container, with a tap-a-node detail panel.
- */
 import { fetchJSONWithCache, getItemIconUrl } from '../utils.js';
 
-let retrofitMapPromise = null;   // lazy + cached across ships
+let retrofitMapPromise = null;
 
-/** Lazy-fetch retrofit_map.json once; null-safe on failure. */
 function loadRetrofitMap() {
     if (!retrofitMapPromise) {
         retrofitMapPromise = fetchJSONWithCache('data/retrofit_map.json')
             .catch((err) => {
                 console.warn('retrofit_map.json load failed:', err);
-                retrofitMapPromise = null; // retry on the next ship
+                retrofitMapPromise = null;
                 return {};
             });
     }
@@ -24,14 +16,12 @@ function loadRetrofitMap() {
 
 const KIND_MARK = { modernization: '★', skill: '◆', stat: '' };
 
-/** Korean stat-name fallback table for grant.effect rendering. */
 const STAT_KO = {
     durability: '내구', cannon: '화력', antiaircraft: '대공', air: '항공',
     reload: '장전', dodge: '회피', hit: '명중', antisub: '대잠', luck: '행운',
     torpedo: '뇌격',
 };
 
-/** Render a node's grant.effect list as "내구 +45, 대공 +60". */
 function formatEffect(effect) {
     const parts = [];
     for (const dict of effect || []) {
@@ -43,10 +33,9 @@ function formatEffect(effect) {
     return parts.join(', ');
 }
 
-/** Sum gold and every material across all nodes — the full retrofit cost. */
 function buildTotals(entry) {
     let gold = 0;
-    const items = new Map();   // id -> { name, qty }
+    const items = new Map();
     for (const n of entry.nodes) {
         gold += n.cost.gold || 0;
         for (const it of n.cost.items || []) {
@@ -71,7 +60,6 @@ function buildTotals(entry) {
         </div>`;
 }
 
-/** Build the grid HTML for one ship's retrofit map entry. */
 function buildGrid(entry) {
     const { rows, cols } = entry.grid;
     const minCol = cols[0];
@@ -79,10 +67,8 @@ function buildGrid(entry) {
     const byPos = new Map();
     entry.nodes.forEach((n) => byPos.set(`${n.row},${n.col}`, n));
 
-    // The config grid runs level top→bottom, branch left→right. The map is
-    // shown rotated 90° counter-clockwise then flipped, so on screen the level
-    // axis runs left→right (low level at the left) and branches stack down.
-    // Display cell: column = config row (level), row = config branch index.
+    // The config grid runs level top→bottom, branch left→right. The map is shown turned: on screen levels run
+    // left→right and branches stack down (column = config row, row = branch index).
     let cells = '';
     for (let br = 0; br < span; br++) {
         for (let lv = 0; lv < rows; lv++) {
@@ -103,7 +89,6 @@ function buildGrid(entry) {
         }
     }
 
-    // Connector centres in the rotated display space (x = level, y = branch).
     const center = (n) => ({
         x: ((n.row + 0.5) / rows) * 100,
         y: ((n.col - minCol + 0.5) / span) * 100,
@@ -135,7 +120,6 @@ function buildGrid(entry) {
         </div>`;
 }
 
-/** Render the detail panel for a selected node. */
 function renderNodeDetail(node) {
     const items = node.cost.items
         .map((it) => `
@@ -164,11 +148,6 @@ function renderNodeDetail(node) {
         </div>`;
 }
 
-/**
- * Render the retrofit map for `gid` into #retrofitMapSection.
- * Removes the section if the ship has no retrofit data.
- * @returns {Promise<Object|null>} the entry, which the stat calculator reads its nodes from
- */
 export async function renderRetrofitMap(gid) {
     const container = document.getElementById('retrofitMapSection');
     if (!container) return null;

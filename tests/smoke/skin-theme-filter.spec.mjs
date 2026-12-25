@@ -1,19 +1,10 @@
 /**
- * skin-theme-filter.spec.mjs
- * The 스킨 타입 filter on skin-list-viewer is built from the loaded data, not from
- * a hand-typed list: its filter rail is built entirely by JS. (skin-poll's
- * <select> was the other consumer until the page was removed, 2026-12-15.)
- *
- * This is the check the all-pages sweep cannot make: an empty or unpopulated
- * filter raises no console error, so pages.spec.mjs stays green while the whole
- * filter is dead. Assert the list GREW past its markup baseline — a bare
- * "some theme is present" assertion would pass against the markup itself.
+ * An empty or unpopulated filter raises no console error, so pages.spec.mjs stays green while the whole
+ * filter is dead.
  */
 import { test, expect } from '@playwright/test';
 
-// Themes that only exist because they were read out of the skin records.
-// '기본' is the null-theme bucket the page adds itself; 개조/서약 are real
-// shop_type_ids (9997/9998), not markup.
+// '기본' is the null-theme bucket the page adds itself; 개조/서약 are real shop_type_ids (9997/9998), not markup.
 const EXPECTED = ['기본', '수영복', '개조', '서약'];
 
 test('skin-list-viewer derives its 스킨 타입 filter from the data', async ({ page }) => {
@@ -36,7 +27,6 @@ test('picking a theme filters skin-list-viewer and lands in the URL', async ({ p
     await page.locator('[data-facet-block="type"] .sl-more').click();
     await page.locator('[data-facet="type"][data-value="온천 타임"]').click();
 
-    // Assert the result set MOVED before asserting what is in it.
     await expect.poll(() => shownCount(page)).toBeLessThan(unfiltered);
     expect(await shownCount(page)).toBeGreaterThan(0);
     expect(new URL(page.url()).searchParams.getAll('type')).toEqual(['온천 타임']);

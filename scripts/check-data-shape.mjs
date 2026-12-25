@@ -1,27 +1,11 @@
 /**
- * check-data-shape.mjs
- * Build-time guard for the externally-generated public/data JSON.
- *
- * The data pipeline lives outside this repo (WSL) and tracks churning upstream game
- * configs. When an upstream field is renamed, removed, or changes type, the JSON still
- * parses fine — the breakage only shows up later as a random `undefined` deep inside a
- * page. This guard turns that silent drift into a loud, early build failure by asserting
- * that the most-consumed files exist, parse, have the expected container kind, and that
- * sampled records carry the expected fields with the expected types.
- *
- * Run: `npm run check:data` (also runs in `build` / `build:no-minify`, before data:split).
- *
- * Field spec grammar (values in a MANIFEST entry's `fields` map):
- *   'string'         — field must exist and be a string on every sampled record
- *   'number|null'    — unions with `|`; types: string number boolean array object null
- *   'string?'        — trailing `?` = optional: may be absent, but must type-match when present
- * Optional `values` maps fields to their complete allowed-value lists. It is
- * checked after the field type contract and is useful for stable enums.
- *
- * To add or refresh a contract, NEVER guess keys — derive from the real file:
- *   node scripts/check-data-shape.mjs --describe <file-relative-to-public/data>
- * scans EVERY record and prints per-key presence % + observed types + a ready-to-paste
- * `fields` literal (100%-presence keys exact, sparse keys suffixed `?`).
+ * Field spec (`fields` values):
+ * 'string' = present with that type on every sampled record
+ * 'number|null' = union; types: string number boolean array object null
+ * 'string?' = may be absent, must type-match when present
+ * `values` = complete allowed-value lists, checked after the type.
+ * To add or refresh a contract, never guess keys, derive them from the real file:
+ * node scripts/check-data-shape.mjs --describe <file-relative-to-public/data>
  */
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -31,23 +15,9 @@ import { dirname, join, resolve } from 'node:path';
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const DATA_DIR = resolve(SCRIPT_DIR, '..', 'public', 'data');
 
-/** How many records get field-checked per file (first + last + evenly spaced between). */
 const SAMPLE_COUNT = 5;
 
-/**
- * @typedef {Object} ManifestEntry
- * @property {string} file - path relative to public/data
- * @property {'array'|'dict'|'object'} kind - array of records | id-keyed dict of records | flat object
- * @property {Object<string,string>} fields - field name → type spec (see grammar in header)
- * @property {Object<string,readonly unknown[]>} [values] - field name → allowed values
- */
-
-/**
- * Contracts below were generated with `--describe` on 2026-06-10 and lightly pruned:
- * sub-1% outlier keys dropped; everything else kept (optional `?` fields are
- * type-checked when present, so they guard against type drift but not renames).
- * @type {ManifestEntry[]}
- */
+/** Sub-1% outlier keys are left out. Optional `?` fields guard against type drift but not renames. */
 export const MANIFEST = [
     { file: 'ship_info_lite.json', kind: 'array', fields: {
         'gid': 'number',
@@ -266,10 +236,8 @@ export const MANIFEST = [
         'unlock_condition': 'array',
         'unlock_time': 'array|string',
     } },
-    // The skin master — committed, read whole by scripts/sync-skin-labels.mjs and the skin-labels tools
-    // (these are the fields they use). It used to be checked through the skin poll's 10-field projection.
+    // Read whole by scripts/sync-skin-labels.mjs and the skin-labels tools; these are the fields they use.
     { file: 'skin/skin_voiceline_data.json', kind: 'array', fields: {
-        // 'ASMR 일러' is 100% null today but will carry URLs once extracted — string allowed up front.
         'ASMR 일러': 'string|null',
         '깔끔한 일러': 'string',
         '레어도': 'string',
@@ -281,7 +249,7 @@ export const MANIFEST = [
         '한글 함순이 + 스킨 이름': 'string',
         '함순이 이름': 'string',
     } },
-    // Three record families: campaign (~69%), expedition (~31%), event archive — hence many optionals.
+    // Three record families (campaign, expedition, event archive), hence many optionals.
     { file: 'maps/map_data_full.json', kind: 'dict', fields: {
         'category': 'string',
         'difficulty': 'number',
@@ -335,15 +303,13 @@ export const MANIFEST = [
         'version': 'number',
         'entries': 'object',
     } },
-    // Hand-maintained (src/data/fleet_sim_presets.json, mirrored by sync-data).
-    // Container only; per-preset records are gated by tests/simulators/fleet-sim-presets.test.mjs,
-    // which decodes every share code rather than just type-checking it.
+    // Container only; per-preset records are gated by tests/simulators/fleet-sim-presets.test.mjs, which
+    // decodes every share code.
     { file: 'fleet_sim_presets.json', kind: 'object', fields: {
         'version': 'number',
         'presets': 'array',
     } },
-    // 선택 복각 banners (remaster_banner_process.py). Container only; per-reward fields are
-    // gated by tests/event-timeline/remaster-notes.test.mjs.
+    // Container only; per-reward fields are gated by tests/event-timeline/remaster-notes.test.mjs.
     { file: 'event-timeline/remaster_banners.json', kind: 'object', fields: {
         'windows': 'array',
         'banners': 'array',
@@ -352,18 +318,12 @@ export const MANIFEST = [
     { file: 'shipgirl/ship_build_sim_data.json', kind: 'dict', fields: {} },
 ];
 
-/** JSON-value type name as used in field specs. */
 function typeOf(value) {
     if (value === null) return 'null';
     if (Array.isArray(value)) return 'array';
-    return typeof value; // 'string' | 'number' | 'boolean' | 'object'
+    return typeof value;
 }
 
-/**
- * Indices of the records to field-check: first, last, and evenly spaced between.
- * @param {number} n total records @param {number} k sample size
- * @returns {number[]}
- */
 export function sampleIndices(n, k = SAMPLE_COUNT) {
     if (n <= k) return Array.from({ length: n }, (_, i) => i);
     const picked = new Set();
@@ -371,12 +331,6 @@ export function sampleIndices(n, k = SAMPLE_COUNT) {
     return [...picked];
 }
 
-/**
- * Check one record against a fields contract.
- * @param {string} file @param {*} record @param {Object<string,string>} fields
- * @param {Object<string,readonly unknown[]>} values @param {string} where
- * @returns {{key: string, problem: string, message: string}[]} structured errors (key/problem used for dedupe)
- */
 function checkFields(file, record, fields, values, where) {
     if (!record || typeof record !== 'object' || Array.isArray(record)) {
         return [{ key: '', problem: 'record', message: `${file}: ${where} is not an object (got ${typeOf(record)})` }];
@@ -408,17 +362,10 @@ function checkFields(file, record, fields, values, where) {
     return errors;
 }
 
-/**
- * Validate one parsed JSON value against a manifest entry. Pure (no I/O).
- * The same field failing on several sampled records is reported once.
- * @param {ManifestEntry} entry
- * @param {*} parsed
- * @returns {string[]} error messages (empty = OK)
- */
 export function validateOne(entry, parsed) {
     const { file, kind, fields, values = {} } = entry;
 
-    let samples; // [where, record][]
+    let samples;
     if (kind === 'array') {
         if (!Array.isArray(parsed)) return [`${file}: expected a JSON array, got ${typeOf(parsed)}`];
         if (parsed.length === 0) return [`${file}: array is empty`];
@@ -430,7 +377,7 @@ export function validateOne(entry, parsed) {
         const keys = Object.keys(parsed);
         if (keys.length === 0) return [`${file}: object is empty`];
         samples = sampleIndices(keys.length).map((i) => [`value["${keys[i]}"]`, parsed[keys[i]]]);
-    } else { // flat object
+    } else {
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
             return [`${file}: expected a JSON object, got ${typeOf(parsed)}`];
         }
@@ -450,12 +397,6 @@ export function validateOne(entry, parsed) {
     return messages;
 }
 
-/**
- * Read + validate every manifest file under dataDir.
- * @param {ManifestEntry[]} manifest
- * @param {string} dataDir
- * @returns {string[]} list of error messages (empty = all good)
- */
 export function validateShape(manifest, dataDir) {
     const errors = [];
     for (const entry of manifest) {
@@ -473,15 +414,6 @@ export function validateShape(manifest, dataDir) {
     return errors;
 }
 
-// ---------------------------------------------------------------------------
-// --describe: contract authoring helper (scans ALL records, prints a fields literal)
-// ---------------------------------------------------------------------------
-
-/**
- * Profile every record: per-key presence count + set of observed types.
- * @param {Object[]} records
- * @returns {Map<string, {count: number, types: Set<string>}>}
- */
 export function profileRecords(records) {
     const profile = new Map();
     for (const record of records) {
@@ -496,7 +428,6 @@ export function profileRecords(records) {
     return profile;
 }
 
-/** Build the suggested spec string for one profiled key: union, 'null' last, '?' if sparse. */
 function suggestSpec(p, total) {
     const types = [...p.types].filter((t) => t !== 'null').sort();
     if (p.types.has('null')) types.push('null');
@@ -537,10 +468,6 @@ function runDescribe(fileRel) {
     }
     console.log(`    } },`);
 }
-
-// ---------------------------------------------------------------------------
-// CLI — run only when invoked directly, not when imported by tests.
-// ---------------------------------------------------------------------------
 
 const invokedDirectly = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.meta.url));
 if (invokedDirectly) {

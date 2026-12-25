@@ -1,15 +1,4 @@
-/**
- * juus-hot-issue.js
- * 쥬쥬 핫 이슈 (Juustagram Official Account / type=2 posts) viewer.
- *
- * Renders each post fully inline as a feed card: headline + body, the authored
- * discussion thread (comments + replies), and the commander reply options with
- * the shipgirls' reactions. The data (juus_hot_issue_data.json) is generated
- * purely from KR lua2json: each comment carries its author ship_group id and a
- * baked @username handle. ship_group → Korean name + icon is resolved here via
- * ship_group_data.json, mirroring the juustagram page. These OA posts have no
- * header images (the picture data exists only server-side / in the frozen repo).
- */
+/** These official-account (type=2) posts have no header images: the picture data exists only server-side. */
 
 import {
     fetchJSONWithCache,
@@ -23,10 +12,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const grid = document.getElementById('hot-issue-grid');
     if (!requireElements({ grid }, 'JuusHotIssue')) return;
 
-    // Gray-circle placeholder for missing/unknown shipgirl icons (matches juustagram).
     const placeholderIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%23e0e0e0'/%3E%3C/svg%3E";
 
-    let shipgirlDataMap = {};        // ship_group → { name, icon }
+    let shipgirlDataMap = {};
 
     let postsRendered = false;
     let hasShipgirlData = false;
@@ -42,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
             { contextLabel: 'JuusHotIssue' },
         );
 
-        if (data === null) return;          // container missing — loadPageData rendered the error
+        if (data === null) return;
         if (!Array.isArray(data) || data.length === 0) {
             renderEmpty('등록된 핫 이슈가 없습니다.');
             return;
@@ -50,8 +38,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderPosts(data);
     }
-
-    // ===== Helpers =====
 
     function isRecord(value) {
         return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -101,11 +87,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    /**
-     * Resolve a comment author's ship_group id to a display name + icon.
-     * Unknown / absent ids degrade to a placeholder dot + "ID NNNNN".
-     * (The @username handle comes baked into the comment data, not from here.)
-     */
     function getAuthor(shipGroup) {
         const entry = shipGroup != null ? shipgirlDataMap[shipGroup] : null;
         if (isRecord(entry)) {
@@ -135,11 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return el;
     }
 
-    /**
-     * The game stores line breaks as the literal token `\n` (backslash + n).
-     * Convert to real newlines so `white-space: pre-wrap` renders them — same
-     * as the in-game text engine interpreting `\n`.
-     */
+    /** The game stores line breaks as the literal token `\n` (backslash + n). */
     function lineBreaks(text) {
         return String(text ?? '').replace(/\\r\\n|\\n|\\r/g, '\n');
     }
@@ -152,8 +129,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const pad = (n) => String(n).padStart(2, '0');
         return `${d[0]}.${pad(d[1])}.${pad(d[2])} ${pad(t[0])}:${pad(t[1])}`;
     }
-
-    // ===== Rendering =====
 
     function createPostCard(post) {
         const card = document.createElement('article');
@@ -237,9 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return section;
     }
 
-    /**
-     * @param {{author:number, username:string, text:string}} comment
-     */
     function createComment(comment, isReply) {
         const data = getAuthor(comment.author);
         const el = document.createElement('div');
@@ -250,7 +222,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const body = document.createElement('div');
         body.className = 'hi-comment-body';
         appendText(body, 'span', 'hi-comment-name', data.name);
-        // @username handle (muted), matching the juustagram comment layout.
         if (comment.username) appendText(body, 'span', 'hi-comment-username', `@${comment.username}:`);
         appendText(body, 'span', 'hi-comment-text', lineBreaks(comment.text));
         el.appendChild(body);

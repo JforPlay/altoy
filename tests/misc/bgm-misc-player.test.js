@@ -219,10 +219,8 @@ test('toggleFavorite while shuffle is on rebuilds the permutation', () => {
     player.toggleFavorite({ id: 'a::1', stem: 'a', cue: '1', url: 'http://x/1' });
     player.toggleFavorite({ id: 'b::2', stem: 'b', cue: '2', url: 'http://x/2' });
     player.toggleShuffle();
-    // Add a third track AFTER shuffle is on — permutation must include all 3 indices.
     player.toggleFavorite({ id: 'c::3', stem: 'c', cue: '3', url: 'http://x/3' });
     player.playQueueAt(0);
-    // Walk next twice with repeat=all and verify we cover all 3 distinct urls.
     player.setRepeat('all');
     const visited = new Set([audio.src]);
     player.next();

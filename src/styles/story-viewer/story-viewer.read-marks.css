@@ -1,16 +1,3 @@
-/* =============================================================================
-   story-viewer.read-marks.css — read tracking marks shared by every story page:
-   the memory-card checkbox (moved verbatim from secretary-story.css, selectors
-   widened so child-page cards match) and the event-card read count.
-   Imported by StoryPlayer.astro. Toggled by story-viewer.engine.js
-   decorateReadCheckbox / decorateReadCount / refreshReadMarks.
-============================================================================= */
-
-/* Circular completion checkbox.
-   Unchecked state shows a ghosted ✔ inside a translucent outline circle —
-   the affordance reads as "click to check" the same way an empty checkbox
-   square would. Hover brightens the ghost and the border; completed state
-   fills with the accent color and reveals the check at full opacity. */
 :is(.grid-card, [class*="-card"]) .card-checkbox {
   position: absolute;
   top: 0.35rem;
@@ -28,8 +15,6 @@
   align-items: center;
   justify-content: center;
   backdrop-filter: saturate(120%) blur(2px);
-  /* Single ::after rule covers both states; opacity + color shift on .completed
-     keeps the hit target and glyph metrics stable across the toggle. */
 }
 
 :is(.grid-card, [class*="-card"]) .card-checkbox::after {
@@ -71,7 +56,6 @@
   font-size: 1rem;
 }
 
-/* Muted look for completed cards (still hoverable) */
 :is(.grid-card, [class*="-card"]).completed-card {
   opacity: 0.6;
 }
@@ -79,7 +63,6 @@
   opacity: 1;
 }
 
-/* Event-card read count ("3 / 8"); a full check once every story is read. */
 .read-count {
   position: absolute;
   right: 0.4rem;

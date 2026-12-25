@@ -1,14 +1,6 @@
-/* =============================================================================
-   fleet-sim.pickers.css
-   Part of the fleet-sim style split (formerly fleet-sim.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ===== PICKER MODALS (Ship & Equipment) ===== */
-
-/* Modal.astro shell overrides: pickers pin the search/filters and scroll only
-   the grid, so the dialog itself must be a non-scrolling flex column. The ID
-   prefix outranks the shell's Astro-scoped styles; max-width lives here (not
-   the maxWidth prop) so the mobile full-screen override below can win. */
+/* Only the grid scrolls, so the dialog is a non-scrolling flex column. The ID prefix outranks the shell's
+   Astro-scoped styles; max-width lives here, not in the maxWidth prop, so the mobile full-screen override can
+   win. */
 #shipPickerModal .c-modal-dialog,
 #equipPickerModal .c-modal-dialog {
   max-width: 700px;
@@ -38,7 +30,6 @@
   box-shadow: var(--focus-ring);
 }
 
-/* Filter section */
 .picker-filters {
   display: flex;
   flex-direction: column;
@@ -64,12 +55,8 @@
   gap: 4px;
 }
 
-/* 진영 ships ~27 chips. On the wrapping layout that is four rows, which pushes
-   the results grid below the fold, so cap it at exactly two rows and disclose
-   the rest. Deliberately NOT applied at mobile widths: there .filter-chips
-   switches to nowrap + horizontal scroll, and an overflow:hidden here would
-   outrank it (ID beats class) and strand 24 of the 27 chips with no way to
-   reach them. */
+/* Exactly two rows of 진영 chips. NOT at mobile widths: .filter-chips scrolls sideways there, and this
+   overflow:hidden (ID beats class) would strand most of the chips. */
 @media (min-width: 641px) {
   #ship-nation-filters {
     max-height: 3.25rem;
@@ -86,7 +73,6 @@
   margin-top: 2px;
 }
 
-/* Picker item grid */
 .picker-grid {
   --grid-min: 100px;
   --grid-gap: var(--spacing-xs);
@@ -96,9 +82,6 @@
   max-height: 50vh;
   padding-right: var(--spacing-xs);
 }
-
-/* Scrollbar styling comes from the global .scroll-styled utility
-   (applied in markup on .picker-grid and .save-slot-list). */
 
 .picker-item {
   display: flex;
@@ -139,14 +122,12 @@
   max-width: 100%;
 }
 
-/* Rarity indicator dot on picker items */
 .picker-item[data-rarity="ur"]  { border-left: 3px solid var(--rarity-ur); }
 .picker-item[data-rarity="ssr"] { border-left: 3px solid var(--rarity-ssr); }
 .picker-item[data-rarity="sr"]  { border-left: 3px solid var(--rarity-sr); }
 .picker-item[data-rarity="r"]   { border-left: 3px solid var(--rarity-r); }
 .picker-item[data-rarity="n"]   { border-left: 3px solid var(--rarity-n); }
 
-/* Assigned ship indicator (checkmark overlay) */
 .picker-item.assigned {
   opacity: 0.55;
   position: relative;
@@ -170,7 +151,6 @@
   line-height: 1;
 }
 
-/* Unequip option in picker */
 .picker-item-unequip {
   border: 1px dashed var(--border-color);
   color: var(--text-muted);
@@ -185,8 +165,6 @@
 .picker-unequip-icon {
   font-size: 28px;
 }
-
-/* ===== SAVE/LOAD MODAL ===== */
 
 #saveLoadModal .c-modal-dialog {
   max-width: 480px;
@@ -272,16 +250,11 @@
   text-overflow: ellipsis;
 }
 
-/* Slot action buttons are emitted as canonical .btn .btn-sm .btn-primary (불러오기)
-   / .btn-danger (삭제) by _createSaveActionButton — button.css owns their styling. */
 .save-slot-actions {
   display: flex;
   gap: 4px;
 }
 
-/* Loading overlay → canonical .page-status--overlay (components/status.css) */
-
-/* Boss metadata badge on save rows (portrait + tier; display-only) */
 .save-slot-boss {
   display: flex;
   align-items: center;
@@ -306,8 +279,6 @@
   color: #fff;
 }
 
-/* Curated preset rows reuse the save-row shell; the lineup and the authored note are
-   their own. */
 .preset-head {
   display: flex;
   align-items: baseline;
@@ -363,7 +334,6 @@
   color: var(--text-secondary);
 }
 
-/* 장비 코드 modal */
 .equip-code-section {
   display: flex;
   flex-direction: column;

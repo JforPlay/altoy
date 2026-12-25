@@ -1,10 +1,3 @@
-/* ============================================================================
-   JUUS HOT ISSUE - 쥬쥬 핫 이슈 (Official Account Posts)
-   Inline feed: each post fully expanded (image + body + authored comments +
-   commander options). Tokens come from chat-viewer.common.vars.css.
-   ============================================================================ */
-
-/* --- Page frame (lived in chat-viewer.common.base.css before the v1.88.0 messenger rewrite) --- */
 body.chat-viewer {
   padding: 1.25rem;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
@@ -34,7 +27,6 @@ body.chat-viewer {
   padding: var(--spacing-md, 1rem);
 }
 
-/* --- Card shell --- */
 .hot-issue-card {
   background: var(--bg-secondary);
   border: 1px solid var(--chat-border);
@@ -43,7 +35,6 @@ body.chat-viewer {
   box-shadow: 0 2px 6px var(--shadow-light);
 }
 
-/* --- Header (account + id) --- */
 .hi-card-header {
   display: flex;
   align-items: center;
@@ -89,13 +80,10 @@ body.chat-viewer {
   color: var(--text-muted);
 }
 
-/* Post-id tag migrated to the canonical .badge component (badge badge--neutral);
-   only the flex-shrink is page-specific. */
 .hi-id {
   flex-shrink: 0;
 }
 
-/* --- Title + body --- */
 .hi-title {
   margin: 0 0 0.75rem 0;
   font-size: 1.125rem;
@@ -112,20 +100,13 @@ body.chat-viewer {
   word-break: break-word;
 }
 
-/* --- Section titles (댓글 / 지휘관 답글) --- */
 .hi-section-title {
-  /* structure from the global .section-title base; keep chat's accent + the
-     zeroed top margin (these are h3 headings) + heading size. */
   --section-title-accent: var(--chat-border);
   --section-title-color: var(--text-heading);
   margin-top: 0;
   font-size: 1rem;
 }
 
-/* Comment-count tag migrated to the canonical .badge component
-   (badge badge--neutral) — no page-specific rule needed. */
-
-/* --- Comment threads --- */
 .hi-comments {
   margin-bottom: 1.25rem;
 }
@@ -186,7 +167,6 @@ body.chat-viewer {
   white-space: pre-wrap;
 }
 
-/* --- Commander options --- */
 .hi-options {
   margin-top: 0.25rem;
 }
@@ -206,8 +186,7 @@ body.chat-viewer {
   border-radius: 0.5rem;
 }
 
-/* Brand exception: the 지휘관 label adopts the canonical .badge base SHAPE
-   (badge hi-option-label) but keeps the chat-viewer blurple identity fill. */
+/* Brand exception: the .badge base shape with the chat-viewer blurple fill. */
 .hi-option-label {
   flex-shrink: 0;
   color: #fff;
@@ -221,7 +200,6 @@ body.chat-viewer {
   white-space: pre-wrap;
 }
 
-/* Reaction comments under an option share .hi-comment styling but indent. */
 .hi-option .hi-comment {
   margin-left: 0.875rem;
 }
@@ -230,9 +208,6 @@ body.chat-viewer {
   margin-top: 0.5rem;
 }
 
-/* Empty state uses the canonical .page-status component (status.css). */
-
-/* --- Responsive --- */
 @media (max-width: 768px) {
   body.chat-viewer {
     padding: 0.3125rem;

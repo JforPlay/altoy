@@ -1,18 +1,4 @@
-/* =============================================================================
-   story-viewer.common.responsive.css
-   Part of the story-viewer.common style split (formerly story-viewer.common.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* =============================================================================
-   7. RESPONSIVE MEDIA QUERIES
-
-   Breakpoints:
-   - 600px: Mobile layout (compact spacing, reorder elements)
-============================================================================= */
-
-/* --- Mobile (≤600px) --- */
 @media (max-width: 600px) {
-  /* Selection view header adjustments */
   .viewer-header {
     flex-wrap: wrap;
     justify-content: center;

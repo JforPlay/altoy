@@ -1,13 +1,3 @@
-/**
- * 함종 기술 — the second fleet-tech system, which the sim ignored entirely.
- *
- * Unlike 진영 기술 (point thresholds → a level's `add` table) this one is a flat
- * sum: every ship grants a stat to a hull type on 획득 and again on Lv120. It is
- * worth enough to move every reload readout — 항모 tops out at +30 장전, 경항모
- * at +34 — which is why a carrier's air CD read long before it was applied.
- *
- * Reads only committed data (never a data:split artifact).
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,8 +23,6 @@ test('획득 and Lv120 are separate clauses keyed off separate progress bits', (
     assert.equal(owned[type][getStat], SAMPLE.add_get_value);
     assert.equal(owned[type][levelStat], undefined, 'Lv120 clause must not fire on 보유 alone');
 
-    // 풀돌 (bit 4) is worth tech POINTS only — no stat clause hangs off it, so it
-    // must not change the table.
     assert.deepEqual(shipTypeTechFromProgress(GROUPS, { [SAMPLE_GID]: 1 | 4 }), owned);
 
     const maxed = shipTypeTechFromProgress(GROUPS, { [SAMPLE_GID]: 1 | 2 | 4 });  // Lv120
@@ -49,8 +37,7 @@ test('the caps are the whole roster obtained AND Lv120', () => {
 
 test('항모/경항모 carry the 장전 the air CD was missing', () => {
     const caps = shipTypeTechCaps(GROUPS);
-    // Guards the wiring, not the exact figure: if these ever read 0 the fold has
-    // stopped seeing add_*_attr 6 and every carrier CD silently gets long again.
+    // Guards the wiring, not the exact figure: 0 means the fold has stopped seeing add_*_attr 6.
     assert.ok(caps[7].reload > 20, `항모 장전 cap ${caps[7]?.reload}`);
     assert.ok(caps[6].reload > 20, `경항모 장전 cap ${caps[6]?.reload}`);
     assert.ok(caps[10].reload > 0, `항전 장전 cap ${caps[10]?.reload}`);
@@ -69,7 +56,6 @@ test('an override replaces only its own cell and cannot exceed the cap', () => {
 });
 
 test('an override for a type the tracker knows nothing about still applies', () => {
-    // The whole point of the manual path: a visitor who never used the tracker.
     const out = effectiveShipTypeTech({}, { 7: { reload: 30 } }, { 7: { reload: 30 } });
     assert.equal(out[7].reload, 30);
 });

@@ -1,41 +1,25 @@
-/**
- * island.season-calc.engine.js
- * Season calculator sub-engine for the island module. Displays season pass reward tiers,
- * lets users enter item quantities to tally points, and computes per-item net pt gain
- * and pt-per-minute from the resource module's figures. Registers as window.SeasonCalcModule.
- */
-
 import { fetchJSON, getStorageItem, setStorageItem, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
 import { renderSeasonBadge, findCurrentSeasonId, getSeasonThematicName } from './island.season-map.js';
 
 'use strict';
 
-// ===== State =====
 const state = {
-    items: {},              // All items from template
-    ptItems: [],            // Items with pt_num > 0
-    userQuantities: {},     // User input quantities { itemId: quantity }
-    ownedPoints: 0,         // User's already owned season points
-    sortBy: 'pt_desc',      // pt_desc, pt_asc, gain_desc, gain_asc, gain_per_min_desc, gain_per_min_asc, name_asc, name_desc
-    seasonData: null,       // Season pass data from island_season.json
-    currentSeasonId: null,  // Numeric id of the season backing state.seasonData
-    seasonPassCollapsed: true, // Track if season pass is collapsed
-    recipeIndex: null       // Recipe index for calculations
+    items: {},
+    ptItems: [],
+    userQuantities: {},
+    ownedPoints: 0,
+    sortBy: 'pt_desc',
+    seasonData: null,
+    currentSeasonId: null,
+    seasonPassCollapsed: true,
+    recipeIndex: null
 };
 
-// ===== Initialization =====
-
-/**
- * Load season pass and item data, restore saved quantities and owned points, then render the UI.
- * Ensures the resource module is loaded first so recipe indices are available for gain calculations.
- */
 async function init(sharedData) {
     if (sharedData && sharedData.items) {
         state.items = sharedData.items;
     }
 
-    // loadModule resolves only after ResourceModule.init() completes, so
-    // getRecipeIndex() is guaranteed populated here. No fallback needed.
     await window.IslandEngine.loadModule('resources');
     state.recipeIndex = window.ResourceModule.getRecipeIndex();
 
@@ -57,15 +41,12 @@ async function init(sharedData) {
     setupEventListeners();
 }
 
-// ===== Data Management =====
-
 async function loadSeasonData() {
     try {
         const rawData = await fetchJSON('data/island/island_season.json');
 
-        // Pick the season whose KST time window contains now (canonical, matches
-        // the badge module). island_season.json has no `all` index, so fall back
-        // to the highest numeric key only when no season is currently live.
+        // island_season.json has no `all` index, so fall back to the highest numeric key only when no season
+        // is live.
         const nowMs = Date.now();
         let seasonId = findCurrentSeasonId(rawData, nowMs);
         if (seasonId === null) {
@@ -189,8 +170,6 @@ function setSortOrder(sortBy) {
     renderItemGrid();
 }
 
-// ===== Calculations =====
-
 function calculateMaterialPoints() {
     let total = 0;
     for (const [itemId, quantity] of Object.entries(state.userQuantities)) {
@@ -216,8 +195,6 @@ function itemTotalHtml(itemId) {
     const points = calculateItemPoints(itemId);
     return points > 0 ? `<strong>${points.toLocaleString()}</strong> pt` : '0 pt';
 }
-
-// ===== Rendering =====
 
 function formatSeasonTime() {
     if (!state.seasonData || !state.seasonData.time) return '';
@@ -293,7 +270,6 @@ function renderSeasonPass() {
     // High value indices are 1-based in the data, convert to 0-based for array access
     const highValueIndices = new Set((state.seasonData.ptaward_highvalue || []).map(i => i - 1));
 
-    // Build reward tiers
     const tiers = targets.map((targetPt, index) => {
         const reward = rewards[index];
         if (!reward) return null;
@@ -320,13 +296,10 @@ function renderSeasonPass() {
     }).filter(tier => tier !== null);
 
     const tiersHtml = tiers.map(tier => {
-        // Determine icon source based on type
         let iconSrc = '';
         if (tier.isFurniture) {
-            // Furniture uses furniture_{id}.png
             iconSrc = `${DATA_FOR_TOY_BASE}/island/islandfurnitureicon/furniture_${tier.itemId}.webp`;
         } else if (tier.itemInfo.icon) {
-            // Regular items use their icon path
             iconSrc = `${DATA_FOR_TOY_BASE}/island/islandprops/${tier.itemInfo.icon.split('/').pop()}.webp`;
         }
 
@@ -356,8 +329,6 @@ function renderSeasonPass() {
     `;
     }).join('');
 
-    // Generic data name (e.g. "개발 시즌Ⅲ") + thematic in-game subtitle when
-    // we have one for this season id (override table in island.season-map.js).
     const seasonName = state.seasonData.name || '개발 시즌';
     const thematicName = state.currentSeasonId !== null
         ? getSeasonThematicName(state.currentSeasonId)
@@ -392,15 +363,10 @@ function renderSeasonPass() {
     `;
 }
 
-/**
- * Render the item grid sorted by the current sort order.
- * state.recipeIndex is populated during init().
- */
 function renderItemGrid() {
     const container = document.getElementById('season-calc-grid');
     if (!container) return;
 
-    // Net gains come from the 자원 tab's own figures, so the two tabs always agree.
     const { producedBy } = window.ResourceModule.getDependencyGraph();
     const itemsWithGains = state.ptItems.map(item => {
         const recipe = state.recipeIndex[producedBy[item.id]?.[0]];
@@ -413,7 +379,6 @@ function renderItemGrid() {
         };
     });
 
-    // Sort items based on current sort order
     const sortedItems = [...itemsWithGains].sort((a, b) => {
         switch (state.sortBy) {
             case 'pt_asc':
@@ -440,7 +405,6 @@ function renderItemGrid() {
     const itemCards = sortedItems.map(item => {
         const quantity = state.userQuantities[item.id] || 0;
 
-        // Reuse pre-calculated values
         const netPtGain = item._netPtGain || 0;
         const netPtGainPerMin = item._netPtGainPerMin || 0;
         const hasRecipe = item._hasRecipe || false;
@@ -540,13 +504,10 @@ function renderTotalDisplay() {
     `;
 }
 
-// ===== Event Listeners =====
-
 function setupEventListeners() {
     const container = document.getElementById('tab-season-calc');
     if (!container) return;
 
-    // Input change handlers
     container.addEventListener('input', (e) => {
         if (e.target.classList.contains('calc-quantity-input')) {
             const itemId = e.target.dataset.itemId;
@@ -560,9 +521,7 @@ function setupEventListeners() {
         }
     });
 
-    // Click handlers
     container.addEventListener('click', (e) => {
-        // View recipe button
         const viewRecipeBtn = e.target.closest('.calc-view-recipe-btn');
         if (viewRecipeBtn) {
             const itemId = viewRecipeBtn.dataset.itemId;
@@ -570,19 +529,16 @@ function setupEventListeners() {
             return;
         }
 
-        // Season pass collapse toggle
         if (e.target.closest('[data-action="toggle-season-pass"]')) {
             toggleSeasonPassCollapse();
             return;
         }
 
-        // Clear all button
         if (e.target.closest('#calc-clear-all')) {
             clearAllQuantities();
         }
     });
 
-    // Sort order change
     container.addEventListener('change', (e) => {
         if (e.target.id === 'calc-sort') {
             setSortOrder(e.target.value);
@@ -590,10 +546,7 @@ function setupEventListeners() {
     });
 }
 
-// ===== Navigation =====
-
 async function viewItemInResources(itemId) {
-    // Find recipe that produces this item
     const dependencyGraph = window.ResourceModule.getDependencyGraph();
     const producerRecipeIds = dependencyGraph.producedBy[itemId] || [];
 
@@ -605,8 +558,6 @@ async function viewItemInResources(itemId) {
     await window.IslandEngine.activateTab('resources');
     window.ResourceModule.selectRecipe(producerRecipeIds[0]);
 }
-
-// ===== Public API =====
 
 window.SeasonCalcModule = {
     init,

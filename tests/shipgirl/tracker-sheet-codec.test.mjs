@@ -1,11 +1,6 @@
 /**
- * tracker-sheet-codec.test.mjs
- * Sheet → site import codec for /shipgirl/shipgirl-tracker.
- *
- * The fixture mirrors the REAL sheet: tab-separated (a Google Sheets copy),
- * header cells carrying cosmetic newlines from column-width crunch, a
- * six-times-duplicated 적용 함종 header, and the trailing computed-score block
- * the codec must ignore entirely.
+ * The fixture mirrors the REAL sheet: tab-separated, header cells with cosmetic newlines, 적용 함종 duplicated
+ * six times, and a trailing computed-score block the codec must ignore.
  */
 
 import test from 'node:test';
@@ -21,13 +16,12 @@ const SHIPS = [
     { id: 2, gid: 10001, name: '시제형 부린 MKⅡ' },
     { id: 420, gid: 10224, name: '클리블랜드(μ장비)' },   // Greek mu U+03BC
     { id: 659, gid: 10152, name: '벨' },
-    { id: 10001, gid: 1010001, name: '넵튠(콜라보)' },     // Z001
-    { id: 10004, gid: 1010004, name: '벨(콜라보)' },       // Z004 — NOT a 벨 collision
-    { id: 20001, gid: 29901, name: '넵튠' },               // P001
-    { id: 30061, gid: 970605, name: '엘베·META' },         // M061
+    { id: 10001, gid: 1010001, name: '넵튠(콜라보)' },
+    { id: 10004, gid: 1010004, name: '벨(콜라보)' },
+    { id: 20001, gid: 29901, name: '넵튠' },
+    { id: 30061, gid: 970605, name: '엘베·META' },
 ];
 
-/** The sheet's real header row, cosmetic newlines and duplicates intact. */
 const HEADER = [
     'ID', '사진', '이름', '레어도', '함종', '진영',
     '개장\n가능?', '개장\n여부', '즐겨찾기', '획득/육성\n여부',
@@ -36,7 +30,6 @@ const HEADER = [
     '획득\n기술점수', '적용\n함종', '적용\n함종', '적용\n함종',
 ];
 
-/** Serialize rows to TSV, quoting only what needs it (mirrors a Sheets copy). */
 function tsv(rows) {
     return rows.map((r) => r.map((f) => {
         const s = String(f ?? '');
@@ -44,7 +37,6 @@ function tsv(rows) {
     }).join('\t')).join('\n');
 }
 
-/** A data row in the real column order; `over` patches by column index. */
 function row(id, name, over = {}) {
     const r = [id, '', name, 'SSR', '경항모', 'META', 'X', '', 'X', '미획득', '스작 안함', '호감작 안함', '', '0', '', '', ''];
     for (const [k, v] of Object.entries(over)) r[k] = v;
@@ -52,8 +44,6 @@ function row(id, name, over = {}) {
 }
 
 const parse = (rows, opts) => parseSheet(tsv([HEADER, ...rows]), { ships: SHIPS, ...opts });
-
-// ===== Delimiter =====
 
 test('sniffDelimiter: a Sheets copy is TSV', () => {
     assert.equal(sniffDelimiter('ID\t이름\n1\t범용형 부린'), '\t');
@@ -64,15 +54,12 @@ test('sniffDelimiter: a downloaded file is CSV', () => {
 });
 
 test('sniffDelimiter: counts only the header line, and ignores delimiters inside quotes', () => {
-    // A memo full of commas must not make a TSV file look like CSV.
     assert.equal(sniffDelimiter('ID\t"자유 코멘트"\n1\t"a,b,c,d,e,f"'), '\t');
 });
 
 test('sniffDelimiter: a single-column file falls back to comma', () => {
     assert.equal(sniffDelimiter('ID\n1'), ',');
 });
-
-// ===== Sheet ID rules =====
 
 test('parseSheetId: plain numeric is the dex id as-is', () => {
     assert.equal(parseSheetId('1'), 1);
@@ -100,8 +87,6 @@ test('parseSheetId: junk returns null rather than guessing', () => {
     }
 });
 
-// ===== Name folding (validation only — never used to match) =====
-
 test('foldShipName: (META) and ·META converge', () => {
     assert.equal(foldShipName('엘베(META)'), foldShipName('엘베·META'));
 });
@@ -122,8 +107,6 @@ test('foldShipName: whitespace is insensitive', () => {
 test('foldShipName: distinct ships stay distinct', () => {
     assert.notEqual(foldShipName('벨'), foldShipName('벨(콜라보)'));
 });
-
-// ===== Column location =====
 
 test('columns are found by name despite cosmetic newlines in the header', () => {
     const res = parse([row('1', '범용형 부린', { 9: '풀돌' })]);
@@ -152,10 +135,7 @@ test('optional columns absent — those fields are left untouched, not zeroed', 
     assert.equal('memo' in res.matched[0].inv, false);
 });
 
-// ===== 획득/육성 ladder → mask + cap =====
-
 test('획득/육성 ladder maps to the frozen 3-bit mask and cap', () => {
-    // get=1, level=2, upgrade=4 — FROZEN contract shared with research-tracker.
     const cases = [
         ['미획득', 0, 0],
         ['획득', 0b001, 0],
@@ -186,11 +166,7 @@ test('an unrecognised 획득/육성 value rejects the row rather than guessing',
     assert.match(res.rejected[0].reason, /획득\/육성/);
 });
 
-// ===== enum ladders =====
-
 test('스작 ladder maps every rung — including the two the UI labels once missed', () => {
-    // 스작 안함 / 스작 진행중 are the values a SKL_LABELS.indexOf() would have
-    // returned -1 for back when the chips said 스작 / 스작 중.
     SHEET_SKL.forEach((cell, i) => {
         const res = parse([row('1', '범용형 부린', { 10: cell })]);
         assert.equal(res.matched[0].inv.skl, i, `skl for ${cell}`);
@@ -205,7 +181,6 @@ test('호감작 ladder maps every rung', () => {
 });
 
 test('enum reads tolerate the site\'s older chip wording', () => {
-    // Legacy files exported before the vocabulary was aligned.
     assert.equal(parse([row('1', '범용형 부린', { 10: '스작 중' })]).matched[0].inv.skl, 2);
     assert.equal(parse([row('1', '범용형 부린', { 10: '스작' })]).matched[0].inv.skl, 0);
     assert.equal(parse([row('1', '범용형 부린', { 11: '호감작' })]).matched[0].inv.aff, 0);
@@ -220,8 +195,6 @@ test('an unrecognised enum value rejects the row', () => {
     assert.equal(res.rejected.length, 1);
     assert.match(res.rejected[0].reason, /스작/);
 });
-
-// ===== O / X / blank =====
 
 test('개장 여부 and 즐겨찾기 read O and X', () => {
     const res = parse([row('1', '범용형 부린', { 7: 'O', 8: 'O' })]);
@@ -242,8 +215,6 @@ test('O/X reads are case-insensitive', () => {
     assert.equal(parse([row('1', '범용형 부린', { 8: 'x' })]).matched[0].inv.fav, 0);
 });
 
-// ===== memo =====
-
 test('memo survives quoting — commas, quotes and newlines inside the cell', () => {
     const memo = 'a,b "quoted"\nsecond line';
     const res = parse([row('1', '범용형 부린', { 12: memo })]);
@@ -259,8 +230,6 @@ test('a blank memo is no opinion, not an erase', () => {
     const res = parse([row('1', '범용형 부린', { 12: '' })]);
     assert.equal('memo' in res.matched[0].inv, false);
 });
-
-// ===== ID join + name validation =====
 
 test('rows join by ID across all four bands', () => {
     const res = parse([
@@ -321,8 +290,6 @@ test('duplicate IDs keep the last row and report the collision', () => {
     assert.equal(res.duplicates.length, 1);
 });
 
-// ===== whole-file =====
-
 test('CSV input parses identically to the TSV copy', () => {
     const asCsv = (rows) => rows.map((r) => r.map((f) => {
         const s = String(f ?? '');
@@ -365,8 +332,6 @@ test('a full realistic sheet round of rows reports a usable summary', () => {
     assert.equal(res.matched[0].mask, 0b111);
 });
 
-// ===== applyToStores =====
-
 test('applyToStores merges onto existing state without dropping untouched ships', () => {
     const { matched } = parse([row('1', '범용형 부린', { 9: '120' })]);
     const out = applyToStores(matched, {
@@ -380,10 +345,8 @@ test('applyToStores merges onto existing state without dropping untouched ships'
 });
 
 test('applyToStores preserves fields the sheet has no column for', () => {
-    // The sheet cannot carry a memo here, so an existing one must survive.
     const res = parseSheet(tsv([['ID', '획득/육성\n여부'], ['1', '획득']]), { ships: SHIPS });
     const out = applyToStores(res.matched, { investment: { 10000: { memo: '지키기', skl: 3 } } });
-    // cap 0 is the default, so the sparse contract drops it rather than storing it.
     assert.deepEqual(out.investment[10000], { memo: '지키기', skl: 3 });
 });
 
@@ -403,8 +366,6 @@ test('applyToStores does not mutate the objects it is given', () => {
 });
 
 test('applyToStores keeps both stores sparse — no all-default records', () => {
-    // The whole roster at defaults must write nothing; 881 zero-filled records
-    // would otherwise ride localStorage and Drive sync for no information.
     const { matched } = parse([row('1', '범용형 부린'), row('659', '벨')]);
     const out = applyToStores(matched, {});
     assert.deepEqual(out.investment, {});
@@ -431,7 +392,6 @@ test('applyToStores counts only rows that actually changed something', () => {
 test('applyToStores reports which gids moved, as strings for dataset comparison', () => {
     const { matched } = parse([row('1', '범용형 부린', { 9: '125' }), row('659', '벨')]);
     const out = applyToStores(matched, {});
-    // 벨 stays at defaults, so only 범용형 부린 moved.
     assert.deepEqual(out.changedGids, ['10000']);
     assert.equal(typeof out.changedGids[0], 'string', 'card.dataset.shipId is a string');
     assert.equal(out.changed, out.changedGids.length);

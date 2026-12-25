@@ -106,9 +106,6 @@
   box-shadow: var(--shadow-xl);
 }
 
-/* Close = canonical `.btn .btn-close` (square, rectangular --radius-md, focus
-   ring). Local keeps only the corner positioning + a solid dark scrim so the X
-   stays legible over arbitrary gallery images, and the oversized × glyph. */
 .gallery-modal-close {
   position: absolute;
   top: -2.75rem;

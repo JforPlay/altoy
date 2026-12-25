@@ -1,22 +1,15 @@
-/* =============================================================================
-   skin.list.cards.css — 스킨 모음집 results: 갤러리 (art + scrim, the 함순이 DB
-   card), 카드 (text under the art), 목록 (rows), plus the bits they share:
-   rarity chip, 보유/찜 toggles, sale / price / tag pills.
-============================================================================= */
 .sl-results--gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.25rem, 1fr)); gap: 0.9rem 0.75rem; }
 .sl-results--card { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 1.3rem 0.8rem; }
 .sl-results--list { display: grid; gap: 0.4rem; }
 .sl-hit { position: absolute; inset: 0; z-index: 3; border: 0; padding: 0; background: none; cursor: pointer; border-radius: inherit; }
 .sl-hit:focus-visible { outline: 3px solid var(--primary-color); outline-offset: 2px; }
 
-/* rarity chip (the 함순이 DB .rchip) */
 .sl-rchip {
   font-size: 0.7rem; font-weight: 800; letter-spacing: 0.03em; padding: 0.16rem 0.5rem; border-radius: 0.42rem;
   color: var(--r-text); background: var(--r); box-shadow: 0 2px 7px var(--overlay-40); white-space: nowrap;
 }
 .sl-rchip.rarity-UR { color: var(--rarity-ur-text); background: var(--rarity-ur-light); }
 
-/* 보유 / 찜 toggles: shown on hover/focus, always once set */
 .sl-acts { position: absolute; z-index: 5; display: flex; gap: 4px; }
 .sl-act {
   width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 0; cursor: pointer; font-size: 0.68rem;
@@ -36,7 +29,6 @@
 .sl-pills { display: flex; flex-wrap: wrap; gap: 0.2rem; }
 .sl-pills span { font-size: 0.64rem; font-weight: 700; padding: 0.06rem 0.32rem; border-radius: var(--radius-sm); background: var(--sl-soft); color: var(--text-secondary); border: 1px solid var(--sl-hair); white-space: nowrap; }
 
-/* ----- 갤러리 ----- */
 .sl-g {
   position: relative; aspect-ratio: 3 / 4; border-radius: 0.95rem; overflow: hidden; isolation: isolate;
   background: var(--sl-stage); box-shadow: 0 4px 14px var(--shadow-color); transition: transform 0.3s cubic-bezier(.2, .7, .3, 1), box-shadow 0.3s;
@@ -67,7 +59,6 @@ body.dark-mode .sl-g { box-shadow: 0 10px 26px var(--overlay-60), inset 0 0 0 1p
 .sl-g .sl-sale { color: var(--highlight-70); }
 .sl-g .sl-sale.is-live { color: var(--accent-coral); }
 
-/* ----- 카드 ----- */
 .sl-c { position: relative; display: grid; gap: 0.5rem; min-width: 0; }
 .sl-c-art { position: relative; aspect-ratio: 3 / 4; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg-tertiary); }
 .sl-c-art img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; transition: transform 0.4s; }
@@ -81,7 +72,6 @@ body.dark-mode .sl-g { box-shadow: 0 10px 26px var(--overlay-60), inset 0 0 0 1p
 .sl-c-buy { display: flex; align-items: baseline; justify-content: space-between; gap: 0.4rem; margin-top: 0.15rem; }
 .sl-c-buy .sl-price { font-size: 0.92rem; font-weight: 800; }
 
-/* ----- 목록 ----- */
 .sl-l {
   position: relative; display: grid; grid-template-columns: 48px minmax(10rem, 1.6fr) 3rem 6.5rem minmax(6rem, 1.4fr) 7rem 5.5rem 4.5rem 3.8rem;
   align-items: center; gap: 0.75rem; padding: 0.3rem 0.6rem 0.3rem 0.3rem; border-radius: var(--radius-lg);

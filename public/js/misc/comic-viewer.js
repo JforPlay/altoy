@@ -1,9 +1,3 @@
-/**
- * comic-viewer.js
- * Gallery viewer for in-game manga/comic images served from the JforPlay CDN.
- * Image list is fetched dynamically from the GitHub API; supports sort toggle and lightbox.
- */
-
 import { openModal, setupModal, requireElements, renderStatus, observeLazyImages, DATA_FOR_TOY_BASE } from '../utils.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -91,8 +85,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             imageObserver.disconnect();
             imageObserver = null;
         }
-        // .loaded class is added by the per-image `load` event handler in createGalleryItem
-        // (which discriminates against the placeholder src) — let it own that class.
+        // The per-image `load` handler in createGalleryItem owns `.loaded`: it discriminates against the
+        // placeholder src.
         imageObserver = observeLazyImages(gallery, {
             rootMargin: '0px 0px 100px 0px',
             useViewportRoot: true,

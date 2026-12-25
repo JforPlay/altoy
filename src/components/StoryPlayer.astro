@@ -1,14 +1,8 @@
 ---
 /**
- * StoryPlayer.astro — the reading view shared by every engine story page
- * (main / event / world / secretary / hof / lora / navi / tb). Element ids are
- * the story-viewer.engine.js contract; page scripts reach them by id.
- * Layout A ("fade band"): top chrome (icon toolbar incl. the BGM control), the
- * stage, a gradient band with the storyicon bust, and the E2 up-next card.
- * Styles: story-player.css.
- * Props:
- *   backButtonId      — 'back-to-memory-selection' (default) or 'back-to-tabs' (child pages)
- *   transcriptToolbar — show the transcript title + 전체 복사 row (default true)
+ * Element ids are the contract with story-viewer.engine.js.
+ * backButtonId: 'back-to-memory-selection' (default) or 'back-to-tabs' (child pages)
+ * transcriptToolbar: show the transcript title + 전체 복사 row (default true)
  */
 import '../styles/story-viewer/story-player.css';
 import '../styles/story-viewer/story-viewer.read-marks.css';

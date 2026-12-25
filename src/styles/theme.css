@@ -1,47 +1,22 @@
-/* ==========================================================================
-   SHARED THEME VARIABLES
-   ==========================================================================
-
-   Centralized design tokens used across multiple pages.
-   Import this file in page-specific CSS instead of redefining variables.
-
-   SELECTOR CONVENTION (all CSS files must follow):
-     :root          → Light mode defaults
-     body.dark-mode → Dark mode overrides
-
-   Usage:
-     @import url('./theme.css');     (from styles/ root)
-     @import url('../theme.css');    (from styles/subdirectory)
-   ========================================================================== */
-
-/* --- Light Mode (Default) --- */
 :root {
-  /* Background — near-white light gradient, unified (2026-06-22) with the skin/accent
-     pages' light palette so default-theme pages no longer read noticeably "darker".
-     Dark mode (body.dark-mode below) and mainpage (its own gradient) are unaffected. */
   --bg-gradient-start: #f5f5f5;
   --bg-gradient-end: #e8e8e8;
 
-  /* Surface colors */
   --card-bg: #ffffff;
   --section-bg: #f8f8f8;
   --bg-secondary: #eeeeee;
   --item-bg: #ffffff;
-  /* Always-solid popover/modal background — independent of page overrides
-     like mainpage's glass-card --card-bg (which is near-transparent). */
+  /* Always solid: a page may override --card-bg with a near-transparent one (mainpage's glass cards). */
   --popover-bg: #ffffff;
 
-  /* Text */
   --text-primary: #2a2a2a;
   --text-secondary: #6b6b6b;
   --text-muted: #8a8a8a;
 
-  /* Accent */
   --primary-color: #4a4a4a;
   --accent-gradient-start: #6a6a6a;
   --accent-gradient-end: #4a4a4a;
 
-  /* Borders & Shadows */
   --border-color: #d4d4d4;
   --shadow-color: rgba(0, 0, 0, 0.08);
   --shadow-hover: rgba(0, 0, 0, 0.12);
@@ -50,12 +25,10 @@
   --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.12);
   --shadow-xl: 0 12px 24px rgba(0, 0, 0, 0.15);
 
-  /* Form inputs */
   --input-bg: #ffffff;
   --input-border: #d4d4d4;
   --input-focus: #5a5a5a;
 
-  /* Overlay alpha (black transparency for shadows, backdrops, dimming) */
   --overlay-lightest:  rgba(0, 0, 0, 0.05);
   --overlay-lighter:   rgba(0, 0, 0, 0.08);
   --overlay-light:     rgba(0, 0, 0, 0.1);
@@ -65,9 +38,6 @@
   --overlay-intense:   rgba(0, 0, 0, 0.7);
   --overlay-opaque:    rgba(0, 0, 0, 0.9);
 
-  /* Numeric overlay stops (CSS unify Phase 4a) — black-alpha values that recur
-     in page CSS at alphas the semantic ladder above doesn't cover. :root-only =
-     theme-invariant. Each == the literal exactly (value-preserving on adoption). */
   --overlay-06: rgba(0, 0, 0, 0.06);
   --overlay-12: rgba(0, 0, 0, 0.12);
   --overlay-15: rgba(0, 0, 0, 0.15);
@@ -75,22 +45,18 @@
   --overlay-60: rgba(0, 0, 0, 0.6);
   --overlay-80: rgba(0, 0, 0, 0.8);
 
-  /* Highlight alpha (white transparency for dark-mode surfaces, glass effects) */
   --highlight-subtle:  rgba(255, 255, 255, 0.05);
   --highlight-soft:    rgba(255, 255, 255, 0.1);
   --highlight-medium:  rgba(255, 255, 255, 0.2);
   --highlight-strong:  rgba(255, 255, 255, 0.3);
 
-  /* Numeric highlight stops (CSS unify Phase 4a) — white-alpha, :root-only. */
   --highlight-60: rgba(255, 255, 255, 0.6);
   --highlight-70: rgba(255, 255, 255, 0.7);
   --highlight-85: rgba(255, 255, 255, 0.85);
   --highlight-90: rgba(255, 255, 255, 0.9);
 
-  /* Theme-aware glass backdrop (used with backdrop-filter blur) — flips light/dark */
   --bg-glass:          rgba(255, 255, 255, 0.95);
 
-  /* Border Radius */
   --radius-xs: 0.125rem;
   --radius-sm: 0.25rem;
   --radius-md: 0.5rem;
@@ -99,53 +65,37 @@
   --radius-2xl: 1.5rem;
   --radius-full: 50%;
 
-  /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Spacing */
   --spacing-xs: 0.25rem;
   --spacing-sm: 0.5rem;
   --spacing-md: 1rem;
   --spacing-lg: 1.5rem;
   --spacing-xl: 2rem;
 
-  /* Status Colors */
   --danger-color: #e74c3c;
   --danger-hover: #c0392b;
   --success-color: #27ae60;
   --warning-color: #faa61a;
   --info-color: #3498db;
 
-  /* Accent Colors */
   --accent-blue: #0071eb;
   --accent-green: #43b581;
-  /* Paired *text* green (the --r / --r-text split rarity.css uses). --accent-green
-     is tuned as a fill and lands at 2.57:1 as body text on a light card — less
-     legible than the plain text it is meant to emphasise. This one inverts. */
   --accent-green-text: #15803d;
-  /* Its counterpart for downward/negative text. --danger-color (#e74c3c) is a
-     fill and reads 3.7:1 on a light card; this lands at 6.3:1. */
   --accent-red-text: #b91c1c;
-  /* Same split for blue. --accent-blue is tuned as a fill; as text on a tinted
-     chip it lands at 4.0:1 light / 3.8:1 dark. This one inverts like the green. */
   --accent-blue-text: #0060c9;
 
-  /* Extended accent palette (CSS unify Phase 4a) — additive, theme-stable,
-     hue-named, for reuse beyond --accent-blue/--accent-green. Define-only:
-     defining these changes nothing on screen; pages adopt opportunistically. */
   --accent-coral:       #ff6b6b;
   --accent-amber:       #f59e0b;
   --accent-purple:      #9b59b6;
-  /* Dark enough to carry #fff (4.58:1) — unlike --accent-coral (2.9:1), which
-     is a tint, not a fill for text. */
+  /* Dark enough to carry #fff (4.58:1), unlike --accent-coral (2.9:1). */
   --accent-pink:        #d6336c;
   --accent-teal:        #14b8a6;
   --accent-slate:       #2d3748;
   --accent-slate-light: #4a5568;
 
-  /* Rarity Colors */
   --rarity-ur:        #e91e8c;
   --rarity-ur-light:  #ffb3d9;
   --rarity-ur-bg:     linear-gradient(135deg, #fdeebb, #ffc8b2, #ffb7c5, #dcb5ff, #fdeebb);
@@ -159,18 +109,13 @@
   --rarity-n:         #b0bec5;
   --rarity-n-text:    #37474f;
 
-  /* Rarity FOREGROUND colours — readable as text/accent on a card surface.
-     The fills above are tuned as backgrounds (SSR/N are too pale for text), so
-     accent treatments (rarity.css `.rarity-text`/`.rarity-tint`, name links,
-     borders) read from these instead. Lazily resolved, so the var() ones track
-     dark mode automatically; defined once here for both themes. */
-  --rarity-ur-fg:     var(--rarity-ur);   /* pink — legible both modes */
-  --rarity-ssr-fg:    #e8a320;            /* amber — the yellow fill is too light as text */
+  /* Rarity as text or accent on a card surface: the fills above are too pale for text (SSR/N). */
+  --rarity-ur-fg:     var(--rarity-ur);
+  --rarity-ssr-fg:    #e8a320;
   --rarity-sr-fg:     var(--rarity-sr);
   --rarity-r-fg:      var(--rarity-r);
   --rarity-n-fg:      var(--text-muted);
 
-  /* Primary color alpha variants */
   --primary-alpha-10: rgba(0, 113, 235, 0.1);
   --primary-alpha-15: rgba(0, 113, 235, 0.15);
   --primary-alpha-20: rgba(0, 113, 235, 0.2);
@@ -179,111 +124,68 @@
   --primary-alpha-40: rgba(0, 113, 235, 0.4);
   --primary-alpha-50: rgba(0, 113, 235, 0.5);
 
-  /* Danger color alpha variants */
   --danger-alpha-10: rgba(231, 76, 60, 0.1);
   --danger-alpha-15: rgba(231, 76, 60, 0.15);
   --danger-alpha-25: rgba(231, 76, 60, 0.25);
   --danger-alpha-40: rgba(231, 76, 60, 0.4);
 
-  /* Success / info / points alpha variants (CSS unify Phase 4a). These hues are
-     fully theme-stable (identical light/dark/accent), so a single :root literal
-     ladder is value-preserving everywhere - unlike --primary-alpha-NN/--danger-alpha-NN
-     which flip by mode and are intentionally NOT mirrored here. */
+  /* One :root ladder is enough because these hues are the same in every theme; --primary-alpha-* and
+     --danger-alpha-* flip by mode. */
   --success-alpha-10: rgba(39, 174, 96, 0.1);
   --info-alpha-40:    rgba(52, 152, 219, 0.4);
 
-  /* Island semantic colors */
   --island-stamina:   #3498db;
   --island-points:    #9b59b6;
   --island-success:   #2ecc71;
 
-  /* Surface Colors (for popups, dropdowns, cards) */
   --surface-card: #ffffff;
   --surface-elevated: #f5f5f5;
   --surface-border: #e0e0e0;
   --text-on-surface: #4a4a4a;
 
-  /* ===== Z-index scale =====
-     Single source of truth for stacking order. Local within-component stacking
-     (small values like 1–20) may stay numeric; CROSS-component layers should use
-     these tokens so modals / toasts / tooltips never collide. Order, not exact
-     magnitude, is what matters — keep the gaps. */
   --z-base: 1;
   --z-dropdown: 100;
-  --z-sticky: 500;      /* sticky sub-headers beneath the navbar */
-  --z-drawer-backdrop: 997;  /* slide-in drawer scrim — below navbar */
-  --z-drawer: 998;           /* slide-in side panels — nav stays accessible above */
+  --z-sticky: 500;
+  --z-drawer-backdrop: 997;
+  --z-drawer: 998;
   --z-navbar: 1000;
-  --z-popover: 1100;         /* anchored panels above the navbar, below overlays */
-  --z-overlay: 1500;    /* page-dimming backdrops */
-  --z-modal: 2000;      /* dialog content/backdrop above the page */
-  --z-toast: 9000;      /* transient notifications above modals */
-  --z-max: 9999;        /* tooltips / never-occluded top layer */
+  --z-popover: 1100;
+  --z-overlay: 1500;
+  --z-modal: 2000;
+  --z-toast: 9000;
+  --z-max: 9999;
 }
 
-/* --- Focus ring — canonical input/control focus affordance (CSS unification Wave 1) ---
-   Used as `box-shadow: var(--focus-ring)` on any :focus / :focus-visible rule.
-   Declared on `body` (NOT :root) on purpose: the var() resolves at computed-value
-   time on the body element, so it picks up body.dark-mode's --primary-alpha-15
-   override automatically. Declaring it on :root (the <html> element) would freeze
-   the light value, since the dark overrides live on <body>. Built on
-   --primary-alpha-* so the ring is identical on default + accent pages (accent
-   does not redefine those tokens) and auto-adapts to dark mode. theme.css is
-   loaded site-wide via Layout → global.base.css, so the token resolves on every
-   page. The one hue exception is valentine's pink ring (uses its own
-   --val-accent-light token directly); loadingbg keeps its standalone indigo. */
 body {
   --focus-ring: 0 0 0 3px var(--primary-alpha-15);
 }
 
-/* --- Card hover — canonical lift + shadow affordance (CSS unification Wave 1) ---
-   Consumed as `transform: translateY(var(--card-lift)); box-shadow:
-   var(--card-hover-shadow)` by .card / .card-hover and the per-page card
-   selectors. Declared on `body` (NOT :root) on purpose: --card-hover-shadow
-   aliases --shadow-lg, which is overridden in body.dark-mode / body[data-theme]
-   — resolving on body picks up those overrides automatically; on :root it would
-   freeze the light value (same rationale as --focus-ring above). A page may
-   override --card-lift / --card-hover-shadow locally to keep a bespoke look. */
 body {
   --card-lift: -2px;
   --card-hover-shadow: var(--shadow-lg);
 
-  /* Elevated- + input-surface tokens for the DEFAULT theme. These were defined
-     ONLY under body[data-theme="accent"], so on default-theme pages the canonical
-     .btn-secondary / .btn-icon (background: var(--bg-elevated)) had no value and
-     fell back to transparent → near-invisible (e.g. equip-upgrade's 재료 목록
-     button in light mode). Aliased to the default theme's existing equivalents,
-     on `body` (NOT :root) so dark mode re-resolves them (same rationale as the
-     two aliases above); accent pages still override them directly so are
-     unaffected. */
   --bg-elevated: var(--card-bg);
   --bg-input: var(--input-bg);
 }
 
-/* --- Dark Mode --- */
 body.dark-mode {
-  /* Background */
   --bg-gradient-start: #1a1a1a;
   --bg-gradient-end: #0a0a0a;
 
-  /* Surface colors */
   --card-bg: #2a2a2a;
   --section-bg: #1f1f1f;
   --bg-secondary: #252525;
   --item-bg: #2a2a2a;
   --popover-bg: #2a2a2a;
 
-  /* Text */
   --text-primary: #e8e8e8;
   --text-secondary: #a8a8a8;
   --text-muted: #808080;
 
-  /* Accent */
   --primary-color: #c0c0c0;
   --accent-gradient-start: #5a5a5a;
   --accent-gradient-end: #3a3a3a;
 
-  /* Borders & Shadows */
   --border-color: #3a3a3a;
   --shadow-color: rgba(0, 0, 0, 0.4);
   --shadow-hover: rgba(0, 0, 0, 0.6);
@@ -292,29 +194,22 @@ body.dark-mode {
   --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.5);
   --shadow-xl: 0 12px 24px rgba(0, 0, 0, 0.6);
 
-  /* Form inputs */
   --input-bg: #1f1f1f;
   --input-border: #3a3a3a;
   --input-focus: #6a6a6a;
 
-  /* Status Colors (same in both modes) */
   --danger-color: #e74c3c;
   --danger-hover: #c0392b;
   --success-color: #27ae60;
   --warning-color: #faa61a;
   --info-color: #3498db;
 
-  /* Accent Colors */
   --accent-blue: #7289da;
   --accent-green: #43b581;
-  /* On dark cards the fill green is already the legible one (5.58:1). */
   --accent-green-text: #43b581;
-  /* The blurple fill (#7289da) is too dark as text on a dark card — lighten. */
   --accent-blue-text: #9aabe8;
-  /* #b91c1c is far too dark on a dark card (1.9:1) — lighten instead. */
   --accent-red-text: #f87171;
 
-  /* Rarity Colors (same in both modes — game-canonical) */
   --rarity-ur:        #e91e8c;
   --rarity-ur-light:  #ffb3d9;
   --rarity-ur-bg:     linear-gradient(135deg, #fdeebb, #ffc8b2, #ffb7c5, #dcb5ff, #fdeebb);
@@ -328,7 +223,6 @@ body.dark-mode {
   --rarity-n:         #b0bec5;
   --rarity-n-text:    #37474f;
 
-  /* Primary color alpha variants (use dark mode accent-blue base: #7289da) */
   --primary-alpha-10: rgba(114, 137, 218, 0.1);
   --primary-alpha-15: rgba(114, 137, 218, 0.15);
   --primary-alpha-20: rgba(114, 137, 218, 0.2);
@@ -337,40 +231,24 @@ body.dark-mode {
   --primary-alpha-40: rgba(114, 137, 218, 0.4);
   --primary-alpha-50: rgba(114, 137, 218, 0.5);
 
-  /* Danger color alpha variants (same base as light since --danger-color is shared) */
   --danger-alpha-10: rgba(231, 76, 60, 0.1);
   --danger-alpha-15: rgba(231, 76, 60, 0.18);
   --danger-alpha-25: rgba(231, 76, 60, 0.3);
   --danger-alpha-40: rgba(231, 76, 60, 0.45);
 
-  /* Island semantic colors (same in both modes) */
   --island-stamina:   #3498db;
   --island-points:    #9b59b6;
   --island-success:   #2ecc71;
 
-  /* Surface Colors (for popups, dropdowns, cards) */
   --surface-card: #2f3136;
   --surface-elevated: #3d4148;
   --surface-border: #4f545c;
   --text-on-surface: #b9bbbe;
 
-  /* Theme-aware glass backdrop (dark-mode flip) */
   --bg-glass:          rgba(0, 0, 0, 0.95);
 }
 
-/* ==========================================================================
-   ACCENT THEME VARIANT  —  opt in via <body data-theme="accent">
-   --------------------------------------------------------------------------
-   A blue (light) / Discord-blurple (dark) palette + roomier spacing, used by
-   the skin / simulator / map-viewer / valentine pages. Those pages pass
-   theme="accent" to Layout.astro (→ <body data-theme="accent">); every other
-   page inherits the monochrome defaults above. Defined HERE — not by
-   redefining :root in a per-section stylesheet — so theme.css stays the single
-   source of truth for every token. Add a new section theme by appending
-   another body[data-theme="…"] block.
-   ========================================================================== */
 body[data-theme="accent"] {
-  /* Primary Colors */
   --primary-color: #0071eb;
   --primary-hover: #0056b3;
   --primary-light: #4da3ff;
@@ -378,38 +256,31 @@ body[data-theme="accent"] {
   --accent-hover: #229954;
   --warning-color: #f39c12;
 
-  /* Background Colors */
   --bg-primary: #f5f5f5;
   --bg-secondary: #ffffff;
   --bg-tertiary: #fafafa;
   --bg-elevated: #ffffff;
   --bg-input: #ffffff;
 
-  /* Text Colors */
   --text-primary: #1a1a1a;
   --text-secondary: #4a4a4a;
   --text-muted: #666666;
   --text-dim: #999999;
   --text-link: #0071eb;
 
-  /* Border Colors */
   --border-color: #e0e0e0;
   --border-light: #d0d0d0;
 
-  /* Shadows */
   --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.05);
   --shadow-md: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
   --shadow-xl: 0 1rem 2rem rgba(0, 0, 0, 0.15);
 
-  /* Spacing (roomier than the default scale) */
   --spacing-xs: 0.5rem;
   --spacing-sm: 0.75rem;
 }
 
-/* Accent variant — dark mode (Discord-style palette) */
 body[data-theme="accent"].dark-mode {
-  /* Primary Colors */
   --primary-color: #7289da;
   --primary-hover: #5b6eae;
   --primary-light: #8ea1e1;
@@ -418,46 +289,36 @@ body[data-theme="accent"].dark-mode {
   --danger-color: #f04747;
   --danger-hover: #d84040;
 
-  /* Background Colors */
   --bg-primary: #36393f;
   --bg-secondary: #2f3136;
   --bg-tertiary: #202225;
   --bg-elevated: #3d4148;
   --bg-input: #40444b;
 
-  /* Text Colors */
   --text-primary: #ffffff;
   --text-secondary: #dcddde;
   --text-muted: #b9bbbe;
   --text-dim: #72767d;
   --text-link: #7289da;
 
-  /* Border Colors */
   --border-color: #4f545c;
   --border-light: #5c6067;
 
-  /* Shadows */
   --shadow-sm: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.2);
   --shadow-md: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 0.5rem 1rem rgba(0, 0, 0, 0.4);
   --shadow-xl: 0 1rem 2rem rgba(0, 0, 0, 0.5);
 
-  /* Spacing */
   --spacing-xs: 0.5rem;
   --spacing-sm: 0.75rem;
 }
 
-/* Accent variant — tighter spacing on small screens (mirrors skin.common's old responsive shrink) */
 @media (max-width: 480px) {
   body[data-theme="accent"] {
     --spacing-lg: 1rem;
     --spacing-xl: 1.5rem;
   }
 }
-
-/* ==========================================================================
-   SHARED KEYFRAME ANIMATIONS
-   ========================================================================== */
 
 @keyframes shake {
   10%,

@@ -1,18 +1,6 @@
-/* =============================================================================
-   fleet-sim.damage.css — the result drawer, its content, and the per-weapon table
-   inside a card's 상세.
-
-   One aside, three layouts:
-     ≥1280px   docked beside the cards: 348px open, 84px strip closed
-     769-1279  84px strip in the page; open, the panel slides over the cards
-     ≤768px    strip = fixed bottom bar; the panel slides up as a sheet
-   fleet-sim.main.js mirrors the 1280 / 768 breakpoints (DOCKED, PHONE).
-============================================================================= */
-
 .fs-drawer {
   --drawer-w: 21.75rem;
   --strip-w: 5.25rem;
-  /* page column gap under the sticky navbar */
   --drawer-y: calc(var(--navbar-height, 64px) + var(--spacing-sm));
   position: sticky;
   top: var(--drawer-y);
@@ -23,8 +11,6 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
 }
-
-/* ===== CLOSED STRIP ===== */
 
 .fs-strip {
   display: flex;
@@ -143,8 +129,6 @@
   color: var(--text-muted);
 }
 
-/* ===== PANEL ===== */
-
 .fs-panel {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -214,8 +198,6 @@
     transition: transform 0.26s ease, visibility 0s 0.26s;
   }
 
-  /* Sticky makes the aside its own stacking context, so the panel can only rise
-     above the backdrop if the aside does. */
   .fs-drawer.is-open {
     z-index: var(--z-drawer);
   }
@@ -365,8 +347,6 @@
   }
 }
 
-/* ===== PANEL CONTENT ===== */
-
 #damage-results {
   transition: opacity var(--transition-fast);
 }
@@ -432,9 +412,7 @@
   gap: 0.25rem;
 }
 
-/* The boss's own 받는 피해 skill, already folded into every number below.
-   Green = we hit harder, red = the boss resists — accent *-text variants, since
-   the plain accent tokens are fills and drop under 3:1 as text on a light card. */
+/* Green = we hit harder, red = the boss resists. */
 .dmg-target-injure {
   padding: 0.1rem 0.4rem;
   border-radius: var(--radius-sm);
@@ -572,14 +550,12 @@
   color: var(--text-muted);
 }
 
-/* --warning-color is a FILL and measures 2.19:1 as text on --card-bg; amber cannot
-   reach the 4.5:1 floor on white at any tuning, so this uses the paired red. */
+/* Amber cannot reach the 4.5:1 floor on white at any tuning, so this uses the paired red instead of
+   --warning-color. */
 .dmg-missing-note {
   font-size: 0.78rem;
   color: var(--accent-red-text);
 }
-
-/* ===== STACKED DPS BAR ===== */
 
 .dps-bar {
   display: flex;
@@ -607,8 +583,6 @@
   margin-right: 0.25rem;
   border-radius: var(--radius-xs);
 }
-
-/* ===== COLLAPSIBLE ROWS ===== */
 
 .fs-rows details {
   border-top: 1px solid var(--surface-border);
@@ -705,7 +679,6 @@
   border-color: var(--accent-blue);
 }
 
-/* Half-hidden native spinners read as broken rather than as suppressed. */
 .dmg-edit-input::-webkit-inner-spin-button,
 .dmg-edit-input::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -718,8 +691,6 @@
   font-size: 0.78rem;
   color: var(--text-secondary);
 }
-
-/* ===== PER-WEAPON TABLE (a card's 상세) ===== */
 
 .dmg-weapon-table {
   width: 100%;
@@ -760,20 +731,16 @@
   border-bottom: none;
 }
 
-/* A skill row reports a cadence in place of a reload time. --accent-blue is a FILL
-   token and fails AA as text on --card-bg in dark mode; -text is its paired variant. */
 .dmg-weapon-table .dmg-row-barrage td:first-child {
   color: var(--accent-blue-text);
 }
 
-/* Volley composition (함재기·포좌 수 × 1기당 발수): reference detail already in 일격. */
 .dmg-weapon-table .dmg-volley {
   color: var(--text-muted);
   font-size: 0.9em;
   white-space: nowrap;
 }
 
-/* A 주력함대 부포 cannot reach the boss, so it is shown but held out of the total. */
 .dmg-weapon-table .dmg-row-excluded td {
   color: var(--text-muted);
 }
@@ -785,8 +752,6 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
-
-/* ===== BOSS PICKER ITEMS ===== */
 
 .boss-picker-item {
   flex-direction: column;

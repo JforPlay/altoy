@@ -1,8 +1,3 @@
-/* =============================================================================
-   fleet-sim.stats.css — a card's 상세 (toggle + stat grid) and the drawer's
-   함대 기술 / 패시브 스킬 lists.
-============================================================================= */
-
 .stats-toggle {
   --btn-pad-x: 0.3rem;
   gap: 0.1rem;
@@ -18,7 +13,6 @@
 
 .ship-stats-collapsible {
   display: grid;
-  /* minmax(0, …): a long weapon name must wrap, not widen the card. */
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr;
   transition: grid-template-rows 0.2s ease;
@@ -34,8 +28,6 @@
 .ship-stats-collapsible-inner {
   overflow: hidden;
 }
-
-/* ===== STATS GRID ===== */
 
 .ship-stats-grid {
   display: grid;
@@ -70,7 +62,6 @@
   color: var(--text-dim);
 }
 
-/* Highest stat marker */
 .stat-value.stat-best {
   color: var(--primary-color);
 }
@@ -80,8 +71,6 @@
   margin-left: 2px;
   color: var(--warning-color);
 }
-
-/* ===== STAT BREAKDOWN ===== */
 
 .stat-breakdown {
   width: 100%;
@@ -99,22 +88,18 @@
   content: '';
 }
 
-/* Base value — no prefix */
 .bd-base {
   color: var(--text-muted);
 }
 
-/* Equipment bonus — teal accent */
 .bd-equip {
   color: var(--accent-green-text);
 }
 
-/* Fleet tech bonus — blue accent */
 .bd-tech {
   color: var(--accent-blue-text);
 }
 
-/* Passive skill buff — warm */
 .bd-buff {
   color: var(--warning-color);
 }
@@ -123,8 +108,6 @@
 .bd-buff small {
   opacity: 0.8;
 }
-
-/* ===== DRAWER LISTS ===== */
 
 .tech-bonus-list,
 .passive-skill-list {
@@ -152,10 +135,6 @@
   margin-left: auto;
 }
 
-/* --accent-blue is a FILL token (theme.css:132) and measures 4.47:1 as text on
-   --card-bg in dark mode, under the 4.5:1 AA floor. The paired --accent-blue-text
-   variant inverts per theme and clears 5:1 in both. Size matches the sibling
-   .page-status-msg, which inherits 0.85rem from .page-status--compact. */
 .fs-rows .page-status-action {
   font-size: 0.85rem;
   color: var(--accent-blue-text);

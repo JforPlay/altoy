@@ -1,4 +1,3 @@
-// tests/story/story-settings.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeSettings, settingsToCssVars, DEFAULT_SETTINGS, AUTO_DELAY_MS } from '../../public/js/story-viewer/story.settings.js';

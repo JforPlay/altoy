@@ -1,13 +1,4 @@
-/**
- * drive-sync.ui.js
- * Popover panel, conflict modal, and cooldown timer for Drive sync.
- * The lightweight nav trigger is rendered globally and imports this module on
- * first activation.
- *
- * The popover is appended to <body> (not the navbar) so the navbar's
- * backdrop-filter can't bleed through the popover's background. Position is
- * computed on open via getBoundingClientRect().
- */
+/** The popover is a child of <body>, not the navbar, whose backdrop-filter would bleed through its background. */
 
 import { openModal, closeModal, setupModal, showToast, getStorageItem, escapeHtml } from '../utils.js';
 import { STORAGE_KEYS, COOLDOWN_MS } from './drive-sync.config.js';
@@ -15,8 +6,6 @@ import { hasToken, unlink } from './drive-sync.auth.js';
 import { runSync, resolveConflict, exportPayload, importPayload, hasLocalData, SYNC_OUTCOMES } from './drive-sync.engine.js';
 import { summarize } from './drive-sync.summary.js';
 
-// Cooldown persists across page navigations via sessionStorage so the
-// 60s guard actually works across a multi-page site.
 const SESSION_COOLDOWN_KEY = 'altoy:sync:cooldownUntil';
 
 function loadCooldownFromSession() {
@@ -34,10 +23,8 @@ let currentConflict = null;
 let syncUiMounted = false;
 
 /**
- * "Signed in" means either we have a live token OR the user has signed in
- * before on this device (flag in localStorage). We show the signed-in UI
- * optimistically because actual token acquisition must happen on a user
- * gesture (click) — not on page load, where browsers block popups.
+ * Shows the signed-in UI without a live token on purpose: browsers block popups on page load, so the token
+ * can only be requested on a click.
  */
 function isSignedIn() {
     return hasToken() || localStorage.getItem(STORAGE_KEYS.everSignedIn) === '1';
@@ -129,9 +116,6 @@ function startCooldownInterval() {
             setIconState('idle');
             if (popoverOpen) renderPopoverBody();
         } else {
-            // Fast path: while the popover is closed, just tick the icon
-            // countdown. Skip re-rendering the popover's inner HTML (and the
-            // four event listeners it binds) every second.
             setIconState('cooldown');
             if (popoverOpen) renderPopoverBody();
         }
@@ -297,8 +281,6 @@ function positionPopover() {
     if (!popover || !icon) return;
     const rect = icon.getBoundingClientRect();
     popover.style.top = `${rect.bottom + 8}px`;
-    // Align popover's left edge with the icon's left edge, but clamp so it
-    // doesn't overflow the right side of the viewport.
     const viewportPadding = 8;
     const maxLeft = Math.max(
         viewportPadding,
@@ -341,11 +323,6 @@ function onDocumentClick(e) {
     closePopover();
 }
 
-/**
- * Mount the popover + conflict modal onto the global sync trigger.
- * Idempotent so a retried launcher or repeated caller cannot duplicate DOM or
- * document/window listeners.
- */
 export function mountSyncUI({ openOnMount = false } = {}) {
     const icon = document.getElementById('sync-nav-icon');
     if (!icon) return false;
@@ -374,13 +351,10 @@ export function mountSyncUI({ openOnMount = false } = {}) {
         setupModal('sync-conflict-modal', { closeOnEscape: true, closeOnBackdrop: true, restoreFocus: true });
         icon.addEventListener('click', togglePopover);
         document.addEventListener('click', onDocumentClick);
-        // Close popover on scroll/resize — the fixed position would otherwise
-        // disconnect from the icon.
         window.addEventListener('scroll', closePopover, { passive: true });
         window.addEventListener('resize', closePopover);
         syncUiMounted = true;
 
-        // Resume cooldown from a prior page if still active.
         if (cooldownUntil > Date.now()) {
             startCooldownInterval();
             setIconState('cooldown');

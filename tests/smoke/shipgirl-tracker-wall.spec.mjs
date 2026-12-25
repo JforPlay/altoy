@@ -1,8 +1,3 @@
-/**
- * 요약 guard for /shipgirl/shipgirl-tracker/: the step gestures write the same records
- * the other views show, the 지표 switch re-reads the same tiles, and the order only
- * changes on entry, on a 지표 change or on 재정렬, never while sweeping.
- */
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
 

@@ -1,7 +1,3 @@
-/* =====================================================
-   HERO CAROUSEL
-   ===================================================== */
-
 .hero-carousel {
   position: relative;
   width: 100%;
@@ -88,9 +84,6 @@
   opacity: 1;
 }
 
-/* Brand-gradient slide badge: adopts the canonical .badge rectangular base
-   (markup: `badge slide-badge`); keeps only its brand gradient fill + slide
-   spacing/shadow here (color-only exception, no shape re-declared). */
 .slide-badge {
   background: linear-gradient(135deg, var(--primary), var(--accent));
   color: #fff;
@@ -153,10 +146,7 @@
   transform: translateX(4px);
 }
 
-/* Carousel Navigation — adopts .btn .btn-icon base; keeps its circular glass
-   photo-overlay look + absolute positioning as the real functional difference.
-   Parent-scoped so the glass bg/border/round shape reliably win over .btn-icon
-   regardless of CSS bundle order. */
+/* Parent-scoped so the glass look beats .btn-icon in any bundle order. */
 .hero-carousel .carousel-nav {
   position: absolute;
   top: 50%;
@@ -192,7 +182,6 @@
   pointer-events: none;
 }
 
-/* Carousel Indicators */
 .carousel-indicators {
   position: absolute;
   bottom: 1.5rem;
@@ -203,8 +192,6 @@
   z-index: 50;
 }
 
-/* Shared dot base — round, slide-tracker shape; per-carousel size via --dot-size;
-   active pill width stays local (.indicator.active / .event-indicator.active). */
 .pagination-dot {
   width: var(--dot-size, 10px);
   height: var(--dot-size, 10px);
@@ -220,7 +207,6 @@
 
 .pagination-dot:hover { background: var(--highlight-70); }
 
-/* Hero indicators — 10px default dot; active pill expands to 32px with accent border. */
 .indicator {
   border: 2px solid transparent;
 }
@@ -230,10 +216,6 @@
   border-radius: 5px;
   border-color: var(--highlight-strong);
 }
-
-/* =====================================================
-   EVENT CAROUSEL
-   ===================================================== */
 
 .event-carousel-container {
   margin-bottom: 2.5rem;
@@ -320,9 +302,6 @@
   transform: translateY(0);
 }
 
-/* Brand event-type label: adopts the canonical .badge rectangular base
-   (markup: `badge event-banner-type`); keeps only its brand fill + spacing
-   here (color-only exception, no shape re-declared). */
 .event-banner-type {
   background: var(--primary);
   color: #fff;
@@ -334,9 +313,6 @@
   opacity: 0.9;
 }
 
-/* Event Carousel Navigation — adopts .btn .btn-icon base; keeps its circular
-   glass photo-overlay look + absolute positioning as the real difference.
-   Parent-scoped so the glass styling reliably wins over .btn-icon. */
 .event-carousel .event-carousel-nav {
   position: absolute;
   top: 50%;
@@ -371,7 +347,6 @@
   font-size: 1.2em;
 }
 
-/* Event Carousel Indicators */
 .event-carousel-indicators {
   position: absolute;
   bottom: 1rem;
@@ -382,7 +357,6 @@
   z-index: 50;
 }
 
-/* Event indicators — 8px dot (smaller than hero); active pill expands to 24px. */
 .event-indicator {
   --dot-size: 8px;
 }

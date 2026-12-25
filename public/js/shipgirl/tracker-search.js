@@ -1,20 +1,8 @@
-/**
- * tracker-search.js
- * The 육성트래커 name field: several names at once, each held as a removable chip.
- * Picking a suggestion or entering a full name pins that 함순이; partial text matches
- * every name containing it (parseTerm). A pasted list becomes chips in one go.
- */
 import { escapeHtml, debounce } from '../utils.js';
 import { NAME_SEPARATOR, nameKey, parseTerm, parseTerms, termHits } from './tracker-model.js';
 
 const MAX_SUGGESTIONS = 8;
 
-/**
- * @param {object} ctx
- * @param {object[]} ctx.roster
- * @param {() => void} ctx.onChange - the terms changed; read them with `terms()`
- * @returns {{ terms: () => object[], clear: () => void }}
- */
 export function setupNameSearch({ roster, onChange }) {
     const box = document.getElementById('search-box');
     const chips = document.getElementById('search-terms');

@@ -1,11 +1,3 @@
-/**
- * story-search.spec.mjs
- * 함순이별 스토리 찾기 — end-to-end: search a character, pick a result, and
- * confirm the deep links actually open that memory in the target viewer.
- *
- * The generated index is a data:split artifact, so this exercises the real
- * built data rather than a fixture (the node tests cover the builder itself).
- */
 import { test, expect } from '@playwright/test';
 
 const PAGE = 'story-viewer/story-search/';
@@ -13,7 +5,6 @@ const PAGE = 'story-viewer/story-search/';
 test('default list, search, and selection render memories', async ({ page }) => {
     await page.goto(PAGE);
 
-    // Before any query the most-featured characters seed the list.
     const ships = page.locator('.story-search-ship');
     await expect(ships.first()).toBeVisible();
     const defaultCount = await ships.count();
@@ -22,11 +13,9 @@ test('default list, search, and selection render memories', async ({ page }) => 
     await page.fill('#ship-search', '엔터프라이즈');
     await expect(ships.first()).toContainText('엔터프라이즈');
 
-    // The top hit is auto-selected, so memories appear without a second click.
     await expect(page.locator('.story-search-results-title')).toContainText('엔터프라이즈');
     await expect(page.locator('.story-search-memory').first()).toBeVisible();
 
-    // Grouped by source, and the counts add up to the character's badge.
     const groups = page.locator('.story-search-group');
     expect(await groups.count()).toBeGreaterThan(0);
     const total = Number((await page.locator('.story-search-results-count').textContent()).replace(/\D/g, ''));
@@ -62,8 +51,7 @@ test('each source group deep-links into a viewer that opens the memory', async (
         const title = await group.locator('.story-search-memory-title').first().textContent();
 
         await page.goto(href);
-        // The viewer lands directly in the story pane with that memory loaded.
-        // Its heading may prefix the event name, so match on containment.
+        // The heading may prefix the event name, so match on containment.
         await expect(page.locator('#story-viewer-view'), `${label} → ${href}`).toBeVisible();
         await expect(page.locator('#story-title')).toContainText(title.trim());
         await page.goBack();

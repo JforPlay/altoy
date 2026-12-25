@@ -1,20 +1,3 @@
-/**
- * fleet-sim.tech-ui.js — the 함종 기술 override modal.
- *
- * The grid is derived, not authored: one section per hull type that
- * ship_group_data actually grants a bonus to, one row per stat that type can
- * receive. Adding a hull type or a new tech stat upstream therefore needs no
- * change here.
- *
- * Every cell shows the tracker-derived value as its placeholder and the roster
- * ceiling as its max, so a visitor who never opened the tracker can still read
- * off what "full" would be. A cell only becomes an override once it is typed
- * into — that is what keeps a tracker user from having to re-enter eighty cells
- * to correct one (see fleet-sim.tech.js).
- *
- * DOM only; all arithmetic lives in fleet-sim.tech.js.
- */
-
 import { openModal, setupModal, escapeHtml } from '../utils.js';
 import { TECH_STATS } from './fleet-sim.tech.js';
 
@@ -25,10 +8,8 @@ let onChange = () => {};
 let deps = {};
 
 /**
- * @param {object} stateRef shared fleet-sim state (reads shipTypeData, techOverride)
- * @param {{caps:Function, derived:Function, onChange:Function}} options
- *   caps()/derived() return { shipType: { stat: value } }; onChange() persists +
- *   re-renders after the override object was mutated in place.
+ * caps() and derived() return { shipType: { stat: value } }.
+ * onChange() persists and re-renders after the override object was mutated in place.
  */
 export function setupTechUI(stateRef, options = {}) {
     state = stateRef;
@@ -60,7 +41,6 @@ export function openTechModal() {
     openModal(MODAL_ID);
 }
 
-/** Commit one edited cell into state.techOverride (blank ⇒ back to derived). */
 function _writeCell(input) {
     const type = input.dataset.techType;
     const stat = input.dataset.techStat;
@@ -73,8 +53,8 @@ function _writeCell(input) {
             if (!Object.keys(state.techOverride[type]).length) delete state.techOverride[type];
         }
     } else {
-        // Clamp here as well as in parseTechOverride: a number input still accepts
-        // out-of-range text typed by hand, and the visitor should see it snap.
+        // A number input still accepts out-of-range text typed by hand, so clamp here as well as in
+        // parseTechOverride.
         const value = Math.max(0, Math.min(max, Math.round(Number(raw) || 0)));
         if (String(value) !== raw) input.value = String(value);
         (state.techOverride[type] || (state.techOverride[type] = {}))[stat] = value;

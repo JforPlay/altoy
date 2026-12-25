@@ -1,14 +1,7 @@
-/* =============================================================================
-   global.utilities.css
-   Part of the global style split (formerly global.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* --- Utility Classes --- */
 .hidden {
   display: none !important;
 }
 
-/* Read by screen readers, invisible on screen — labels and live-region status lines. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -20,11 +13,8 @@
   border: 0;
 }
 
-/* Polished scrollbar for any scrollable region — apply this class instead of
-   leaving the native scrollbar or hand-rolling ::-webkit-scrollbar per page.
-   The standard properties cover Firefox and Chromium; the ::-webkit-* rules
-   below only take effect in Safari (Chromium ignores them once
-   scrollbar-width/scrollbar-color are set). */
+/* Chromium ignores ::-webkit-scrollbar once scrollbar-width / scrollbar-color are set, so the rules below
+   only take effect in Safari. */
 .scroll-styled {
   scrollbar-width: thin;
   scrollbar-color: var(--border-color) transparent;

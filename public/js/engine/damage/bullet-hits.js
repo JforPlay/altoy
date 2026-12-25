@@ -1,19 +1,7 @@
-// public/js/engine/damage/bullet-hits.js
 /**
- * How many times one bullet damages one boss. Pure; bullet/barrage rows come in as lookups.
- * Paths are checked against the audited weapon-sim engine by dev/barrage-audit/fleet.mjs.
- *
- * Mirrors the KR battle Lua. Skill barrages are flown frame by frame (battlebulletunit.lua,
- * battleshrapnelbulletfactory.lua): how many shells pass through the boss depends on their
- * offsets, angles and turns, and for a splitting shell on where it splits.
- *
- * Checked against in-game footage: 플랑드르's two 20-shell rings land about 7 each (the
- * target loses 1,721 then 1,714 HP at about 246 a hit), 프리드리히 데어 그로세 3-4 of 16.
- *
- * NOT in the game data, so assumed here: the boss stands still, level with the shooter,
- * at one of TRACE_DISTANCES, with the hitbox 15 of 24 META bosses share, and every shell
- * has the range to reach it. Screen edges and mid-flight turns by `trans_ID` / `circle`
- * (no live skill barrage has one) are not modelled.
+ * Mirrors battlebulletunit.lua and battleshrapnelbulletfactory.lua. NOT in the game data, so assumed: the
+ * boss stands still, level with the shooter, at one of TRACE_DISTANCES, with the hitbox 15 of 24 META bosses
+ * share. Screen edges and mid-flight turns by `trans_ID` / `circle` are not modelled.
  */
 import { emitterShots } from './salvo-timing.js';
 
@@ -28,10 +16,9 @@ const TRACKER_ANGLE = Math.cos(10 * RAD);
 const BOSS = { x: 5.5 / 2, z: 10 / 2 };
 
 /**
- * Shooter to boss, by row. The back row is parked at x -105 (battleconfig.lua
- * MAIN_UNIT_POS) and 2,166 of the 2,403 stage bosses stand at x -15 to 0; the vanguard
- * moves, so it gets close to middle range. Steps of 5, because crossing volleys connect
- * only near one range.
+ * Shooter to boss, by row. battleconfig.lua MAIN_UNIT_POS parks the back row at x -105 and most stage bosses
+ * stand at x -15 to 0; the vanguard closes to middle range. Steps of 5, because crossing volleys connect only
+ * near one range.
  */
 export const TRACE_DISTANCES = { vanguard: [25, 30, 35, 40, 45, 50, 55, 60], main: [90, 95, 100, 105] };
 /** Least share of a barrage counted: boss and ship both move, so some strays connect. */
@@ -40,13 +27,9 @@ export const MIN_HIT_SHARE = 0.1;
 const LOCAL_RANGE = 12;
 
 /**
- * Hits ONE plain bullet lands. A bullet damages a target once however far it pierces
- * (battledataproxylogic.lua HandleBulletHit returns on IsCollided), except:
- *   - EFFECT only spawns a buff area, some decoys carry an all-zero damage_type, and
- *     anti-air shells / depth charges never collide with a surface ship → 0;
- *   - the vortex ticks for `hit_type.time`. CanDealDamage compares with a strict `<` on
- *     the 30 fps battle clock, so every wait runs one frame past its nominal length.
- *     Its closing `exploDMG` (a flat 15 on every live one) is not counted.
+ * A bullet damages a target once however far it pierces (battledataproxylogic.lua HandleBulletHit returns on
+ * IsCollided). The vortex ticks for `hit_type.time`: CanDealDamage compares with a strict `<` on the 30 fps
+ * clock, so every wait runs one frame long. Its closing `exploDMG` (a flat 15) is not counted.
  */
 export function hitsPerBullet(bullet) {
   if ([T.EFFECT, T.ANTI_AIR, T.ANTI_SEA].includes(bullet.type)) return 0;
@@ -59,7 +42,7 @@ export function hitsPerBullet(bullet) {
   return Math.max(0, Math.floor((time * FPS + 1e-6 - wait(alert)) / wait(interval)) + 1);
 }
 
-/** Every shell of one barrage. Random spread runs in even golden-ratio steps, so it is repeatable. */
+/** Random spread runs in even golden-ratio steps, so it is repeatable. */
 function shots(barrage, shotgun = false) {
   let n = 0;
   return barrage
@@ -71,15 +54,14 @@ const list = (v) => Object.keys(v || {}).filter((k) => Number.isInteger(+k)).map
 const aimAt = (x, z, distance) => Math.atan2(-z, distance - x) / RAD;
 
 /**
- * Fly one bullet until it hits (`stop`) or passes its range. `reach` stretches the range
- * to the boss: ships close in, so falling short is not counted as a miss. A shell that
- * splits keeps its own, because that is where it splits. `spread` is the part of `angle`
- * that comes from the barrage.
+ * `reach` stretches the range to the boss: ships close in, so falling short is not a miss. A shell that
+ * splits keeps its own, because that is where it splits. `spread` is the part of `angle` that comes from the
+ * barrage.
  */
 function fly(bullet, x0, z0, angle, distance, { spread = 0, stop = true, reach = true } = {}) {
   const speed = (bullet.velocity || 0) * SPEED;
   const [w = 2, , d = 2] = bullet.cld_box || [];
-  const [ox = 0, , oz = 0] = bullet.cld_offset || [];   // 100/100 on a shell that must not touch anything
+  const [ox = 0, , oz = 0] = bullet.cld_offset || [];
   const range = reach && bullet.range > LOCAL_RANGE ? Math.max(bullet.range, distance + 10) : bullet.range || 0;
   const acc = list(bullet.acceleration);
   const tracker = acc.length ? null : bullet.acceleration?.tracker;
@@ -100,8 +82,8 @@ function fly(bullet, x0, z0, angle, distance, { spread = 0, stop = true, reach =
     if (a) {
       const u = a.u * sign;
       const v = a.v * (a.flip ? flip : 1);
-      // Braking past zero turns the bullet round and makes every later `u` push the new
-      // way (reverseAcceleration): the boomerang volleys of 히어로, 프린츠 하인리히 …
+      // reverseAcceleration: braking past zero turns the bullet round and makes every later `u` push the new
+      // way.
       if (u < 0 && Math.hypot(vx, vz) + u < 0) sign = -sign;
       vx += nx * u - nz * v;
       vz += nz * u + nx * v;
@@ -132,7 +114,6 @@ function fly(bullet, x0, z0, angle, distance, { spread = 0, stop = true, reach =
   return { hit, path, angle: Math.atan2(vz, vx) / RAD };
 }
 
-/** Bullets one split shell lands at one distance, reported through add(bullet, landed). */
 function burst(shell, x, z, angle, spread, distance, deps, add, depth = 0) {
   const { shrapnel, fragile, hitSplitOnly, directHit, gravity } = shell.extra_param;
   const pierces = shell.pierce_count > 0;
@@ -168,10 +149,8 @@ function burst(shell, x, z, angle, spread, distance, deps, add, depth = 0) {
         if (splits || child.initialSplit) burst(bullet, cx, cz, base + shot.angle, shot.angle, distance, deps, add, depth + 1);
         continue;
       }
-      // Two cases cannot be traced, so only MIN_HIT_SHARE counts them: a child BOMB
-      // falls on a fixed map spot (spawned with a zero explode position), and a LOBBED
-      // shell (삼식탄, 키리시마) scatters pellets whose drop depends on launch heights
-      // the data does not hold.
+      // Only MIN_HIT_SHARE counts these: a child BOMB falls on a fixed map spot (spawned with a zero explode
+      // position), and a LOBBED shell (삼식탄, 키리시마) scatters pellets by launch heights the data does not hold.
       const lands = (splits || child.initialSplit) && bullet.type !== T.BOMB && !gravity
         && fly(bullet, cx, cz, base + shot.angle, distance, { spread: shot.angle }).hit;
       add(bullet, lands ? 1 : 0, 1);
@@ -179,26 +158,23 @@ function burst(shell, x, z, angle, spread, distance, deps, add, depth = 0) {
   }
 }
 
-const cache = new WeakMap();   // bullet row -> { "barrage|aim|row": hits }
+const cache = new WeakMap();
 
 function memo(bullet, key, make) {
   if (!cache.has(bullet)) cache.set(bullet, {});
   return (cache.get(bullet)[key] ??= make());
 }
 
-/** How many shells of one plain volley pass through the boss at one distance. */
 export function traceVolley(bullet, barrage, aimed, distance) {
   return shots(barrage).filter((s) =>
     fly(bullet, s.x, s.y, s.angle + (aimed ? aimAt(s.x, s.y, distance) : 0), distance, { spread: s.angle }).hit).length;
 }
 
-/** Lobbed shells and bombs land on their target spot, and direct or homing types cannot stray. */
 const strays = (bullet) => (bullet.type === T.CANNON || bullet.type === T.TORPEDO) && !bullet.extra_param?.gravity;
 
 /**
- * Share of one plain skill barrage that passes through the boss, averaged over the row's
- * TRACE_DISTANCES. `aimed` is the cast's target (graph `aim`): each shell points at the boss
- * from its own launch spot; otherwise it flies straight ahead.
+ * `aimed` (graph `aim`): each shell points at the boss from its own launch spot; otherwise it flies straight
+ * ahead.
  */
 export function barrageHitShare(bullet, barrageId, aimed, deps) {
   if (!strays(bullet)) return 1;
@@ -213,7 +189,6 @@ export function barrageHitShare(bullet, barrageId, aimed, deps) {
   });
 }
 
-/** What one barrage of a splitting shell lands, as [{ bullet, hits }]; see barrageHitShare. */
 export function splitShellHits(shell, barrageId, aimed, deps) {
   const row = deps.row || 'vanguard';
   return memo(shell, `${barrageId}|${aimed}|${row}`, () => _splitShellHits(shell, barrageId, aimed, deps, TRACE_DISTANCES[row]));

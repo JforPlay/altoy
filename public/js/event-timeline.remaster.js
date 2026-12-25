@@ -1,15 +1,3 @@
-/**
- * event-timeline.remaster.js
- * 선택 복각 view of the event timeline: one card per 선택형 경량화 복각 banner
- * (data/event-timeline/remaster_banners.json, WSL remaster_banner_process.py),
- * joined with ship_group_data (icons, gid links), equip_hearing 별명 and the
- * hand-kept notes (data/remaster_banner_notes.json).
- *
- * Lazily imported by event-timeline.js on first entry into the view; all page
- * state and shared card helpers arrive through `ctx`. DOM-free logic lives in
- * event-timeline.remaster.model.js.
- */
-
 import { createImgElement, dataForToyUrl, hideElement, resolveUrl, toggleElement } from './utils.js';
 import {
     bannerMatches,
@@ -35,7 +23,7 @@ function el(tag, className, text) {
     return node;
 }
 
-/** Memo lines as one text block (so a line clamp can cut across them), each led by a dot. */
+/** One text block, so a line clamp can cut across the lines. */
 function memoBlock(lines, className) {
     if (!lines?.length) return null;
     const block = el('div', className);
@@ -46,8 +34,6 @@ function memoBlock(lines, className) {
     return block;
 }
 
-// One observer per render: it re-checks, on every size change, whether each
-// clamped memo is actually cut off, and shows its 더보기 only then.
 let clampObserver = null;
 
 function syncMore(memo) {
@@ -55,7 +41,6 @@ function syncMore(memo) {
     toggleElement(more, memo.classList.contains('is-open') || memo.scrollHeight > memo.clientHeight + 1);
 }
 
-/** A memo clamped to a few lines (CSS) with a 더보기 / 접기 toggle, or null. */
 function clampedMemo(lines, memoClass, wrapClass) {
     const memo = memoBlock(lines, `${memoClass} remaster-clamp`);
     if (!memo) return null;
@@ -101,7 +86,6 @@ function row(iconNode, headNodes, source, noteLines) {
     if (source) body.appendChild(el('div', 'remaster-source', source));
     item.appendChild(body);
 
-    // Second grid row (CSS): the 한줄평 tag under the icon, the memo beside it, on one baseline.
     const memo = clampedMemo(noteLines, 'remaster-item-notes', 'remaster-item-memo');
     if (memo) item.append(el('span', 'remaster-note-tag', '한줄평'), memo);
     return item;
@@ -196,12 +180,6 @@ function bannerCard(banner, ctx) {
     return card;
 }
 
-/**
- * Render the view into ctx.container.
- * ctx = { container, countEl, data, notesByBanner, aliases, events, query, now,
- *         findShipgirlByGid, createShipgirlIconLink, createBadge, renderState }
- * `query` arrives normalizeRomanNumerals(...).toLowerCase()-ed.
- */
 export function renderRemasterView(ctx) {
     const { container, countEl, data, notesByBanner, aliases, query, now } = ctx;
     clampObserver?.disconnect();

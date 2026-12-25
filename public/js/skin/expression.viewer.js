@@ -1,16 +1,3 @@
-/**
- * expression.viewer.js
- * Page controller for the standalone expression illustration viewer.
- * Shows base + face composites for characters whose expressions are not shown
- * in the skin detail page; includes a lightbox of the same composite.
- * Part of the skin module group.
- *
- * The base painting has a transparent face hole, so the preview is ONE <canvas>
- * composited by skin.expression.js composeOverlay (the skin detail viewer's
- * seam-free path) and the lightbox snapshots it — never the bare painting, and
- * never a CSS-stacked base <img> + face <img>: the browser resamples those two
- * layers independently, so the hole edge showed as a thin dark frame.
- */
 import {
     debounce,
     fetchJSON,
@@ -54,17 +41,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         lightboxCaption: document.querySelector('.lightbox-caption')
     };
 
-    // Bumped on every lightbox open and close; a stale async snapshot checks it
-    // before painting, so a reopen/close can't be overwritten by an earlier one.
     let lightboxToken = 0;
-    let lightboxUrl = null; // composite blob URL, revoked on close
+    let lightboxUrl = null;
 
     await init();
 
-    /**
-     * Bootstrap: load data, build search index, render list, wire event listeners,
-     * then apply any URL params for deep-link restoration.
-     */
     async function init() {
         try {
             state.data = await fetchJSON('data/skin/expression_viewer_data.json');
@@ -134,11 +115,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.addEventListener('popstate', applyURLParams);
     }
 
-    /**
-     * Save the current lightbox image. The displayed src is the canvas composite
-     * blob URL — mobile long-press doesn't reliably surface the save menu for
-     * those, so this button is the canonical save path.
-     */
     function downloadCurrentImage() {
         const src = elements.lightboxImage.src;
         if (!src) return;
@@ -256,19 +232,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderViewer();
     }
 
-    // Game-faithful default face for the current painting type. Shares the
-    // chain (manifest `default` → '0' → numerically-smallest) with the story
-    // viewer and skin pages via expression-face.js — never the arbitrary
-    // atlas-order `faces[0]`, which is wrong for ~77% of paintings here.
     function getDefaultFace(item) {
         const data = item[state.currentPaintingType];
         return pickFaceCandidates(data, null)[0] || null;
     }
 
-    /**
-     * Render the full viewer panel for the selected character:
-     * header, painting type tabs, expression selector, and image-with-overlay display.
-     */
     function renderViewer() {
         const item = state.selectedCharacter;
         if (!item) return;
@@ -372,12 +340,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    /**
-     * Build the viewer-panel preview: a button holding ONE <canvas> that
-     * composeOverlay fills with base + face (it caches the decoded base, so a
-     * face switch only redraws, and swaps in an error box if the base fails).
-     * The canvas is sized up front from the manifest so layout stays stable.
-     */
     function renderImageWithOverlay(data) {
         if (!data) {
             return createStatusElement('이미지 없음', 'empty');
@@ -422,13 +384,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    /**
-     * Open the lightbox with a PNG snapshot of the preview <canvas>, so it shows
-     * the same seam-free composite (never the bare, hole-punched base). toBlob,
-     * NOT toDataURL: the canvas is up to 4096², and a synchronous encode of that
-     * freezes the page. A generation token guards against a stale snapshot
-     * landing after the user closed or reopened the box.
-     */
+    /** toBlob, NOT toDataURL: the canvas is up to 4096², and a synchronous encode of that freezes the page. */
     async function openLightbox() {
         const item = state.selectedCharacter;
         const container = elements.viewerPanel.querySelector('.face-overlay-container');
@@ -468,7 +424,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             }
-        } else if (state.selectedCharacter) { // Back to the page before any pick
+        } else if (state.selectedCharacter) {
             state.selectedCharacter = null;
             document.querySelectorAll('.character-card').forEach(card => setActive(card, false));
             renderStatus(elements.viewerPanel, '왼쪽에서 캐릭터를 선택하세요', 'empty');
@@ -526,9 +482,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return button;
     }
 
-    // Build a detached canonical .page-status element (components/status.css) for
-    // call sites that need to insert/return it themselves (e.g. replaceWith or as
-    // a return value), rather than rendering straight into a container.
     function createStatusElement(message, type) {
         const holder = document.createElement('div');
         renderStatus(holder, message, type);

@@ -1,12 +1,3 @@
-/**
- * tracker-cards.js
- * HTML of one 함순이 in the 육성트래커: the 카드 / 목록 / 요약 presentations and the
- * detail panel body. Pure string builders; every control carries data-action (plus
- * data-key), and shipgirl-tracker.js handles them all through one delegated listener.
- *
- * `patchShip` updates a drawn element from fresh HTML by swapping only its
- * [data-part] nodes, so the art never reloads and keyboard focus stays put.
- */
 import { escapeHtml, IMG_FALLBACKS } from '../utils.js';
 import { AFF_LABELS, SKL_LABELS, MEMO_MAX, investedCost, progressRung } from './tracker-investment.js';
 import { earnedPt, maxPt } from './tracker-model.js';
@@ -20,7 +11,6 @@ const button = (action, key, body, { cls = '', pressed, label = '', title = '', 
     + `${pressed == null ? '' : ` aria-pressed="${!!pressed}"`}${label ? ` aria-label="${escapeHtml(label)}"` : ''}`
     + `${title ? ` title="${escapeHtml(title)}"` : ''}${menu ? ' aria-haspopup="menu" aria-expanded="false"' : ''}>${body}</button>`;
 
-/** 보유 / 풀돌 / 120 / 125, with the 기술 Pt each one earns. */
 function strip(s, { mask, rec }) {
     const rung = progressRung(mask, rec.cap);
     return '<div class="tk-strip">' + [
@@ -35,7 +25,6 @@ function points(s, { mask }) {
     return max ? `<span class="tk-pt" title="기술 Pt"><b>${earnedPt(s, mask)}</b> / ${max}</span>` : '';
 }
 
-/** 스작 / 호감작 / 개장 / 전장: label over value. `short` drops the two a ship doesn't have. */
 function tiles(s, { rec }, short = false) {
     const skl = rec.skl || 0;
     const aff = rec.aff || 0;
@@ -49,7 +38,6 @@ function tiles(s, { rec }, short = false) {
         + '</div>';
 }
 
-/** 입수 / 120렙 stat bonuses with the hull types that receive them. */
 function bonuses(s, { mask, rec }, types, full = false) {
     const row = (label, b, got) => {
         if (!b) return '';
@@ -104,12 +92,10 @@ function tile(s, st, { metric, stepping }) {
         + `${chip(s)}<span class="nm">${escapeHtml(s.name)}</span><i class="bar" style="width:${value / metric.max * 100}%"></i></button></article>`;
 }
 
-/** One 함순이 as HTML. view = cards | ledger | wall. */
 export function shipHtml(view, s, st, ctx) {
     return (view === 'wall' ? tile : view === 'ledger' ? row : card)(s, st, ctx);
 }
 
-/** Remaining 성정 유닛 to the next stop the buttons reach (Lv120, then Lv125). */
 function nextGoal(s, { rec }) {
     const cap = rec.cap || 0;
     if (cap >= 5) return '육성 완료 (Lv125)';
@@ -121,7 +107,6 @@ function nextGoal(s, { rec }) {
         + (to.u2 > from.u2 ? `, II ${(to.u2 - from.u2).toLocaleString()}개` : '');
 }
 
-/** Detail panel body: every record of one 함순이, its lists, memo and 입수 방법. */
 export function panelHtml(s, st, { types, lists }) {
     const goal = nextGoal(s, st);
     const bonus = bonuses(s, st, types, true);
@@ -140,7 +125,6 @@ export function panelHtml(s, st, { types, lists }) {
 const focusSelector = (el) => (el?.dataset?.action
     ? `[data-action="${el.dataset.action}"]${el.dataset.key ? `[data-key="${el.dataset.key}"]` : ':not([data-key])'}` : null);
 
-/** Swap `el`'s [data-part] nodes (and class) for the ones in `html`, keeping focus. */
 export function patchShip(el, html) {
     const box = document.createElement('div');
     box.innerHTML = html;

@@ -1,13 +1,3 @@
-/**
- * resolve-ship.test.mjs
- * Ship resolution for the shipgirl-info page (public/js/shipgirl/shipgirl-info.resolve.js).
- *
- * Cross-page links into shipgirl-info now carry ?gid= alongside ?ship=. This
- * guards the resolution contract: gid wins (exact, no fuzzy), name is the
- * fallback (exact, then roman-numeral-normalized), and a drifted name can never
- * silently reach the wrong ship — it returns null so the page bounces, exactly
- * as before. Mirrors tests/skin/gid-resolve.test.mjs on the shipgirl side.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -33,7 +23,6 @@ test('gid wins over a name that points at a different ship', () => {
     const a = ships[0];
     const b = ships.find(s => s.gid !== a.gid);
     assert.ok(b, 'fixture needs two distinct ships');
-    // name says ship A, gid says ship B → gid wins.
     const r = resolveShip(ships, { gid: b.gid, name: a.name });
     assert.equal(r.gid, b.gid);
 });
@@ -48,9 +37,8 @@ test('falls back to exact name when no gid is supplied', () => {
 });
 
 test('falls back to roman-numeral-normalized name (exact, not fuzzy)', () => {
-    // Find a ship whose name carries a roman numeral; pass the ASCII-spelled form.
     const withRoman = ships.find(s => /[ⅠⅡⅢⅣⅤ]/.test(s.name || ''));
-    if (!withRoman) return; // dataset may not contain one; the contract is still exercised below
+    if (!withRoman) return;
     const asciiName = withRoman.name
         .replace('Ⅲ', 'III').replace('Ⅱ', 'II').replace('Ⅳ', 'IV').replace('Ⅴ', 'V').replace('Ⅰ', 'I');
     const r = resolveShip(ships, { name: asciiName });

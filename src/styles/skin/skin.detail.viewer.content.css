@@ -1,20 +1,8 @@
-/* =============================================================================
-   skin.detail.viewer.content.css
-   Consumed by src/pages/shipgirl/cn-preview.astro ONLY since the 2026-09-21 console renewal; skin-detail-viewer.astro no longer imports it.
-   Part of the skin.detail.viewer style split (formerly skin.detail.viewer.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* --- Text Content Area --- */
+/* Imported by cn-preview.astro only; skin-detail-viewer.astro does not use this sheet. */
 .text-content-area {
   margin-top: var(--spacing-xl);
 }
 
-/* The 설명/자기소개 card stack (.descriptions-panel / .description-item / .self-intro)
-   was deleted in the 2026-09-22 checkup: cn-preview is this sheet's only consumer
-   and never builds those nodes. The renewed detail viewer's own description block
-   is .sdv-voice-desc in skin.detail.viewer.voice.css. */
-
-/* --- Voice Line Table (Modern) --- */
 .voice-line-table {
   width: 100%;
   border-collapse: collapse;
@@ -84,10 +72,6 @@
   gap: var(--spacing-md);
 }
 
-/* --- Play Button ---
-   Base shape from .btn.btn-icon (components/button.css). Only the inline
-   no-shrink layout + the active "playing" state (red fill + pulse, a real
-   functional indicator) stay local. */
 .play-voice-btn {
   flex-shrink: 0;
   vertical-align: middle;
@@ -115,7 +99,6 @@
   }
 }
 
-/* --- Volume Control --- */
 .table-header-with-volume {
   display: flex;
   align-items: center;

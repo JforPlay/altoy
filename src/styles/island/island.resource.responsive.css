@@ -1,12 +1,3 @@
-/* ==========================================================================
-   ISLAND RESOURCE — RESPONSIVE
-
-   The 연결 column is never hidden. Its pinned placement is opt-in above 1100px
-   (island.resource.layout.css); below that the layout falls back to inline, so
-   narrow screens FOLD the panel instead of dropping it the way the old
-   `.dependency-chain { display: none }` rule did.
-   ========================================================================== */
-
 @media (max-width: 1280px) {
     .resource-layout {
         grid-template-columns: 274px minmax(0, 1fr);
@@ -47,8 +38,6 @@
         flex-basis: 100%;
     }
 
-    /* Give the rail its own row for the mode tag so input → output keeps the
-       full width. `display: contents` on the rail means the tag can span. */
     .recipe-rails {
         grid-template-columns: auto minmax(40px, 1fr) auto;
         gap: 1.125rem 0.5rem;
@@ -96,10 +85,6 @@
         gap: 0.5rem;
     }
 }
-
-/* ==========================================================================
-   MODAL RESPONSIVE
-   ========================================================================== */
 
 @media (max-width: 768px) {
     .recipe-modal {

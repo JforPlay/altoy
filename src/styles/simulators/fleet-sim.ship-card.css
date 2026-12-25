@@ -1,9 +1,3 @@
-/* =============================================================================
-   fleet-sim.ship-card.css — one card DOM, two presentations: 자세히 (the base rules)
-   and 간편 ([data-view="compact"], at the end).
-============================================================================= */
-/* ===== SHIP CARD (BASE) ===== */
-
 .ship-card {
   background: var(--card-bg);
   border: 1px solid var(--border-color);
@@ -21,15 +15,11 @@
   transform: translateY(var(--card-lift));
 }
 
-/* ===== EMPTY CARD STATE ===== */
-
 .ship-card--empty {
   border-style: dashed;
   min-height: 96px;
 }
 
-/* A drop target and a button, not a panel. The 200px predecessor made four empty
-   slots the largest visual mass on the page. */
 .ship-card-add {
   display: flex;
   flex-direction: row;
@@ -61,8 +51,6 @@
   color: var(--primary-color);
   background: var(--primary-alpha-10);
 }
-
-/* ===== POPULATED CARD ===== */
 
 .ship-card {
   --card-pad: 0.75rem;
@@ -118,8 +106,8 @@
   gap: 0.375rem;
 }
 
-/* rarity.css defaults .rarity-badge to a pill radius; the house rule is
-   rectangular chips. Compounded so this wins on specificity, not import order. */
+/* rarity.css defaults .rarity-badge to a pill radius. Compounded, so this wins on specificity, not import
+   order. */
 .rarity-badge.ship-rarity-badge {
   flex: none;
   padding: 0 0.35rem;
@@ -176,8 +164,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ===== CARD FOOT: reloads, DPS, 상세 ===== */
-
 .ship-card-foot {
   display: flex;
   align-items: center;
@@ -214,9 +200,6 @@
   color: var(--text-primary);
 }
 
-/* Level stepper (Task 3) — buttons are canonical .btn-icon inside a .btn-group
-   (button.css owns their shape/color/joins); .level-stepper just aligns the
-   middle value span vertically with the grouped +/- buttons. */
 .level-stepper {
   align-items: center;
 }
@@ -249,7 +232,6 @@
   outline: none;
 }
 
-/* Hide native number spinner */
 .stepper-edit::-webkit-inner-spin-button,
 .stepper-edit::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .stepper-edit { -moz-appearance: textfield; }
@@ -271,9 +253,6 @@
   border-color: var(--primary-color);
 }
 
-/* Suppresses the platform arrow and draws our own so selects match the
-   surrounding buttons in both themes. `.dmg-tier-select` opts in via the
-   same wrapper. */
 .select-wrap {
   position: relative;
   display: inline-flex;
@@ -297,9 +276,6 @@
   pointer-events: none;
 }
 
-/* ===== EQUIPMENT SLOTS (6×1 Row) ===== */
-
-/* Tiles fill the card up to 80px, then spread. */
 .equip-slots-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 5rem));
@@ -307,25 +283,15 @@
   gap: 0.375rem;
 }
 
-/* Each slot is a vertical stack: icon on top, caption below */
 .equip-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
   cursor: pointer;
-  /* .equip-slot is a 1fr (= minmax(auto, 1fr)) grid item in .equip-slots-grid,
-     so its track floor is its min-content width — the caption's max-width:100%
-     does NOT lower that floor (a percentage against an indefinite width is
-     dropped during intrinsic sizing). One long, nowrap equip name therefore
-     drags its whole column wider than the other five (measured: 224/108/97/
-     50/81/53px at 484px card width) until .ship-card's overflow:hidden clips
-     it. This forces the floor to 0 so the caption's own ellipsis can engage. */
   min-width: 0;
 }
 
-/* The equip name on filled slots, the slot-type label on empty ones. Always two lines
-   tall, so every tile in the card and the rows below them share a baseline. */
 .equip-slot-caption {
   max-width: 100%;
   height: 1.9rem;
@@ -375,19 +341,16 @@
   background: var(--primary-alpha-10);
 }
 
-/* Equipped state: solid border */
 .equip-slot.equipped .equip-slot-icon-box {
   border-style: solid;
 }
 
-/* Rarity-colored border for equipped items */
 .equip-slot[data-equip-rarity="ur"] .equip-slot-icon-box  { border-color: var(--rarity-ur); }
 .equip-slot[data-equip-rarity="ssr"] .equip-slot-icon-box { border-color: var(--rarity-ssr); }
 .equip-slot[data-equip-rarity="sr"] .equip-slot-icon-box  { border-color: var(--rarity-sr); }
 .equip-slot[data-equip-rarity="r"] .equip-slot-icon-box   { border-color: var(--rarity-r); }
 .equip-slot[data-equip-rarity="n"] .equip-slot-icon-box   { border-color: var(--rarity-n); }
 
-/* Equip icon with rarity background overlay */
 .equip-icon-wrapper {
   position: relative;
   width: 100%;
@@ -410,7 +373,6 @@
   object-fit: contain;
 }
 
-/* Picker grid equip icon wrapper */
 .picker-item .equip-icon-wrapper {
   width: 56px;
   height: 56px;
@@ -427,9 +389,6 @@
   font-size: 16px;
 }
 
-/* Corner badges inside the icon box. One base, two corners — the enhance level
-   bottom-right, the equipment-efficiency figure top-left. The efficiency figure
-   used to sit in the caption row, where its class had no stylesheet rule at all. */
 .equip-slot-badge {
   position: absolute;
   background: var(--overlay-intense);
@@ -442,8 +401,6 @@
   z-index: 2;
 }
 
-/* The enhance badge is its own click target (it opens the level popover), so it must stay
-   clear of the tile's centre: tiles go down to 65px and a click there means the picker. */
 .equip-enhance-badge {
   bottom: 0;
   right: 0;
@@ -475,7 +432,6 @@
   color: #fff;
 }
 
-/* Enhance level popover (fixed to body, positioned by JS) */
 .enhance-popover {
   background: var(--card-bg);
   border: 1px solid var(--primary-color);
@@ -511,14 +467,9 @@
   to { opacity: 1; }
 }
 
-/* ===== 간편 보기 =====
-   The identity and foot boxes dissolve (display: contents) so the portrait, name row,
-   gear, DPS bar and DPS figure land on one card grid. */
-
 .fleet-grid[data-view="compact"] .ship-card:not(.ship-card--empty) {
   --portrait: 5.75rem;
   display: grid;
-  /* The DPS column is fixed so every bar has the same length to compare on. */
   grid-template-columns: var(--portrait) minmax(0, 1fr) 4.5rem;
   align-items: center;
   gap: 0.35rem 0.6rem;

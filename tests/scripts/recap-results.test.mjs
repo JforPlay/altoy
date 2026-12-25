@@ -1,7 +1,3 @@
-/**
- * Tests for the pure core of scripts/recap-results.mjs (한해 돌아보기 poll results).
- * No network — main() is CLI-guarded and never runs on import.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCsv, readForm, splitChoices, stampDate, exportUrl, tally } from '../../scripts/recap-results.mjs';

@@ -1,19 +1,9 @@
 /**
- * sync-equip-hearing.mjs
- * Equip-hearing (장비 한줄평) data pipeline — two one-way channels:
- *
- *   1. ALWAYS: regenerate public/data/equip/hearing_catalog.csv from
- *      equip_data_lite.json. The curators' Google Sheet IMPORTDATAs this
- *      file from raw.githubusercontent (main) so its catalog tab self-refreshes.
- *   2. WHEN SHEET_ID IS SET: fetch the sheet's hearing tab as CSV, validate,
- *      group rows by equip, and write public/data/equip/equip_hearing.json.
- *
- * The hearing tab is the ONLY human-edited surface; this script never writes
- * to the sheet, and nothing but this script writes equip_hearing.json — so
- * user input and game data can never clobber each other.
- *
+ * 1. Always regenerates hearing_catalog.csv, which the curators' Google Sheet IMPORTDATAs from
+ * raw.githubusercontent (main).
+ * 2. When SHEET_ID is set, fetches the hearing tab, the ONLY human-edited surface, into equip_hearing.json.
+ * Nothing else writes that file.
  * Run: `npm run data:hearing` [--allow-unknown]
- * Spec: dev/archive/equip-hearing/2026-06-11-equip-hearing-design.md
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -21,14 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { DATA_FOR_TOY_BASE } from '../public/js/utils.js';
 
-// CSV primitives live in public/js/csv.js (shared with sync-skin-labels AND the
-// browser-side tracker sheet codec). Re-exported here so this module's public
-// surface — and its tests — are unchanged.
 import { parseCsv, csvField, headerIndex } from '../public/js/csv.js';
 export { parseCsv, csvField };
 
-// Curator config: fill in after creating the sheet (File → Share → anyone
-// with link = viewer). HEARING_GID = the gid= URL param of the hearing tab.
+// The sheet must be shared as anyone with link = viewer. HEARING_GID = the gid= URL param of the hearing tab.
 const SHEET_ID = '1iglCHXqF-HCD8euPDoHsyr0jk_WY7jfnmarH8ryvYT8';
 const HEARING_GID = '1093340261';
 
@@ -38,14 +24,10 @@ const LITE_PATH = join(ROOT, 'public', 'data', 'equip', 'equip_data_lite.json');
 const CATALOG_PATH = join(ROOT, 'public', 'data', 'equip', 'hearing_catalog.csv');
 const OUT_PATH = join(ROOT, 'public', 'data', 'equip', 'equip_hearing.json');
 
-// ===== Channel 1: catalog CSV for the sheet's IMPORTDATA tab =====
-
 /**
- * Build hearing_catalog.csv text from equip_data_lite entries.
- * COLUMN ORDER IS A CONTRACT — the sheet's VLOOKUP/IMAGE formulas index into
- * it (icon_url = column 6). Append-only; never reorder.
+ * COLUMN ORDER IS A CONTRACT: the sheet's VLOOKUP/IMAGE formulas index into it (icon_url = column 6). Append
+ * only, never reorder.
  * Icon sentinel '1' mirrors getEquipIconUrl in public/js/equip/equip.data.js.
- * @param {Array} liteData @returns {string}
  */
 export function buildCatalogCsv(liteData) {
     const header = 'id,name,rarity,type,nation,icon_url';
@@ -60,24 +42,15 @@ export function buildCatalogCsv(liteData) {
     return [header, ...lines].join('\n') + '\n';
 }
 
-// ===== Channel 2: hearing tab → equip_hearing.json =====
-
-// 청문회-tab header contract: pre-populated, ONE ROW PER EQUIP. Synced columns
-// are matched by header name; display columns (이름/아이콘/레어도 …) are ignored,
-// so editors may add/reorder those freely.
+// One row per equip. Synced columns are matched by header name, so editors may add or reorder display columns
+// freely.
 const ID_HEADER = '장비id';
 const ALIAS_HEADER = '별명';
 const REVIEW_HEADER_RE = /^한줄평(\d+)$/;
 
 /**
- * Map raw CSV rows to row objects by HEADER NAME (not position). 한줄평N review
- * columns are detected dynamically — adding 한줄평4 to the sheet needs no code
- * change; reviews keep the N order even if the columns are physically shuffled.
- * Values are trimmed and newline-normalized but otherwise RAW — the page
- * escapes at render time. Pre-populated rows with no input (no alias, no
- * review) are dropped, which keeps the output JSON sparse.
- * @param {string[][]} rows - parseCsv output incl. header row
- * @returns {Array<{equipId: string, alias: string, reviews: string[]}>}
+ * Reviews keep the 한줄평N order even if the columns are shuffled, and a new 한줄평4 needs no code change.
+ * Values stay RAW: the page escapes at render time. Rows with no alias and no review are dropped.
  */
 export function mapRows(rows) {
     if (!rows.length) throw new Error('hearing CSV is empty (no header row)');
@@ -111,15 +84,8 @@ export function mapRows(rows) {
 }
 
 /**
- * Validate mapped rows against the lite-catalog id set.
- * Hard-fail philosophy (spec): typos must not silently drop a comment.
- * `allowUnknown` keeps rows whose equip vanished from the catalog (e.g. an
- * equip removed from the game) — data is preserved, the page just won't
- * render entries it can't join.
- * @param {ReturnType<typeof mapRows>} rows
- * @param {Set<string>} validIds - String(id) set from equip_data_lite.json
- * @param {{allowUnknown?: boolean}} [opts]
- * @returns {{errors: string[]}}
+ * Hard-fail on purpose: a typo must not silently drop a comment. `allowUnknown` keeps rows whose equip
+ * vanished from the catalog.
  */
 export function validateRows(rows, validIds, { allowUnknown = false } = {}) {
     const errors = [];
@@ -141,14 +107,6 @@ export function validateRows(rows, validIds, { allowUnknown = false } = {}) {
     return { errors };
 }
 
-/**
- * Map validated rows into the equip_hearing.json shape:
- *   { _meta: {synced, count}, entries: { "<id>": { alias, reviews[] } } }
- * One sheet row per equip (duplicates are validation errors), so this is a
- * direct mapping — reviews arrive already cleaned and ordered by 한줄평 number.
- * @param {ReturnType<typeof mapRows>} rows
- * @param {string} syncedDate - YYYY-MM-DD
- */
 export function buildHearingJson(rows, syncedDate) {
     const entries = {};
     for (const row of rows) {
@@ -157,10 +115,6 @@ export function buildHearingJson(rows, syncedDate) {
     return { _meta: { synced: syncedDate, count: Object.keys(entries).length }, entries };
 }
 
-/**
- * Per-equip change counts between two entries maps, for the sync run report.
- * @returns {{added: number, removed: number, changed: number}}
- */
 export function diffSummary(prevEntries, nextEntries) {
     let added = 0, removed = 0, changed = 0;
     for (const id of Object.keys(nextEntries)) {
@@ -171,13 +125,7 @@ export function diffSummary(prevEntries, nextEntries) {
     return { added, removed, changed };
 }
 
-// ===== CLI =====
-
-/**
- * Always regenerates the catalog CSV; syncs comments only when SHEET_ID is
- * configured. equip_hearing.json is written in one shot AFTER validation
- * passes — a failed run never leaves a partial file.
- */
+/** equip_hearing.json is written in one shot AFTER validation, so a failed run never leaves a partial file. */
 async function main() {
     const allowUnknown = process.argv.includes('--allow-unknown');
     const lite = JSON.parse(readFileSync(LITE_PATH, 'utf8'));

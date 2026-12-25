@@ -1,15 +1,7 @@
 /**
- * physics/weapons/laser-unit.js
- * LaserUnit — the beam weapon driver, mirroring BattleLaserUnit
- * (battlelaserunit.lua). Owns one BeamUnit per bullet_ID/barrage_ID pair,
- * staggers each beam's start by its barrage.first_delay, sweeps + re-anchors
- * the active beams every tick, and enters cooldown once every beam has
- * FINISHed.
- *
- * EquipmentType 24 (BEAM). HARNESS-ONLY: built + node:test-verified, routed
- * additively (it never replaces the host weapon's normal barrage payload — see
- * sim.weapon.controller.js). DOM rendering deferred; no damage model (the beam
- * damage cadence is ported as schedule state only — see BeamUnit).
+ * Weapon type 24 (BEAM): battlelaserunit.lua. One BeamUnit per bullet_ID/barrage_ID pair, started after its
+ * barrage.first_delay. Player skill 112130 (유미아) reaches weapons 168391 and 168401, but their size fields are
+ * 0, so nothing is drawn.
  */
 import { WeaponUnit } from './weapon-unit.js';
 import { BeamUnit, BEAM_STATE } from './beam-unit.js';
@@ -31,16 +23,14 @@ export class LaserUnit extends WeaponUnit {
     this._attackStartTime = null;
   }
 
-  /** Mirrors DoAttack: stage all beams; create first_delay==0 beams now. */
   DoAttack() {
-    this._attackStartTime = this.timeElapsed;        // 0 at spawn
+    this._attackStartTime = this.timeElapsed;
     for (const beam of this._beamList) {
       beam.ChangeBeamState(BEAM_STATE.READY);
       if ((beam._beamTemp.first_delay ?? 0) === 0) this._createBeam(beam);
     }
   }
 
-  /** Mirrors updateBeamList, run once per tick while attacking. */
   Update() {
     if (this._attackStartTime == null) return;
     const now = this.timeElapsed;
@@ -58,7 +48,7 @@ export class LaserUnit extends WeaponUnit {
         } else {
           beam.UpdateBeamPos(this.hostPos);
           beam.UpdateBeamAngle();
-          if (beam.CanDealDamage(now)) beam.DealDamage(now);   // cadence only
+          if (beam.CanDealDamage(now)) beam.DealDamage(now);
         }
       } else if (st === BEAM_STATE.FINISH) {
         finishedCount++;
@@ -67,13 +57,11 @@ export class LaserUnit extends WeaponUnit {
     if (finishedCount === this._beamList.length) this.EnterCoolDown();
   }
 
-  /** Mirrors EnterCoolDown: clear the attack window, then base finishes. */
   EnterCoolDown() {
     this._attackStartTime = null;
     super.EnterCoolDown();
   }
 
-  /** Mirrors createBeam: IFF aim angle -> AoE -> BeginFocus -> ATTACK. */
   _createBeam(beam) {
     let aimAngle = 0;
     if (this._aimPos) {
@@ -88,7 +76,6 @@ export class LaserUnit extends WeaponUnit {
     beam.ChangeBeamState(BEAM_STATE.ATTACK);
   }
 
-  /** Geometry exposure: live (ATTACK) beams. */
   getBeams() {
     return this._beamList
       .filter((b) => b.GetBeamState() === BEAM_STATE.ATTACK)

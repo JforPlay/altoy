@@ -1,7 +1,3 @@
-/**
- * Max-star bonuses (battleunitdatafunction.lua AttachUltimateBonus) on committed data:
- * GNR halves flagged barrage counters, AUX adds 30% of every device's stats.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

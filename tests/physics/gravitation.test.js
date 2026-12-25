@@ -12,9 +12,9 @@ test('the vortex flies its range, opens there, stays for hit_type.time, then end
   });
   b.FixRange();
   b.InitSpeed();
-  tick(b); tick(b);                                   // 2 a tick: 2, 4
+  tick(b); tick(b);
   assert.equal(b.openedAt, null);
-  tick(b);                                            // 6: past its range of 5
+  tick(b);
   assert.ok(b.openedAt !== null && !b.reachDestFlag);
   for (let i = 0; i < 3; i++) tick(b);
   assert.equal(b.reachDestFlag, false);

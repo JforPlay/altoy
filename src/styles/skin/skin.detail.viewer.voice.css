@@ -1,33 +1,4 @@
-/* =============================================================================
-   skin.detail.viewer.voice.css
-   The right-hand voice drawer's CONTENTS for /skin/skin-detail-viewer/:
-   the 대사 / 서약 / ASMR tab row, the JP|CN bank toggle, the 설명 block, the line
-   rows, and the docked player bar.
-
-   The column FRAME (panel, border, collapse handle, floating pill) lives in
-   skin.detail.viewer.console.css.
-
-   .play-voice-btn is styled HERE: the console page no longer imports
-   skin.detail.viewer.content.css, which used to carry it, and that sheet now
-   serves cn-preview only. Its [data-src] contract is unchanged, so
-   skin.audio.js handlePlayClick keeps working untouched.
-
-   Player-bar markup is built by the controller (DOM contract §3.1). The class
-   vocabulary it renders into is:
-     #player-bar.sdv-player
-       > .sdv-player-row
-           > button.sdv-player-wave > span x4
-           > .sdv-player-label
-           > .sdv-player-time
-           > i.volume-icon
-           > input[type="range"].sdv-player-volume
-       > input[type="range"].sdv-player-seek
-============================================================================= */
-
-/* --- Head: tabs + bank toggle -------------------------------------------------- */
-/* flex-shrink: 0 — the column is exactly one viewport tall, and a flex item whose
-   min-height resolves to `auto` cannot shrink below its content, so without this
-   the tabs would push the player bar out the bottom on a long 설명. */
+/* flex-shrink: 0, or the tabs push the player bar out the bottom on a long 설명. */
 .sdv-voice-head {
   flex-shrink: 0;
   display: flex;
@@ -39,11 +10,7 @@
   border-bottom: 1px solid var(--sdv-hair);
 }
 
-/* A segmented control on a filled track: one recessed group, the selected member
-   RAISED out of it. The old shape was N buttons with joined 1px borders and a
-   solid blue fill on the active one, which at this size read as a toolbar rather
-   than as a two-way switch. The controller renders bare .sdv-tab buttons whose
-   selected state is aria-selected, not a class, so this can't lean on .btn-group. */
+/* The selected state is aria-selected, not a class, so this can't lean on .btn-group. */
 .sdv-tabs,
 .sdv-voice-bank {
   display: inline-flex;
@@ -81,18 +48,6 @@
   box-shadow: var(--focus-ring);
 }
 
-/* The selected member was lifted by SURFACE alone (--bg-primary on the recessed
-   track). It read as raised but barely as selected — at 0.73rem the only signal
-   was a one-stop lightness change, and 대사 vs 서약 is the drawer's primary
-   navigation. It now carries the accent fill.
-
-   --accent-blue, never --primary-color: that token is grayscale on default-theme
-   pages and inverts to silver in dark mode, so fixed white text on it is the
-   recurring unreadable-fill bug in CLAUDE.md.
-
-   The bank toggle shares the rule on purpose — it is the same segmented control
-   sitting in the same head row, and giving the two different selected states
-   would say they are different kinds of switch. */
 .sdv-tab[aria-selected="true"],
 .sdv-bank-btn[aria-selected="true"] {
   background: var(--accent-blue);
@@ -100,12 +55,8 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
-/* --accent-blue is NOT theme-stable enough to carry #fff on its own: it is
-   #0071eb in light (4.60:1) but the far paler blurple #7289da in dark, which
-   gives an 11.7px label only 3.33:1 — under AA. Measured, not assumed. Mixing the
-   same hue toward black keeps it recognisably the one accent while clearing the
-   bar; it is the per-theme color-mix .sdv-skin-tag already uses in the console
-   sheet, and NOT `var(--token)NN`, which would void the declaration outright. */
+/* --accent-blue is a paler #7289da in dark, where #fff on it is only 3.33:1 (under AA), so the hue is mixed
+   toward black. */
 body.dark-mode .sdv-tab[aria-selected="true"],
 body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   background: color-mix(in srgb, var(--accent-blue) 76%, #000);
@@ -117,26 +68,11 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   cursor: not-allowed;
 }
 
-/* --- 설명 / 자기소개 ------------------------------------------------------------
-   Above the list, not a row in it. */
 .sdv-voice-desc {
-  /* No height cap and no scroller of its own: it shares .sdv-voice-scroll with
-     the 대사 rows. The old 9.5rem cap existed to stop a long 설명 eating the
-     column, which only mattered while this block was a pinned flex item — it now
-     scrolls away with the list like any other content. */
   padding: var(--spacing-sm) var(--spacing-md);
   border-bottom: 1px solid var(--sdv-hair);
-  /* The breathing room goes OUTSIDE the box, below its rule, so the divider reads
-     as a section break instead of as the 자기소개's underline — which is what made
-     the first 대사 row look like one more line of the description. */
   margin-bottom: var(--spacing-sm);
-  /* Size, leading AND colour matched to .sdv-line-text, deliberately: 설명/자기소개
-     and the 대사 rows now share one scroll column, and a block that differs from
-     the rows under it in all three reads as a different KIND of content rather
-     than as the description above its lines. --text-secondary also made it the
-     dimmest prose in the drawer, which is backwards — it is the one thing a
-     visitor reads rather than scans. .sdv-desc-title sets its own size and
-     colour, so the labels are unaffected. */
+  /* Size, leading AND colour match .sdv-line-text on purpose: 설명/자기소개 and the 대사 rows share one scroll column. */
   font-size: 0.79rem;
   line-height: 1.5;
   color: var(--text-primary);
@@ -146,9 +82,6 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   display: none;
 }
 
-/* 설명 / 자기소개. The title is a <strong> and the body a <span>, both inline, so
-   without an explicit block the two run together as 「설명이스트 글림의…」. The
-   title becomes its own small caps-ish line above the body. */
 .sdv-desc-item + .sdv-desc-item {
   margin-top: var(--spacing-sm);
 }
@@ -166,16 +99,8 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   display: block;
 }
 
-/* 자기소개 is a voice line like any other, so its play button gets a column of its
-   own instead of trailing the prose inline. Inline, the button landed wherever
-   the last word happened to end — mid-paragraph, at a different x on every skin —
-   while every other playable line on the page has its control in a fixed right
-   column. Same shape as .sdv-line: text takes the slack, the button never shrinks
-   and centres against the whole block.
-
-   Only the BUTTON is placed. It claims column 2 across both rows, and sparse
-   auto-flow then has nowhere to put the title but (1,1) and the text but (2,1) —
-   which is the stack we want, without restating it twice. */
+/* Only the BUTTON is placed (column 2, both rows); sparse auto-flow then stacks the title and the text in
+   column 1. */
 .sdv-desc-intro {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -187,7 +112,6 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   align-self: center;
 }
 
-/* --- ASMR --------------------------------------------------------------------- */
 .sdv-asmr-toggle {
   margin: var(--spacing-sm) var(--spacing-md);
 }
@@ -203,18 +127,9 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   border-radius: var(--radius-md);
 }
 
-/* --- Line rows ------------------------------------------------------------------ */
-/* Rounded rows with a hover lift instead of hairline-separated bands: at ~30 rows
-   the separators were doing more ruling than the content needed. */
 .sdv-line {
   display: grid;
   grid-template-columns: 54px 1fr auto;
-  /* The label and the play button both address the ROW, not its opening words, so
-     they centre against it — on a three-line 낯섦 a top-aligned 낯섦 read as a
-     hanging note above the text. The text is unaffected either way: whenever it
-     runs to more than one line it IS the tallest item and fills the row, and on
-     the single-line rows that are the median centring is what keeps all three
-     columns on one axis (the 25px button is 6px taller than the 19px line box). */
   align-items: center;
   gap: var(--spacing-sm);
   padding: 0.45rem 0.6rem;
@@ -222,19 +137,8 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   transition: background var(--transition-fast);
 }
 
-/* Zebra banding. Rows carry no separators and now run up to six lines each, so
-   without it a long 서약 line and the one under it read as one block of prose.
-   A faint ACCENT wash rather than another neutral lift: :hover owns the neutral
-   channel, and a zebra built from the same token would either swallow the hover
-   or be beaten by it. color-mix, never `var(--token)NN` — that is two tokens,
-   not an alpha, and it voids the declaration outright.
-
-   :hover is --sdv-lift-2 rather than -1 because of this rule, measured off the
-   rasterised pixels: at lift-1 the dark-mode hover landed within a point of the
-   stripe itself, so an even row had no visible hover at all.
-
-   Above :hover on purpose: both selectors are (0,2,0), so a tie is settled by
-   source order and a zebra rule placed after would win on every even row. */
+/* Above :hover on purpose: both are (0,2,0), so source order decides. :hover is --sdv-lift-2 because at
+   lift-1 it is invisible on the dark-mode stripe. */
 .sdv-line:nth-child(even) {
   background: color-mix(in srgb, var(--primary-color) 5%, transparent);
 }
@@ -245,12 +149,7 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
 
 .sdv-line-label {
   min-width: 0;
-  /* Korean breaks between SYLLABLES by default, so 「함대 특수대사」 split as
-     「함대 특수대」/「사」 in a 54px column. keep-all is the property written for
-     exactly this: never break inside a word, break at the space — giving
-     「함대」/「특수대사」. Every label that has no space (상세확인, 전투개시, 모항귀환 …)
-     is at most four syllables and fits the column on one line, so keep-all
-     cannot push one out of the box. */
+  /* Korean breaks between SYLLABLES by default; keep-all breaks at the space (「함대」/「특수대사」). */
   word-break: keep-all;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -261,11 +160,8 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   color: var(--text-muted);
 }
 
-/* Unclamped: every 대사 is shown in full. The 2-line clamp put the rest of a long
-   line in the row's title attribute, which touch devices never surface — the one
-   place the text was most often cut. Measured over all 48,175 voicelines: median
-   43 chars (one line), p95 102, longest 216 (~6 lines at drawer width), and the
-   worst skins grow from 69 to 107 text lines. The list already scrolls. */
+/* Unclamped on purpose: touch devices never surface the title attribute, so clamped text would be unreadable
+   there. */
 .sdv-line-text {
   min-width: 0;
   font-size: 0.79rem;
@@ -273,9 +169,7 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   color: var(--text-primary);
 }
 
-/* --- Play button -----------------------------------------------------------------
-   25px square. Idle icon is --accent-blue (stable hue, legible in both themes);
-   a line the alternate bank never recorded arrives here as :disabled. */
+/* A line the alternate bank never recorded arrives here as :disabled. */
 .play-voice-btn {
   flex-shrink: 0;
   display: inline-flex;
@@ -315,11 +209,6 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   cursor: not-allowed;
 }
 
-/* --- Player bar ------------------------------------------------------------------
-   Docked at the bottom of the drawer, so it is exactly as wide as the column it
-   belongs to. Starts with the global .hidden utility; the controller must show
-   it with showElement/hideElement and never with an inline style.display, which
-   .hidden's `!important` would silently beat. */
 .sdv-player {
   display: flex;
   flex-direction: column;
@@ -335,13 +224,6 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   gap: var(--spacing-sm);
 }
 
-/* --- Level meter -------------------------------------------------------------
-   Four bars that idle low and flat, and dance while audio plays. This replaced a
-   solid --danger-color stop disc: a permanently alarm-coloured control that was
-   inert most of the time and duplicated the row's own play/stop toggle. It is
-   still a <button> (clicking stops playback, useful once the row that started it
-   has scrolled out of the list) but it reads as an indicator, which is what the
-   bar is actually looked at for. */
 .sdv-player-wave {
   flex-shrink: 0;
   display: inline-flex;
@@ -369,8 +251,7 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   animation: sdv-player-wave 900ms ease-in-out infinite;
 }
 
-/* Staggered so the four bars read as a waveform rather than as one blinking
-   block. Prime-ish offsets: an even split would resynchronise every cycle. */
+/* Uneven offsets on purpose: an even split would resynchronise the bars every cycle. */
 .sdv-player-wave.is-playing > span:nth-child(2) { animation-delay: 170ms; }
 .sdv-player-wave.is-playing > span:nth-child(3) { animation-delay: 420ms; }
 .sdv-player-wave.is-playing > span:nth-child(4) { animation-delay: 260ms; }
@@ -411,18 +292,12 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   color: var(--text-muted);
 }
 
-/* Styled by ANCESTOR, never by an added class: skin.audio.js updateVolumeIcon
-   rewrites `icon.className` wholesale on every volume change (it swaps
-   mute/down/up), so any extra class handed to that element survives exactly until
-   the first drag. */
 .sdv-player .volume-icon {
   flex-shrink: 0;
   color: var(--text-muted);
   font-size: 0.78rem;
 }
 
-/* Native range input: accent-color paints thumb and track in every browser this
-   site supports, so there is no vendor pseudo-element boilerplate here. */
 .sdv-player-volume {
   flex-shrink: 0;
   width: 4.5rem;
@@ -430,11 +305,6 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   cursor: pointer;
 }
 
-/* Seek bar. Also a native range, replacing a read-only div + fill: that carried
-   click-to-seek, drag, touch and keyboard stepping for free, which IS the
-   feature, against ~30 lines of pointer maths and ARIA to hand-roll the same
-   thing on a div. `margin: 0` because the UA gives a range horizontal margins
-   and the bar wants the full width the old track had. */
 .sdv-player-seek {
   width: 100%;
   margin: 0;
@@ -452,10 +322,6 @@ body.dark-mode .sdv-bank-btn[aria-selected="true"] {
   box-shadow: var(--focus-ring);
 }
 
-/* --- Responsive ------------------------------------------------------------------
-   Single-column layout (see skin.detail.viewer.console.css): the drawer is
-   always open and the player sticks to the bottom of the viewport instead of to
-   the bottom of a fixed-height column. */
 @media (max-width: 1099px) {
   .sdv-player {
     position: sticky;

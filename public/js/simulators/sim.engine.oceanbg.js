@@ -1,17 +1,7 @@
-/**
- * sim.engine.oceanbg.js
- * Procedurally renders an animated ocean/sky background for simulation pages.
- * Generates SVG-based water layers at speeds derived from BattleConfig
- * (sky_layer, long_sea, mid_sea, close_sea). Layer positions are calculated
- * from game Y-coordinates so they align with ship formation zones.
- * Instantiated by sim.engine.common.js in the SimulationEngine constructor.
- */
-
 export class OceanBackground {
     constructor(container, gameCoords = null) {
         this.container = container;
 
-        // Ocean scene configuration from BattleConfig
         this.config = {
             diving_filter: { r: 0.03, g: 0.03, b: 0.23, a: 0.35 },
             sky_layer: { speed: 0.3 },
@@ -20,18 +10,16 @@ export class OceanBackground {
             long_sea: { speed: 0.8 }
         };
 
-        // Derive layer positions from game coordinates
-        // Game Y-axis: higher = farther from camera (horizon at top, foreground at bottom)
         const area = gameCoords?.totalArea;
         if (area) {
             const fieldHeight = area.maxY - area.minY;
             // Ship formations span Z=38-78 in game; map to screen percentages
             // Screen top = maxY (horizon), screen bottom = minY (foreground)
             this.layers = {
-                skyHeight: 3,                                                    // Thin horizon strip
-                farWaterTop: 3,                                                  // Starts at horizon
+                skyHeight: 3,
+                farWaterTop: 3,
                 midWaterTop: Math.round(((area.maxY - 72) / fieldHeight) * 100), // Above top formation slot
-                closeWaterTop: Math.round(((area.maxY - 52) / fieldHeight) * 100), // Mid-field
+                closeWaterTop: Math.round(((area.maxY - 52) / fieldHeight) * 100),
                 foamTop: Math.round(((area.maxY - 40) / fieldHeight) * 100)      // Below bottom formation
             };
         } else {
@@ -43,11 +31,9 @@ export class OceanBackground {
     }
 
     init() {
-        // Remove existing ocean layers
         const existingLayers = this.container.querySelectorAll('.ocean-layer, .ocean-background');
         existingLayers.forEach(layer => layer.remove());
 
-        // Create ocean container
         this.oceanContainer = document.createElement('div');
         this.oceanContainer.className = 'ocean-background';
         this.oceanContainer.style.cssText = `
@@ -61,16 +47,13 @@ export class OceanBackground {
             overflow: hidden;
         `;
 
-        // Create layers
         this.createSkyLayer();
         this.createWaterGradient();
         this.createWaterLayers();
         this.createFoamLayer();
 
-        // Add CSS animations
         this.addAnimationStyles();
 
-        // Insert BEFORE the first child (or as first child if empty)
         if (this.container.firstChild) {
             this.container.insertBefore(this.oceanContainer, this.container.firstChild);
         } else {
@@ -129,7 +112,6 @@ export class OceanBackground {
     createWaterLayers() {
         const { farWaterTop, midWaterTop, closeWaterTop } = this.layers;
 
-        // Far water (slowest, calmest) - starts right at horizon
         const farWater = document.createElement('div');
         farWater.className = 'ocean-layer far-water';
         farWater.style.cssText = `
@@ -145,7 +127,6 @@ export class OceanBackground {
             filter: blur(4px);
         `;
 
-        // Mid water - above top formation slots
         const midWater = document.createElement('div');
         midWater.className = 'ocean-layer mid-water';
         midWater.style.cssText = `
@@ -161,7 +142,6 @@ export class OceanBackground {
             filter: blur(2.5px);
         `;
 
-        // Close water (gentle waves) - mid-field where ships are
         const closeWater = document.createElement('div');
         closeWater.className = 'ocean-layer close-water';
         closeWater.style.cssText = `
@@ -265,7 +245,6 @@ export class OceanBackground {
     }
 
     addAnimationStyles() {
-        // Check if styles already exist
         if (document.getElementById('ocean-animations')) return;
 
         const style = document.createElement('style');

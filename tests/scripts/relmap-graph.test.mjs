@@ -1,9 +1,3 @@
-/**
- * relmap-graph.test.mjs
- * Pure builder for the 함순이 관계도 graph (scripts/relmap-graph.mjs).
- * Fixture-based on purpose: the real output is a git-ignored data:split
- * artifact and CI runs `npm test` before the build.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -65,7 +59,6 @@ test('speaker-scoped aliases match only for their speakers', () => {
     assert.deepEqual(match('폐하께서 부르십니다', ship(PRINCETON)), []);
 });
 
-// ---------- collectPairs ----------
 const key = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 const FIVE = [SARA, EAGLE, QE, BEL, HYUGA];
 const VOICELINES = [
@@ -128,7 +121,6 @@ test('pairCounts feeds scoreLink', () => {
     assert.deepEqual(pairCounts(pairs.get(key(PRINCETON, SARA))), { f: 1, m: 1, sw: 0.5, j: 0 });
 });
 
-// ---------- selectLinks ----------
 const blank = () => ({ fleet: [], mention: [], story: 0, storyW: 0, stories: [], juus: 0 });
 function pairMap(list) {
     const m = new Map();
@@ -168,7 +160,6 @@ test('selectLinks returns gids a < b with the score', () => {
     assert.equal(l.score, 2);
 });
 
-// ---------- classes and provinces ----------
 const CLASS_SHIPS = [
     [1, 1, ['Alpha-Class']], [2, 1, ['Alpha-Class']], [3, 1, ['Alpha-Class', 'Beta-Class']],
     [4, 1, ['Beta-Class']], [5, 2, ['Beta-Class']], [6, 2, ['Beta-Class']],
@@ -203,7 +194,6 @@ test('buildProvinces groups each ship under her largest class, per nation', () =
     ]);                                              // Gamma: two one-member provinces, dropped
 });
 
-// ---------- buildRelmap ----------
 const NAT = {
     [SARA]: 1, [SARA_META]: 97, [PRINCETON]: 1, [VAMP]: 2, [VAMP_META]: 97, [EAGLE]: 2,
     [HOUSTON2]: 1, [QE]: 2, [BEL]: 2, [HYUGA]: 3, [FLETCHER]: 1,
@@ -289,7 +279,6 @@ test('buildRelmap warns about missing class names and partner-less fleet lines',
     assert.ok(relmap.warnings.some((w) => w.includes('partners')));
 });
 
-// ---------- final-review fixes ----------
 test('a rejected long name does not fall back to a shorter name at the same spot', () => {
     const m = createMentionMatcher([
         { gid: 1, name: '요크' }, { gid: 2, name: '요크타운' }, { gid: 3, name: '프린스턴' },
@@ -341,7 +330,6 @@ test('collab nations (≥ 100) get one 콜라보 frame; none without them', () =
     assert.ok(hull.length >= 6 && hull.every(Number.isInteger));
 });
 
-// ---------- 설명 (description line) classes ----------
 test('descClass reads the class from a 설명 designation line', () => {
     const nations = ['비시아 성좌', '아이리스 리브레'];
     assert.equal(descClass('즈이호급 경항공모함—치토세', nations), '즈이호급');
@@ -402,7 +390,6 @@ test('descClass folds odd whitespace inside class names', () => {
     assert.equal(descClass('두카 델리  아브루치급 경순양함—주세페 가리발디', []), '두카 델리 아브루치급');
 });
 
-// ---------- 함대 기술 table: third class source, and sub-classes ----------
 const FT = [
     // [gid, class tags, 함대 기술 name, ship name]
     [31, ['Town-Class'], '사우스햄튼급'], [32, ['Town-Class'], '사우스햄튼급'],

@@ -1,7 +1,3 @@
-/**
- * 안샨-class: one 개조, two ship ids. 주력 slots deploy the 미구-후열 form, 전열 slots the
- * 미구-전열 one, and stats, barrage, missile launcher and GNR bonus all follow the row.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

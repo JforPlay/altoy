@@ -1,8 +1,3 @@
-/**
- * Every committed story master carries `portrait` as the lowercase storyicon
- * bundle name (Task A1 normalizes it; hof is hand-edited). A numeric or mixed-
- * case value would silently resolve to a 404 bust in the browser.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -6,9 +6,6 @@
 @import url('./story-viewer.common.effects.css');
 @import url('./story-viewer.common.responsive.css');
 
-/* ======================================= */
-/* Basic Reset and Body Styles             */
-/* ======================================= */
 *,
 *::before,
 *::after {
@@ -27,9 +24,6 @@ html {
   overflow: hidden;
 }
 
-/* ======================================= */
-/* Header Styles                           */
-/* ======================================= */
 header {
   background-color: #2c3e50;
   color: white;
@@ -44,18 +38,12 @@ header h1 {
   font-weight: 300;
 }
 
-/* ======================================= */
-/* Main Layout Container                   */
-/* ======================================= */
 #main-container {
   display: flex;
   height: calc(100vh - 57px);
   width: 100%;
 }
 
-/* ======================================= */
-/* Left-side Gallery Styles                */
-/* ======================================= */
 #gallery-container {
   width: 330px;
   flex-shrink: 0;
@@ -70,10 +58,6 @@ header h1 {
 }
 
 .gallery-item {
-  /* Two cover sources: the hand-sourced 477x508 cards (public/assets/img/<id_2>.webp)
-     paint over this fill, while newer groups get the game's own title banner via
-     .banner below. The card fill backs both -- the banner is a transparent strip and
-     the name bar below is its own dark overlay. */
   background-color: var(--card-bg);
   height: 145px;
   background-size: cover;
@@ -86,9 +70,8 @@ header h1 {
   border: 3px solid transparent;
 }
 
-/* The game's title banner is a ~176x66 transparent name strip, not a card:
-   `cover` would blow it up past the tile. Sit it above the name bar, and darken
-   the tile -- the banner art is white text, invisible on the light-mode card. */
+/* The game's title banner is a ~176x66 transparent strip of white text: `cover` would blow it up past the
+   tile, and it is invisible on the light-mode card, so the tile is darkened. */
 .gallery-item.banner {
   background-color: var(--overlay-heavy);
   background-size: 85% auto;
@@ -149,9 +132,6 @@ header h1 {
   background-color: var(--overlay-opaque);
 }
 
-/* ======================================= */
-/* Right-side Content Styles               */
-/* ======================================= */
 #content-container {
   flex-grow: 1;
   padding: 20px 40px;
@@ -204,8 +184,7 @@ header h1 {
   line-height: 1.7;
 }
 
-/* Per-document illustration (collectionfileillustration, data_for_toy).
-   Square 272x273 art; capped so it reads as a figure beside the text, not a hero. */
+/* Square 272x273 art; capped so it reads as a figure beside the text, not a hero. */
 .content-illustration {
   display: block;
   margin: 20px auto 0;
@@ -215,9 +194,6 @@ header h1 {
   border: 1px solid var(--border-color);
 }
 
-/* ======================================= */
-/* Top Controls Container                  */
-/* ======================================= */
 .top-controls {
   position: absolute;
   top: 20px;
@@ -228,18 +204,10 @@ header h1 {
   z-index: 20;
 }
 
-/* ======================================= */
-/* Font Size Controls                      */
-/* ======================================= */
-/* Font +/- stepper = canonical `.btn-group` of `.btn .btn-icon` (square,
-   rectangular, themed, joined). Only the larger +/- glyph stays local. */
 #font-controls .btn {
   font-size: 18px;
 }
 
-/* ======================================= */
-/* Dark Mode Styles                        */
-/* ======================================= */
 body.dark-mode #content-container {
   background-color: var(--bg-color);
   color: var(--text-color);
@@ -257,9 +225,6 @@ body.dark-mode .content-paragraph h3 {
   color: var(--subtitle-color);
 }
 
-/* ======================================= */
-/* Mobile and Tablet Responsive Styles     */
-/* ======================================= */
 @media (max-width: 768px) {
   #main-container {
     flex-direction: column;

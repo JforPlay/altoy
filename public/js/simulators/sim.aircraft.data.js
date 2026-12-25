@@ -1,11 +1,3 @@
-/**
- * sim.aircraft.data.js
- * Data loader for the aircraft simulator page (sim.aircraft.main.js).
- * Loads equipment data (aircraft types 7, 8, 9, 12, 15) for the selector,
- * and resolves aircraft_template → weapon chunks for simulation.
- * Part of the simulators module group (weapon simulator + aircraft simulator + fleet sim + shared engine).
- */
-
 import { fetchJSONWithCache } from '../utils.js';
 import { WeaponChunkData } from './sim.weapon.chunks.js';
 
@@ -36,7 +28,6 @@ export class AircraftSimData extends WeaponChunkData {
         }
     }
 
-    /** Deduplicate by name, keeping the highest rarity entry — presents one option per aircraft upgrade tier */
     getDeduplicatedList() {
         const byName = {};
         for (const equip of this.equipList) {
@@ -67,7 +58,6 @@ export class AircraftSimData extends WeaponChunkData {
         return full?.levels ? full.levels.length - 1 : 0;
     }
 
-    /** Load everything an aircraft drops. Call this before launching it or drawing its weapon cards. */
     async ensureAircraftWeaponsLoaded(equipId, levelIndex) {
         await this.ensureWeapons(this.getWeaponIdsForLevel(equipId, levelIndex));
     }

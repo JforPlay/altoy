@@ -1,20 +1,9 @@
-/* equip.hearing.css — 청문회 mode of the equipment viewer (view toggle, grid
-   commentary dot, 청문회 card, detail-panel commentary).
-   NOTE: imported by equip-viewer.astro ALONGSIDE equip.style.css, which already
-   paints the body background — do NOT re-declare body background here. */
-
-/* ===== View toggle (그리드 / 청문회) =====
-   Canonical bordered segmented control: .btn-group + .btn.btn-outline members;
-   active member = .is-active (filled --accent-blue, contrast-safe in both themes)
-   — see components/button.css. Only the small-phone compact sizing remains local
-   (retunes the --btn-* knobs). */
 @media (max-width: 480px) {
     .view-toggle .view-toggle-btn { --btn-pad-y: 0.4rem; --btn-pad-x: 0.5rem; --btn-font-size: 0.78rem; }
     .view-toggle .view-toggle-btn .material-symbols-outlined { font-size: 1rem; }
 }
 
-/* ===== 그리드 mode: commentary marker on compact cards ===== */
-.equip-card { position: relative; }     /* anchor for the dot; relative is layout-neutral on a flex item */
+.equip-card { position: relative; }
 .equip-hearing-dot {
     position: absolute;
     top: 6px;
@@ -25,10 +14,6 @@
     pointer-events: none;
 }
 
-/* ===== 청문회 mode: guidance note (always visible above the grid) =====
-   Explains why some equips are hidden in this mode + a casual usage tip.
-   Sibling ABOVE #equipGrid (not inside it — renderHearingGrid clears the grid);
-   toggled with the view mode in equip.viewer.js. */
 .hearing-note {
     display: flex;
     align-items: flex-start;
@@ -52,17 +37,12 @@
 .hearing-note-text p { margin: 0; overflow-wrap: anywhere; }
 .hearing-note-text strong { color: var(--accent-blue); font-weight: 700; }
 .hearing-note-text a { color: var(--accent-blue-text); font-weight: 700; }
-/* rarity slang accents (흰딱/파딱/보딱 = N/R/SR). Reference the global
-   --rarity-*-fg tokens directly — this page doesn't opt into rarity.css, and the
-   -fg variants are tuned to read on a card surface in both light & dark. */
 .hearing-note .r-n  { color: var(--rarity-n-fg);  font-weight: 700; }
 .hearing-note .r-r  { color: var(--rarity-r-fg);  font-weight: 700; }
 .hearing-note .r-sr { color: var(--rarity-sr-fg); font-weight: 700; }
 
-/* ===== 청문회 mode: enriched cards in a responsive grid ===== */
-/* Grid (NOT CSS columns) so cards in the same row share a height — user-requested
-   unified row heights. auto-fill + minmax → 3/2/1 columns by available width;
-   min(22rem,100%) keeps a single card from overflowing below 22rem. */
+/* Grid, not CSS columns, so cards in the same row share a height. min(22rem,100%) keeps a single card from
+   overflowing below 22rem. */
 .hearing-masonry {
     --grid-min: min(22rem, 100%);
     --grid-gap: 0.75rem;
@@ -81,8 +61,6 @@
 }
 .hearing-card:hover { border-color: var(--primary-color); }
 
-/* reuse .equip-icon-wrapper / .equip-card-info / .equip-card-meta / .equip-card-stats
-   from equip.style.css; only the header row + name + alias + comments are new */
 .hearing-card-header {
     display: flex;
     gap: 0.75rem;
@@ -94,9 +72,6 @@
     line-height: 1.3;
     overflow-wrap: anywhere;
 }
-/* community nickname — tinted pill badge inline next to the name (same line, not
-   its own). --primary-color is GRAY on the default theme; the blue lives in
-   --accent-blue / --primary-alpha-*. */
 .hearing-alias {
     display: inline-block;
     margin-left: 0.35rem;
@@ -115,7 +90,6 @@
     flex-direction: column;
     gap: 0.4rem;
 }
-/* one 한줄평 bubble — shared by the card and the detail panel */
 .hearing-comment {
     font-size: 0.9rem;
     line-height: 1.5;
@@ -126,10 +100,6 @@
     border-radius: var(--radius-sm);
     padding: 0.5rem 0.6rem;
 }
-/* Each real \n in a 한줄평 is its own line block (renderHearingComment); the gap
-   applies ONLY between adjacent line blocks, so a long line that soft-wraps to
-   the card width stays tight while actual line breaks get breathing room
-   (user feedback 2026-06-15). */
 .hearing-comment .hearing-line { display: block; }
 .hearing-comment .hearing-line + .hearing-line { margin-top: 0.5em; }
 .hearing-more {
@@ -138,9 +108,6 @@
     color: var(--accent-blue);
 }
 
-/* ===== Detail panel commentary ===== */
-/* nickname badge — same pill treatment as the card alias, inline next to the
-   name (1.1rem centered title; the badge rides alongside it). */
 .panel-detail-alias {
     display: inline-block;
     margin-left: 0.4rem;
@@ -160,18 +127,12 @@
     gap: 0.4rem;
 }
 
-/* ===== Source / special-thanks credits (ⓘ next to the page title) =====
-   Credits the 한줄평·별명 commentary data this feature renders. Reveal model
-   (user pick 2026-06-13): hover on desktop, tap/click on touch + keyboard.
-   Positioning: the bubble is placed against .header-title-container (NOT the
-   trigger) so its left edge lines up with the page's left padding and can never
-   run off the right edge on a phone. .credits stretches to the title-row height
-   so the cursor travels from the ⓘ down into the bubble with no dead zone; the
-   transparent ::before bridges the small visual gap. */
+/* The bubble is placed against .header-title-container, not the trigger, so it cannot run off the right edge
+   on a phone. .credits stretches to the title-row height so the pointer reaches the bubble with no dead zone. */
 .credits {
     display: inline-flex;
     align-items: center;
-    align-self: stretch;     /* fill the title row → continuous hover column */
+    align-self: stretch;
 }
 .credits-trigger {
     display: inline-flex;
@@ -183,14 +144,14 @@
     border: none;
     border-radius: var(--radius-full);
     background: transparent;
-    color: var(--accent-blue);   /* blue ⓘ button, matching shipgirl-info etc. */
+    color: var(--accent-blue);
     cursor: pointer;
     transition: color var(--transition-fast), background var(--transition-fast);
 }
 .credits-trigger i { font-size: 1.15rem; }
 .credits-trigger:hover,
 .credits-trigger:focus-visible {
-    color: #8ea1e1;   /* same lighter-blue hover as the global .info-button */
+    color: #8ea1e1;
     background: var(--primary-alpha-10);
 }
 
@@ -198,9 +159,9 @@
     position: absolute;
     top: calc(100% + 0.4rem);
     left: 0;
-    z-index: var(--z-dropdown);   /* header popover: below the navbar, above the grid */
+    z-index: var(--z-dropdown);
     width: max-content;
-    max-width: min(22rem, calc(100vw - 2rem));   /* clamp so it fits a phone screen */
+    max-width: min(22rem, calc(100vw - 2rem));
     padding: 0.7rem 0.85rem;
     background: var(--card-bg);
     border: 1px solid var(--border-color);

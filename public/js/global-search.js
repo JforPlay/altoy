@@ -1,13 +1,3 @@
-/**
- * global-search.js
- * Global search modal (Ctrl+K) loaded on every page via Layout.astro.
- * Searches the page catalog (pages.catalog.js), shipgirl names
- * (ship_group_data.json), and equipment names + 별명 (equip_data_lite.json
- * paired with the curator commentary in equip_hearing.json). Both datasets are
- * lazy-loaded on first modal open.
- * Depends on Fuse.js (CDN, defer-loaded by Layout), utils.js, and pages.catalog.js.
- */
-
 import {
     debounce,
     fetchJSON,
@@ -25,8 +15,6 @@ import {
 import { LINKS } from './global.script.js';
 import { PAGE_CATALOG } from './pages.catalog.js';
 
-// ===== State =====
-
 let pageIndex = null;
 let pageIndexBuilding = null;
 let shipData = null;
@@ -39,29 +27,17 @@ let upgradeEquipIds = null;
 let activeIndex = -1;
 let allResults = [];
 
-// ===== DOM References =====
-
 const overlay = document.getElementById('global-search-modal');
 const input = document.getElementById('global-search-input');
 const resultsContainer = document.getElementById('global-search-results');
 
-// ===== Initialization =====
-
-/**
- * Wire up the global search modal: attach trigger/close handlers, bind input
- * search + keyboard navigation. The page index (and the Fuse.js library it
- * depends on) are built lazily on first openSearch — pages where the user
- * never opens search pay no Fuse-load cost.
- */
 function init() {
     if (!overlay || !input || !resultsContainer) return;
 
-    // Trigger button
     document.querySelectorAll('.global-search-trigger').forEach(btn => {
         btn.addEventListener('click', openSearch);
     });
 
-    // Ctrl+K shortcut
     document.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
             e.preventDefault();
@@ -69,49 +45,34 @@ function init() {
         }
     });
 
-    // Close button (mobile)
     document.querySelectorAll('.global-search-close').forEach(btn => {
         btn.addEventListener('click', () => overlay.close());
     });
 
-    // Backdrop click: a click whose target is the dialog itself (i.e. the padding
-    // around the panel, not the panel) means "outside" — close.
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay) overlay.close();
     });
 
-    // Single cleanup funnel: native Esc fires `cancel`→`close`, and close()/backdrop
-    // also fire `close`, so every close route resets state through one handler.
     overlay.addEventListener('close', onClose);
 
-    // Input events
     input.addEventListener('input', debounce(handleSearch, 150));
     input.addEventListener('keydown', handleKeydown);
 }
 
-// ===== Open / Close =====
-
 function openSearch() {
     if (overlay.open) return;
-    // showModal() renders the dialog on the top layer, moves focus to the
-    // [autofocus] input, inerts the background, and enables native Esc-to-close —
-    // all browser guarantees, so the old reflow/rAF focus dance is gone. The
-    // explicit focus() is a harmless backstop now that the dialog is truly shown.
     overlay.showModal();
     lockBodyScroll();   // showModal inerts the background but doesn't stop it scrolling
     input.focus({ preventScroll: true });
 
-    // Lazy-load Fuse.js + page index on first open
     if (!pageIndex) {
         ensurePageIndex().then(() => {
-            // If user typed during the index build, re-run with Fuse results now available.
             if (overlay.open && input.value.trim()) {
                 handleSearch();
             }
         });
     }
 
-    // Lazy-load ship + equip data on first open
     if (!shipData && !shipDataLoading) {
         loadShipData();
     }
@@ -120,10 +81,6 @@ function openSearch() {
     }
 }
 
-/**
- * Build the page-catalog Fuse index on demand. Idempotent and safe to call
- * concurrently — repeat calls share the same in-flight build promise.
- */
 async function ensurePageIndex() {
     if (pageIndex) return;
     if (!pageIndexBuilding) {
@@ -142,9 +99,6 @@ async function ensurePageIndex() {
     await pageIndexBuilding;
 }
 
-// Runs on the dialog's `close` event — the single funnel for every close route
-// (native Esc, backdrop click, close button). Releases the scroll lock and resets
-// transient search state so the next open starts clean.
 function onClose() {
     unlockBodyScroll();
     input.value = '';
@@ -154,22 +108,14 @@ function onClose() {
 }
 
 function renderEmptyMessage(message) {
-    // Canonical compact empty state (status.css); the modal is a tight panel.
     renderStatus(resultsContainer, message, 'empty', { compact: true });
 }
 
-// ===== Ship Data Loading =====
-
-/**
- * Lazy-load ship name data from ship_group_data.json on first modal open.
- * Builds a Fuse.js index so ship names appear alongside page results.
- */
 async function loadShipData() {
     shipDataLoading = true;
     try {
         const raw = await fetchJSON('data/ship_group_data.json');
-        // Convert object to array with id. Skip entries with missing/blank names —
-        // they would otherwise generate `?ship=undefined` URLs on click.
+        // Nameless entries would produce `?ship=undefined` links.
         shipData = Object.entries(raw)
             .filter(([, ship]) => typeof ship?.name === 'string' && ship.name.trim().length > 0)
             .map(([id, ship]) => ({
@@ -183,8 +129,7 @@ async function loadShipData() {
             keys: [{ name: 'name', weight: 1 }],
             threshold: 0.3
         });
-        // If the user typed a query while we were loading, ship results were
-        // skipped (shipIndex was null). Re-run the search now that it's ready.
+        // A query typed during the load skipped this index, so run it again.
         if (overlay.open && input.value.trim()) {
             handleSearch();
         }
@@ -194,22 +139,12 @@ async function loadShipData() {
     shipDataLoading = false;
 }
 
-// ===== Equip Data Loading =====
-
 const EQUIP_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
 
-// Icon URLs mirror equip.data.js#getEquipIconUrl, inlined so the palette (which
-// ships on every page) doesn't pull the equip viewer's data module and its
-// simulator dependencies along with it.
+// Mirrors equip.data.js#getEquipIconUrl: importing it would pull the equip viewer and its simulator
+// dependencies into every page.
 const EQUIP_ICON_BASE = `${DATA_FOR_TOY_BASE}/equips`;
 
-/**
- * Lazy-load the equipment list plus the curator 별명 that make nicknames
- * searchable, and the research-tree roster that gates the 장비 연구 sub-link.
- * These are the same cached URLs the 장비 DB page fetches, so a visitor who has
- * already been there pays nothing. 별명 and tree data are optional — losing
- * either must not drop the 장비 section itself.
- */
 async function loadEquipData() {
     equipDataLoading = true;
     try {
@@ -227,8 +162,6 @@ async function loadEquipData() {
             icon: equip.icon,
             rarityName: equip.rarity_name,
             typeName: equip.type_name2 || equip.type_name || '',
-            // 별명 arrives as one comma-joined string ("황탄, 노탄"); split it so
-            // each nickname matches on its own rather than as a single phrase.
             alias: String(commentary[equip.id]?.alias || '')
                 .split(',')
                 .map(a => a.trim())
@@ -250,7 +183,6 @@ async function loadEquipData() {
             ],
             threshold: 0.3
         });
-        // Same catch-up as ships: a query typed during the load skipped this index.
         if (overlay.open && input.value.trim()) {
             handleSearch();
         }
@@ -264,14 +196,6 @@ function equipIconUrl(iconId) {
     return iconId ? `${EQUIP_ICON_BASE}/${iconId}.webp` : '';
 }
 
-// ===== Search Logic =====
-
-/**
- * Substring fallback for when Fuse.js fails to load. Returns up to `limit`
- * items whose `name` or `description` includes the query (case-insensitive).
- * Array-valued keys (equip `alias`) are matched across their entries.
- * Mimics Fuse's `{ item }` result shape so the renderer can stay agnostic.
- */
 function simpleSearch(items, query, limit, keys = ['name', 'description']) {
     if (!items || !query) return [];
     const needle = query.toLowerCase();
@@ -290,10 +214,6 @@ function simpleSearch(items, query, limit, keys = ['name', 'description']) {
     return out;
 }
 
-/**
- * Run the page, ship and equip indexes against the current input, render the
- * combined results. Falls back to substring matching when Fuse.js is unavailable.
- */
 function handleSearch() {
     const query = input.value.trim();
     if (!query) {
@@ -313,9 +233,6 @@ function handleSearch() {
         ? equipIndex.search(query).slice(0, 6)
         : simpleSearch(equipData, query, 6, ['name', 'alias']);
 
-    // Don't show "no results" while a dataset is still loading — fast typers
-    // would see a flashing empty-state between the page-result render and the
-    // load completing. Render a loading placeholder under that header instead.
     const stillLoading = shipDataLoading || equipDataLoading;
     if (pageResults.length === 0 && shipResults.length === 0 && equipResults.length === 0 && !stillLoading) {
         activeIndex = -1;
@@ -359,8 +276,6 @@ function handleSearch() {
 }
 
 function createLoadingRow(message) {
-    // Canonical compact loading state (status.css). renderStatus inserts into a
-    // host and returns the element; re-parent it onto the results fragment.
     return renderStatus(document.createElement('div'), message, 'loading', { compact: true });
 }
 
@@ -447,12 +362,6 @@ function createShipResult(ship) {
     return row;
 }
 
-/**
- * Build one equipment row. Reuses the shipgirl row layout (icon + name + rarity
- * + sub-links) with the 별명 on the second line, falling back to the type name
- * when the curator hasn't given the equip a nickname. The 장비 연구 link only
- * appears for equips that actually sit in a research tree.
- */
 function createEquipResult(equip) {
     const idx = allResults.length;
     const dbUrl = `${buildPageUrl(LINKS.EQUIP_VIEWER)}?equip=${equip.id}`;
@@ -511,12 +420,6 @@ function createRowLink(href, title, iconName) {
     return link;
 }
 
-// ===== Keyboard Navigation =====
-
-/**
- * Handle ArrowUp/Down (move highlight) and Enter (navigate to result).
- * Escape is handled natively by <dialog> (cancel → close → onClose).
- */
 function handleKeydown(e) {
     if (e.key === 'ArrowDown') {
         e.preventDefault();
@@ -541,16 +444,13 @@ function handleKeydown(e) {
 function moveHighlight(direction) {
     if (allResults.length === 0) return;
 
-    // Remove current highlight
     const prev = resultsContainer.querySelector('[data-index].active');
     if (prev) prev.classList.remove('active');
 
-    // Calculate new index
     activeIndex += direction;
     if (activeIndex < 0) activeIndex = allResults.length - 1;
     if (activeIndex >= allResults.length) activeIndex = 0;
 
-    // Apply highlight and scroll into view
     const next = resultsContainer.querySelector(`[data-index="${activeIndex}"]`);
     if (next) {
         next.classList.add('active');
@@ -558,20 +458,14 @@ function moveHighlight(direction) {
     }
 }
 
-// ===== Helpers =====
-
 function buildPageUrl(path) {
     if (path.startsWith('http')) return path;
     return resolveUrl(path);
 }
 
-// ===== Start =====
-
 document.addEventListener('DOMContentLoaded', init);
 
-// Release module-level indexes/data on page unload so bfcache snapshots and
-// long-lived tabs don't carry the full catalog + ship/equip indexes across
-// navigations.
+// So a bfcache snapshot does not carry the indexes.
 window.addEventListener('pagehide', () => {
     pageIndex = null;
     pageIndexBuilding = null;

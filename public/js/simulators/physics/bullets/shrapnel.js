@@ -1,17 +1,7 @@
 /**
- * physics/bullets/shrapnel.js
- * ShrapnelBulletUnit — bullet type 5, a shell that releases other shells. Mirrors
- * battleshrapnelbulletunit.lua and bulletSplit in battleshrapnelbulletfactory.lua.
- *
- * Its life only moves forward: NORMAL (flying) -> SPIN (hanging at the end of its range
- * for extra_param.lastTime) -> SPLIT -> EXPIRE. Reaching the top of a lobbed arc or
- * certain field edges splits it at once, without the SPIN wait.
- *
- * Every extra_param.shrapnel entry is a barrage of its own. `initialSplit` ones start with
- * the shell and keep running while it flies and hangs; the rest start at the split. The
- * shell is gone when all of them have finished, which can cut a flight short.
- *
- * Pure: no DOM, no wall-clock. Children are queued and handed out by drainEmits().
+ * Type 5: battleshrapnelbulletunit.lua, and bulletSplit in battleshrapnelbulletfactory.lua. Each
+ * extra_param.shrapnel entry is a barrage of its own: `initialSplit` ones start with the shell, the rest at
+ * the split. The shell is gone when all have finished, which can cut its flight short.
  */
 
 import { BulletUnit } from '../bullet-unit.js';
@@ -45,7 +35,6 @@ export class ShrapnelBulletUnit extends BulletUnit {
       .filter((entry) => entry.barrage && entry.child);
   }
 
-  /** Mirrors SetSpawnPosition (battleshrapnelbulletunit.lua). */
   SetSpawnPosition() {
     const ep = this._extraParam;
     if (ep.directHit) {   // appears on its target instead of flying there
@@ -70,7 +59,6 @@ export class ShrapnelBulletUnit extends BulletUnit {
     }
   }
 
-  /** Called by the World once the shell is in flight. */
   Start() {
     this._open((info) => !!info.initialSplit);
   }
@@ -79,7 +67,6 @@ export class ShrapnelBulletUnit extends BulletUnit {
     return this._currentState;
   }
 
-  /** Forward only; a same or earlier state is ignored (ChangeShrapnelState). */
   ChangeShrapnelState(next) {
     if (ORDER.indexOf(next) <= ORDER.indexOf(this._currentState)) return;
     this._currentState = next;
@@ -141,7 +128,6 @@ export class ShrapnelBulletUnit extends BulletUnit {
     }
   }
 
-  /** One child, as a spec for BulletEngine.launchShell. */
   _emitChild({ info, child, face, offsetPriority }, shot) {
     let offset = { x: shot.x, y: shot.y };
     if (info.rotateOffset) {
@@ -170,7 +156,6 @@ export class ShrapnelBulletUnit extends BulletUnit {
     });
   }
 
-  /** The queued children, once. Read by the World after every Update. */
   drainEmits() {
     const out = this._pendingEmits;
     this._pendingEmits = [];

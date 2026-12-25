@@ -1,9 +1,3 @@
-/**
- * skin-list-model.test.mjs
- * The skin list's DOM-free model (public/js/skin/skin.list.model.js): 판매 상태
- * buckets, disjunctive facet counts, multi-facet AND, sorting, collection
- * transitions, and URL round-trips including pre-rework links.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATTRIBUTES } from '../../scripts/skin-attributes.mjs';
@@ -44,7 +38,7 @@ test('saleOf buckets 기간 against today', () => {
 });
 
 test('enrich drops unknown tags and the curator flag, keeps sort keys', () => {
-    assert.deepEqual(SKINS[3].tags, ['배경']); // '12' is junk in the source
+    assert.deepEqual(SKINS[3].tags, ['배경']);  // '12' is not in TAG_ORDER
     assert.equal('checked' in SKINS[0].labels, false);
     assert.equal(SKINS[0].skinName, '스킨101');
     assert.equal(SKINS[0].rerunKey, '2026-12-20');
@@ -55,7 +49,6 @@ test('enrich drops unknown tags and the curator flag, keeps sort keys', () => {
 test('single-valued facets OR within; counts stay disjunctive', () => {
     const { results, counts } = run({ sel: { rarity: new Set(['UR', 'SR']) } });
     assert.deepEqual(ids(results), [101, 103]);
-    // the rarity facet still counts its unpicked values
     assert.equal(counts.rarity.get('SSR'), 2);
 });
 

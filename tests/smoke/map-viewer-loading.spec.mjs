@@ -1,8 +1,3 @@
-/**
- * R7 loading boundary: the default map sidebar must remain catalog-only.
- * Full chapters and their supporting lookup data start on the first feature
- * that needs them, while map/compare deep links restore normally.
- */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
@@ -203,9 +198,8 @@ test('R7: a failed full-data load is retried by the next map activation', async 
     await expect(page.locator('#mapContent')).toBeVisible();
 });
 
-// A 200 carrying a non-array body is the case a status-code failure does NOT
-// cover: the loader used to publish its half-built lookup before iterating, and
-// that partial object satisfied its own cache guard forever after.
+// A 200 carrying a non-array body: a loader that publishes its half-built lookup before iterating satisfies
+// its own cache guard forever after.
 test('R7: ship info served as malformed 200 is retried by the next search', async ({ page }) => {
     let shipAttempts = 0;
     await page.route('**/data/ship_info_lite.json', async (route) => {

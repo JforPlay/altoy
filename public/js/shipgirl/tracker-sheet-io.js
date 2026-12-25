@@ -1,14 +1,6 @@
 /**
- * tracker-sheet-io.js
- * Google Sheet → tracker import modal. Owns only the modal's DOM and its
- * lifecycle; all parsing/mapping lives in the pure tracker-sheet-codec.js, and
- * applying goes back through the page's own whole-store-replaced path.
- *
- * Loaded by shipgirl-tracker.js the first time the menu item is used.
- *
- * SECURITY: everything shown in the preview comes from a pasted file — ship
- * names, memos, error text quoting the offending cell. It is rendered with
- * textContent only, never innerHTML (the fleet-sim equip-code-ui precedent).
+ * SECURITY: everything in the preview comes from a pasted file (names, memos, quoted cells). Render it with
+ * textContent only, never innerHTML.
  */
 
 import { openModal, closeModal, fetchJSONWithCache, debounce } from '../utils.js';
@@ -16,13 +8,6 @@ import { parseSheet, applyToStores } from './tracker-sheet-codec.js';
 
 const PREVIEW_PROBLEM_LIMIT = 50;
 
-/**
- * @param {object} ctx
- * @param {() => {progress: object, investment: object}} ctx.getStores - current state
- * @param {(next: {progress: object, investment: object}) => void} ctx.onApply
- *   Receives fresh store objects; the page persists + re-renders from these.
- * @returns {(() => void)|null} opens the modal
- */
 export function setupSheetImport(ctx) {
     const els = {
         modal: document.getElementById('sheet-modal'),
@@ -38,11 +23,10 @@ export function setupSheetImport(ctx) {
         return null;
     }
 
-    let ships = null;        // ship_info_lite.json, fetched on first open
+    let ships = null;
     let shipsError = false;
-    let parsed = null;       // last parseSheet() result
+    let parsed = null;
 
-    /** Status line — one message, plain text, optional tone class. */
     function setStatus(message, tone = '') {
         els.status.textContent = message;
         els.status.className = `sheet-status${tone ? ` is-${tone}` : ''}`;
@@ -55,7 +39,6 @@ export function setupSheetImport(ctx) {
         els.applyBtn.textContent = '적용';
     }
 
-    /** Append one problem row. All values are untrusted — textContent only. */
     function problemRow(list, label, detail) {
         const li = document.createElement('li');
         const strong = document.createElement('span');
@@ -133,7 +116,7 @@ export function setupSheetImport(ctx) {
 
     async function ensureShips() {
         if (ships) return;
-        shipsError = false;   // reopening the modal retries a failed load
+        shipsError = false;
         setStatus('함순이 목록을 불러오는 중입니다…');
         try {
             const lite = await fetchJSONWithCache('data/ship_info_lite.json');

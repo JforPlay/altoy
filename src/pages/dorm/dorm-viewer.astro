@@ -9,7 +9,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <Layout title="숙소 가구 뷰어" bodyClass="dorm-page" {base}>
     <div id="dormApp" class="dorm-app">
 
-        <!-- Side Panel -->
         <aside id="dormPanel" class="dorm-panel" aria-label="가구 목록">
             <div class="panel-header">
                 <h2 class="panel-title">가구 목록</h2>
@@ -24,7 +23,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </div>
 
             <div id="themeList" class="theme-list scroll-styled">
-                <!-- Theme accordion sections rendered by JS -->
             </div>
             <div id="themeEmptyState" class="page-status page-status-empty page-status--compact hidden" role="status">
                 <span class="material-symbols-outlined page-status-icon">inbox</span>
@@ -36,9 +34,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </div>
         </aside>
 
-        <!-- Main Area -->
         <main class="dorm-main">
-            <!-- Toolbar -->
             <div id="dormToolbar" class="dorm-toolbar">
                 <div class="toolbar-actions">
                     <button id="btnRotate" class="btn btn-secondary toolbar-btn" type="button" disabled title="회전 (R)" aria-label="선택한 가구 회전">
@@ -64,7 +60,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 </div>
             </div>
 
-            <!-- Canvas Area -->
             <div id="canvasContainer" class="canvas-container">
                 <canvas id="dormCanvas" role="img" aria-label="숙소 가구 배치 캔버스"></canvas>
                 <div class="zoom-controls">
@@ -80,7 +75,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </div>
         </main>
 
-        <!-- Mobile panel toggle -->
         <button id="btnTogglePanel" class="mobile-panel-toggle" type="button" aria-controls="dormPanel" aria-expanded="false" aria-label="가구 목록 열기">
             <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
         </button>

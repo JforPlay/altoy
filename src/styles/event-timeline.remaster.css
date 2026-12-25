@@ -1,7 +1,3 @@
-/* event-timeline.remaster.css — 선택 복각 view (public/js/event-timeline.remaster.js).
-   Banner cards for 선택형 경량화 복각; 함순이 / 장비 rows (icon + text, so notes fit) flow
-   into an auto-fit grid so a 6-ship lineup takes 2 lines, not 6. */
-
 .remaster-window {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);
@@ -19,7 +15,6 @@
   border-radius: 0.9375rem;
   box-shadow: 0 0.3125rem 1.25rem var(--shadow-color);
   min-width: 0;
-  /* Korean wraps at spaces, not mid-word; an unbroken run still wraps if it must. */
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -44,9 +39,6 @@
   color: var(--text-secondary);
 }
 
-/* Memos are plain text: the banner memo just under the header, item memos under
-   their source line. Each line is led by a small dot, no indent; long memos are
-   clamped (3 / 2 lines) with a 더보기 toggle the JS shows only when cut off. */
 .remaster-banner-memo {
   margin: -0.25rem 0 0.875rem;
 }
@@ -73,12 +65,10 @@
 
 .remaster-rows {
   display: grid;
-  /* auto-fit: a lone item (usually the one 장비) stretches to the full width */
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 0.75rem 1rem;
 }
 
-/* icon | name + source; a memo'd row adds a second line: 한줄평 tag | memo. */
 .remaster-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -92,15 +82,12 @@
   --remaster-icon: 3.5rem;
 }
 
-/* The page's shipgirl icons are 4.375rem; this view runs them a size down. */
 .remaster-row-icon .shipgirl-icon img,
 .remaster-row-icon .shipgirl-icon-placeholder {
   width: var(--remaster-icon);
   height: var(--remaster-icon);
 }
 
-/* Gear icon on the equip viewer's rarity background (weaponframes/bg*.webp),
-   same stacking as equip.style.css .equip-icon-wrapper. */
 .remaster-equip-frame {
   position: relative;
   width: var(--remaster-icon);
@@ -208,7 +195,6 @@ a.remaster-row-name:hover {
   text-decoration: underline;
 }
 
-/* Flags a memo'd row under its icon, on the memo's first line; neutral like the dots. */
 .remaster-note-tag {
   align-self: baseline;
   border-radius: var(--radius-sm);
@@ -296,8 +282,6 @@ a.remaster-row-name:hover {
     --remaster-icon: 3.125rem;
   }
 
-  /* The root font is smaller on phones, so mobile text keeps its earlier size
-     (12.25px / 11.4px) — only the icons run smaller here. */
   .remaster-row-name {
     font-size: 0.875rem;
   }

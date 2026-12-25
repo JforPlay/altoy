@@ -1,29 +1,15 @@
 /**
- * island.achievement.engine.js
- * Achievement sub-engine for the island module. Renders the 4 achievement
- * categories as sections of series rows, each row laying out its 6 stages with
- * threshold and reward. Filter chips show/hide whole category sections.
- * Loaded lazily by island.engine.js via its ES exports.
- *
- * Reference viewer only — there is no player progress to track, so the module
- * holds no user state and writes nothing to storage.
- *
- * achievements.json arrives fully pre-resolved by the WSL processor: reward
- * name/icon/rarity are already joined, and the game's $2 placeholder is already
- * substituted (series `desc` carries the slot marker N, each stage carries its
- * own finished `text`). Nothing here looks anything up.
+ * achievements.json arrives fully resolved by the WSL processor: reward name/icon/rarity are joined and the
+ * game's $2 placeholder is substituted (series `desc` carries the slot marker N, each stage its own finished
+ * `text`).
  */
 
 import { fetchJSON, loadPageData, escapeHtml, dataForToyUrl } from '../utils.js';
 
 'use strict';
 
-// ===== Constants =====
-
 const ACHIEVEMENT_ICONS = 'island/islandachievement';
 const ALL_GROUPS = 'all';
-
-// ===== State =====
 
 const state = {
     groups: [],
@@ -31,12 +17,6 @@ const state = {
     activeGroup: ALL_GROUPS
 };
 
-// ===== Initialization =====
-
-/**
- * Load the feed and render the tab. Does not resolve until the first render is
- * done — island.engine.js loadModule treats a resolved init as "ready to read".
- */
 async function init() {
     const container = document.getElementById('achievement-list');
 
@@ -59,21 +39,13 @@ async function init() {
     setupEventListeners();
 }
 
-// ===== Event Listeners =====
-
 function setupEventListeners() {
-    // Delegated: the chips are re-rendered wholesale, so per-chip listeners
-    // would have to be rebound each time.
     document.getElementById('achievement-filter')?.addEventListener('click', (e) => {
         const chip = e.target.closest('.chip');
         if (chip) setGroupFilter(chip.dataset.group);
     });
 }
 
-/**
- * Show one category's section, or all of them. Toggles `hidden` rather than
- * re-rendering — the whole list is static markup built once.
- */
 function setGroupFilter(group) {
     state.activeGroup = group || ALL_GROUPS;
 
@@ -87,9 +59,6 @@ function setGroupFilter(group) {
     });
 }
 
-// ===== Rendering =====
-
-/** data_for_toy URL for a category emblem / stage medal sprite. */
 function achievementIconUrl(name) {
     return dataForToyUrl(`${ACHIEVEMENT_ICONS}/${name}.webp`);
 }
@@ -140,10 +109,6 @@ function renderGroup(group, series) {
     `;
 }
 
-/**
- * Wrong text struck through, real text after an arrow. Falls back to plain
- * text for the 27 series KR ships correctly.
- */
 function renderCorrectable(shipped, corrected) {
     const text = escapeHtml(shipped);
     if (!corrected) return text;
@@ -153,9 +118,8 @@ function renderCorrectable(shipped, corrected) {
 }
 
 function renderSeries(series) {
-    // The KR client ships series 2/3/4 with rotated name/desc text — see the
-    // design doc §2. Both the as-shipped and the real string are rendered so the
-    // page still matches the client while saying what the condition really is.
+    // The KR client ships series 2/3/4 with rotated name/desc text. Both the as-shipped and the real string
+    // are rendered, so the page still matches the client.
     const fix = series.correction;
     const note = series.note
         ? `<span class="badge badge--warning achv-note" title="${escapeHtml(series.note)}">표기 오류</span>`
@@ -195,9 +159,5 @@ function renderStage(stage) {
         </li>
     `;
 }
-
-// ===== Public API =====
-// No window.* global — island.engine.js loadModule reads init off the ES
-// module namespace when a TAB_MODULE_MAP entry has no `module` getter.
 
 export { init };

@@ -1,9 +1,3 @@
-/**
- * cross-fleet.main.js
- * Catalog page: loads cross_fleet_skills.json, renders a sortable/filterable table,
- * and renders the selected barrage in an embedded canvas via the shared
- * sim.weapon.controller. Buff rows link to shipgirl-info (no render).
- */
 import { fetchJSONWithCache, shipgirlInfoUrl, createImgElement } from '../utils.js';
 import { stageElements, startStage } from './sim.ui.js';
 import { createWeaponSim } from './sim.weapon.controller.js';
@@ -21,7 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let rows = [];
     let sort = { key: 'faction', dir: 1 };
     const active = { faction: new Set(), type: new Set() };
-    let selected = null;   // currently selected barrage row
+    let selected = null;
 
     try {
         rows = await fetchJSONWithCache('data/sim/cross_fleet_skills.json');
@@ -40,11 +34,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!selected) return;
         sim.clearActiveFire();
         nowFiring.textContent = `${selected.ship_name} — ${selected.skill_name}`;
-        // a barrage row may map to multiple FS waves (e.g. 알자스); fire each
         await Promise.all(selected.fs_skill_id.map((fsId) => sim.fireSkill(String(fsId), '1')));
     });
 
-    // ---------- table ----------
     function visibleRows() {
         return rows.filter(r =>
             (active.faction.size === 0 || active.faction.has(r.faction)) &&
@@ -65,7 +57,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const tr = document.createElement('tr');
         tr.className = 'cf-row' + (r.type === 'buff' ? ' cf-row-buff' : '');
 
-        // 함순이
         const shipTd = document.createElement('td');
         shipTd.className = 'cf-ship';
         if (r.ship_icon) shipTd.appendChild(createImgElement(r.ship_icon, '', { className: 'cf-ship-icon' }));
@@ -74,23 +65,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         shipName.textContent = r.ship_name;
         shipTd.appendChild(shipName);
 
-        // 스킬
         const skillTd = document.createElement('td');
         if (r.skill_icon) skillTd.appendChild(createImgElement(r.skill_icon, '', { className: 'cf-skill-icon' }));
         skillTd.appendChild(document.createTextNode(r.skill_name));
 
-        // 진영 / 타입 / 개조
         const facTd = td(r.faction);
         const typeTd = document.createElement('td');
         const badge = document.createElement('span');
-        // Canonical .badge: barrage = informational (--info), buff = generic (--neutral).
         badge.className = `badge badge--${r.type === 'barrage' ? 'info' : 'neutral'}`;
         badge.textContent = r.type === 'barrage' ? '탄막' : '버프';
         typeTd.appendChild(badge);
         const rtTd = td(r.retrofit ? '✓' : '');
 
-        // 트리거 — trigger_excerpt is a slice of the player skill's template desc,
-        // so its $1,$2,… resolve against that skill's desc_get_add (same as weapon-sim).
+        // trigger_excerpt is a slice of the player skill's template desc, so its $1,$2,… resolve against that
+        // skill's desc_get_add.
         const tpl = sim.data.getSkillTemplate(String(r.player_skill_id));
         const trigText = r.trigger_excerpt
             ? formatSkillDesc(r.trigger_excerpt, { descGetAdd: tpl?.desc_get_add })
@@ -98,7 +86,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const trigTd = td(trigText);
         trigTd.className = 'cf-col-trigger';
 
-        // 동작
         const actTd = document.createElement('td');
         if (r.type === 'barrage') {
             const btn = document.createElement('button');
@@ -124,13 +111,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         fireButton.disabled = false;
         tbody.querySelectorAll('.cf-row-selected').forEach(el => el.classList.remove('cf-row-selected'));
         tr.classList.add('cf-row-selected');
-        // render sits at the top of the page; bring it into view when a row deep
-        // in the catalogue below is chosen
         document.getElementById('simulation-container').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         fireButton.click();
     }
 
-    // ---------- filters & sort ----------
     function buildFilterChips() {
         const factions = [...new Set(rows.map(r => r.faction))].sort();
         factionFilter.append(...factions.map(f => chip(f, active.faction, f)));

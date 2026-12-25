@@ -1,16 +1,10 @@
 /**
- * bgm.visualizer.js
- * Cosmetic visualizer for bgm-player and the bgm-misc sticky bar. No Web Audio
- * analysis — pure triple-sine animation.
- *
- * Bar colors are the CSS custom properties --viz-start / --viz-end (default:
- * --primary-color / --accent-blue), read once on start() and again when the
- * theme changes, so nothing is recomputed per frame.
+ * Bar colors are the CSS custom properties --viz-start / --viz-end, read on start() and when the theme
+ * changes, never per frame.
  */
 
 import { onThemeChange } from '../utils.js';
 
-/** `glow` lights up bars above half height. */
 export function createVisualizer(canvas, { barCount = 32, gap = 1.5, glow = false } = {}) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return { start() {}, stop() {}, resize() {} };
@@ -92,13 +86,11 @@ export function createVisualizer(canvas, { barCount = 32, gap = 1.5, glow = fals
             cancelAnimationFrame(rafId);
             rafId = null;
         }
-        // Render a final dim frame so the bar still has visual presence.
         if (colors) frame(0.4);
     }
 
-    // Pause the loop while the tab is hidden, and resume it when the tab comes
-    // back if the caller never called stop() — audio keeps playing in a hidden
-    // tab, so without the resume the bar stays frozen for the rest of the track.
+    // Resume when the tab comes back if stop() was never called: audio keeps playing in a hidden tab, so the
+    // bar would otherwise stay frozen.
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
             if (rafId != null) {

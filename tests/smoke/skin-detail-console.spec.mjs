@@ -1,21 +1,7 @@
 /**
- * Stacking guard for the skin detail console's two full-screen overlays.
- *
- * 전체 표정 (#face-grid) is reachable from INSIDE the fullscreen viewer
- * (#stage-viewer) — openViewer lends the viewer the live 표정 dock, 전체 표정 button
- * included — so the two genuinely stack, and #face-grid is the EARLIER DOM sibling.
- * At equal z-index the viewer therefore wins and the grid opens invisibly behind it.
- *
- * `.sdv-facegrid`'s one-rung z-index bump is what prevents that, and it silently
- * stopped applying once it was written as `.sdv-overlay.sdv-facegrid`: the stage
- * module's `ensureOverlay` assigns `node.className`, so the markup's shared
- * `sdv-overlay` class is gone before anything is ever shown and a two-class selector
- * cannot match. Nothing in the build, check:css-tokens or the page sweep noticed —
- * the rule was present, correct-looking, and dead (fixed 2026-09-22).
- *
- * A "the grid is visible" assertion does NOT catch this: the grid IS displayed and
- * has a real box, it is simply painted under an opaque sibling. Only a hit test at
- * its own centre can tell the two apart.
+ * 전체 표정 (#face-grid) opens from INSIDE the fullscreen viewer (#stage-viewer) and is the EARLIER DOM sibling,
+ * so at equal z-index it opens invisibly behind it. Only a hit test at its centre can tell: a buried grid is
+ * still displayed and has a real box.
  */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
@@ -30,10 +16,8 @@ if (!SKIN_DETAIL_PATH) {
 }
 
 /**
- * 전체 표정 only renders when the 표정 strip overflows the dock frame, so the fixture
- * has to be a skin with a LOT of expressions — picked from the committed manifest
- * rather than hard-coded, so a data refresh that retires one skin cannot silently
- * skip the assertion. Manifest ids are `<clientId>` for the base painting.
+ * 전체 표정 only renders when the 표정 strip overflows the dock frame, so the fixture has to be a skin with a LOT
+ * of expressions. Manifest ids are `<clientId>` for the base painting.
  */
 const manifest = JSON.parse(readFileSync(
     new URL('../../public/data/skin/expression_manifest.json', import.meta.url), 'utf8'
@@ -62,9 +46,8 @@ if (!fixture) {
 }
 
 /**
- * Second fixture, for the 확대 test below: a skin the manifest knows under BOTH
- * `<id>` and `<id>_n`. The two paintings share one `baseDir` and are told apart
- * only by the file prefix, so a skin with just one of them cannot see the bug.
+ * A skin the manifest knows under BOTH `<id>` and `<id>_n`: the two paintings share one `baseDir` and are
+ * told apart only by the file prefix.
  */
 let zoomFixture = null;
 for (const [character, entry] of Object.entries(skinIndex.characters || {})) {
@@ -103,8 +86,6 @@ test('전체 표정 opened from the fullscreen viewer paints above it', async ({
 
     await expect(page.locator('#face-grid')).not.toHaveClass(/hidden/);
 
-    // Every rect in ONE evaluate: three boundingBox() calls are three layout
-    // snapshots, and a still-settling overlay moves between them.
     const stacking = await page.evaluate(() => {
         const grid = document.getElementById('face-grid');
         const box = grid.getBoundingClientRect();
@@ -124,21 +105,13 @@ test('전체 표정 opened from the fullscreen viewer paints above it', async ({
     expect(stacking.owner).toBe('face-grid');
     expect(stacking.gridZ).toBeGreaterThan(stacking.viewerZ);
 
-    // A tile in the grid must therefore be clickable — which is the whole point of
-    // the overlay, and what was impossible while it was buried.
     await page.locator('#face-grid .sdv-facegrid-tile').first().click();
     await expect(page.locator('#face-grid')).toHaveClass(/hidden/);
 });
 
 /**
- * The caption must fit the stage at the narrowest desktop width.
- *
- * At 1100px the stage column is 386px. As one unwrapped flex row the caption
- * squeezed the title to one syllable per line and ran the 전체화면 button on under
- * the 대사 column — the test above timed out on that very click in CI (2026-09-23),
- * 1280 being Playwright's default width. Wrapping the whole row instead drops the
- * button onto the 일러 column, so both neighbours are asserted. The art label is
- * awaited because it lands last and is the widest member the row has to fit.
+ * 1100px is the narrowest desktop width (a 386px stage column). The art label is awaited because it lands
+ * last and is the widest member the row has to fit.
  */
 test('caption keeps the 전체화면 button clear of the 대사 and 일러 columns', async ({ page }) => {
     await seedFuse(page);
@@ -168,20 +141,6 @@ test('caption keeps the 전체화면 button clear of the 대사 and 일러 colum
     expect(layout.titleLines).toBeLessThanOrEqual(2);
 });
 
-/**
- * The 표정 rail must draw the faces of the art that is ON the stage.
- *
- * 전체 (`painting`) and 확대 (`painting_n`) resolve to two different paintings in
- * the SAME `output_expressions/<id>/` dir, told apart only by the file prefix, and
- * both have a full set of `_face_N.png` beside each other. So a thumbnail URL that
- * hardcodes `painting_face_` still returns 200 under 확대 — it just returns the
- * wrong face — and neither the console gate, an image-404 check nor a visibility
- * assertion can see it. `thumbUrl` carried exactly that for months.
- *
- * Asserting the URL is the only thing that separates "loaded" from "loaded the
- * right one". It also guards the webp tier the WSL pipeline emits: `thumbs/` is
- * keyed by the same prefix, so one wrong `baseName` there is a 404 per face.
- */
 test('확대 rail thumbnails come from painting_n, not the base painting', async ({ page }) => {
     await seedFuse(page);
 
@@ -210,10 +169,8 @@ test('확대 rail thumbnails come from painting_n, not the base painting', async
 });
 
 /**
- * Both 함순이 DB links (rail button, caption glass button) must carry the BASE
- * gid. Alt-block skins sit 30000 above the base id, so dividing the skin on the
- * stage gives a gid no ship has (엔터프라이즈 137061 → 13706). The fixture is such
- * a skin, so a link built from the current skin's own id fails here.
+ * Alt-block skins sit 30000 above the base id, so dividing the skin's own id gives a gid no ship has (엔터프라이즈
+ * 137061 → 13706). The fixture is such a skin; both links must carry the BASE gid.
  */
 let altFixture = null;
 for (const [character, entry] of Object.entries(skinIndex.characters || {})) {
@@ -254,8 +211,8 @@ test('함순이 DB links point at the base gid and sit on top', async ({ page })
         expect(link.href).toMatch(new RegExp(`[?&]gid=${altFixture.gid}$`));
     }
 
-    // Phone width: a `.btn-block` (width: 100% + padding, no border-box) ran the
-    // rail button 16px past the viewport and the whole page scrolled sideways.
+    // A `.btn-block` is width: 100% + padding with no border-box, so it can run past the viewport and scroll
+    // the whole page sideways.
     await page.setViewportSize({ width: 390, height: 844 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });

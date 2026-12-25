@@ -1,11 +1,5 @@
-/**
- * physics/constants.js
- * BattleConfig physics constants, ported verbatim from the game Lua
- * (AzurLaneLuaScripts/KR/mod/battle/data/battleconfig.lua and battleformulas.lua).
- */
+/** Ported from AzurLaneLuaScripts/KR/mod/battle/data/battleconfig.lua and battleformulas.lua. */
 
-// Fixed simulation rate. The game runs every Update at exactly this rate;
-// the simulator's World.step() advances one of these ticks.
 export const VIEW_FPS = 30;                  // battleconfig.lua:5
 export const TICK_SECONDS = 1 / 30;          // battleconfig.lua:7 (calcInterval)
 

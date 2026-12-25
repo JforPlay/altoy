@@ -1,23 +1,7 @@
-/**
- * story.transcript.js
- * Full-script transcript for the story viewer modal: sequence/title-card
- * parsing (moved out of the engine), script-line collection into
- * say/narration/scene/choice entries, the deterministic plain-text
- * serialization behind the copy button, and the DOM fragment renderer.
- *
- * Pure module — no engine/window state; DOM only inside
- * buildTranscriptFragment. Node-importable for tests.
- */
-
 const TAG_RE = /<\/?[^>]+>/g;
 
 const stripTags = (s) => String(s).replace(TAG_RE, '');
 
-/**
- * Parse a raw sequence text entry — strip HTML tags and map any `<size=N>`
- * tag to a CSS scale factor clamped to [0.7, 1.6]. (Engine-parity: moved
- * verbatim from story-viewer.engine.js.)
- */
 export function formatSequenceLine(rawText) {
     if (!rawText || typeof rawText !== 'string') return { text: '', scale: 1 };
 
@@ -39,10 +23,6 @@ export function formatSequenceLine(rawText) {
     return { text: cleanedText, scale };
 }
 
-/**
- * Extract formatted text entries from a line's sequence or signDate field
- * (fullscreen title cards). Returns [{text, scale}]. (Engine-parity move.)
- */
 export function extractSequenceLines(line) {
     if (!line) return [];
 
@@ -65,15 +45,7 @@ export function extractSequenceLines(line) {
     return collected;
 }
 
-/**
- * Flatten a story script into transcript entries, in reading order:
- * each line's scene cards, then its spoken text, then its choice options.
- *
- * @param {Array} scripts - story script lines
- * @param {(line: object) => string} resolveActorName - speaker name for a
- *   line; '' or 'Narrator' marks the line as narration (no speaker prefix)
- * @returns {Array<{kind: 'say'|'narration'|'scene'|'choice', speaker?: string, text: string}>}
- */
+/** resolveActorName returns '' or 'Narrator' for narration (no speaker prefix). */
 export function collectTranscriptLines(scripts, resolveActorName) {
     if (!Array.isArray(scripts)) return [];
 
@@ -105,14 +77,6 @@ export function collectTranscriptLines(scripts, resolveActorName) {
     return lines;
 }
 
-/**
- * Serialize transcript sections to the plain text placed on the clipboard.
- * Line grammar (parse-friendly): `화자: 대사`, bare narration, `— 씬 —`,
- * `[선택] 내용`, missing section = `(스토리 데이터 없음)`.
- *
- * @param {string} title - heading line, printed verbatim (falsy = omitted)
- * @param {Array<{title: string|null, lines: Array|null}>} sections
- */
 export function transcriptToPlainText(title, sections) {
     const blocks = [];
     if (title) blocks.push(title);
@@ -136,10 +100,6 @@ export function transcriptToPlainText(title, sections) {
     return blocks.join('\n\n');
 }
 
-/**
- * Render transcript sections to a DocumentFragment for the script modal.
- * All content lands via textContent (no innerHTML).
- */
 export function buildTranscriptFragment(sections) {
     const frag = document.createDocumentFragment();
 

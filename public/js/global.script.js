@@ -1,10 +1,3 @@
-/**
- * global.script.js
- * Global UI behavior loaded on every page via Layout.astro.
- * Handles: navbar (theme, mobile menu, mega-menu, scroll), link routing, info popups, tooltip toggles.
- * Exports LINKS and setup functions so page scripts can re-invoke specific behaviors.
- */
-
 import {
     throttle,
     setupScrollToTop,
@@ -16,11 +9,7 @@ import {
     showToast,
 } from './utils.js';
 
-// ===== Drive Sync Feature Flag =====
-//
-// Sync is LIVE for everyone by default (OAuth verification cleared 2026-04-23).
-// Per-device opt-out: ?sync=off stores 'off' in altoy:sync:beta; re-enable with ?sync=on.
-// altoy:sync:beta values: '' / unset = default, 'on' = explicit on, 'off' = explicit off.
+// altoy:sync:beta: '' / unset = default (on), 'off' = this device opted out with ?sync=off, 'on' = ?sync=on.
 const DEFAULT_SYNC_ENABLED = true;
 
 const syncParam = getUrlParam('sync');
@@ -36,10 +25,8 @@ const SYNC_UI_ENABLED =
 let syncUiPromise = null;
 let syncImportFailures = 0;
 
-// Passive icon state without importing the sync stack. Key strings mirror
-// STORAGE_KEYS in sync/drive-sync.config.js on purpose — importing that module
-// would put a sync request back in every route's boot graph (R6).
-// drive-sync.ui.js#setIconState owns the icon once mounted.
+// Key strings repeat STORAGE_KEYS in sync/drive-sync.config.js on purpose: importing that module would put a
+// sync request in every route's boot. drive-sync.ui.js#setIconState owns the icon once mounted.
 function idleSyncGlyph() {
     if (getStorageItem('altoy:sync:everSignedIn', '') !== '1') return 'cloud';
     return getStorageItem('altoy:sync:localDirty', '') === '1' ? 'cloud_upload' : 'cloud_done';
@@ -115,10 +102,6 @@ function setupDriveSyncLauncher() {
     trigger.addEventListener('click', activate);
 }
 
-// ===== Centralized Link Configuration =====
-//
-// LINKS is derived from the shared pages catalog so adding a new internal page
-// only requires editing pages.catalog.js. External links live here directly.
 import { PAGE_CATALOG } from './pages.catalog.js';
 
 const EXTERNAL_LINKS = {
@@ -136,7 +119,6 @@ const LINKS = {
     ...EXTERNAL_LINKS,
 };
 
-// ===== Main Initialization =====
 document.addEventListener('DOMContentLoaded', function () {
     setupDriveSyncLauncher();
 
@@ -147,10 +129,8 @@ document.addEventListener('DOMContentLoaded', function () {
     setupThemeToggles();
     setupMegaMenuToggles();
     updateNavbarHeight();
-    // Before the icon font loads, nav icons render as ligature text and can wrap
-    // the bar taller on narrow screens — re-measure once fonts settle so
-    // --navbar-height consumers (drawers, sticky offsets) don't inherit the
-    // inflated pre-load height.
+    // Before the icon font loads, nav icons render as words and can wrap the bar taller, so measure
+    // --navbar-height again once fonts settle.
     if (document.fonts?.ready) document.fonts.ready.then(updateNavbarHeight);
 
     const navbar = document.querySelector('.navbar');
@@ -166,20 +146,14 @@ document.addEventListener('DOMContentLoaded', function () {
     setupTooltipToggles();
 });
 
-/**
- * Applies the specified theme to the entire page.
- * @param {string} theme - The theme to apply ('light' or 'dark').
- */
 function applyTheme(theme) {
     document.body.classList.toggle('dark-mode', theme === 'dark');
 
-    // Apply the correct light/dark class to navbar
     const navbar = document.querySelector('.navbar');
     if (navbar) {
         navbar.classList.toggle('navbar-light', theme !== 'dark');
     }
 
-    // Update all theme toggle icons
     document.querySelectorAll('.theme-toggle').forEach(toggle => {
         const sunIcon = toggle.querySelector('.theme-icon-sun');
         const moonIcon = toggle.querySelector('.theme-icon-moon');
@@ -189,10 +163,6 @@ function applyTheme(theme) {
     });
 }
 
-/**
- * Attaches click event listeners to all theme toggle buttons
- * Persists theme preference to localStorage
- */
 function setupThemeToggles() {
     document.querySelectorAll('.theme-toggle').forEach(toggle => {
         toggle.addEventListener('click', () => {
@@ -203,11 +173,6 @@ function setupThemeToggles() {
     });
 }
 
-/**
- * Setup mega menu toggles for mobile (accordion style)
- * On desktop: hover to open (handled by CSS)
- * On mobile: click to toggle accordion
- */
 function setupMegaMenuToggles() {
     const megaDropdowns = document.querySelectorAll('.mega-dropdown');
 
@@ -215,16 +180,13 @@ function setupMegaMenuToggles() {
         const toggleLink = dropdown.querySelector('.nav-links');
 
         toggleLink?.addEventListener('click', (event) => {
-            // Only handle on mobile (≤768px)
             if (window.innerWidth <= 768) {
                 event.preventDefault();
 
                 const isActive = dropdown.classList.contains('active');
 
-                // Close all other dropdowns (accordion behavior)
                 megaDropdowns.forEach(d => d.classList.remove('active'));
 
-                // Toggle this dropdown
                 if (!isActive) {
                     dropdown.classList.add('active');
                 }
@@ -232,7 +194,6 @@ function setupMegaMenuToggles() {
         });
     });
 
-    // Close all dropdowns when clicking outside nav menu
     document.addEventListener('click', (event) => {
         if (window.innerWidth <= 768 && !event.target.closest('.nav-menu')) {
             megaDropdowns.forEach(d => d.classList.remove('active'));
@@ -240,10 +201,6 @@ function setupMegaMenuToggles() {
     });
 }
 
-/**
- * Setup mobile hamburger menu toggle
- * Toggles mobile menu and hamburger icon animation
- */
 function setupMobileMenu() {
     const menuIcon = document.querySelector('.menu-icon');
     const navMenu = document.querySelector('.nav-menu');
@@ -255,10 +212,6 @@ function setupMobileMenu() {
     }
 }
 
-/**
- * Update CSS custom property with navbar height
- * Useful for pages that need to offset content below fixed navbar
- */
 function updateNavbarHeight() {
     const navbar = document.querySelector('.navbar');
     if (navbar) {
@@ -267,17 +220,8 @@ function updateNavbarHeight() {
     }
 }
 
-/**
- * Setup info popup functionality
- * Handles opening/closing info popups with keyboard and click events
- * Applies to pages that have .info-button and .info-popup elements
- *
- * Info popups use the `.visible` class instead of `.active`, so they don't go
- * through `setupModal`. The wrapper still participates in the ref-counted
- * body-scroll lock and uses one document ESC listener for ALL popups on the page.
- */
+/** Info popups use `.visible` instead of `.active`, so they cannot go through `setupModal`. */
 function setupInfoPopups() {
-    // Support both single button or multiple buttons
     const infoButtons = document.querySelectorAll('.info-button, #info-button');
     const infoPopups = document.querySelectorAll('.info-popup, #info-popup');
     if (!infoButtons.length || !infoPopups.length) return;
@@ -312,7 +256,6 @@ function setupInfoPopups() {
         });
     });
 
-    // ONE document-level ESC listener for all popups (was N before — one per button).
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         const visible = pairs.find(p => p.popup.classList.contains('visible'));
@@ -320,22 +263,6 @@ function setupInfoPopups() {
     });
 }
 
-/**
- * Setup tooltip toggle functionality
- * Toggles visibility of info tooltips with fade-in/out animation
- * Uses data-tooltip-target attribute to link button to tooltip
- *
- * Usage:
- * <button class="tooltip-toggle-button" data-tooltip-target="myTooltip">
- *   <span class="material-symbols-outlined">help</span>
- * </button>
- * <div class="info-tooltip" id="myTooltip">
- *   <div class="tooltip-content">
- *     <h4>Title</h4>
- *     <p>Content</p>
- *   </div>
- * </div>
- */
 let tooltipGlobalListenersBound = false;
 
 function closeVisibleTooltips() {
@@ -359,7 +286,6 @@ function setupTooltipToggles() {
         button.addEventListener('click', (e) => {
             e.stopPropagation();
 
-            // Close all other open tooltips before toggling this one (one-at-a-time behavior)
             document.querySelectorAll('.info-tooltip.visible').forEach(otherTooltip => {
                 if (otherTooltip !== tooltip) otherTooltip.classList.remove('visible');
             });
@@ -386,19 +312,12 @@ function setupTooltipToggles() {
     tooltipGlobalListenersBound = true;
 }
 
-// ===== Resize Handler =====
-
-/**
- * Update navbar height on window resize (debounced).
- * Keeps --navbar-height accurate for pages that offset content below the fixed bar.
- */
 let resizeTimer;
 window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(updateNavbarHeight, 100);
 });
 
-// ===== ES Module Exports =====
 export {
     getStorageItem,
     setStorageItem,

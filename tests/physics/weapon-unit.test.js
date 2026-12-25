@@ -18,9 +18,9 @@ test('WeaponUnit: updateHostPos re-anchors; ignores non-finite input', () => {
   const w = new WeaponUnit();
   w.updateHostPos({ x: 10, y: 20 });
   assert.deepEqual(w.hostPos, { x: 10, y: 20 });
-  w.updateHostPos({ x: NaN, y: 1 });           // rejected
+  w.updateHostPos({ x: NaN, y: 1 });
   assert.deepEqual(w.hostPos, { x: 10, y: 20 });
-  w.updateHostPos(null);                        // rejected
+  w.updateHostPos(null);
   assert.deepEqual(w.hostPos, { x: 10, y: 20 });
 });
 

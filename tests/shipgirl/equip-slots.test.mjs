@@ -12,7 +12,6 @@ import {
   renderLimitBreakCards,
 } from '../../public/js/shipgirl/shipgirl-info.equip-slots.js';
 
-// Stub type-name resolver (real one reads state.equipTypeData in the browser).
 const NAMES = { 1: '함포', 2: '함포', 5: '어뢰', 6: '대공포', 7: '전투기', 8: '뇌격기', 9: '폭격기', 10: '기타', 14: '설비' };
 const getTypeName = (id) => NAMES[id] || `타입 ${id}`;
 
@@ -22,9 +21,9 @@ test('device/aircraft type sets match the game (equiptype.lua)', () => {
 });
 
 test('slotIsWeapon: weapon true, all-device false', () => {
-  assert.equal(slotIsWeapon([5]), true);          // torpedo
-  assert.equal(slotIsWeapon([10, 14]), false);    // device-only aux slot
-  assert.equal(slotIsWeapon([10, 5]), true);      // any non-device → weapon
+  assert.equal(slotIsWeapon([5]), true);
+  assert.equal(slotIsWeapon([10, 14]), false);
+  assert.equal(slotIsWeapon([10, 5]), true);
   assert.equal(slotIsWeapon([]), false);
 });
 
@@ -36,7 +35,6 @@ test('isAircraftSlot', () => {
 test('formatEfficiency: final only, with LB base, with retrofit', () => {
   assert.deepEqual(formatEfficiency(1.3), { final: 130, lbBase: null, deltaPercent: 0, withRetrofit: null });
   assert.deepEqual(formatEfficiency(1.3, 1.2), { final: 130, lbBase: 120, deltaPercent: 0, withRetrofit: null });
-  // base equal to final → no progression shown
   assert.deepEqual(formatEfficiency(1.3, 1.3), { final: 130, lbBase: null, deltaPercent: 0, withRetrofit: null });
   assert.deepEqual(formatEfficiency(1.3, 1.2, 0.05), { final: 130, lbBase: 120, deltaPercent: 5, withRetrofit: 135 });
 });
@@ -53,8 +51,6 @@ test('formatMountProgression: constant, increasing, aircraft wording', () => {
 });
 
 test('formatMountProgression reads the ladder by ID, not by key order', () => {
-  // 카스미: her 改 table 301534 sorts FIRST, so ascending key order made its
-  // count the "base" (a flat 포좌 2) and named the stage one rung too high.
   const kasumi = { sid: 301811, retrofit: { id: 301534 } };
   const mounts = {
     '301534': [1, 2, 1], '301811': [1, 1, 1], '301812': [1, 1, 1],
@@ -62,8 +58,6 @@ test('formatMountProgression reads the ladder by ID, not by key order', () => {
   };
   assert.equal(formatMountProgression(kasumi, mounts, 1, false), '포좌 1 → 2 (한계돌파 2)');
 
-  // 안샨: her two 改 tables are the 미구-전열/후열 pair, so the mount she gains
-  // there is named 개조, never 한계돌파 4.
   const anshan = { sid: 501011, retrofit: { id: 520014 } };
   const anshanMounts = {
     '501011': [1, 1, 1], '501012': [1, 1, 1], '501013': [1, 2, 1],
@@ -168,7 +162,6 @@ test('renderLimitBreakCards: game text, omissions, contradicted phrases and the 
   assert.match(html, /lb-extra">슬롯 2 효율 \+10% \*/);
   assert.match(html, /사격 횟수 반감/);
   assert.match(html, /lb-note/);
-  // 하얼빈's own text already states her TORP bonus; 부린 have no ladder at all.
   assert.doesNotMatch(renderLimitBreakCards({ lb_bonus: 'TORP',
     limit_break: [{ t: ['자신이 장비한 어뢰 살포 각도 감소'] }] }), /lb-bonus/);
   assert.equal(renderLimitBreakCards({ limit_break: [] }), '');

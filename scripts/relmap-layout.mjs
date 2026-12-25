@@ -1,36 +1,28 @@
-/**
- * relmap-layout.mjs
- * Build-time layout for 함순이 관계도: nations become "countries", each class
- * inside a nation a "province", and a seeded force simulation places every
- * shipgirl. Pure and deterministic (Park–Miller RNG), so identical builds give
- * an identical map. Constants are the tuned values from the 2026-11-10 spike.
- */
+/** Must stay deterministic (seeded Park–Miller RNG), so identical builds give an identical map. */
 import { CLASS_LABEL_ZOOM, rectHitsCircle, rectsOverlap } from '../public/js/shipgirl/shipgirl-relations.camera.js';
 
-const NATION_PACK = 0.55;   // area packing for a nation's target radius
+const NATION_PACK = 0.55;
 const PROVINCE_PACK = 0.6;
 const INNER_RING = 420;
 const OUTER_RING = 900;
 const NATION_ITER = 600;
 const SHIP_ITER = 450;
-const SETTLE_ITER = 80;  // strips + spacing only, after the forces stop
-const COLLAB_GAP = 160;  // between the main map and the collab block
-const COLLAB_PAD = 40;   // collab frame around its shipgirls (nation outlines pad 16)
-const NATION_GAP = 70;   // between nations' area circles
+const SETTLE_ITER = 80;
+const COLLAB_GAP = 160;
+const COLLAB_PAD = 40;
+const NATION_GAP = 70;
 
-// Class-name strip, in world units, sized for the zoom where every class name shows:
-// 11 px semibold text (+ halo) sitting 3 px above the province's top portrait.
+// World units: 11 px semibold text (+ halo) sitting 3 px above the province's top portrait, at the zoom where
+// every class name shows.
 const STRIP_H = 15 / CLASS_LABEL_ZOOM;
 const STRIP_GAP = 3 / CLASS_LABEL_ZOOM;
 const classNamePx = (s) => [...s].reduce((w, ch) => w + (/[가-힣]/.test(ch) ? 11 : ch === ' ' ? 3 : 6.5), 0) + 10;
 
-/** World box a class name `kr` occupies above a province centred at cx whose top portrait edge is `top`. */
 export function classStrip(kr, cx, top) {
     const half = classNamePx(kr) / CLASS_LABEL_ZOOM / 2;
     return { x0: cx - half, x1: cx + half, y0: top - STRIP_GAP - STRIP_H, y1: top - STRIP_GAP };
 }
 
-// Monotone-chain convex hull of [x, y] points.
 function convexHull(pts) {
     pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -47,7 +39,6 @@ function convexHull(pts) {
     return lo.slice(0, -1).concat(up.slice(0, -1));
 }
 
-// Outline = hull of each member circle padded by `pad`, sampled at `steps` points.
 function outline(members, P, R, pad, steps) {
     const pts = [];
     for (const i of members) {
@@ -59,14 +50,6 @@ function outline(members, P, R, pad, steps) {
     return convexHull(pts).flat().map((v) => Math.round(v));
 }
 
-/**
- * Lay out nodes ({nat, r}) linked by {a, b, score} (node indices), grouping
- * province members ({nat, members}). `collabNations` relax as their own block,
- * placed west of the main map inside one frame; `edgeNations` feel no
- * cross-nation pull, so they settle on the rim instead of in the middle.
- * Returns positions, nation outlines and labels (nations in first-seen order),
- * province outlines and labels, and the collab frame (null without collabs).
- */
 export function layoutRelmap({ nodes, links, provinces, mainNations, collabNations = [], edgeNations = [], seed = 7 }) {
     let state = seed;
     const rnd = () => (state = (state * 16807) % 2147483647) / 2147483647;
@@ -74,7 +57,6 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
     const P = nodes.map(() => ({ x: 0, y: 0 }));
     const area = (members, pack) => Math.sqrt(members.reduce((s, i) => s + (R[i] + 4) ** 2, 0) / pack);
 
-    // ----- nations: main ones on an inner ring, the rest outside, then relax -----
     const byNat = new Map();
     nodes.forEach((n, i) => {
         if (!byNat.has(n.nat)) byNat.set(n.nat, { nat: n.nat, members: [] });
@@ -99,7 +81,6 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
     });
     relaxNations(home.filter((c) => !edgeNations.includes(c.nat)));
     relaxNations(away);
-    // an edge nation walks out from the middle along its start angle until it clears every nation
     const settled = home.filter((c) => !edgeNations.includes(c.nat));
     for (const c of home.filter((e) => edgeNations.includes(e.nat))) {
         const mx = settled.reduce((s, q) => s + q.x, 0) / (settled.length || 1);
@@ -112,7 +93,6 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
         settled.push(c);
     }
     if (away.length) {
-        // the collab block goes west of the main map, a gap apart, centred on it vertically
         const box = (cs) => ({
             x0: Math.min(...cs.map((c) => c.x - c.R)), x1: Math.max(...cs.map((c) => c.x + c.R)),
             y: cs.reduce((s, c) => s + c.y, 0) / cs.length,
@@ -122,8 +102,6 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
         for (const c of away) { c.x += dx; c.y += dy; }
     }
 
-    // Relax nation centres around the origin: cross-nation link weight pulls related
-    // nations together, overlap pushes apart, a weak gravity packs.
     function relaxNations(list) {
         const at = new Map(list.map((c, i) => [c.nat, i]));
         const cross = new Map();
@@ -151,7 +129,6 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
         }
     }
 
-    // ----- provinces: sunflower spiral inside the nation, biggest in the middle -----
     const provs = provinces.map((p) => ({ ...p, R: area(p.members, PROVINCE_PACK), x: 0, y: 0 }));
     const provOf = new Array(nodes.length).fill(null);
     for (const p of provs) for (const i of p.members) provOf[i] = p;
@@ -169,10 +146,7 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
         }
     }
 
-    // ----- shipgirls -----
     const shift = (members, dx, dy) => { for (const i of members) { P[i].x += dx; P[i].y += dy; } };
-    // Class-name strips: shove any other portrait out along the cheaper axis (the province
-    // gives a little too), and slide sister provinces apart when their strips collide.
     function clearStrips() {
         const strips = provs.map((p) => {
             let top = Infinity, sx = 0;
@@ -224,7 +198,6 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
             const f = (d - L) * (Math.min(l.score, 15) / 15) * w * alpha;
             p.x += (dx / d) * f; p.y += (dy / d) * f; q.x -= (dx / d) * f; q.y -= (dy / d) * f;
         }
-        // province cohesion, then same-nation province separation
         for (const p of provs) {
             p.x = p.members.reduce((s, i) => s + P[i].x, 0) / p.members.length;
             p.y = p.members.reduce((s, i) => s + P[i].y, 0) / p.members.length;
@@ -258,10 +231,8 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
         }
         separate();
     }
-    // settle: only strips and spacing, so the final positions honour both
     for (let it = 0; it < SETTLE_ITER; it++) { clearStrips(); separate(); }
 
-    // ----- outlines and labels -----
     const top = (members) => Math.min(...members.map((i) => P[i].y - R[i]));
     const meanX = (members) => members.reduce((s, i) => s + P[i].x, 0) / members.length;
     const collab = away.flatMap((c) => c.members);

@@ -1,23 +1,9 @@
-/**
- * skin.list.model.js
- * DOM-free model for the skin list (스킨 모음집): enriches raw skin rows, defines the
- * filter facets, filters and counts in one pass, sorts, totals prices, applies
- * collection (보유/찜) transitions, and maps filter state to and from the URL.
- * Node-importable; covered by tests/skin/skin-list-model.test.mjs.
- */
 import { formatReleaseDate, releaseSortKey } from './skin.dates.js';
 
 export const SALE_ORDER = ['판매중', '지난 한정', '상시', '기타'];
-/** Source tag vocabulary in display order. 'X' is the source's "no special tag" marker. */
+/** 'X' is the source's "no special tag" marker. */
 export const TAG_ORDER = ['L2D+', 'L2D', '듀얼', '특수 쁘띠모션', '쁘띠모션', '특수배경 (움짤)', '배경', '브금', '입막음', 'ASMR', 'X'];
 
-/**
- * Filter facets. `multi` = a skin can hold several values, so picking several means
- * "has ALL of them" (L2D + 배경, 동물귀 + 꼬리); single-valued facets OR within.
- * `order` is a fixed display order, or 'count' (most common first).
- * The look facets mirror scripts/skin-attributes.mjs ATTRIBUTES (node-only, so not
- * importable here); the model test asserts they stay in step.
- */
 export const FACETS = [
     { key: 'sale', label: '판매 상태', group: 'game', get: (s) => s.sale, order: SALE_ORDER },
     { key: 'rarity', label: '레어도', group: 'game', get: (s) => s.rarity, order: ['UR', 'SSR', 'SR', 'R', 'N'] },
@@ -45,15 +31,9 @@ export const SORTS = [
 ];
 export const OWN_OPTIONS = [['all', '전체'], ['owned', '보유'], ['not-owned', '미보유'], ['wanted', '찜']];
 
-/** The 빠른 필터 a visitor sees until they edit the row: [facet key, value] pairs. */
 export const QUICK_DEFAULT = [['sale', '판매중'], ['tag', 'L2D'], ['tag', '듀얼'], ['type', '수영복'], ['eyewear', '안경'],
     ['beastFeatures', '동물귀'], ['facing', '후면'], ['posture', '눕기'], ['eyeColor', '오드아이']];
 
-/**
- * The stored 빠른 필터 list (a JSON string, or null when never edited) as valid,
- * de-duplicated [key, value] pairs. Unreadable → the defaults; a stored empty list
- * stays empty. Pairs whose value no longer exists in the data are dropped.
- */
 export function parseQuick(raw, facets) {
     let list = null;
     try { list = JSON.parse(raw); } catch { /* unreadable → defaults */ }
@@ -66,13 +46,11 @@ export function parseQuick(raw, facets) {
     }).map(([k, v]) => [k, v]);
 }
 
-// 9900 gems = 121000 KRW = 1 깡트럭
 export const GEMS_PER_TRUCK = 9900;
 export const KRW_PER_TRUCK = 121000;
 
 const dateOf = (period) => period?.match(/(\d{4})\/(\d{2})\/(\d{2})/) || null;
 
-/** 판매 상태 bucket from the 기간 text; `today` is local midnight. */
 export function saleOf(period, today) {
     if (!period) return { sale: '기타', isSold: false };
     if (period === '상시') return { sale: '상시', isSold: true };
@@ -82,7 +60,6 @@ export function saleOf(period, today) {
     return { sale: '기타', isSold };
 }
 
-/** Raw skin row (+ its label entry and release date) → the record every view reads. */
 export function enrich(raw, idx, labels, dates, today) {
     const id = raw['클뜯 id'];
     const full = raw['한글 함순이 + 스킨 이름'] || '';
@@ -107,14 +84,12 @@ export function enrich(raw, idx, labels, dates, today) {
         releaseKey: releaseSortKey(dates[String(id)]),
         rerunKey: m ? `${m[1]}-${m[2]}-${m[3]}` : '',
         labels: lab,
-        // 스킨 타입 too: '수영복' finds the swimsuit skins, not only names containing it
         search: normalizeQuery(`${char} ${full} ${raw['스킨 타입 - 한글'] || ''}`),
     };
 }
 
 export const normalizeQuery = (q) => String(q || '').replace(/\s+/g, '').toLowerCase();
 
-/** FACETS plus the values that actually occur (in display order) and corpus counts. */
 export function createFacets(skins) {
     return FACETS.map((f) => {
         const total = new Map();
@@ -135,7 +110,6 @@ function passesFacet(f, s, set) {
     return set.has(v);
 }
 
-/** Missing dates sort last in both directions; ties keep source order. */
 const dateSorter = (key, desc) => (a, b) => {
     const x = a[key]; const y = b[key];
     if (!x || !y) return (!x - !y) || a.idx - b.idx;
@@ -147,16 +121,10 @@ const SORTERS = {
     'rerun-desc': dateSorter('rerunKey', true),
     'rerun-asc': dateSorter('rerunKey', false),
     'price-desc': (a, b) => b.price - a.price || a.idx - b.idx,
-    // unpriced skins (0) last, not first
     'price-asc': (a, b) => (a.price || Infinity) - (b.price || Infinity) || a.idx - b.idx,
     default: (a, b) => SALE_ORDER.indexOf(a.sale) - SALE_ORDER.indexOf(b.sale) || a.idx - b.idx,
 };
 
-/**
- * One pass computes the sorted results AND every facet's live counts. A skin failing
- * exactly one active facet still counts toward that facet's OTHER values (disjunctive
- * faceting); multi facets narrow, so they count over the results only.
- */
 export function filterAndCount(skins, facets, state, coll) {
     const q = normalizeQuery(state.q);
     const active = facets.filter((f) => state.sel[f.key].size);
@@ -186,13 +154,11 @@ export function filterAndCount(skins, facets, state, coll) {
     return { results, counts };
 }
 
-/** Gem total of `list` with its KRW (rounded to 100원) and 깡트럭 equivalents. */
 export function money(list) {
     const gems = list.reduce((sum, s) => sum + (s.price || 0), 0);
     return { gems, krw: Math.round(gems * KRW_PER_TRUCK / GEMS_PER_TRUCK / 100) * 100, truck: gems / GEMS_PER_TRUCK };
 }
 
-/** 옷장 grouping by 'type' | 'tag' (first special tag) | 'faction'; biggest group first. */
 export function groupBy(list, mode) {
     const m = new Map();
     for (const s of list) {
@@ -203,26 +169,21 @@ export function groupBy(list, mode) {
     return [...m.entries()].sort((a, b) => b[1].length - a[1].length);
 }
 
-// ===== Collection (보유/찜) — the persisted `skinCollection` shape =========
-
 export const parseCollection = (raw) => ({
     owned: new Set(raw && Array.isArray(raw.owned) ? raw.owned : []),
     wanted: new Set(raw && Array.isArray(raw.wanted) ? raw.wanted : []),
 });
 export const serializeCollection = (coll) => ({ owned: [...coll.owned], wanted: [...coll.wanted] });
 
-/** Owning a skin takes it off the wish list. */
 export function toggleOwned(coll, id) {
     if (coll.owned.has(id)) coll.owned.delete(id);
     else { coll.owned.add(id); coll.wanted.delete(id); }
 }
-/** An owned skin can't be wished for; returns whether anything changed. */
 export function toggleWanted(coll, id) {
     if (coll.owned.has(id)) return false;
     if (coll.wanted.has(id)) coll.wanted.delete(id); else coll.wanted.add(id);
     return true;
 }
-/** Marks every wished skin owned; returns how many moved. */
 export function buyAll(coll) {
     const n = coll.wanted.size;
     for (const id of coll.wanted) coll.owned.add(id);
@@ -230,15 +191,8 @@ export function buyAll(coll) {
     return n;
 }
 
-// ===== URL ↔ state ======================================================
-
-// Pre-2026-12 links: period=한정|상시 and rarities=SSR,UR (comma-joined).
 const LEGACY_PERIOD = { '한정': ['판매중', '지난 한정'], '상시': ['상시'] };
 
-/**
- * Read filter state from URL params. Facet keys repeat for several values
- * (?rarity=SSR&rarity=UR); values the data doesn't have are dropped.
- */
 export function stateFromParams(params, facets) {
     const state = emptyState(facets);
     const pick = (key, value) => {
@@ -257,7 +211,6 @@ export function stateFromParams(params, facets) {
     return state;
 }
 
-/** Filter state → URL params (defaults omitted). */
 export function paramsFromState(state) {
     const p = new URLSearchParams();
     if (state.q) p.set('search', state.q);

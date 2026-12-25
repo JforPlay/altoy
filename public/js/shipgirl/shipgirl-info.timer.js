@@ -1,18 +1,6 @@
-/**
- * shipgirl-info.timer.js
- * 건조 시간표 popup: every construction timer as a row of shipyard-art cards, with a
- * digit-prefix search, pool / 등급 / 진영 / 함종 filters and a 30-minute distribution chart.
- * Reads only the lite ship list already loaded at boot. Part of the shipgirl-info module
- * group; state is shared via a ref passed to setup().
- */
-
 import { setupModal, openModal, closeModal, createImg, IMG_FALLBACKS, escapeHtml, debounce } from '../utils.js';
 
 'use strict';
-
-// ============================================
-// PURE HELPERS (node-tested)
-// ============================================
 
 export const POOLS = [
     { key: 'light', label: '소형' },
@@ -21,12 +9,10 @@ export const POOLS = [
     { key: 'limited', label: '한정' },
 ];
 
-/** Ships with a timer and at least one pool flag. μ장비 / META / collab entries are kept. */
 export function timerShips(ships) {
     return ships.filter(s => s.timer != null && POOLS.some(p => s[p.key] === true));
 }
 
-/** pool 'all' = any pool flag (already guaranteed by timerShips). */
 export function filterTimerShips(ships, { pool = 'all', rarity = '', nationality = '', type = '' } = {}) {
     return ships.filter(s =>
         (pool === 'all' || s[pool] === true)
@@ -35,13 +21,11 @@ export function filterTimerShips(ships, { pool = 'all', rarity = '', nationality
         && (!type || String(s.type) === type));
 }
 
-/** Digit-prefix match on HHMMSS; a query with no digits matches everything. */
 export function matchesTimerQuery(timer, query) {
     const digits = String(query).replace(/\D/g, '');
     return timer.replace(/\D/g, '').startsWith(digits);
 }
 
-/** Groups ascending by timer ("HH:MM:SS" sorts as text); ships keep their input order. */
 export function groupByTimer(ships) {
     const byTimer = new Map();
     for (const s of ships) {
@@ -51,7 +35,6 @@ export function groupByTimer(ships) {
     return [...byTimer.keys()].sort().map(timer => ({ timer, ships: byTimer.get(timer) }));
 }
 
-/** 30-minute bucket index. */
 export function timerBucket(timer) {
     const [h, m] = timer.split(':').map(Number);
     return Math.floor((h * 60 + m) / 30);
@@ -63,14 +46,12 @@ export function bucketCounts(ships, size) {
     return counts;
 }
 
-/** Non-zero pools in POOLS order; a ship in two pools counts in both. */
 export function poolBreakdown(ships) {
     return POOLS
         .map(({ key, label }) => ({ key, label, count: ships.filter(s => s[key] === true).length }))
         .filter(p => p.count > 0);
 }
 
-/** groups come sorted ascending, so keeping the first strict maximum makes the earliest win a tie. */
 export function summarize(groups) {
     let top = null;
     for (const g of groups) {
@@ -79,15 +60,11 @@ export function summarize(groups) {
     return { count: groups.reduce((n, g) => n + g.ships.length, 0), timers: groups.length, top };
 }
 
-// ============================================
-// POPUP
-// ============================================
-
 const MODAL_ID = 'buildTimerModal';
 
-let state;               // shared state ref from shipgirl-info.js
-let included = null;     // timerShips(state.shipgirlData), built on first open
-let size = 0;            // bar count: highest bucket over all included ships + 1
+let state;
+let included = null;
+let size = 0;
 let els = null;
 const controls = { pool: 'all', rarity: '', nationality: '', type: '' };
 let activeBucket = null; // chart bar filter; the search and a bar never apply together
@@ -107,7 +84,6 @@ export function hideTimer() {
     closeModal(MODAL_ID, { restoreFocus: false });
 }
 
-/** Back from a candidate's detail view lands on the main view; reopen the popup it came from. */
 export function restoreTimerFromHistory() {
     if (!history.state?.timerOpen) return;
     openTimer();
@@ -117,7 +93,7 @@ export function restoreTimerFromHistory() {
 
 function openTimer() {
     if (!included) {
-        if (!state.shipgirlData?.length) return; // catalog still loading
+        if (!state.shipgirlData?.length) return;
         build();
     }
     openModal(MODAL_ID);
@@ -170,7 +146,6 @@ function build() {
     });
 }
 
-/** Same option building as the main rail's populateFilterOptions, over the included ships. */
 function fillOptions(select, key, label) {
     const ids = [...new Set(included.map(s => String(s[key])))].sort((a, b) => a - b);
     select.insertAdjacentHTML('beforeend',

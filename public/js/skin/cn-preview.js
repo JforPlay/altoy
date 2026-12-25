@@ -1,17 +1,3 @@
-/**
- * cn-preview.js
- * CN 선행 컨텐츠 — renders data/preview/cn_preview.json: the ships and skins
- * the CN server has and KR does not yet. Text is Chinese by design (nothing
- * Korean exists for unreleased content); labels around it are Korean.
- *
- * Two views behind one toggle. The ship view is a card grid; the skin view is
- * a picker strip over a detail panel that reuses the skin detail viewer's own
- * gallery (skin.expression.js: expression selector, seam-free composite,
- * lightbox) and audio controller (skin.audio.js), so it looks and behaves like
- * /skin/skin-detail-viewer. Lives under skin/ for that reason — the route stays
- * /shipgirl/cn-preview.
- */
-
 import {
     requireElements, loadPageData, fetchJSONWithCache, fetchJSON, resolveUrl,
     escapeHtml, createImg, IMG_FALLBACKS, renderStatus, showElement, hideElement, createIcon
@@ -22,7 +8,6 @@ import { init as initSkinExpression, setManifest, renderImageGallery } from './s
 
 const EMPTY_TEXT = '현재 KR과 CN 컨텐츠 차이가 없습니다';
 
-/** Preview image keys → the Korean keys skin.expression.js renderImageGallery reads. */
 const VIEWER_IMAGE_KEYS = {
     painting: '전체 일러',
     painting_n: '확대 일러',
@@ -104,7 +89,6 @@ async function init() {
     setView(data.doc.ships.length ? 'ships' : 'skins');
 }
 
-/** Loader for loadPageData: throws on any failure. The two skill-icon maps are optional. */
 async function loadAll() {
     const [doc, nationality, shipType, attrType, equipType] = await Promise.all([
         fetchJSONWithCache(resolveUrl('data/preview/cn_preview.json')),
@@ -129,8 +113,6 @@ async function loadAll() {
     return { doc, maps: { nationality, shipType, attrType, equipType, skillToIconId, skillIcons } };
 }
 
-// ===== Views =====
-
 function setView(view) {
     if (state.view === view) return;
     state.view = view;
@@ -150,8 +132,6 @@ function setView(view) {
     showElement(els.skins);
     if (!state.selectedSkinId && state.doc.skins.length) selectSkin(String(state.doc.skins[0].id));
 }
-
-// ===== Ship cards =====
 
 function renderShipCard(ship, maps) {
     const nation = maps.nationality?.[String(ship.nationality)]?.name ?? '';
@@ -208,13 +188,10 @@ function skillIconUrl(skillId, maps) {
     return maps.skillIcons?.[id] || maps.skillIcons?.[baseId] || null;
 }
 
-/** equip_types entries are an id or an id array per slot; name each via equip_data_by_type, id as the fallback. */
 function equipSlotLabel(entry, equipType) {
     const ids = Array.isArray(entry) ? entry : [entry];
     return [...new Set(ids.map((id) => equipType?.[String(id)]?.type_name2 ?? String(id ?? '-')))].join('/');
 }
-
-// ===== Skin picker + detail =====
 
 function renderSkinTile(skin) {
     const art = skin.images.shipyard || skin.images.qicon || '';
@@ -227,7 +204,6 @@ function renderSkinTile(skin) {
     </button>`;
 }
 
-/** The gallery keys off the KR skin record shape; hand it only what the preview record has. */
 function toViewerSkin(skin) {
     const out = { '클뜯 id': String(skin.id) };
     for (const [key, viewerKey] of Object.entries(VIEWER_IMAGE_KEYS)) {
@@ -247,10 +223,9 @@ async function selectSkin(skinId, { scroll = false } = {}) {
         tile.setAttribute('aria-pressed', String(active));
     }
 
-    // Manifest is loaded on first selection, never at boot (expression-manifest.js contract);
-    // a missing manifest degrades to the bare painting inside renderImageGallery.
+    // Loaded on first selection, never at boot (expression-manifest.js contract).
     setManifest((await ensureExpressionManifest()) || {});
-    if (state.selectedSkinId !== String(skinId)) return;   // a later click won
+    if (state.selectedSkinId !== String(skinId)) return;
 
     els.skinTitle.textContent = `${skin.ship_name} — ${skin.name}`;
     renderSkinInfo(skin);
@@ -284,7 +259,6 @@ function renderSkinInfo(skin) {
     if (items.length) showElement(els.skinInfo); else hideElement(els.skinInfo);
 }
 
-/** Same table the skin detail viewer builds (voice-line-table + shared volume control). JP audio only. */
 function renderVoices(skin) {
     els.skinVoices.replaceChildren();
     if (!skin.voices.length) { hideElement(els.skinVoices); return; }

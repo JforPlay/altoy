@@ -1,6 +1,6 @@
-// The weapon sim against the game's own code. barrage-golden.json holds what the KR Lua did with a varied
-// set of skill weapons (launch, flight and end of every shell), config rows included. The full run over
-// every skill needs the Lua and lives in dev/barrage-audit; regenerate this file with its golden.mjs.
+// barrage-golden.json holds what the KR Lua did with a varied set of skill weapons, config rows included. The
+// full run over every skill needs the Lua and lives in dev/barrage-audit; regenerate this file with its
+// golden.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

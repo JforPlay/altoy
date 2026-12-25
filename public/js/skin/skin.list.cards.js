@@ -1,13 +1,5 @@
-/**
- * skin.list.cards.js
- * Presentation pieces shared by the skin list's results, filter rail and drawer:
- * a tiny element builder, label swatches/icons, sale/price/rarity bits, the three
- * result views (갤러리 / 카드 / 목록) and sentinel-driven pagination.
- * Every builder takes the page store (`core`) explicitly; nothing here holds state.
- */
 import { resolveUrl, IMG_FALLBACKS } from '../utils.js';
 
-/** Element builder. String children become text nodes (never innerHTML). */
 export function h(tag, props, ...kids) {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
@@ -27,7 +19,6 @@ export const icon = (name) => h('i', { class: `fas ${name}`, 'aria-hidden': 'tru
 export const fmt = (n) => Number(n || 0).toLocaleString('ko-KR');
 export const gemImg = () => h('img', { class: 'sl-gem', src: resolveUrl('assets/icon/60px-Ruby.webp'), alt: '다이아' });
 
-// Label swatches / icons (presentation only; values come from the model's FACETS).
 export const SWATCHES = {
     hairColor: { '금발': '#f2cf72', '갈색': '#8a5a3b', '흑발': '#272830', '은발·백발': '#eceef4', '적발': '#c8413a', '청발': '#3d7bd9', '녹발': '#47a56b', '분홍': '#f3a2c4', '보라': '#9468d4', '회색': '#99a0a8' },
     eyeColor: { '금색': '#e6b03a', '갈색': '#7a4a2a', '흑색': '#24242c', '은색·회색': '#b8bdc6', '적색': '#d23a3a', '청색': '#2f74d8', '녹색': '#3c9e5c', '분홍': '#ee8cb4', '보라': '#8a5fd0', '오드아이': 'linear-gradient(90deg,#d23a3a 50%,#2f74d8 50%)' },
@@ -40,13 +31,11 @@ export const VALUE_ICONS = {
     beastFeatures: { '없음': 'fa-ban', '동물귀': 'fa-cat', '꼬리': 'fa-paw', '뿔': 'fa-dragon', '날개': 'fa-feather-alt', '후광': 'fa-circle-notch' },
     hairMultiTone: { '단색': 'fa-circle', '브릿지': 'fa-stream', '그라데이션': 'fa-adjust', '투톤': 'fa-star-half-alt', '기타': 'fa-palette' },
 };
-/** Short display names; 'X' is the source's "no special tag" marker. */
 export const TAG_SHORT = { '특수배경 (움짤)': '움짤', '특수 쁘띠모션': '특수 쁘띠', 'X': '태그 없음' };
 
 export const tagList = (s) => s.tags.filter((t) => t !== 'X').map((t) => TAG_SHORT[t] || t);
 const saleDate = (s) => s.period.match(/\d{4}\/\d{2}\/\d{2}/)?.[0] || '';
 
-/** Short sale label; `dateOnly` when a 판매중 badge already sits on the card. */
 export function saleText(s, dateOnly = false) {
     if (s.sale === '판매중') {
         const end = `~${saleDate(s).slice(5)}`;
@@ -64,7 +53,6 @@ export const art = (s, cls, alt = '') => h('img', { class: cls, src: s.img || IM
 export const price = (s) => (s.price ? h('span', { class: 'sl-price' }, gemImg(), fmt(s.price)) : h('span', { class: 'sl-price is-none' }, '가격 없음'));
 export const rchip = (s) => h('span', { class: `sl-rchip rarity-${s.rarity}` }, s.rarity);
 
-/** 보유 / 찜 toggles on a card. */
 export function acts(core, s) {
     const wrap = h('span', { class: 'sl-acts' },
         h('button', { type: 'button', class: 'sl-act', onclick: (e) => { e.stopPropagation(); core.toggleOwned(s.id); } }, icon('fa-check')),
@@ -73,7 +61,6 @@ export function acts(core, s) {
     return wrap;
 }
 
-/** Repaint a card's toggles in place (keeps keyboard focus on the pressed button). */
 export function syncActs(core, wrap, s) {
     const owned = core.isOwned(s.id);
     const wanted = core.isWanted(s.id);
@@ -91,7 +78,6 @@ export function syncActs(core, wrap, s) {
 
 const hit = (s, open) => h('button', { type: 'button', class: 'sl-hit', 'aria-label': `${s.char} ${s.skinName} 자세히`, onclick: () => open(s) });
 
-/** 갤러리: the 함순이 DB card (art, scrim, info rows over the art). */
 export function galleryCard(core, s, open) {
     const tags = tagList(s);
     return h('article', { class: `sl-g rarity-${s.rarity}`, dataset: { skinId: s.id } },
@@ -108,7 +94,6 @@ export function galleryCard(core, s, open) {
             tags.length ? h('span', { class: 'sl-g-tags' }, tags.slice(0, 3).map((t) => h('span', null, t))) : null));
 }
 
-/** 카드: text under the art. */
 export function shopCard(core, s, open) {
     const tags = tagList(s);
     return h('article', { class: `sl-c rarity-${s.rarity}`, dataset: { skinId: s.id } },
@@ -124,7 +109,6 @@ export function shopCard(core, s, open) {
             tags.length ? h('div', { class: 'sl-pills' }, tags.map((t) => h('span', null, t))) : null));
 }
 
-/** 목록: one row per skin; phones show a sub-line instead of the columns. */
 export function listRow(core, s, open) {
     const tags = tagList(s);
     return h('article', { class: 'sl-l', dataset: { skinId: s.id } },
@@ -141,14 +125,9 @@ export function listRow(core, s, open) {
         acts(core, s));
 }
 
-/** Column labels for the desktop 목록 grid. */
 export const listHead = () => h('div', { class: 'sl-l sl-l-cols', 'aria-hidden': 'true' },
     ['', '스킨', '레어도', '타입', '태그', '판매', '출시', '가격', ''].map((t) => h('span', null, t)));
 
-/**
- * Append `items` to `container` in batches as a sentinel scrolls into view.
- * `root` is the scroll container when it is not the page itself.
- */
 export function paginate(container, items, make, { batch = 60, root = null } = {}) {
     container._slio?.disconnect();
     container.replaceChildren();

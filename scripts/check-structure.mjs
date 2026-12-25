@@ -1,27 +1,6 @@
 /**
- * Advisory structure guard for Astro page entries and unbundled browser modules.
- *
- * The reviewed baseline records existing legacy debt. The command reports:
- *   - Astro routes with more than one local page-level module script;
- *   - new window/globalThis assignments outside legacy story/island surfaces;
- *   - window/globalThis assignments inside those frozen legacy surfaces, kept as
- *     their own baselined kind so an 11th one is still visible;
- *   - imports into another feature's private tree, from a sibling feature or
- *     from a shared root-level module.
- *
- * Only `src/pages` is walked, so the shared Layout module tag present on every
- * route is not counted against a route's page-level entry budget. Astro and
- * JavaScript syntax trees keep comments, strings, templates, and regular
- * expressions from registering as executable structure.
- *
- * Findings are advisory. A baseline match is explicitly grandfathered; new,
- * changed, and resolved findings are separated so later page work cannot hide
- * structural movement inside the existing totals.
- *
- * Usage:
- *   npm run check:structure
- *   npm run check:structure -- --update-baseline
- *   npm run check:structure -- --json C:\tmp\structure.json
+ * Only `src/pages` is walked, so the shared Layout module tag present on every route is not counted against a
+ * route's page-level entry budget.
  */
 
 import {
@@ -56,10 +35,8 @@ const LEGACY_GLOBAL_PREFIXES = Object.freeze([
     'public/js/story-viewer/',
 ]);
 
-// Root-level modules and engine/ are shared TARGETS: importing them is not a
-// boundary crossing. Being shared does not exempt them as a SOURCE — a root
-// facade reaching into one feature's private tree couples every page that loads
-// it to that feature, so those edges are reported with a null sourceFeature.
+// Shared as import TARGETS only. As a SOURCE they are still reported (null sourceFeature): a root facade
+// reaching into one feature's private tree couples every page that loads it to that feature.
 const SHARED_TARGET_DIRECTORIES = new Set(['engine']);
 
 function toPosix(value) {

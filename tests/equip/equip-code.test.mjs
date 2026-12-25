@@ -1,9 +1,3 @@
-/**
- * equip-code.test.mjs
- * Game-compatible 장비 코드 codec (public/js/equip/equip-code.js).
- * Fixtures come from COMMITTED data files only (CI runs tests before build).
- * Format spec: dev/archive/fleet-sim/2026-06-30-fleet-sim-enhancements-design.md F3-UPDATE.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,7 +17,6 @@ const maps = buildTierMaps(equipFull, spData.weapons);
 const EMPTY = { equips: [null, null, null, null, null], sp: null };
 
 test('tier maps: per-tier template ids come from levels[].id, not arithmetic', () => {
-    // equip 500 (14 levels): levels[0].id=500, levels[1].id=501 in committed data
     assert.deepEqual(maps.equipTierToBase.get(501), { baseId: 500, level: 1 });
     assert.equal(maps.equipBaseToTiers.get(500)[0], 500);
 });
@@ -46,7 +39,6 @@ test('encode: level clamps into the tier list', () => {
 });
 
 test('round-trip: five equips at mixed levels', () => {
-    // pick 5 distinct enhanceable equips from committed data
     const picks = [...maps.equipBaseToTiers.entries()].filter(([, t]) => t.length > 3).slice(0, 5);
     assert.equal(picks.length, 5, 'fixture needs 5 enhanceable equips');
     const equips = picks.map(([baseId, tiers], i) => ({ baseId, level: Math.min(i, tiers.length - 1) }));
@@ -66,7 +58,7 @@ test('decode: full 4-field game string yields gid', () => {
 });
 
 test('decode: lowercase payload tolerated (parseInt base-32 is case-insensitive)', () => {
-    const payload = `${(501).toString(32)}/0/0/0/0\\0`; // lowercase b32 digits
+    const payload = `${(501).toString(32)}/0/0/0/0\\0`;
     const decoded = decodeEquipCode(btoa(payload), maps);
     assert.deepEqual(decoded.equips[0], { baseId: 500, level: 1 });
 });
@@ -77,7 +69,7 @@ test('decode: unknown tier id is a per-slot error, other slots still resolve', (
     assert.equal(decoded.equips[0], null);
     assert.deepEqual(decoded.equips[1], { baseId: 500, level: 0 });
     assert.ok(decoded.errors.some(e => e.kind === 'unknown-equip' && e.slot === 0));
-    assert.equal(decoded.ok, true); // something resolved
+    assert.equal(decoded.ok, true);
 });
 
 test('decode: junk and empty inputs fail safely', () => {
@@ -99,11 +91,6 @@ test('sp round-trip: dedicated augment at max level (10000 = 용감한 꿈의 �
 });
 
 test('sp: succession weapon (1010120, awakened 듀얼 소드) resolves as its OWN base — not predecessor+12', () => {
-    // 1010110 (듀얼 소드 +10, base 1010100) has next=1010120, but 1010120 is a
-    // SEPARATE named base weapon (level=1 chain of its own). A game code
-    // carrying 1010120 must decode as {baseId:1010120, level:0}; predecessor
-    // base+level arithmetic would misresolve it as 1010100 "+12".
-    // (F3-UPDATE correction 2026-07-01 — succession links, not intra-chain jumps.)
     assert.deepEqual(maps.spTierToBase.get(1010120), { baseId: 1010120, level: 0 });
     assert.deepEqual(maps.spTierToBase.get(1010110), { baseId: 1010100, level: 10 });
     const sp = { baseId: 1010120, level: 0 };

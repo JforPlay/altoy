@@ -34,7 +34,6 @@ test('an event-only ship has no routes', () => {
 });
 
 test('codes beat the tooltip', () => {
-    // 플레처: the KR tooltip says 대함대 상점, MrLar (user-verified) says 훈장 지원 only.
     const fletcher = { acquire: [4], description: ['함대 상점 교환'] };
     assert.deepEqual([shopRoutes(fletcher), otherRoutes(fletcher)], [[], ['훈장 지원']]);
 });

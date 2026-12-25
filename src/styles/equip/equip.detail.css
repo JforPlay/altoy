@@ -1,21 +1,11 @@
-/* ============================================
-   Equipment Viewer - Detail Side Panel
-   Transform-based slide-in panel from right
-   ============================================ */
-
-/* ===== Backdrop ===== canonical .drawer-backdrop owns the shell (drawer.css) */
-
-/* ===== Side Panel ===== canonical .drawer owns the shell; only width is per-page.
-   Sits BELOW the navbar (navbar z-1000 paints over drawers z-998, so a top:0
-   drawer's header — where the close button lives — is buried under it; on
-   mobile the drawer is 100% wide, leaving no backdrop to tap either). */
+/* Sits below the navbar (z-1000 paints over drawers at z-998): at top:0 the header with the close button is
+   buried, and on mobile the 100% wide drawer leaves no backdrop to tap. */
 .equip-detail-panel {
-    --drawer-width: 28.125rem;   /* 450px */
+    --drawer-width: 28.125rem;
     --drawer-top: var(--navbar-height, 64px);
     --drawer-height: calc(100% - var(--navbar-height, 64px));
 }
 
-/* ===== Panel Header (pinned bar: name + nickname + close) ===== */
 .equip-detail-panel-header {
     display: flex;
     align-items: center;
@@ -44,8 +34,6 @@
     white-space: nowrap;
 }
 
-/* Header copy of the nickname badge (shared .panel-detail-alias look from
-   equip.hearing.css) must stay one line and truncate — it's a bar, not body copy. */
 .panel-title .panel-detail-alias {
     margin-left: 0;
     white-space: nowrap;
@@ -54,8 +42,6 @@
     overflow-wrap: normal;
 }
 
-/* Header close = canonical .btn.btn-close (button.css). Only the fixed square
-   footprint stays local (the canonical close is padding-sized). */
 .panel-close-btn {
     width: 2rem;
     height: 2rem;
@@ -63,14 +49,12 @@
     flex-shrink: 0;
 }
 
-/* ===== Panel Body (Scrollable) ===== */
 .equip-detail-panel-body {
     flex: 1;
     overflow-y: auto;
     padding: 1rem;
 }
 
-/* ===== Panel Footer ===== */
 .equip-detail-panel-footer {
     display: flex;
     gap: 0.5rem;
@@ -80,13 +64,10 @@
     flex-shrink: 0;
 }
 
-/* Footer actions = canonical .btn.btn-secondary (button.css). Only the equal-width
-   footer stretch stays local — the canonical button is inline-flex, not flex:1. */
 .detail-action-btn {
     flex: 1;
 }
 
-/* ===== Compact Detail Content (inside panel) ===== */
 .panel-detail-top {
     display: flex;
     flex-direction: column;
@@ -111,7 +92,6 @@
     border-radius: var(--radius-lg);
 }
 
-/* SP (특수 장비) panel: no canvas composite — the icon sits inset on the rarity frame. */
 .sp-detail-icon-img {
     position: absolute;
     top: 8%;
@@ -121,8 +101,7 @@
     object-fit: contain;
 }
 
-/* Wins over `.stats-table td` (same specificity, later would not be enough
-   across files) — the description is secondary text inside a stats row. */
+/* Must win over `.stats-table td` from another file, whatever the order. */
 .stats-table td.sp-skill-desc {
     font-size: 0.8rem;
     font-weight: 400;
@@ -146,8 +125,6 @@
     margin-bottom: 0.5rem;
 }
 
-/* Slightly larger type badge inside the detail panel (the type badge migrated to
-   the shared .badge .badge--neutral component). */
 .panel-detail-meta .badge {
     font-size: 0.75rem;
     padding: 0.15rem 0.4rem;
@@ -185,9 +162,6 @@
     margin-bottom: 0.5rem;
 }
 
-/* Label tags migrated to the shared .badge .badge--neutral component
-   (was a radius-full pill — now rectangular per the no-oval-chips rule). */
-
 .panel-detail-descrip {
     font-size: 0.8rem;
     color: var(--text-secondary);
@@ -199,12 +173,8 @@
     text-align: left;
 }
 
-/* Sim-link = canonical .btn.btn-outline.btn-sm (button.css). The old bespoke rule
-   (a --radius-full pill) is gone — buttons are rectangular; only the top margin
-   separating it from the meta above stays local. */
 .sim-link-btn { margin-top: 0.5rem; }
 
-/* ===== Panel Level Selector ===== */
 .level-selector-section {
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -265,7 +235,6 @@
     box-shadow: var(--shadow-sm);
 }
 
-/* ===== Panel Stats Table ===== */
 .stats-section {
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -324,7 +293,6 @@
     text-align: center;
 }
 
-/* ===== Ship Types Section ===== */
 .ship-types-section {
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -371,7 +339,6 @@
     height: 16px;
 }
 
-/* ===== Upgrade Costs ===== */
 .upgrade-section {
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -416,7 +383,6 @@ body.dark-mode .upgrade-table .current-level {
     background: rgba(255, 255, 255, 0.06);
 }
 
-/* ===== Prop Item Chips ===== */
 .prop-chip {
     display: inline-flex;
     align-items: center;
@@ -431,5 +397,3 @@ body.dark-mode .upgrade-table .current-level {
     height: 20px;
     vertical-align: middle;
 }
-
-/* ===== Responsive ===== */

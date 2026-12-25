@@ -1,8 +1,4 @@
 ---
-/**
- * Map Viewer
- * Browse and inspect Azur Lane map layouts, enemy fleets, and rewards
- */
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/rarity.css';
 import '../../styles/map/map.style.css';
@@ -15,7 +11,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <Layout title="해역 정보" theme="accent" {base}>
     <div id="app">
-        <!-- Tab Bar -->
         <div class="map-tabs" id="mapTabs">
             <button class="map-tab active" data-tab="main" type="button" aria-pressed="true">메인 해역</button>
             <button class="map-tab" data-tab="hard" type="button" aria-pressed="false">하드 해역</button>
@@ -33,19 +28,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </button>
         </div>
 
-        <!-- Mobile Map Select -->
         <div class="map-mobile-select" id="mobileSelect">
             <select id="mobileMapSelect">
                 <option value="">해역을 선택하세요</option>
             </select>
         </div>
 
-        <!-- Main Layout -->
         <div class="map-layout">
-            <!-- Sidebar -->
             <nav class="map-sidebar" id="mapSidebar"></nav>
 
-            <!-- Center: Map View -->
             <main class="map-center" id="mapCenter">
                 <div class="map-center-placeholder" id="mapEmpty">
                     <div class="page-status page-status-empty">
@@ -54,7 +45,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                     </div>
                 </div>
                 <div id="mapContent" class="hidden">
-                    <!-- Map Zone -->
                     <div class="map-zone">
                         <div class="map-header">
                             <div>
@@ -75,7 +65,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                         </div>
                     </div>
 
-                    <!-- Data Zone -->
                     <div class="data-zone">
                         <div class="data-zone-title">해역 상세 정보</div>
                         <div class="map-info-grid" id="mapInfoGrid"></div>
@@ -89,7 +78,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </main>
         </div>
 
-        <!-- Node Detail Overlay -->
         <div class="map-node-overlay" id="nodeOverlay" role="dialog" aria-hidden="true" aria-labelledby="nodeOverlayTitle">
             <div class="map-node-overlay-header">
                 <span class="map-node-overlay-title" id="nodeOverlayTitle"></span>
@@ -100,7 +88,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             <div class="map-node-overlay-body" id="nodeOverlayBody"></div>
         </div>
 
-        <!-- Compare Mode Bar -->
         <div id="compareBar" class="map-compare-bar hidden">
             <span class="material-symbols-outlined">compare_arrows</span>
             <span id="compareBarText">비교할 해역을 선택하세요</span>
@@ -110,7 +97,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </button>
         </div>
 
-        <!-- Compare Modal -->
         <div id="compareModal" class="map-search-overlay hidden" aria-hidden="true">
             <div class="map-search-panel map-search-panel--wide">
                 <div class="map-search-header">
@@ -125,7 +111,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </div>
         </div>
 
-        <!-- Search Modal (shared for ship/blueprint search) -->
         <div id="searchModal" class="map-search-overlay hidden" aria-hidden="true">
             <div class="map-search-panel">
                 <div class="map-search-header">

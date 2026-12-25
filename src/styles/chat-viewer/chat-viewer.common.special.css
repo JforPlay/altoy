@@ -1,16 +1,9 @@
-/* =============================================================================
-   chat-viewer.common.special.css
-   Non-dialogue lines: stickers (type 4, Juus), system messages (type 5), the red
-   envelope (type 3), and the Dorm3D type-4 shake.
-============================================================================= */
-
 .chat-sticker {
   display: block;
   width: 7.5rem;
   height: auto;
 }
 
-/* Animated emoji (and any other missing sticker) degrade to a small label. */
 .chat-sticker--missing {
   width: auto;
   padding: 0.25rem 0.625rem;
@@ -51,7 +44,6 @@
   font-size: 2em;
 }
 
-/* Dorm3D type 4: the engine's handleType4 shakes the last bubble (@keyframes shake: theme.css). */
 .shake-effect {
   animation: shake 0.5s;
 }

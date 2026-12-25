@@ -1,16 +1,8 @@
-/**
- * main-storyline.js
- * Interactive horizontal timeline for the Azur Lane main story chapters.
- * Renders chapter nodes on a canvas-backed grid with draggable pan, search,
- * faction filter, a scrollable progress bar, and a details modal with BGM preview.
- * Data is loaded from main_story_meta.json on init.
- */
 import { debounce, fetchJSON, hideElement, resolveUrl, openModal, setupModal, makeKeyboardActivatable, DATA_FOR_TOY_BASE } from '../utils.js';
 import { resolveAudioCueUrl } from './story.bgm.js';
 import { setupFactionFilter, FACTION_NAMES } from './faction-filter.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-    // ===== DOM Elements =====
     const elements = {
         loadingOverlay: document.getElementById('loading-overlay'),
         timelineWrapper: document.querySelector('.timeline-wrapper'),
@@ -30,22 +22,20 @@ document.addEventListener('DOMContentLoaded', () => {
         modalShipNation: document.getElementById('modal-shipnation'),
         modalBgm: document.getElementById('modal-bgm'),
         modalFooter: document.querySelector('#details-modal .modal-footer'),
-        storyButton: null // Will be created once and reused
+        storyButton: null
     };
 
     const ctx = elements.canvas.getContext('2d');
 
-    // ===== State =====
     let allData = {};
-    let allDataArray = []; // Cache Object.values result
-    let domElementsCache = new Map(); // Cache for DOM queries
-    let activeNations = []; // 진영 필터 selection ([] = 전체), set by the shared dropdown
+    let allDataArray = [];
+    let domElementsCache = new Map();
+    let activeNations = [];
 
-    // ===== Data Loading =====
     fetchJSON('data/story-viewer/main_story_meta.json')
         .then(data => {
             allData = data;
-            allDataArray = Object.values(allData); // Cache the array
+            allDataArray = Object.values(allData);
 
             renderTimeline(allDataArray);
             populateFilters(allDataArray);
@@ -54,11 +44,10 @@ document.addEventListener('DOMContentLoaded', () => {
             setupProgressBarClick();
             setTimeout(() => {
                 setupChapters(allDataArray);
-                // Scroll vertically to show rows 2, 3, 4 (skip the first row)
                 const firstCard = elements.timelineContainer.querySelector('.timeline-item');
                 if (firstCard) {
                     const cardHeight = firstCard.offsetHeight;
-                    const gridGapVertical = parseFloat(getComputedStyle(elements.timelineContainer).rowGap) || 60; // 3.75rem = 60px
+                    const gridGapVertical = parseFloat(getComputedStyle(elements.timelineContainer).rowGap) || 60;
                     elements.timelineWrapper.scrollTop = cardHeight + gridGapVertical;
                 }
                 hideLoading();
@@ -79,14 +68,9 @@ document.addEventListener('DOMContentLoaded', () => {
         hideElement(elements.loadingOverlay);
     }
 
-    /**
-     * Clear and re-render the timeline grid from `items`.
-     * Sets grid-template-columns/rows, creates one card per item, caches
-     * the DOM elements, and redraws connector lines in the next animation frame.
-     */
     function renderTimeline(items) {
         elements.timelineContainer.replaceChildren(elements.canvas);
-        domElementsCache.clear(); // Clear DOM cache when re-rendering
+        domElementsCache.clear();
 
         if (items.length === 0) return;
 
@@ -99,17 +83,12 @@ document.addEventListener('DOMContentLoaded', () => {
         items.forEach(itemData => {
             const itemElement = createTimelineItem(itemData);
             elements.timelineContainer.appendChild(itemElement);
-            // Cache the DOM element
             domElementsCache.set(itemData.id, itemElement);
         });
 
         requestAnimationFrame(() => drawLines(items.map(item => item.id)));
     }
 
-    /**
-     * Build a single timeline card element. Maps row -1 to grid row 1 and
-     * all other rows to row+2 (row 1 is reserved for chapter markers).
-     */
     function createTimelineItem(itemData) {
         const itemElement = document.createElement('div');
         itemElement.className = 'timeline-item';
@@ -139,7 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
             icon.style.backgroundImage = `url('${DATA_FOR_TOY_BASE}/memorystoryline/${itemData.icon}.webp')`;
             icon.style.backgroundSize = 'cover';
             icon.style.backgroundPosition = 'center';
-            icon.style.backgroundColor = 'transparent'; // Remove placeholder color if image exists
+            icon.style.backgroundColor = 'transparent';
         }
         const name = document.createElement('div');
         name.className = 'item-name';
@@ -150,11 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return itemElement;
     }
 
-    /**
-     * Place chapter label markers on the progress bar, aligned to the horizontal
-     * position of the first card in each chapter. Uses DOM element offsets, so
-     * must be called after the timeline has been rendered and laid out.
-     */
+    /** Reads element offsets, so call it only after the timeline is rendered and laid out. */
     function setupChapters(items) {
         const chapterMarkersContainer = document.getElementById('chapter-markers');
         chapterMarkersContainer.textContent = '';
@@ -169,7 +144,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         uniqueChapters.forEach(chapter => {
             const firstItemOfChapter = items.find(item => item.chapter === chapter);
-            // Use cached DOM element if available
             const domElement = domElementsCache.get(firstItemOfChapter.id) || document.querySelector(`.timeline-item[data-id='${firstItemOfChapter.id}']`);
             if (domElement) {
                 let chapterText;
@@ -207,12 +181,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    /**
-     * Build the shared faction dropdown from the unique nation IDs found
-     * across all timeline items (sorted by ID). Selection dims/highlights
-     * cards; drag-panning is disabled while the panel is open to avoid
-     * accidental pans.
-     */
     function populateFilters(items) {
         const uniqueNations = new Map();
         items.forEach(item => {
@@ -240,7 +208,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    /** Highlight what matches both the faction selection and the search text, dim the rest. */
     function applyFilter() {
         const term = (elements.searchInput?.value || '').toLowerCase().trim();
         const active = activeNations.length > 0 || term !== '';
@@ -255,10 +222,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    /**
-     * Draw straight connector lines on the canvas between linked timeline events.
-     * Uses the DOM element cache for position lookups; populates the cache on miss.
-     */
     function drawLines(visibleItemIds) {
         elements.canvas.width = elements.timelineContainer.scrollWidth;
         elements.canvas.height = elements.timelineContainer.scrollHeight;
@@ -272,7 +235,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const itemData = allData[itemId];
             if (!itemData || !itemData.link_event || String(itemData.link_event).length === 0) return;
 
-            // Use cached DOM element; populate cache on miss
             let startNode = domElementsCache.get(itemId);
             if (!startNode) {
                 startNode = document.querySelector(`.timeline-item[data-id='${itemId}']`);
@@ -289,7 +251,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const targetData = allData[targetId];
                 if (!targetData || !visibleItemIds.includes(targetId)) return;
 
-                // Use cached DOM element; populate cache on miss
                 let endNode = domElementsCache.get(targetId);
                 if (!endNode) {
                     endNode = document.querySelector(`.timeline-item[data-id='${targetId}']`);
@@ -308,8 +269,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ===== Details Modal =====
-
     function openDetailsModal(item) {
         const { id, name, description, summary, shipnation, bgm } = item.dataset;
 
@@ -326,7 +285,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const nations = parsedNations.map(id => FACTION_NAMES[id] || `진영 ${id}`).join(', ');
         elements.modalShipNation.textContent = nations;
 
-        // Reuse the button element across modal openings to avoid appending duplicates.
         if (!elements.storyButton) {
             elements.storyButton = document.createElement('button');
             elements.storyButton.id = 'view-story-btn';
@@ -387,8 +345,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // ===== Scroll Indicator & Drag-to-Pan =====
-
     function updateIndicator() {
         const scrollableWidth = elements.timelineWrapper.scrollWidth - elements.timelineWrapper.clientWidth;
         if (scrollableWidth <= 0) {
@@ -440,15 +396,12 @@ document.addEventListener('DOMContentLoaded', () => {
         elements.timelineWrapper.scrollTop = scrollTop - walkY;
     });
 
-    // ===== Search =====
     function setupSearchListener() {
         elements.searchInput?.addEventListener('input', debounce(applyFilter, 300));
     }
 
-    // ===== Keyboard Navigation =====
     function setupKeyboardNavigation() {
         document.addEventListener('keydown', (e) => {
-            // Arrow keys for scrolling timeline
             if (!elements.searchInput || document.activeElement !== elements.searchInput) {
                 const scrollAmount = 200;
                 switch(e.key) {
@@ -473,7 +426,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ===== Progress Bar =====
     function setupProgressBarClick() {
         if (!elements.progressBar) return;
 
@@ -492,9 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ===== Resize Handler =====
     const debouncedResizeHandler = debounce(() => {
-        // The cards keep their grid cells; only what is measured from them moves.
         drawLines(allDataArray.map(item => item.id));
         setupChapters(allDataArray);
         updateIndicator();

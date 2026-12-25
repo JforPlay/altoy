@@ -1,14 +1,6 @@
 /**
- * chat-viewer.spec.mjs
- * JUUS 보기 / 3D숙소 JUUS messenger layout: opening a chat, both modes on the
- * game's branch rule, mode memory, phone panes, and (Task 3) search.
- *
- * Fixture: 건스웨이 「작은 여행 계획」 (first story of the 건스웨이 chat).
- *   first choice 「좋아! 가자!」 / 「좀 더 고민해볼게.」; the first-option path ends at
- *   「그럼, 약속한 거다? 바로 그쪽으로 갈게.」 and must NOT run on into
- *   「알았어. 다 끝나면 연락해~」 (the unpicked flag-5 branch today's engine plays).
- * Every test gets a fresh browser context, so localStorage (the remembered mode)
- * starts empty → 재생.
+ * Fixture: 건스웨이 「작은 여행 계획」. Its first-option path ends at 「그럼, 약속한 거다? 바로 그쪽으로 갈게.」 and must NOT run on into
+ * 「알았어. 다 끝나면 연락해~」 (the unpicked flag-5 branch).
  */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
@@ -18,7 +10,6 @@ const JUUS = 'chat-viewer/juus/';
 const DORM = 'chat-viewer/dorm3d/';
 const LINE_WAIT = { timeout: 10_000 }; // 재생 shows one line per 1.3 s
 
-// Chip counts follow the committed data, so a data refresh that adds a chat does not break the spec.
 const juusData = JSON.parse(readFileSync(new URL('../../public/data/chat-viewer/juus_chat_data.json', import.meta.url), 'utf8'));
 const juusChats = Object.values(juusData);
 const GROUP_CHATS = juusChats.filter((stories) => isGroupChat(Object.values(stories)[0])).length;
@@ -35,7 +26,6 @@ test('the list renders and a chat opens with its @아이디 and stories', async 
     await expect(page.locator('#chat-list .chat-row').first()).toBeVisible();
     await expect(page.locator('#chat-empty')).toBeVisible();
     await expect(page.locator('.chat-row[data-chat="건스웨이"] .chat-handle')).toHaveText('@Ganj-i-sawai');
-    // The row previews how the chat starts: first message of the first story.
     await expect(page.locator('.chat-row[data-chat="건스웨이"] .chat-row-preview')).toHaveText('지휘관~ 가이드북에 흥미로운 유적이 몇 개 실려 있던데.');
     await page.locator('.chat-row[data-chat="건스웨이"]').click();
     await expect(page.locator('#chat-head-name')).toHaveText('건스웨이');
@@ -121,8 +111,6 @@ test('phone width shows one pane at a time', async ({ page }) => {
     await expect(page.locator('#chat-list')).toBeVisible();
     await expect(page.locator('#chat-pane')).toBeHidden();
 });
-
-// ===== Search (Task 3) =====
 
 test('대사 search lists hits and opening one follows its branch', async ({ page }) => {
     await page.goto(JUUS);
@@ -224,8 +212,6 @@ test('the sort menu orders the list by added date or name, and is remembered', a
     await expect(rows.first()).toHaveAttribute('data-chat', byName.at(-1));
 });
 
-// ===== Final-review regressions =====
-
 test('clicking the open chat again keeps the story being read', async ({ page }) => {
     await openGanj(page);
     await page.locator('#chat-tabs .chat-tab').nth(1).click();
@@ -275,7 +261,7 @@ async function openJuusWithArt(page, chat) {
 
 test('a sticker draws the art emoji_template names, not its own id (갤런트 「서프라이즈」)', async ({ page }) => {
     await openJuusWithArt(page, '갤런트');
-    // 239 → line_part2_39 (used to be blank); 13 → 11 (used to show emoji 15's art).
+    // 239 → line_part2_39; 13 → 11.
     await expect(page.locator('#chat-log img.chat-sticker[alt="[…거다！]"]')).toHaveAttribute('src', /\/juus_emoji\/line_part2_39\.webp$/);
     await expect(page.locator('#chat-log img.chat-sticker[alt="[심쿵]"]')).toHaveAttribute('src', /\/juus_emoji\/11\.webp$/);
 });
@@ -336,7 +322,7 @@ test('an avatar that fails to load falls back to the shared "?" placeholder', as
     await page.route(/\/skin_icon\/201390\.webp$/, (route) => route.fulfill({ status: 404 }));
     await page.goto(JUUS);
     const avatar = page.locator('.chat-row[data-chat="갤런트"] img.chat-avatar');
-    await avatar.scrollIntoViewIfNeeded(); // lazy: an off-screen row never requests its avatar
+    await avatar.scrollIntoViewIfNeeded();
     // IMG_FALLBACKS.DEFAULT draws a "?" glyph.
     await expect(avatar).toHaveAttribute('src', /%3E\?%3C\/text%3E/);
 });

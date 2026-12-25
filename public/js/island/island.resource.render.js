@@ -1,15 +1,3 @@
-/**
- * island.resource.render.js
- * Rendering sub-module for the island resource system. Handles all UI output: the filter row,
- * the recipe list, the detail panel (production rails + cost ledger), the 관련있는 조합식 panel, and the
- * recipe forest modal. State is shared via setup() called from island.resource.engine.js.
- *
- * The visual language is a production ledger: chrome is achromatic, game sprites carry the only
- * colour, and grouping is whitespace plus a hairline rule rather than nested boxes. Colour is
- * reserved for two things — season status in the list, and the sign on 순수익 in the ledger.
- * Design doc: dev/archive/island-resource-redesign/2026-08-13-island-resource-redesign-design.md
- */
-
 import { formatTime, renderStatus, escapeHtml, createImg, IMG_FALLBACKS, DATA_FOR_TOY_BASE } from '../utils.js';
 import { renderSeasonBadge } from './island.season-map.js';
 import {
@@ -30,8 +18,6 @@ export const categoryNames = {
     '시즌템': '시즌템 (Seasonal Items)'
 };
 
-/** Short category labels for the detail meta line — the parenthetical English
- *  is only useful in the dropdown, where you are choosing between them. */
 const categoryShortNames = {
     '1': '재배',
     '2': '채집',
@@ -41,18 +27,13 @@ const categoryShortNames = {
     '시즌템': '시즌템'
 };
 
-// ===== State Reference (set via setup) =====
 let state;
 
 export function setup(stateRef) {
     state = stateRef;
 }
 
-// ===== Shared helpers =====
-
-/** The game's own item-slot frames, which is where island rarity is read from
- *  in-game. Same four tiles the 레스토랑 tab uses (island.restaurant.engine.js).
- *  Island rarity only goes 1–4, so there is no gold tier to map. */
+/** The game's own item-slot frames. Island rarity only goes 1–4, so there is no gold tier to map. */
 const RARITY_FRAMES = {
     1: `${DATA_FOR_TOY_BASE}/island/rarity_grey.webp`,
     2: `${DATA_FOR_TOY_BASE}/island/rarity_blue.webp`,
@@ -60,9 +41,6 @@ const RARITY_FRAMES = {
     4: `${DATA_FOR_TOY_BASE}/island/rarity_orange.webp`
 };
 
-/** Sprite for an island item, in its rarity frame. `className` sizes the frame,
- *  not the `<img>` — the sprite fills whatever box the frame is given. Items
- *  without an icon fall back to the shared placeholder rather than an emoji. */
 export function itemImg(item, className = '') {
     const src = item?.icon
         ? `${DATA_FOR_TOY_BASE}/island/islandprops/${item.icon.split('/').pop()}.webp`
@@ -72,18 +50,12 @@ export function itemImg(item, className = '') {
     return `<span class="item-frame ${className}" style="background-image:url('${frame}')">${img}</span>`;
 }
 
-/**
- * Item quantity for a dependency-tree row. A parent needing one pack of a
- * 9-per-craft ingredient works out to 0.2222222222…, so these are capped at four
- * decimals; trailing zeros are dropped so whole counts still print as `×3`.
- */
 function qty(value) {
     const n = Number(value);
     if (!Number.isFinite(n)) return value;
     return Number(n.toFixed(4)).toLocaleString(undefined, { maximumFractionDigits: 4 });
 }
 
-/** Number formatter for the cost ledger. */
 function num(value, digits = 2) {
     return Number(value).toLocaleString(undefined, {
         minimumFractionDigits: digits,
@@ -92,9 +64,8 @@ function num(value, digits = 2) {
 }
 
 /**
- * The detail meta line. Each fact is wrapped so the flex gap falls between
- * facts — bare text nodes become their own anonymous flex items, which would
- * put the same gap inside "80 EXP".
+ * Each fact is wrapped: bare text nodes become anonymous flex items, which would put the flex gap inside "80
+ * EXP".
  */
 function renderFacts(facts, trailingHtml = '') {
     const parts = facts.map(f => `<span>${f}</span>`);
@@ -102,7 +73,6 @@ function renderFacts(facts, trailingHtml = '') {
     return parts.join('<span class="sep"></span>');
 }
 
-/** Section wrapper: a small uppercase label + a rule, the only grouping device. */
 function section(title, bodyHtml, extraClass = '') {
     return `
         <section class="recipe-section ${extraClass}">
@@ -112,13 +82,9 @@ function section(title, bodyHtml, extraClass = '') {
     `;
 }
 
-// ===== UI Rendering =====
-
 /**
- * Render the filter controls. The container is `display: contents`, so these two
- * children land directly in the layout grid: the category picker sits in the
- * sidebar column (matching the recipe list's width at every breakpoint, for free)
- * and the rest of the controls sit over the detail column.
+ * The container is `display: contents`, so these two children land directly in the layout grid: the category
+ * picker in the sidebar column, the rest over the detail column.
  */
 export function renderCategoryFilter() {
     const container = document.getElementById('resource-category-filter');
@@ -167,14 +133,12 @@ export function renderCategoryFilter() {
     `;
 }
 
-/** Render the recipe rows for the currently selected category, filtered by search query. */
 export function renderRecipeList() {
     const container = document.getElementById('recipe-list');
     if (!container) return;
 
     const categoryRecipes = state.recipes[state.selectedCategory] || [];
 
-    // Filter by search query
     const filteredRecipes = state.searchQuery
         ? categoryRecipes.filter(r =>
             r.name?.toLowerCase().includes(state.searchQuery.toLowerCase())
@@ -191,8 +155,6 @@ export function renderRecipeList() {
         const isSelected = state.selectedRecipe?.id === recipe.id;
         const seasonBadge = renderSeasonBadge(recipe.item_id);
 
-        // The name owns its own line: at sidebar width it was competing with two
-        // number columns and truncating on anything longer than three syllables.
         return `
             <div class="recipe-card ${isSelected ? 'active' : ''}" data-recipe-id="${recipe.id}">
                 ${itemImg(item, 'recipe-icon')}
@@ -215,13 +177,12 @@ export function renderRecipeList() {
     }).join('');
 }
 
-/** Per-item, per-hour and per-minute figures for one way of making a recipe (자동 위임, or 수동 생산). */
 function unitFigures({ itemPoints, gold, points, childGain, quantity, workload, cumulativeTime }) {
     const perMinute = (perItem, time) =>
         (time > 0 ? (perItem * quantity) / (time / CONSTANTS.DECISECONDS_PER_MINUTE) : 0);
     const ptPerItem = points / quantity;
-    const recipeGain = itemPoints - ptPerItem;              // this recipe alone
-    const netGain = recipeGain + childGain / quantity;      // plus what its ingredients gained
+    const recipeGain = itemPoints - ptPerItem;
+    const netGain = recipeGain + childGain / quantity;
     return {
         costPerItem: gold / quantity,
         costPerHour: cumulativeTime > 0 ? gold / (cumulativeTime / CONSTANTS.DECISECONDS_PER_HOUR) : 0,
@@ -244,7 +205,6 @@ function upstreamTreeOf(recipe, useManualMode) {
     );
 }
 
-/** What a recipe costs and nets under 자동 위임. The season calculator shows these same numbers. */
 export function autoFigures(recipe) {
     const engine = window.IslandEngine;
     const upstreamTree = upstreamTreeOf(recipe, false);
@@ -263,11 +223,6 @@ export function autoFigures(recipe) {
     return { goldConsumption, seasonPointsConsumption, outputQuantity, auto };
 }
 
-/**
- * Compute all derived data for the recipe detail panel: upstream/downstream links, gold/season-point
- * consumption, and the per-item figures: `auto` always, `manual` only where making it by hand costs
- * gold (category 1), otherwise null. The category is the recipe's own, whichever list it was opened from.
- */
 export function gatherRecipeData(recipe) {
     const engine = window.IslandEngine;
     const item = engine.getItemInfo(recipe.item_id);
@@ -315,8 +270,6 @@ export function renderRecipeHeader(recipe, data) {
     const { item } = data;
     const seasonBadge = renderSeasonBadge(recipe.item_id);
 
-    // One meta line replaces five badges that carried four numbers plus the
-    // category the dropdown already shows.
     const facts = [
         categoryShortNames[state.selectedCategory],
         Number.isFinite(recipe.ship_exp) ? `<b>${recipe.ship_exp}</b> EXP` : '',
@@ -343,11 +296,6 @@ export function renderRecipeHeader(recipe, data) {
     `;
 }
 
-/**
- * One side of a rail: the sprites and quantities a recipe consumes or produces.
- * `materials` is the raw `[[itemId, quantity], …]` shape; an empty side (채집
- * recipes consume nothing) holds the column rather than collapsing the grid.
- */
 function renderRailNode(materials, isOutput) {
     if (!materials || materials.length === 0) {
         return `<div class="recipe-node is-empty">—</div>`;
@@ -369,7 +317,6 @@ function renderRailNode(materials, isOutput) {
     return `<div class="recipe-node ${isOutput ? 'out' : ''}">${items}</div>`;
 }
 
-/** A single input → output rail. `tag` is null when there is no second mode to contrast it with. */
 function renderRail(tag, inputs, outputs, time, repeats) {
     return `
         <div class="recipe-rail">
@@ -385,12 +332,6 @@ function renderRail(tag, inputs, outputs, time, repeats) {
     `;
 }
 
-/**
- * The 생산 section. Both production modes are always visible, stacked, sharing
- * one grid so their columns line up — `.recipe-rails` owns the grid and each
- * rail is `display: contents`. Only 재배 has two modes; every other category
- * renders the single rail it actually has, without a mode tag.
- */
 export function renderProductionSection(recipe, data) {
     const { isCategory1, isCategory2, isCategory3 } = data;
     const manualTime = formatTime(recipe.workload * CONSTANTS.MANUAL_TIME_MULTIPLIER);
@@ -442,12 +383,6 @@ export function renderProductionSection(recipe, data) {
     return section('생산', body);
 }
 
-/**
- * The 비용 section: rows are the metric, columns are the production mode.
- * Only 재배 has two modes to compare; every other category gets one value
- * column. 순수익 moves to the footer, which is where the only coloured figures
- * on this screen live.
- */
 export function renderCostSummary(recipe, data) {
     const {
         isCategory2, goldConsumption, manualGoldConsumption,
@@ -464,8 +399,6 @@ export function renderCostSummary(recipe, data) {
     const signed = (value, unit) =>
         `<span class="${value >= 0 ? 'is-positive' : 'is-negative'}">${value >= 0 ? '+' : ''}${num(value)} ${unit}</span>`;
 
-    // 개발 자금 rows are marked so a gold figure is identifiable without reading
-    // the unit — every other row on this table is pt or a raw material count.
     const gold = (label) =>
         `<span class="material-symbols-outlined ledger-icon">money_bag</span>${label}`;
 
@@ -492,8 +425,6 @@ export function renderCostSummary(recipe, data) {
         footRows.push(row('총 순수익 pt/분', (w) => signed(w.netGainPerMin, 'pt/min')));
     }
 
-    // Extra shop materials the tree consumes, appended to the same table so
-    // there is one place to read costs rather than a second bordered block.
     const extras = Object.entries(goldConsumption.resources);
     const extraRows = extras.length > 0
         ? `
@@ -570,7 +501,6 @@ export function renderRecipeDetail(recipe) {
     const container = document.getElementById('recipe-detail');
     if (!container) return;
 
-    // Synthetic seasonal shop/pickup entries have no recipe of their own.
     if (recipe._isSeasonalView && recipe.id.toString().startsWith('seasonal_')) {
         renderSeasonalItemDetail(recipe, container);
         renderSeasonalDependencyTree(recipe);
@@ -581,10 +511,6 @@ export function renderRecipeDetail(recipe) {
     renderDependencyTree(recipe);
 }
 
-/**
- * 시즌템 entries are synthetic: a seasonal item with no recipe of its own, so
- * there are no rails and no ledger — just where it comes from and what makes it.
- */
 export function renderSeasonalItemDetail(recipe, container) {
     const itemId = recipe._seasonalItemId || recipe.item_id;
     const item = window.IslandEngine.getItemInfo(itemId);
@@ -650,9 +576,6 @@ export function renderSeasonalItemDetail(recipe, container) {
     `;
 }
 
-// ===== 관련있는 조합식 (dependency chain) =====
-
-/** Panel shell — the same section head in both placements. */
 function chainShell(bodyHtml) {
     return `
         <section class="recipe-section chain-section">
@@ -672,12 +595,6 @@ function chainGroupHead(icon, label, count) {
     `;
 }
 
-/**
- * One row in the 관련있는 조합식 panel. `via` is the item that connects this recipe to the
- * selected one and renders as "→ item"; `sub` is free text on the same second
- * line (a shop price). `chip` and `right` carry whatever the row's kind makes
- * useful — a 상점 tag, a category, a production time.
- */
 function chainLink({ item, name, recipeId, via, sub, chip, right, nested }) {
     const classes = ['chain-link', nested ? 'is-nested' : ''].filter(Boolean).join(' ');
     const action = recipeId != null
@@ -700,11 +617,7 @@ function chainLink({ item, name, recipeId, via, sub, chip, right, nested }) {
     `;
 }
 
-/**
- * Flatten a dependency subtree into rows. Indent is capped at one level: deeper
- * trees would run out of room in the pinned column, and every row already
- * states what it feeds via `→ item`.
- */
+/** Indent is capped at one level: deeper trees would run out of room in the pinned column. */
 export function renderChainLinks(nodes, depth = 0) {
     if (!nodes || nodes.length === 0) return '';
 
@@ -742,10 +655,7 @@ export function renderChainLinks(nodes, depth = 0) {
     }).join('');
 }
 
-/**
- * Render the 관련있는 조합식 panel for the selected recipe. Upstream uses the manual-mode
- * tree so category 1's manual requirements show.
- */
+/** Upstream uses the manual-mode tree so category 1's manual requirements show. */
 export function renderDependencyTree(recipe) {
     const container = document.getElementById('dependency-chain');
     if (!container) return;
@@ -775,7 +685,6 @@ export function renderDependencyTree(recipe) {
     container.innerHTML = chainShell(body);
 }
 
-/** 관련있는 조합식 panel for a synthetic 시즌템 entry: which recipes make it, which use it. */
 export function renderSeasonalDependencyTree(recipe) {
     const container = document.getElementById('dependency-chain');
     if (!container) return;
@@ -823,9 +732,6 @@ export function renderEmptyChain() {
     container.innerHTML = chainShell('<p class="chain-empty">레시피를 선택하면 연결된 상위/하위 레시피가 표시됩니다.</p>');
 }
 
-// ===== 전체 레시피 트리 (forest modal) =====
-
-/** One forest node: sprite, name, and whatever figure that kind of node carries. */
 function forestNode(item, text, trailing, action) {
     return `
         <div class="forest-tree__content"${action || ''}>
@@ -836,9 +742,6 @@ function forestNode(item, text, trailing, action) {
     `;
 }
 
-/**
- * Render forest nodes (recursive) for the full forest view
- */
 export function renderForestDependencies(nodes, depth = 0) {
     if (!nodes || nodes.length === 0) {
         return `
@@ -855,7 +758,6 @@ export function renderForestDependencies(nodes, depth = 0) {
     return `
         <div class="forest-tree__group">
             ${nodes.map((node) => {
-        // Shop purchases become leaves with cost info
         if (node.isShopPurchase) {
             const item = node.itemInfo || window.IslandEngine.getItemInfo(node.itemId);
             const costItem = node.shopCost?.itemInfo || window.IslandEngine.getItemInfo(node.shopCost?.itemId);
@@ -863,13 +765,11 @@ export function renderForestDependencies(nodes, depth = 0) {
             return `<div class="forest-tree__node">${forestNode(item, `${item.name} ×${qty(node.quantity)}`, cost)}</div>`;
         }
 
-        // Raw material / leaf node (no recipe, not a shop purchase)
         if (!node.recipe) {
             const item = node.itemInfo || window.IslandEngine.getItemInfo(node.itemId);
             return `<div class="forest-tree__node">${forestNode(item, `${item.name} ×${qty(node.quantityNeeded || 1)}`)}</div>`;
         }
 
-        // Recipe node
         const item = window.IslandEngine.getItemInfo(node.recipe.item_id);
         const meta = `<span class="forest-tree__meta">${formatTime(node.recipe.workload)}</span>`;
         const action = ` data-action="select-modal-recipe" data-recipe-id="${node.recipe.id}"`;
@@ -888,10 +788,6 @@ export function renderForestDependencies(nodes, depth = 0) {
     `;
 }
 
-/**
- * Render a single tree in the forest (rooted at a recipe). The category is
- * named by the section this tree sits in, so the root row omits it.
- */
 export function renderForestTree(recipe) {
     const tree = upstreamTreeOf(recipe, false);
 

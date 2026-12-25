@@ -1,6 +1,3 @@
-/* Drive sync — nav icon + popover + conflict modal */
-
-/* Nav icon slot */
 .sync-nav-icon {
     background: transparent;
     border: none;
@@ -27,9 +24,6 @@
     animation: spin 1s linear infinite;
 }
 
-/* Popover panel — rendered as a child of <body> (NOT inside the navbar) so
-   the navbar's backdrop-filter can't affect its background. Position is
-   computed in JS on open (top/left inline styles). */
 .sync-popover {
     position: fixed;
     box-sizing: border-box;
@@ -47,7 +41,6 @@
 .sync-popover.open { display: block; }
 .sync-popover h3 { margin: 0 0 var(--spacing-sm); font-size: 0.95rem; }
 .sync-popover p { margin: var(--spacing-xs) 0; font-size: 0.85rem; color: var(--text-secondary); }
-/* Primary CTA: canonical .btn .btn-primary .btn-block; only top spacing kept. */
 .sync-popover .sync-action { margin-top: var(--spacing-xs); }
 .sync-popover .sync-meta {
     margin-top: var(--spacing-sm);
@@ -56,10 +49,8 @@
     font-size: 0.8rem;
     color: var(--text-muted);
 }
-/* Unlink: canonical .btn .btn-danger .btn-sm (destructive); only top spacing kept. */
 .sync-popover .sync-unlink { margin-top: var(--spacing-sm); }
 
-/* Manual backup section (export / import — works without Google Drive) */
 .sync-popover .sync-divider {
     margin: var(--spacing-md) 0 var(--spacing-sm);
     border-top: 1px solid var(--border-color);
@@ -76,9 +67,7 @@
     grid-template-columns: 1fr 1fr;
     gap: var(--spacing-xs);
 }
-/* Export / import: canonical .btn .btn-secondary (grid cells span full width). */
 
-/* Conflict modal — shell (scoped to this modal so we don't affect other .modal usage) */
 #sync-conflict-modal.modal {
     position: fixed;
     inset: 0;
@@ -112,12 +101,9 @@
     margin: 0;
     font-size: 1.1rem;
 }
-/* Modal close: canonical .btn .btn-close (square); positioning comes from the
-   header's flex layout, glyph size kept large. */
 #sync-conflict-modal .modal-close { font-size: 1.5rem; }
 #sync-conflict-modal .modal-body p { margin: 0 0 var(--spacing-sm); font-size: 0.9rem; }
 
-/* Conflict modal — inner content */
 .sync-conflict-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -146,8 +132,6 @@
     font-size: 0.85rem;
     color: var(--text-secondary);
 }
-/* Conflict actions: canonical .btn variants per button (.btn-secondary / the
-   keep-local CTA is .btn-primary) — no local button rules. */
 .sync-conflict-actions {
     display: flex;
     gap: var(--spacing-sm);

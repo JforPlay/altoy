@@ -1,17 +1,6 @@
-/* =============================================================================
-   story-viewer.common.selection.css
-   Part of the story-viewer.common style split (formerly story-viewer.common.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* =============================================================================
-   3. SELECTION VIEW (CARD GRID)
-   Used on the initial story/chapter selection screen
-============================================================================= */
-
-/* --- Header Bar --- */
 .viewer-header {
   background-color: var(--header-bg);
-  backdrop-filter: blur(10px); /* Frosted glass effect */
+  backdrop-filter: blur(10px);
   padding: 1rem 2rem;
   display: flex;
   justify-content: space-between;
@@ -32,7 +21,7 @@
 .search-container {
   flex-grow: 1;
   margin: 0 2rem;
-  max-width: 25rem; /* Prevent search bar from becoming too wide */
+  max-width: 25rem;
 }
 
 #search-bar {
@@ -45,7 +34,6 @@
   font-size: 1rem;
 }
 
-/* --- Card Grid Container --- */
 .story-grid-container {
   --grid-min: 17.5rem;
   --grid-gap: var(--spacing-lg);
@@ -54,7 +42,6 @@
   margin: 0 auto;
 }
 
-/* --- Story/Chapter Cards --- */
 .grid-card {
   background-color: var(--card-bg);
   border-radius: 0.75rem;
@@ -73,14 +60,11 @@
   box-shadow: var(--card-hover-shadow);
 }
 
-/* Card keeps its bespoke focus outline; the .btn-based nav/story/option buttons
-   now get the canonical --focus-ring from button.css. */
 .grid-card:focus-visible {
   outline: 3px solid var(--accent-color);
   outline-offset: 3px;
 }
 
-/* Highlighted card (e.g., "Continue Reading" indicator) */
 .grid-card.highlighted-card {
   border: 2px solid var(--accent-color);
   box-shadow: 0 6px 25px
@@ -88,9 +72,8 @@
   transform: translateY(-5px) scale(1.02);
 }
 
-/* Ribbon badge on highlighted card */
 .grid-card.highlighted-card::after {
-  content: "다음 회차보기"; /* "View Next Episode" in Korean */
+  content: "다음 회차보기";
   position: absolute;
   top: 1rem;
   right: -2.2rem;
@@ -114,7 +97,7 @@
 .card-thumbnail {
   width: 100%;
   height: 10rem;
-  background-color: #ccc; /* Fallback color */
+  background-color: #ccc;
   background-size: cover;
   background-position: center;
 }
@@ -132,7 +115,7 @@
   font-size: 1.2rem;
   font-weight: 700;
   margin-bottom: 0.5rem;
-  word-break: keep-all; /* Korean text wrapping */
+  word-break: keep-all;
 }
 
 .card-subtitle {

@@ -1,15 +1,3 @@
-/**
- * shipgirl-tracker.js
- * 함순이 육성트래커 page entry: owns the state (progress mask, investment records, named
- * lists + saved filters, current filter/search/view), persists it, and draws the page.
- *
- * Progress and investment live in plain maps, never in the DOM, because only the cards
- * near the viewport exist (`more`). Every change to a ship goes through `changeShips`.
- *
- * Siblings: tracker-model.js (pure logic), tracker-investment.js (ladder rules),
- * tracker-cards.js (HTML), tracker-search.js, tracker-popover.js, and two loaded on first
- * use: tracker-scores.js (점수판 / 연구 목표) and tracker-sheet-io.js (시트 가져오기).
- */
 import { fetchJSON, getStorageItem, setStorageItem, syncedStorage, loadPageData, requireElements, escapeHtml, debounce,
     openModal, closeModal, setupModal, toggleElement, showToast, lockBodyScroll, unlockBodyScroll } from '../utils.js';
 import { parseInvestment, sumInvestment, rosterTotal, applyMaskChange, toggleStep, stepRung, AFF_LABELS, SKL_LABELS, MEMO_MAX } from './tracker-investment.js';
@@ -25,11 +13,10 @@ const SAVE_KEY = 'shipgirlTrackerProgress'; // shared with research-tracker.js a
 const INVEST_KEY = 'shipgirlInvestment';
 const LISTS_KEY = 'shipgirlTrackerLists';
 const GOAL_KEY = 'shipgirlTrackerSelectedGoal';
-// Device preferences: deliberately not in SYNCED_KEYS.
 const FILTER_KEY = 'shipgirlTrackerFilters';
 const VIEW_KEY = 'shipgirlTrackerView';
 const WALL_METRIC_KEY = 'shipgirlTrackerWallMetric';
-const FOLD_KEY = 'shipgirlTrackerFolds'; // { facet key | 'side': open }
+const FOLD_KEY = 'shipgirlTrackerFolds';
 
 // Lists every visitor has, filled from the records themselves: scope id = record field.
 const BUILT_IN = {
@@ -71,8 +58,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const phone = matchMedia('(max-width: 900px)');
     const statusMenu = createStatusMenu();
 
-    // ===== State =====
-
     const progressStore = syncedStorage(SAVE_KEY, {
         parse: ShipgirlTrackerUtils.parseProgress,
         onRemoteChange: (next) => { progress = next; refreshAll(); },
@@ -99,10 +84,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         metric: WALL_METRICS[getStorageItem(WALL_METRIC_KEY, '')] ? getStorageItem(WALL_METRIC_KEY, '') : 'lv',
         stepping: true, // 요약: a press steps the ladder (false = opens the panel)
     };
-    let listed = new Set();  // gids in any named list
-    let results = [];        // what matches, in drawing order
-    let drawn = 0;           // how many of them are in the DOM
-    let ranks = new Map();   // 요약 order, frozen between sorts so tiles never move mid-sweep
+    let listed = new Set();
+    let results = [];
+    let drawn = 0;
+    let ranks = new Map();
     let panelGid = null;
 
     function readJson(key) {
@@ -123,14 +108,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const query = (filter = state.filter, terms = search.terms()) =>
         filterAndCount(roster, facets, { filter, ids: scopeGids(state.scope), terms }, stateOf);
 
-    // ===== Changing ships =====
-
-    /**
-     * The one write path for progress and investment.
-     * @param {string[]} gids
-     * @param {(now: {mask: number, rec: object}) => {mask?: number, rec?: object}} change
-     *   returns the new mask and/or a patch for the record
-     */
     function changeShips(gids, change) {
         for (const gid of gids) {
             const now = stateOf(gid);
@@ -139,7 +116,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (next.mask) progress[gid] = next.mask; else delete progress[gid];
             }
             if (next.rec) {
-                // Sparse on purpose: empty fields and empty records are not stored.
                 const rec = Object.fromEntries(Object.entries({ ...now.rec, ...next.rec }).filter(([, v]) => v));
                 if (Object.keys(rec).length) investment[gid] = rec; else delete investment[gid];
             }
@@ -149,7 +125,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const setLevel = (gid, { mask, cap }) => changeOne(gid, () => ({ mask, rec: { cap } }));
 
-    /** Change one ship and repaint it where it stands, even if it no longer matches the filter. */
     function changeOne(gid, change) {
         changeShips([gid], change);
         repaint([gid]);
@@ -170,7 +145,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         listed = new Set(store.lists.flatMap((l) => l.gids));
     }
 
-    /** Another tab, a bulk action or an import replaced a whole store. */
     function refreshAll() {
         listed = new Set(store.lists.flatMap((l) => l.gids));
         update({ keepPlace: true });
@@ -178,9 +152,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (panelGid) renderPanel();
     }
 
-    // ===== Drawing =====
-
-    /** Re-run the filter and redraw. `keepPlace`: leave the scroll position alone. */
     function update({ keepPlace = false } = {}) {
         if (state.scope !== 'all' && !scopeGids(state.scope)) state.scope = 'all';
         const q = query();
@@ -211,7 +182,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         ranks = new Map(roster.map((s) => { const { mask, rec } = stateOf(s.gid); return [s.gid, wallRank(metric, mask, rec)]; }));
     }
 
-    /** Append the next cards; the spacer stands in for the rest so the scrollbar never jumps. */
     function more(n = BATCH[state.view]) {
         els.list.insertAdjacentHTML('beforeend', results.slice(drawn, drawn + n).map((s) => html(s.gid)).join(''));
         drawn = Math.min(results.length, drawn + n);
@@ -226,7 +196,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (drawn < results.length && els.spacer.getBoundingClientRect().top < window.innerHeight + DRAW_AHEAD) more();
     };
 
-    /** After a filter change, show the first result under the sticky tools. */
     function backToResults() {
         if (!phone.matches) { els.main.scrollTop = Math.min(els.main.scrollTop, els.head.offsetHeight); return; }
         const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--navbar-height')) || 64;
@@ -245,11 +214,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             + (narrowed ? '<button type="button" class="tk-btn" data-action="clear">조건 모두 해제</button>' : '');
     }
 
-    // ===== Sidebar, count line, summary =====
-
     const fa = (name) => `<i class="fas ${name}" aria-hidden="true"></i>`;
 
-    /** Built once; `renderSide` only repaints pressed states and counts. */
     function buildFacets() {
         const folds = readJson(FOLD_KEY) || {};
         const blocks = new Map();
@@ -266,7 +232,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('');
     }
 
-    /** Replace a nav's HTML without dropping keyboard focus. */
     function renderNav(el, markup) {
         const { action, key } = el.contains(document.activeElement) ? document.activeElement.dataset : {};
         el.innerHTML = markup;
@@ -300,7 +265,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('') || '<p class="tk-hint">필터를 고른 뒤 “이 필터 저장”을 누르면 여기에 모입니다.</p>');
     }
 
-    /** Count, applied filters and the actions that apply to them. */
     function renderLine() {
         const n = filterSize(state.filter);
         $('shown-count').textContent = results.length.toLocaleString();
@@ -317,7 +281,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }));
         const link = (action, text) => `<button type="button" class="tk-link" data-action="${action}">${text}</button>`;
         const tool = (action, icon, text) => `<button type="button" class="tk-btn sm" data-action="${action}">${fa(icon)}${text}</button>`;
-        // Each action sits beside what it acts on: the count, the applied filters, the open list.
         const searching = search.terms().length > 0;
         const scopeName = BUILT_IN[state.scope]?.name || currentList()?.name;
         // .scope only shows while the sidebar, which normally says which list is open, is folded.
@@ -361,8 +324,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         toggleElement($('wall-hint'), state.stepping);
     }
 
-    // ===== Detail panel =====
-
     function renderPanel() {
         const s = byGid.get(panelGid);
         const markup = panelHtml(s, stateOf(panelGid), { types: maps.types, lists: store.lists });
@@ -405,8 +366,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (state.scope !== 'all') update({ keepPlace: true }); // it may have left the list
     }
 
-    // ===== Phone filter sheet =====
-
     function setSheet(open) {
         if (els.root.classList.contains('sheet-open') === open) return;
         els.root.classList.toggle('sheet-open', open);
@@ -414,9 +373,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (open) { lockBodyScroll(); $('tk-side-close').focus(); } else { unlockBodyScroll(); $('filter-btn').focus(); }
     }
 
-    // ===== Desktop sidebar fold =====
-
-    /** Open the desktop sidebar or fold it to its rail (phones: it is the sheet above, whatever this says). */
     function setSide(open) {
         // The column count changes, so hold the first card in view where it is.
         const top = $('tk-tools').getBoundingClientRect().bottom;
@@ -432,8 +388,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     const sideOpen = () => (readJson(FOLD_KEY)?.side ?? true);
 
-    // ===== Popovers and dialogs =====
-
     function askName(anchor, label, value, save) {
         openPopover(anchor, label, () => `<h4>${escapeHtml(label)}</h4>${nameForm('이름', '저장', value)}`, { submit: (name) => { save(name.slice(0, NAME_MAX)); } });
     }
@@ -441,7 +395,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         `<form><input type="text" required maxlength="${NAME_MAX}" placeholder="${placeholder}" aria-label="${placeholder}" value="${escapeHtml(value)}" autocomplete="off"><button type="submit">${submit}</button></form>`;
     const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-    /** Checklist of every named list for one or many ships, plus "new list". */
     function openListMenu(anchor, gids) {
         const { action } = anchor.dataset;
         const title = gids.length > 1 ? `${gids.length.toLocaleString()}척을 담을 목록` : `${byGid.get(gids[0]).name} 담기`;
@@ -498,7 +451,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     $('modal-cancel-btn').addEventListener('click', () => closeModal('confirmation-modal', { restoreFocus: true }));
 
-    /** Load a feature module once; a failed load can be retried. */
     function lazy(load) {
         let ready = null;
         return () => (ready ||= load().catch((err) => {
@@ -523,8 +475,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const openScores = async () => { const v = await scoreViews(); if (v) { v.renderScores(); openModal('score-modal'); } };
     const openGoal = async () => { const v = await scoreViews(); if (v) { v.renderGoal(); openModal('goal-modal'); } };
     const openSheetImport = async () => { (await sheetImport())?.(); };
-
-    // ===== Actions =====
 
     const splitKey = (key) => { const i = key.indexOf(':'); return [key.slice(0, i), key.slice(i + 1)]; };
     function setFilter(next) { state.filter = normalizeFilter(next, facets); update(); }
@@ -553,7 +503,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const actions = {
-        // one ship
         step: ({ gid, key }) => { const { mask, rec } = stateOf(gid); setLevel(gid, toggleStep(mask, rec.cap || 0, key)); },
         skl: ({ btn, gid }) => pickStatus(btn, gid, 'skl', SKL_LABELS, '스작'),
         aff: ({ btn, gid }) => pickStatus(btn, gid, 'aff', AFF_LABELS, '호감작'),
@@ -575,7 +524,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (longPressed) { longPressed = false; return undefined; }
             return stepWall(gid, event.shiftKey ? -1 : 1);
         },
-        // filters and lists
         facet: ({ key }) => {
             const [facet, value] = splitKey(key);
             const now = state.filter[facet] || [];
@@ -627,7 +575,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         },
         'list-results': ({ btn }) => openListMenu(btn, results.map((s) => s.gid)),
-        // page
         view: ({ key }) => { state.view = key; setStorageItem(VIEW_KEY, key); ranks.clear(); syncViewButtons(); update(); },
         metric: ({ key }) => { state.metric = key; setStorageItem(WALL_METRIC_KEY, key); ranks.clear(); syncViewButtons(); update(); },
         mode: ({ key }) => { state.stepping = key === 'step'; syncViewButtons(); repaint(results.slice(0, drawn).map((s) => s.gid)); },
@@ -636,7 +583,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         side: ({ key }) => {
             const open = !sideOpen();
             setStorageItem(FOLD_KEY, JSON.stringify({ ...readJson(FOLD_KEY), side: open }));
-            // The cards are laid out once, at the new width; then the whole column slides over or off the panel.
             const shift = setSide(open);
             if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 els.main.animate([{ transform: `translateX(${shift}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
@@ -669,8 +615,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     els.panelBody.addEventListener('input', (e) => { if (e.target.id === 'tk-memo') { memoTyped = true; saveMemoSoon(); } });
     window.addEventListener('pagehide', saveMemo);
 
-    // 요약: right-click or a long press steps down. A press writes real progress, so a
-    // slip has to be undoable in one gesture on every kind of pointer.
     let pressTimer = null;
     let longPressed = false;
     const tileGid = (e) => (state.stepping ? e.target.closest('[data-action="tile"]')?.closest('[data-ship-id]').dataset.shipId : null);
@@ -691,7 +635,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) els.list.addEventListener(type, () => clearTimeout(pressTimer));
 
-    // Desktop scrolls the main column, phones scroll the page.
     document.addEventListener('scroll', fill, { capture: true, passive: true });
     window.addEventListener('resize', debounce(() => more(0), 150));
     phone.addEventListener('change', () => { setSheet(false); setSide(sideOpen()); });
@@ -702,8 +645,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     for (const id of ['score-modal', 'goal-modal', 'sheet-modal']) setupModal(id, { restoreFocus: true });
     setupModal('confirmation-modal', { restoreFocus: true, onClose: () => { onConfirm = null; } });
-
-    // ===== First paint =====
 
     const search = setupNameSearch({ roster, onChange: update });
     buildFacets();

@@ -1,5 +1,4 @@
-/* 건조 시간표 popup (shipgirl-info.timer.js). The shell is Modal.astro; the cards
-   reuse the main grid's .shipgirl-card inner classes (cards.css), shrunk here. */
+/* The cards reuse the main grid's .shipgirl-card inner classes (cards.css), shrunk here. */
 
 #buildTimerModal .c-modal-dialog {
   max-width: min(72rem, 100%);
@@ -10,7 +9,6 @@
   letter-spacing: 0.03em;
 }
 
-/* ===== Controls ===== */
 .bt-controls {
   display: flex;
   flex-wrap: wrap;
@@ -70,7 +68,6 @@
   font-size: 1.1em;
 }
 
-/* ===== Distribution chart: one bar per 30 minutes ===== */
 .bt-bars {
   display: flex;
   align-items: stretch;
@@ -132,7 +129,6 @@
   white-space: nowrap;
 }
 
-/* ===== Timer rows ===== */
 .bt-row {
   display: flex;
   gap: 0.9rem;
@@ -160,7 +156,6 @@
   text-align: center;
 }
 
-/* ===== Cards: the grid card, smaller and name-only ===== */
 .bt-cards {
   flex: 1;
   min-width: 0;
@@ -179,7 +174,6 @@
   background: var(--item-bg);
   box-shadow: 0 2px 8px var(--shadow-color);
 }
-/* rarity edge, drawn over the art */
 .bt-cards .shipgirl-card::after {
   content: "";
   position: absolute;

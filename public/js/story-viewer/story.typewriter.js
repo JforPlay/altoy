@@ -1,12 +1,8 @@
 /**
- * story.typewriter.js
- * Reveal an already-rendered line character by character. The line is built in
- * full first (renderColoredDialogue keeps <color> spans as DOM), then its text
- * nodes are emptied and refilled at `cps` — so colours and node structure never
- * change mid-reveal. Characters are code points (Array.from), not UTF-16 units.
+ * The line is built in full first, then its text nodes are emptied and refilled at `cps`, so colours and node
+ * structure never change mid-reveal. Characters are code points, not UTF-16 units.
  */
 
-/** How many characters of each text node are visible after `count` total. */
 export function revealCounts(lengths, count) {
     let left = Math.max(0, count);
     return lengths.map((len) => {
@@ -28,7 +24,6 @@ export function createTypewriter() {
         timer = null;
     }
     return {
-        /** Start revealing `el`'s text; `onDone` fires once when fully shown. */
         start(el, cps, onDone) {
             stop();
             const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -45,7 +40,6 @@ export function createTypewriter() {
                 if (shown >= total) this.finish();
             }, 1000 / Math.max(1, cps));
         },
-        /** Show the rest of the line now and fire onDone. */
         finish() {
             if (timer == null) return;
             stop();
@@ -53,7 +47,6 @@ export function createTypewriter() {
             const cb = done; done = null;
             cb?.();
         },
-        /** Abandon the line without firing onDone (navigation away). */
         cancel() { stop(); done = null; },
         isTyping() { return timer != null; },
     };

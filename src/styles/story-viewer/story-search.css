@@ -1,11 +1,3 @@
-/* =========================================================================
-   story-search.css — 함순이별 스토리 찾기 (two-pane character → memories)
-
-   Structure only: the page leans on the global component primitives
-   (.page-header, .section-title, .filter-bar, .badge, .page-status).
-   ========================================================================= */
-
-/* Base color + line-height are NOT global and this page skips common.css. */
 .story-search-page {
     max-width: 1200px;
     margin: 0 auto;
@@ -20,8 +12,6 @@
     gap: var(--spacing-lg, 1.5rem);
     align-items: start;
 }
-
-/* ===== Sidebar: search + character list ===== */
 
 .story-search-sidebar {
     position: sticky;
@@ -88,18 +78,13 @@
     background: var(--bg-secondary);
 }
 
-/* Filled selected state: --accent-blue, never --primary-color (which goes
-   silver in dark mode on default-theme pages and swallows the white text). */
 .story-search-ship[aria-pressed='true'] {
     background: var(--accent-blue);
     color: #fff;
 }
 
-/* The count inverts against its row instead of echoing it: blue chip on a plain
-   row, near-black chip once the row itself turns blue. A same-hue pair (blue on
-   blue, or a translucent-white chip on blue) reads as one blob at a glance.
-   Both fills carry #fff — --accent-blue is stable-hue, and the selected chip is
-   a black alpha OVER that blue, so contrast holds in light and dark alike. */
+/* The count inverts against its row (blue on a plain row, black alpha on the blue one): a same-hue pair reads
+   as one blob at a glance. */
 .story-search-count {
     flex-shrink: 0;
     min-width: 1.75rem;
@@ -130,8 +115,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-
-/* ===== Results: memories grouped by source ===== */
 
 .story-search-results {
     min-width: 0;
@@ -189,11 +172,8 @@
     list-style: none;
 }
 
-/* The <li> is the grid item and stretches to the tallest box in its row; the
-   anchor fills it as a flex child. NOT `height: 100%` on the anchor — a
-   percentage there resolves against a row height that was itself measured
-   without it, so a wrapped title overflowed its <li> by ~18px and swallowed the
-   row gap below it. */
+/* The anchor fills the <li> as a flex child. Not `height: 100%`: that resolves against a row height measured
+   without it, so a wrapped title overflows its <li> and swallows the row gap. */
 .story-search-memories li {
     display: flex;
 }
@@ -228,8 +208,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-
-/* ===== Mobile: stack, and let the whole page scroll ===== */
 
 @media (max-width: 768px) {
     .story-search-layout {

@@ -1,9 +1,3 @@
-/* =============================================================================
-   shipgirl-stats.table.css
-   Part of the shipgirl-stats style split (formerly shipgirl-stats.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* -- Table Section -- */
 .table-section {
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -36,7 +30,6 @@
     -webkit-overflow-scrolling: touch;
 }
 
-/* -- Table Styles -- */
 .stats-table {
     width: 100%;
     border-collapse: collapse;
@@ -87,8 +80,6 @@
 
 .stats-table td {
     padding: 0.5rem 0.75rem;
-    /* Every column centres — the label columns and the numeric ones alike, so the
-       header row and its cells share one axis instead of splitting left/right. */
     text-align: center;
     vertical-align: middle;
     border-bottom: 1px solid var(--border-color);
@@ -112,7 +103,6 @@
     display: table-cell;
 }
 
-/* -- Table Cells & Badges -- */
 .col-compare {
     width: 2rem;
 }
@@ -134,7 +124,6 @@
     border: 1px solid var(--border-color);
 }
 
-/* Colour from the shared palette (rarity.css); box is bespoke. */
 .table-rarity {
     display: inline-block;
     padding: 0.15rem 0.5rem;
@@ -147,8 +136,6 @@
     color: var(--r-text);
 }
 
-/* PR/DR marker beside the 등급 badge. Outlined, not filled, because it refines
-   the rarity next to it rather than replacing it — a PR ship is still SSR. */
 .table-research {
     display: inline-block;
     margin-left: 0.3rem;
@@ -177,7 +164,6 @@
     opacity: 0.4;
 }
 
-/* -- Pagination -- */
 .pagination {
     display: flex;
     justify-content: center;
@@ -188,10 +174,6 @@
     flex-wrap: wrap;
 }
 
-/* Pagination buttons = `.btn .btn-sm` (+ `.is-active` on the current page),
-   from components/button.css. Only the min-width (keeps single-digit pages a
-   uniform tappable width) stays local; this also drops the old 2rem pill radius
-   for the canonical rectangular shape. */
 .pagination-btn {
     min-width: 2.25rem;
 }
@@ -203,7 +185,6 @@
     user-select: none;
 }
 
-/* -- Expand Columns Button -- */
 .expand-cols-btn {
     display: inline-flex;
     align-items: center;

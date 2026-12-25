@@ -1,10 +1,3 @@
-/* =============================================================================
-   fleet-sim.interactions.css
-   Part of the fleet-sim style split (formerly fleet-sim.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ===== RETROFIT TOGGLE (Task 5) ===== */
-
 .retrofit-toggle {
   display: inline-flex;
   align-items: center;
@@ -69,15 +62,10 @@
   color: var(--primary-color);
 }
 
-/* ===== SP WEAPON SLOT (Task 1) ===== */
-
 .equip-slot.sp-slot .equip-slot-caption--label {
   color: var(--rarity-ur);
   font-weight: 600;
 }
-
-
-/* ===== DRAG AND DROP (Task 6) ===== */
 
 .ship-card.dragging {
   opacity: 0.4;
@@ -94,8 +82,6 @@
   background: var(--primary-alpha-10);
 }
 
-/* ===== ANIMATIONS ===== */
-
 @keyframes cardFadeIn {
   from {
     opacity: 0;
@@ -111,8 +97,6 @@
   animation: cardFadeIn 0.3s ease-out;
 }
 
-/* ===== REDUCED MOTION ===== */
-
 @media (prefers-reduced-motion: reduce) {
   .ship-card:not(.ship-card--empty) { animation: none; }
   .ship-card,
@@ -122,8 +106,6 @@
   .enhance-popover { animation: none; }
   .retrofit-toggle .toggle-track::after { transition: none; }
 }
-
-/* ===== CARD POPOVER (config chip, ⋯ menu, 일괄) — fleet-sim.card-menu.js ===== */
 
 /* Placed by JS in document coordinates; inset/margin undo the UA's centring. */
 .card-pop {

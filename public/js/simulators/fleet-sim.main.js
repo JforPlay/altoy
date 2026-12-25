@@ -1,9 +1,3 @@
-/**
- * Fleet Build Simulator — Main Entry Module
- * Initializes all modules, manages shared state, wires event delegation,
- * and handles save/load/share functionality.
- */
-
 import {
     getUrlParam,
     setUrlParams,
@@ -49,32 +43,19 @@ import { setup as setupCardPop, toggleCardPop, closeCardPop, readBulk } from './
 import { setup as setupPicker, openShipPicker, openEquipPicker, openSPWeaponPicker, openBossPicker } from './fleet-sim.picker.js';
 import { setup as setupEquipCodeUI, openEquipCodeModal } from './fleet-sim.equip-code-ui.js';
 
-// ===== Constants =====
-
 const STORAGE_KEY = 'fleetSimSaves';
 
-/**
- * Saves store: {v:1, d: Save[]} envelope; legacy bare arrays migrate on read.
- * onRemoteChange keeps the save list live when another tab writes saves.
- */
 const savesStore = syncedStorage(STORAGE_KEY, {
     version: SAVES_VERSION,
     parse: parseSaves,
     migrate: migrateSaves,
     onRemoteChange: () => {
         const modal = document.getElementById('saveLoadModal');
-        // .active is openModal's own open marker; reading style.display would
-        // couple this to the fact that it shows modals with an inline style.
+        // `.active` is openModal's own open marker; do not read style.display.
         if (modal && modal.classList.contains('active')) _renderSaveSlotList();
     },
 });
 
-/**
- * Hand-set 함종 기술 cells. Cross-tab because a visitor correcting their tech in
- * one tab expects the other tab's cards to follow, exactly like fleetSimSaves.
- * Not in SYNCED_KEYS: it is per-device calibration of an account-wide number the
- * tracker already syncs, so pushing it to Drive would fight the derived value.
- */
 const techStore = syncedStorage('fleetSimTechOverride', {
     version: TECH_OVERRIDE_VERSION,
     parse: parseTechOverride,
@@ -84,30 +65,20 @@ const techStore = syncedStorage('fleetSimTechOverride', {
     },
 });
 
-// ===== Shared State =====
-
 const state = {
-    // Up to MAX_FLEETS independent fleets, one visible at a time (they fight in
-    // sequence in game, so there is no combined figure to show). Every consumer
-    // keeps reading `state.ships`; the getter points it at the active fleet.
-    // Fleet slots: 0-2 = main (back row), 3-5 = vanguard (front row)
+    // Slots 0-2 = main (back row), 3-5 = vanguard (front row).
     fleets: [new Array(6).fill(null)],
     activeFleet: 0,
     get ships() { return this.fleets[this.activeFleet]; },
     set ships(v) { this.fleets[this.activeFleet] = v; },
 
-    // 잠수함대 (up to MAX_SUB_FLEETS, one visible) and 지원함대 (0-2 항모, 3-5 잠수).
-    // Composition and stats only — neither feeds the boss damage sim.
     subFleets: [emptySlots(SUB_FLEET_SIZE)],
     activeSubFleet: 0,
     support: emptySlots(SUPPORT_SIZE),
-    /** Which cards are on screen: 'main' | 'sub' | 'support'. View state, never saved. */
     scope: 'main',
-    /** A card's slot config by its `data-slot` (layout: fleet-sim.saves.js slotRef). */
     getSlot(slot) { const r = slotRef(this, slot); return r ? r[0][r[1]] : null; },
     setSlot(slot, v) { const r = slotRef(this, slot); if (r) r[0][r[1]] = v; },
 
-    // Data (populated by data module's loadAllData)
     shipData: [],
     shipByGid: {},
     equipLiteData: [],
@@ -116,29 +87,19 @@ const state = {
     weaponPropertyData: null,
     passiveSkillData: null,
     shipGroupData: null,
-    // Curated boss presets (src/data/fleet_sim_presets.json) — [] when absent
     presets: [],
-    // Hand-set 함종 기술 cells, { shipType: { statKey: value } }. Empty = fully
-    // tracker-derived; see fleet-sim.tech.js for why it merges per cell.
     techOverride: {},
 
-    // Mappings
     shipTypeData: {},
     nationalityData: {},
     equipTypeData: {},
 
-    // Damage target selection (UI pref; persisted — see _loadDamageTarget)
     damageTarget: _loadDamageTarget(),
 };
 
-// ===== Damage Target =====
-
 /**
- * Load the persisted damage target. getStorageItem returns a RAW string and
- * setStorageItem stores AS-IS (no JSON), so we JSON-parse on read and stringify
- * on write. Falls back to defaults if absent or malformed — including the
- * stringified "[object Object]" that an earlier build persisted. Hoisted
- * (function declaration) so the state initializer above can call it.
+ * getStorageItem returns a RAW string and setStorageItem stores AS-IS, so JSON both ways. A function
+ * declaration, so the state initializer above can call it.
  */
 function _loadDamageTarget() {
     const fallback = { kind: 'preset', presetKey: 'heavy', adapt: 'base', difficulty: 'hard', bossId: null, tier: null, overrides: {}, window: defaultWindow('preset') };
@@ -146,8 +107,7 @@ function _loadDamageTarget() {
     if (raw) {
         try {
             const t = JSON.parse(raw);
-            // A META target persisted at the old shared 90 is carrying a default,
-            // not a choice — META runs 80s. Anything else the user typed stands.
+            // A stored META target at 90 carries a default, not a choice: META runs 80s.
             if (t && t.kind === 'meta' && t.window === 90) t.window = defaultWindow('meta');
             if (t && (t.presetKey || t.bossId)) return { ...fallback, ...t, overrides: { ...(t.overrides || {}) } };
         } catch { /* malformed — fall through to defaults */ }
@@ -155,36 +115,23 @@ function _loadDamageTarget() {
     return fallback;
 }
 
-/**
- * Merge a patch into state.damageTarget, persist to localStorage, and re-render.
- * Called from click/input handlers when the user changes target preset/adapt/overrides.
- */
 export function setDamageTarget(patch) {
     _applyDamageTarget(patch);
     renderFleet();
 }
 
-/** Merge + persist WITHOUT rendering, for callers that render immediately
- *  afterwards anyway (URL restore at boot, preset load). renderFleet fans out
- *  into four async damage sims, so doing it twice is not free. */
+/** No render, for callers that render right afterwards: renderFleet fans out into four async damage sims. */
 function _applyDamageTarget(patch) {
     state.damageTarget = { ...state.damageTarget, ...patch };
     setStorageItem('fleetSimDamageTarget', JSON.stringify(state.damageTarget));
 }
 
-// ===== View Mode =====
-
-/** UI-only preferences — plain storage, not syncedStorage keys. */
 const VIEW_KEY = 'fleetSimView';
 const DRAWER_KEY = 'fleetSimDrawer';
 
 const PHONE = matchMedia('(max-width: 768px)');
-/** Wide enough for the drawer to sit beside the cards (matches fleet-sim.damage.css). */
 const DOCKED = matchMedia('(min-width: 1280px)');
 
-/** Every fleet grid switches together. An unstored view follows the screen: 간편 on a
- *  phone, 자세히 elsewhere. ('default' is the pre-redesign value, which was written on
- *  every boot and so never recorded a choice.) */
 function _applyView(view) {
     const mode = ['compact', 'full'].includes(view) ? view : (PHONE.matches ? 'compact' : 'full');
     document.querySelectorAll('.fleet-grid').forEach((grid) => { grid.dataset.view = mode; });
@@ -196,8 +143,6 @@ function _markActive(btn, on) {
     btn.setAttribute('aria-pressed', String(on));
 }
 
-// ===== Result Drawer =====
-
 const _drawerOpen = () => document.getElementById('result-drawer').classList.contains('is-open');
 
 function _setDrawer(open) {
@@ -206,8 +151,6 @@ function _setDrawer(open) {
     document.getElementById('result-strip').setAttribute('aria-expanded', String(open));
 }
 
-/** Docked, the drawer restores the last choice (open at first). As an overlay it always
- *  starts closed — it would cover the cards — and leaves the stored choice alone. */
 const _restoreDrawer = () => _setDrawer(DOCKED.matches && getStorageItem(DRAWER_KEY, 'open') !== 'closed');
 
 function _toggleDrawer() {
@@ -219,12 +162,8 @@ function _toggleDrawer() {
     document.getElementById(open ? 'result-close' : 'result-strip').focus({ preventScroll: true });
 }
 
-// ===== Scopes =====
-
-/** Card slots per scope tab (layout: fleet-sim.saves.js slotRef). */
 const SCOPE_SLOTS = { main: [0, 6], sub: [6, 9], support: [9, 15] };
 
-/** Show one scope's cards. */
 function _setScope(scope) {
     state.scope = SCOPE_SLOTS[scope] ? scope : 'main';
     document.querySelectorAll('[data-scope-panel]').forEach((el) => toggleElement(el, el.dataset.scopePanel === state.scope));
@@ -232,7 +171,6 @@ function _setScope(scope) {
     _renderAllFleetTabs();
 }
 
-/** The filled slot configs on screen, which is what the 일괄 panel edits. */
 function _scopeConfigs() {
     const [from, to] = SCOPE_SLOTS[state.scope];
     const out = [];
@@ -260,10 +198,6 @@ function _applyBulk() {
     showToast(`${_scopeTitle()} ${configs.length}척에 적용했습니다`, 'success');
 }
 
-// ===== Fleet Tabs =====
-
-/** The two tabbed fleet lists. Only `main` feeds the damage sim, so only it clears
- *  the damage cache on a switch. `del` is the confirm text for a populated fleet. */
 const FLEET_GROUPS = {
     main: {
         el: 'fleet-tabs', list: 'fleets', active: 'activeFleet', max: MAX_FLEETS, size: 6,
@@ -282,8 +216,6 @@ const _fleetChromeBtn = (action, icon, label, disabled, group) =>
     + ` title="${label}" aria-label="${label}"${disabled ? ' disabled' : ''}>`
     + `<span class="material-symbols-outlined">${icon}</span></button>`;
 
-/** Repaint one fleet tab strip. Only the fleet index and fixed labels are
- *  interpolated — no user data reaches this innerHTML. */
 function _renderFleetTabs(group = 'main') {
     const g = FLEET_GROUPS[group];
     const el = document.getElementById(g.el);
@@ -323,8 +255,6 @@ function _addFleet(group = 'main') {
     _switchFleet(state[g.list].length - 1, group);
 }
 
-/** Removes the ACTIVE fleet and falls back to the previous index. A populated
- *  fleet is real user work with no undo, so it confirms first. */
 function _removeFleet(group = 'main') {
     const g = FLEET_GROUPS[group];
     const fleets = state[g.list];
@@ -339,12 +269,6 @@ function _removeFleet(group = 'main') {
     renderFleet();
 }
 
-/**
- * Docked, the panel is exactly as tall as the part of its column on screen, so its own
- * scroll always reaches the last row: it starts below the toolbar, sticks under the
- * navbar, and gives way to the page footer. The column keeps a screenful of height of its
- * own, or shrinking the panel would shrink the page it is measured from.
- */
 function _fitDrawer() {
     const drawer = document.getElementById('result-drawer');
     const column = drawer.parentElement;
@@ -357,10 +281,8 @@ function _fitDrawer() {
     drawer.style.setProperty('--panel-max', `${bottom - Math.max(top, stick)}px`);
 }
 
-// ===== Initialization =====
-
 async function init() {
-    // 0. Apply the stored view and drawer before the data load (no flash)
+    // Before the data load, so the wrong view does not flash.
     _applyView(getStorageItem(VIEW_KEY, null));
     _restoreDrawer();
     DOCKED.addEventListener('change', _restoreDrawer);
@@ -379,7 +301,6 @@ async function init() {
     window.addEventListener('scroll', _fitDrawer, { passive: true });
     window.addEventListener('resize', _fitDrawer);
 
-    // 1. Setup all modules with shared state
     setupData(state);
     setupCalc(state);
     setupUI(state);
@@ -395,23 +316,18 @@ async function init() {
         onShipSelected: handleShipSelected,
     });
 
-    // 2. Load all data
     await loadAllData();
     // Overrides clamp against the roster ceiling, which needs ship_group_data —
     // so they load after, never in the module-scope store construction.
     state.techOverride = techStore.load();
 
-    // 3. Restore from URL if fleet param present
     const fleetParam = getUrlParam('fleet');
     if (fleetParam) {
         restoreFromUrl(fleetParam);
     }
 
-    // 4. Setup event listeners
     setupEventListeners();
 
-    // 5. Setup save/load modal (Modal.astro shell — setupModal defaults
-    // cover the .modal-close button and .modal-backdrop clicks)
     setupModal('saveLoadModal', { restoreFocus: true });
     setupModal('presetModal', { restoreFocus: true });
     setupTechUI(state, {
@@ -420,16 +336,12 @@ async function init() {
         onChange: () => { techStore.save(state.techOverride); renderFleet(); },
     });
 
-    // 6. Curated presets are optional content — the button stays hidden until
-    // the file actually carries one, so an empty file ships no dead UI.
     if (state.presets.length) showElement('preset-btn');
 
-    // 7. Initial render
     _renderAllFleetTabs();
     renderFleet();
 }
 
-/** The tracker's raw progress map — the modal shows what it derives as placeholders. */
 function _trackerProgress() {
     const raw = getStorageItem('shipgirlTrackerProgress', null);
     if (!raw) return null;
@@ -441,17 +353,13 @@ function _trackerProgress() {
     }
 }
 
-// ===== Event Listeners =====
-
 function setupEventListeners() {
     const page = document.querySelector('.fleet-sim-page');
     if (!page) return;
 
-    // --- Click delegation ---
     page.addEventListener('click', (e) => {
         const target = e.target;
 
-        // Empty card → open ship picker
         const addBtn = target.closest('.ship-card-add');
         if (addBtn) {
             const slot = _getSlot(addBtn);
@@ -459,7 +367,6 @@ function setupEventListeners() {
             return;
         }
 
-        // data-action based routing
         const actionEl = target.closest('[data-action]');
         if (!actionEl) return;
 
@@ -580,7 +487,6 @@ function setupEventListeners() {
     });
 
     page.addEventListener('keydown', (e) => {
-        // Overlay drawer only: docked, it covers nothing worth escaping from.
         if (e.key === 'Escape' && !DOCKED.matches && _drawerOpen()) { _toggleDrawer(); return; }
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const target = e.target;
@@ -593,7 +499,6 @@ function setupEventListeners() {
         actionEl.click();
     });
 
-    // --- Change delegation (affinity select) ---
     page.addEventListener('change', (e) => {
         const target = e.target;
         const actionEl = target.closest('[data-action]');
@@ -610,7 +515,6 @@ function setupEventListeners() {
             }
         }
 
-        // Retrofit toggle (Task 5)
         if (action === 'toggle-retrofit' && slot !== -1) {
             const slotConfig = state.getSlot(slot);
             if (slotConfig) {
@@ -619,7 +523,6 @@ function setupEventListeners() {
             }
         }
 
-        // 운명 시뮬레이션 toggle
         if (action === 'toggle-fate' && slot !== -1) {
             const slotConfig = state.getSlot(slot);
             if (slotConfig) {
@@ -628,16 +531,13 @@ function setupEventListeners() {
             }
         }
 
-        // Damage target: META tier select
         if (action === 'dmg-tier') {
             const tier = Number(actionEl.value);
             if (!Number.isNaN(tier)) setDamageTarget({ tier });
         }
     });
 
-    // --- Input delegation (dmg-edit: editable enemy overrides), debounced ---
-    // Each edit triggers a full renderFleet + 4 async damage calcs, so coalesce
-    // rapid keystrokes; capture field+value at fire time (element may change).
+    // Debounced: each edit triggers a full renderFleet + 4 async damage calcs.
     let _dmgEditTimer = null;
     let _dmgWindowTimer = null;
     page.addEventListener('input', (e) => {
@@ -671,9 +571,6 @@ function setupEventListeners() {
         }, 250);
     });
 
-    // (Other input delegation removed — replaced by step-level/edit-level actions)
-
-    // --- Drag and drop (Task 6) — event delegation on every card grid ---
     for (const grid of document.querySelectorAll('.ship-card-grid')) {
 
         grid.addEventListener('dragstart', (e) => {
@@ -713,10 +610,8 @@ function setupEventListeners() {
             const targetSlot = parseInt(targetCard.dataset.slot, 10);
             if (isNaN(sourceSlot) || isNaN(targetSlot) || sourceSlot === targetSlot) return;
 
-            // Only allow swaps within same row
             if (slotRow(sourceSlot) !== slotRow(targetSlot)) return;
 
-            // Swap ships
             const temp = state.getSlot(sourceSlot);
             state.setSlot(sourceSlot, state.getSlot(targetSlot));
             state.setSlot(targetSlot, temp);
@@ -724,7 +619,6 @@ function setupEventListeners() {
         });
     }
 
-    // --- Header buttons ---
     const presetBtn = document.getElementById('preset-btn');
     if (presetBtn) {
         presetBtn.addEventListener('click', handleOpenPresets);
@@ -740,14 +634,11 @@ function setupEventListeners() {
         shareBtn.addEventListener('click', handleShare);
     }
 
-    // --- Save button inside modal ---
     const saveBtn = document.getElementById('save-btn');
     if (saveBtn) {
         saveBtn.addEventListener('click', handleSave);
     }
 }
-
-// ===== Helper: Extract slot/equip index from dataset =====
 
 function _getSlot(el) {
     const slot = el.dataset.slot;
@@ -763,8 +654,6 @@ function _getEquipIndex(el) {
     return (isNaN(num) || num < 0 || num > 4) ? -1 : num;
 }
 
-// ===== Ship/Equip Selection Handlers =====
-
 function handleShipSelected(slotIndex, gid) {
     const ship = getShipByGid(gid);
     state.setSlot(slotIndex, {
@@ -779,11 +668,6 @@ function handleShipSelected(slotIndex, gid) {
     renderFleet();
 }
 
-/**
- * A 전용 특수 장비 is real slot state, not a display-only fallback: one code path
- * then serves every SP slot, and the level is selectable. Max level reproduces
- * the old fallback's numbers exactly, so no displayed stat moves.
- */
 function _defaultSPWeapon(ship) {
     if (!ship?.sp_weapon) return null;
     const dedicated = getDedicatedSPWeapon(ship.gid);
@@ -797,15 +681,6 @@ function _spMaxLevel(spWeaponId) {
     return Math.max(0, (w?.levels?.length || 11) - 1);
 }
 
-/**
- * Fill in the 전용 장비 for slots hydrated from a save or share URL written
- * before it became real state — those carry no sp field at all, and without
- * this an old save silently loses the weapon's stats.
- *
- * Both formats now always write the field, so `undefined` means "legacy, fill
- * it in" while an explicit `null` means the user removed the weapon and it must
- * stay removed.
- */
 function _fillDedicatedSP(ships) {
     for (const slot of ships) {
         if (!slot || slot.spWeapon !== undefined) continue;
@@ -832,16 +707,12 @@ function handleSPWeaponSelected(slotIndex, spWeaponId, maxLevel) {
 }
 
 function handleTargetSelected(sel) {
-    // A new target is a different fight, so its own time limit comes with it —
-    // the 제한 시간 field stays editable for anyone who wants another number.
     if (sel.kind === 'meta') {
         setDamageTarget({ kind: 'meta', bossId: sel.bossId, tier: sel.tier ?? null, window: defaultWindow('meta') });
     } else {
         setDamageTarget({ kind: 'preset', presetKey: sel.presetKey, window: defaultWindow('preset') });
     }
 }
-
-// ===== Level Stepper (Task 3) =====
 
 function _stepLevel(slotIndex, dir, shiftKey) {
     const slotConfig = state.getSlot(slotIndex);
@@ -882,8 +753,6 @@ function _inlineEditLevel(el, slotIndex) {
     input.select();
 }
 
-// ===== Enhance Level Popover (Task 2) =====
-
 let _activePopover = null;
 
 function _closeActivePopover() {
@@ -893,10 +762,7 @@ function _closeActivePopover() {
     }
 }
 
-/**
- * Show a level slider popover anchored to a badge element.
- * Appended to document.body (not inside the card) to avoid overflow:hidden clipping.
- */
+/** Appended to document.body: inside the card, overflow:hidden would clip it. */
 function _showLevelPopover(badge, min, max, currentVal, onChange, onCommit) {
     _closeActivePopover();
 
@@ -907,12 +773,10 @@ function _showLevelPopover(badge, min, max, currentVal, onChange, onCommit) {
         <span class="enhance-level-display">+${currentVal}</span>
     `;
 
-    // Position above the badge using fixed positioning
     const rect = badge.getBoundingClientRect();
     popover.style.position = 'fixed';
     popover.style.left = `${rect.right}px`;
     popover.style.top = `${rect.top - 4}px`;
-    // Measure popover height before showing to avoid the jump
     popover.style.visibility = 'hidden';
     document.body.appendChild(popover);
     const popoverHeight = popover.offsetHeight;
@@ -922,7 +786,6 @@ function _showLevelPopover(badge, min, max, currentVal, onChange, onCommit) {
     const slider = popover.querySelector('input[type="range"]');
     const display = popover.querySelector('.enhance-level-display');
 
-    // Shared cleanup function to remove both popover and listener
     let _outsideHandler = null;
     const cleanup = () => {
         if (_outsideHandler) {
@@ -973,35 +836,23 @@ function _showSPLevelPopover(badge, slotIndex) {
     const sp = state.getSlot(slotIndex)?.spWeapon;
     if (!sp) return;
 
-    // Derived, not hardcoded: 슈퍼 레인보우 망치 1호 has one level, and offering
-    // +0..+10 there is a lie calc.js silently clamps back to index 0.
     _showLevelPopover(badge, 0, _spMaxLevel(sp.id), sp.level || 0,
         (val) => { sp.level = val; badge.textContent = `+${val}`; },
         () => renderFleet()
     );
 }
 
-// ===== Save/Load =====
-
-/**
- * Open the save/load modal and render saved slot list.
- */
 function handleOpenSaveLoad() {
     _renderSaveSlotList();
     openModal('saveLoadModal');
 
-    // Focus the name input
     const nameInput = document.getElementById('save-name-input');
     if (nameInput) {
         requestAnimationFrame(() => nameInput.focus());
     }
 }
 
-/**
- * Handle save button click: save current fleet to a new slot.
- */
 function handleSave() {
-    // Check if there's anything to save (in ANY fleet, not just the visible one)
     if (!_hasAnyShip()) {
         showToast('저장할 편성이 없습니다', 'error');
         return;
@@ -1020,19 +871,12 @@ function handleSave() {
     saves.push(_fleetRecord(name));
     savesStore.save(saves);
 
-    // Clear input and re-render list
     if (nameInput) nameInput.value = '';
     _renderSaveSlotList();
 
     showToast('저장 완료', 'success');
 }
 
-/**
- * A save record snapshotting the CURRENT state under `name`.
- * `ships` always holds fleet 1 verbatim: it keeps parseSaves' Array.isArray
- * filter true and every existing reader working, so a stale cached build loads
- * fleet 1 rather than nothing.
- */
 function _fleetRecord(name) {
     const record = {
         name,
@@ -1041,8 +885,6 @@ function _fleetRecord(name) {
         ...serializeSections(state),
     };
     if (state.fleets.length > 1) record.fleets = state.fleets.map(serializeFleet);
-    // Boss metadata is display-only (portrait/tier on the save row) — loading
-    // a save never restores the damage target (user decision, spec §2.4).
     const dt = state.damageTarget;
     if (dt && dt.kind === 'meta' && dt.bossId != null) {
         record.target = { bossId: dt.bossId, tier: dt.tier ?? null };
@@ -1050,9 +892,6 @@ function _fleetRecord(name) {
     return record;
 }
 
-/**
- * Load a saved fleet from a slot index.
- */
 function _handleLoad(saveIndex) {
     const saves = _getSaves();
     const save = saves[saveIndex];
@@ -1069,17 +908,13 @@ function _handleLoad(saveIndex) {
     showToast('불러오기 완료', 'success');
 }
 
-/** Put a decoded 잠수함대 / 지원함대 pair into state (save load and URL restore). */
 function _applySections({ subFleets, activeSubFleet, support }) {
     state.subFleets = subFleets.map(_fillDedicatedSP);
     state.activeSubFleet = activeSubFleet;
     state.support = _fillDedicatedSP(support);
 }
 
-/**
- * Rename a saved slot in place. prompt() is the platform's own single-field
- * dialog — an inline editor would be a second focus/commit/escape implementation.
- */
+/** prompt() on purpose: an inline editor would be a second focus/commit/escape implementation. */
 function _handleRename(saveIndex) {
     const saves = _getSaves();
     const save = saves[saveIndex];
@@ -1095,12 +930,7 @@ function _handleRename(saveIndex) {
     showToast('이름을 변경했습니다', 'success');
 }
 
-/**
- * Overwrite a saved slot with the fleets currently on screen, keeping its name
- * and position. The record is REPLACED, not merged: a merge would leave a stale
- * `fleets` or `target` behind when the new state no longer has one.
- * Destructive with no undo, so it confirms first.
- */
+/** The record is REPLACED, not merged: a merge would leave a stale `fleets` or `target` behind. */
 function _handleOverwrite(saveIndex) {
     const saves = _getSaves();
     const save = saves[saveIndex];
@@ -1117,9 +947,6 @@ function _handleOverwrite(saveIndex) {
     showToast('덮어쓰기 완료', 'success');
 }
 
-/**
- * Delete a saved slot.
- */
 function _handleDelete(saveIndex) {
     const saves = _getSaves();
     if (saveIndex < 0 || saveIndex >= saves.length) return;
@@ -1130,14 +957,10 @@ function _handleDelete(saveIndex) {
     showToast('삭제 완료', 'info');
 }
 
-/**
- * Get saved fleet data from localStorage.
- */
 function _getSaves() {
     return savesStore.load();
 }
 
-/** A save's fleets, oldest single-fleet shape included. */
 function _saveFleets(save) {
     return Array.isArray(save.fleets) && save.fleets.length ? save.fleets : [save.ships];
 }
@@ -1146,17 +969,11 @@ function _hasAnyShip() {
     return [...state.fleets, ...state.subFleets, state.support].some(f => f.some(Boolean));
 }
 
-/**
- * Get next slot number for default naming.
- */
 function _getNextSlotNumber() {
     const saves = _getSaves();
     return saves.length + 1;
 }
 
-/**
- * Render the save slot list inside the modal.
- */
 function _renderSaveSlotList() {
     const listEl = document.getElementById('save-slot-list');
     if (!listEl) return;
@@ -1175,12 +992,10 @@ function _renderSaveSlotList() {
         const date = new Date(save.timestamp);
         const dateStr = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
 
-        // Count occupied ship slots across every fleet the save carries, 잠수/지원 included
         const fleets = _saveFleets(save);
         const shipCount = [...fleets, ...(save.subFleets || []), save.support].reduce(
             (n, f) => n + (Array.isArray(f) ? f.filter(s => s !== null).length : 0), 0);
 
-        // Ship name summary (first 3 names)
         const shipNames = _getSaveShipNames(save.ships);
 
         const slot = document.createElement('div');
@@ -1237,8 +1052,6 @@ function _renderSaveSlotList() {
     listEl.innerHTML = '';
     listEl.appendChild(frag);
 
-    // Every actionable node in a row carries data-save-index, so one lookup
-    // covers all four buttons plus the info area (which also loads).
     listEl.onclick = (e) => {
         const el = e.target.closest('[data-save-index]');
         if (!el) return;
@@ -1252,9 +1065,6 @@ function _renderSaveSlotList() {
     };
 }
 
-/**
- * Build a short ship name summary from saved ship data.
- */
 function _getSaveShipNames(savedShips) {
     if (!Array.isArray(savedShips)) return '';
 
@@ -1274,10 +1084,6 @@ function _renderSaveEmptyState(listEl) {
     renderStatus(listEl, '저장된 편성이 없습니다.', 'empty', { compact: true });
 }
 
-/**
- * One row action button. `datasetKey` names the index attribute the row's own
- * delegate reads — save rows and preset rows share the markup but not the list.
- */
 function _rowActionButton(className, index, iconName, label, variant = 'btn-primary', datasetKey = 'saveIndex') {
     const button = document.createElement('button');
     button.className = `btn btn-sm ${variant} ${className}`;
@@ -1291,12 +1097,7 @@ function _rowActionButton(className, index, iconName, label, variant = 'btn-prim
     return button;
 }
 
-/**
- * Boss metadata badge (portrait + tier), or null when there is nothing to show.
- * `bossId` == the playable META ship's gid, so the portrait rides the existing
- * ship-portrait pipeline. Shared by save rows and preset rows; the guard is
- * portrait-or-tier because boss-or-bossShip could emit a childless 0x0 div.
- */
+/** Test portrait-or-tier: boss-or-bossShip could emit a childless 0x0 div. */
 function _bossBadge(target) {
     if (!target || target.bossId == null) return null;
 
@@ -1324,18 +1125,11 @@ function _bossBadge(target) {
     return badge;
 }
 
-// ===== Curated Presets (추천 편성) =====
-
-/**
- * Open the curated preset modal. The list is rebuilt per open — it is a handful
- * of rows and the decode is what makes them, so caching it buys nothing.
- */
 function handleOpenPresets() {
     _renderPresetList();
     openModal('presetModal');
 }
 
-/** One fleet of a preset as portraits, 후열 then 전열. `label` is '' for a lone fleet. */
 function _presetFleet(label, slots) {
     const fleet = document.createElement('span');
     fleet.className = 'preset-fleet';
@@ -1360,11 +1154,6 @@ function _presetFleet(label, slots) {
     return fleet;
 }
 
-/**
- * Render the curated preset rows. A preset is a fleet you load, so it reuses the
- * save row's shape minus the destructive actions. Names and notes come from a
- * committed file and every node is built with textContent — no innerHTML.
- */
 function _renderPresetList() {
     const listEl = document.getElementById('preset-list');
     if (!listEl) return;
@@ -1374,8 +1163,6 @@ function _renderPresetList() {
 
     state.presets.forEach((preset, i) => {
         const config = decodeFleetConfig(presetCode(preset.code), _spMaxLevel);
-        // A code that no longer decodes is authoring damage, not user input:
-        // drop the row rather than offering a 불러오기 that clears the fleet.
         if (!config || !config.fleets.some(f => f.some(Boolean))) return;
         rendered++;
 
@@ -1451,11 +1238,6 @@ function _renderPresetList() {
     };
 }
 
-/**
- * Load a curated preset. Its `code` IS a 공유 payload, so this is the share
- * restore path verbatim — the author's damage target included, which is the
- * whole point of a per-boss build.
- */
 function _handlePresetLoad(index) {
     const preset = state.presets[index];
     if (!preset) return;
@@ -1468,8 +1250,6 @@ function _handlePresetLoad(index) {
     showToast('불러오기 완료', 'success');
 }
 
-// ===== URL Sharing =====
-
 function handleShare() {
     if (!_hasAnyShip()) {
         showToast('공유할 편성이 없습니다', 'info');
@@ -1478,7 +1258,6 @@ function handleShare() {
 
     setUrlParams({ fleet: encodeFleetConfig(state) }, { replace: true });
 
-    // Copy URL to clipboard
     navigator.clipboard.writeText(window.location.href).then(() => {
         showToast('URL이 클립보드에 복사되었습니다', 'success');
     }).catch(() => {
@@ -1486,8 +1265,6 @@ function handleShare() {
     });
 }
 
-/** DOM half of the share codec: decodeFleetConfig does the parsing, hardening
- *  and clamping; this applies the result to state and the damage target. */
 function restoreFromUrl(encoded) {
     const config = decodeFleetConfig(encoded, _spMaxLevel);
     if (!config) {
@@ -1499,8 +1276,6 @@ function restoreFromUrl(encoded) {
     _applySections(config);
     if (config.target) _applyDamageTarget(config.target);
 }
-
-// ===== Self-start =====
 
 init().catch(err => {
     console.error('Fleet sim init failed:', err);

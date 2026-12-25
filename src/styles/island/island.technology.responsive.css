@@ -1,12 +1,3 @@
-/* =============================================================================
-   island.technology.responsive.css
-   Part of the island.technology style split (formerly island.technology.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   11. RESPONSIVE DESIGN
-   ========================================================================== */
-
 @media (max-width: 1200px) {
     .resource-totals-grid {
         --grid-min: 180px;

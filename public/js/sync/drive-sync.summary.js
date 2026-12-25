@@ -1,14 +1,3 @@
-/**
- * drive-sync.summary.js
- * Per-key summary functions for the Drive sync conflict modal.
- * Takes raw localStorage string values and produces short "N items" labels
- * to show which side has more data in a conflict state.
- *
- * Keep SUMMARIZERS in sync with utils.js SYNCED_KEYS — every synced key
- * should have (or explicitly skip) a summary so the conflict modal doesn't
- * render "(요약 가능한 데이터 없음)" for cases we could describe.
- */
-
 function tryParse(raw) {
     try { return JSON.parse(raw); }
     catch { return null; }
@@ -17,7 +6,7 @@ function tryParse(raw) {
 function countTrackerProgress(raw) {
     const obj = tryParse(raw);
     if (!obj || typeof obj !== 'object') return '';
-    // Bit 0 (value & 1) = ship obtained; only count ships the user has marked
+    // Bit 0 = ship obtained.
     const count = Object.values(obj).filter(v => (v & 1) === 1).length;
     return count > 0 ? `함순이 ${count}명 트래킹` : '';
 }
@@ -137,9 +126,7 @@ function countRecapPicks(raw) {
     return n > 0 ? `한해 돌아보기 선택 ${n}개` : '';
 }
 
-// Restaurant shipgirl selections are single attribute configurations — having
-// them set doesn't carry a meaningful count. Silently skip rather than
-// printing "설정됨" noise for the conflict modal.
+// Restaurant shipgirl selections are left out on purpose: they carry no meaningful count.
 const SUMMARIZERS = {
     shipgirlTrackerProgress: countTrackerProgress,
     shipgirlTrackerSelectedGoal: describeGoal,
@@ -160,11 +147,6 @@ const SUMMARIZERS = {
     recapPicks: countRecapPicks,
 };
 
-/**
- * Summarize a map of { key -> rawValue } into a list of short labels.
- * @param {Object<string, string>} dataMap - localStorage-style key → raw string
- * @returns {string[]} Array of human-readable lines; omits empty summaries
- */
 export function summarize(dataMap) {
     const lines = [];
     for (const [key, rawValue] of Object.entries(dataMap || {})) {

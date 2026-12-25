@@ -1,16 +1,7 @@
 /**
- * text-sources.test.mjs
- * Gates source files that git classifies as binary.
- *
- * A single NUL byte anywhere in the first 8000 makes git treat the whole file as
- * binary: `git diff` prints "Bin 4467 -> 6746 bytes" instead of a diff, and the
- * change becomes unreviewable — while node runs it fine, so every test, the
- * build and the smoke suite stay green. The realistic way to introduce one is a
- * raw NUL character typed straight into a template string as a join separator;
- * spelling it as an escape keeps the same runtime value and the file plain text.
- *
- * This asks git for its own verdict (`ls-files --eol`) rather than re-deriving
- * the rule, so it flags exactly what would show up as unreviewable in a diff.
+ * A NUL byte in the first 8000 makes git treat the whole file as binary, so its change is unreviewable while
+ * node runs it fine. The usual source is a raw NUL typed into a template string as a join separator; spell it
+ * as an escape.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,14 +11,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** Extensions whose contents a human is expected to read in a diff. */
 const SOURCE_EXT = /\.(js|mjs|cjs|ts|astro|css|md|json|txt|py|ya?ml|html)$/i;
 
-/**
- * Tracked files plus untracked-but-not-ignored ones, with git's eol/binary
- * verdict. `--others` matters: a brand-new file is the likeliest place for this
- * to appear, and it is not in the index yet when the author runs the tests.
- */
+/** `--others` matters: a brand-new file is the likeliest place for this, and it is not in the index yet. */
 function gitEolEntries() {
     const out = execFileSync('git',
         ['ls-files', '--eol', '--cached', '--others', '--exclude-standard'],
@@ -37,10 +23,8 @@ function gitEolEntries() {
         const tab = line.indexOf('\t');
         return {
             path: line.slice(tab + 1),
-            // The worktree verdict, not the index one: it is what the author is
-            // editing and what `git add` will copy, and a file that is binary in
-            // HEAD reads binary here too until someone actually fixes it. Reading
-            // i/ as well would only keep flagging an already-fixed-but-unstaged file.
+            // The worktree verdict, not the index one: reading i/ as well would keep flagging an
+            // already-fixed-but-unstaged file.
             worktreeEol: line.slice(0, tab).trim().split(/\s+/).find((f) => f.startsWith('w/')),
         };
     });

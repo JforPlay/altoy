@@ -1,14 +1,3 @@
-/* ============================================
-   COMIC VIEWER CUSTOM STYLES
-   Contains all styling for the comic gallery viewer
-   with full dark mode support.
-   ============================================ */
-
-/* ============================================
-   THEME SUPPORT
-   ============================================ */
-
-/* Base body styling */
 body {
   font-family: Arial, sans-serif;
   background: var(--section-bg);
@@ -18,17 +7,11 @@ body {
   transition: background-color var(--transition-slow), color var(--transition-slow);
 }
 
-/* Dark Mode */
 body.dark-mode {
   background-color: var(--bg-gradient-start);
   color: var(--text-primary);
 }
 
-/* ============================================
-   HEADER
-   ============================================ */
-
-/* Header container */
 header {
   background-color: var(--card-bg);
   padding: 20px;
@@ -37,57 +20,33 @@ header {
   transition: background-color var(--transition-slow), border-color var(--transition-slow);
 }
 
-/* Header - Dark Mode */
 body.dark-mode header {
   border-bottom-color: var(--border-color);
 }
 
-/* ============================================
-   TYPOGRAPHY
-   ============================================ */
-
-/* Main heading */
 h1 {
   color: var(--text-secondary);
   margin: 0;
   transition: color var(--transition-slow);
 }
 
-/* Main heading - Dark Mode */
 body.dark-mode h1 {
   color: var(--text-primary);
 }
 
-/* ============================================
-   BUTTONS
-   ============================================ */
-
-/* Sort button — canonical .btn.btn-secondary (shape/color/hover/disabled/dark);
-   only the header spacing stays local. */
 #sort-button {
   margin-top: 10px;
 }
 
-/* ============================================
-   LAYOUT
-   ============================================ */
-
-/* Main content area with navbar spacing */
 main {
   padding-top: var(--navbar-height, 80px);
 }
 
-/* Gallery grid container (uses global .card-grid) */
 .gallery-container {
   --grid-min: 200px;
   padding: 20px;
 }
 
-/* ============================================
-   GALLERY ITEMS
-   ============================================ */
-
-/* Gallery item container */
 .gallery-item {
   appearance: none;
   background-color: var(--card-bg);
@@ -108,13 +67,11 @@ main {
   color: inherit;
 }
 
-/* Gallery item - Dark Mode */
 body.dark-mode .gallery-item {
   border-color: var(--border-color);
   box-shadow: var(--shadow-md);
 }
 
-/* Gallery item hover effect */
 .gallery-item:hover {
   transform: scale(1.03);
   cursor: pointer;
@@ -139,12 +96,10 @@ body.dark-mode .gallery-item {
   background: var(--card-bg);
 }
 
-/* Gallery item hover effect - Dark Mode */
 body.dark-mode .gallery-item:hover {
   box-shadow: var(--shadow-lg);
 }
 
-/* Gallery item image */
 .gallery-item img {
   width: 100%;
   height: 100%;
@@ -154,16 +109,10 @@ body.dark-mode .gallery-item:hover {
   opacity: 0;
 }
 
-/* Image loaded state */
 .gallery-item img.loaded {
   opacity: 1;
 }
 
-/* ============================================
-   LOADING SPINNER
-   ============================================ */
-
-/* Spinner */
 .loader {
   border: 4px solid var(--section-bg);
   border-top: 4px solid var(--info-color);
@@ -182,13 +131,11 @@ body.dark-mode .gallery-item:hover {
   justify-content: center;
 }
 
-/* Spinner - Dark Mode */
 body.dark-mode .loader {
   border-color: var(--border-color);
   border-top-color: var(--info-color);
 }
 
-/* Spinner animation */
 @keyframes comic-spin {
   0% {
     transform: translate(-50%, -50%) rotate(0deg);
@@ -198,7 +145,6 @@ body.dark-mode .loader {
   }
 }
 
-/* Hide spinner when image is loaded */
 .gallery-item.loaded .loader {
   display: none;
 }
@@ -208,11 +154,6 @@ body.dark-mode .loader {
   border-color: var(--danger-color);
 }
 
-/* ============================================
-   LIGHTBOX / MODAL
-   ============================================ */
-
-/* Lightbox overlay */
 .lightbox {
   display: none;
   position: fixed;
@@ -228,7 +169,6 @@ body.dark-mode .loader {
   justify-content: center;
 }
 
-/* Lightbox image content */
 .lightbox-content {
   margin: auto;
   display: block;
@@ -237,7 +177,6 @@ body.dark-mode .loader {
   object-fit: contain;
 }
 
-/* Lightbox close button */
 .close-button {
   position: absolute;
   top: 15px;
@@ -253,7 +192,6 @@ body.dark-mode .loader {
   padding: 4px 8px;
 }
 
-/* Close button hover state */
 .close-button:hover,
 .close-button:focus {
   color: #bbb;
@@ -261,12 +199,10 @@ body.dark-mode .loader {
   cursor: pointer;
 }
 
-/* Lightbox fade-in animation */
 .lightbox.active {
   animation: fadeIn 0.3s;
 }
 
-/* Fade-in keyframes */
 @keyframes fadeIn {
   from {
     opacity: 0;

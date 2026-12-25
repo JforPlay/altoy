@@ -1,4 +1,3 @@
-/** Layout.astro loads only the icons listed in these two files; an unlisted one shows as text or a blank box. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,7 +5,6 @@ import { sources } from '../../scripts/sync-icons.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const files = sources();
-/** 'name (file)' for each match of `pattern` whose name is not in `listed`. */
 const missing = (pattern, listed) => files.flatMap(([file, text]) => [...text.matchAll(pattern)]
     .filter(([, name]) => !listed.has(name)).map(([, name]) => `${name} (${file})`));
 

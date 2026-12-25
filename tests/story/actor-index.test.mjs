@@ -1,9 +1,3 @@
-/**
- * actor-index.test.mjs
- * Pure character → memories index builder behind /story-viewer/story-search/.
- * Fixture-driven on purpose: the emitted story_actor_index.json is a data:split
- * artifact (git-ignored), and CI runs `npm test` before `npm run build`.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { collectActorIds, characterKey, baseNames, buildActorIndex } from '../../scripts/story-actor-index.mjs';
@@ -16,8 +10,6 @@ const ACTORS = {
     900199: { name: '워스파이트' },     // …and an unrelated character 9 ids away
     900284: { name: '네비게이터-TB' },
 };
-
-// ===== collectActorIds =====
 
 test('collects speaking actors, ignoring narration and the Commander', () => {
     const ids = collectActorIds([
@@ -57,15 +49,12 @@ test('tolerates missing and malformed script input', () => {
     assert.equal(collectActorIds([null, 'nope', 42]).size, 0);
 });
 
-// ===== characterKey =====
-
 test('groups a ship\'s skins onto its gid', () => {
     assert.equal(characterKey(107060), '10706');
     assert.equal(characterKey(107061), '10706');
 });
 
 test('keeps each 9xxxxx story-NPC portrait separate', () => {
-    // These are different characters, not skins — dividing by 10 merged them.
     assert.equal(characterKey(900190), 'n900190');
     assert.equal(characterKey(900199), 'n900199');
 });
@@ -76,16 +65,12 @@ test('treats the 7-digit collab ranges as ordinary skin groups', () => {
 });
 
 test('the roster rescues real ships that share the 9xxxxx range with NPCs', () => {
-    // 905010 장 바르 and 999010 가스코뉴 are ships; 900190 is a portrait. Only the
-    // roster tells them apart — the numeric range alone cannot.
     const roster = new Set([90501, 99901]);
     assert.equal(characterKey(905010, roster), '90501');
     assert.equal(characterKey(905011, roster), '90501');
     assert.equal(characterKey(999010, roster), '99901');
     assert.equal(characterKey(900190, roster), 'n900190');
 });
-
-// ===== baseNames =====
 
 test('prefers the base skin name over alternate skins of the same ship', () => {
     assert.equal(baseNames(ACTORS)['10706'], '엔터프라이즈');
@@ -104,8 +89,6 @@ test('trims upstream trailing spaces so a ship and its NPC portrait merge', () =
     assert.equal(names['30508'], '토사');
     assert.equal(names['n900434'], '토사');
 });
-
-// ===== buildActorIndex =====
 
 const SOURCES = [
     {
@@ -143,7 +126,6 @@ test('merges a story-NPC portrait into the ship of the same name', () => {
             { id: 2, title: 'NPC로', scripts: [{ actor: 900190 }] },
         ],
     }], ACTORS);
-    // One 엔터프라이즈, keyed by the real gid so ?gid= stays a site-wide gid.
     assert.deepEqual(Object.values(idx.names).filter((n) => n === '엔터프라이즈'), ['엔터프라이즈']);
     assert.deepEqual(idx.ships['10706'], [0, 1]);
 });

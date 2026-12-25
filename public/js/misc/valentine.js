@@ -1,19 +1,10 @@
-/**
- * valentine.js
- * Valentine letter viewer: master list of shipgirls + per-year letter display.
- * Supports URL parameter ?name= for deep-linking; shipgirl icons resolved from ship_group_data.json.
- * NAME_ALIASES handles spelling mismatches between valentine_data.json and ship_group_data names.
- */
-
 import { debounce, fetchJSON, getUrlParam, setUrlParams, showElement, hideElement, createSearchIndex, ensureFuse, normalizeRomanNumerals, createImgElement, requireElements, renderStatus, loadPageData } from '../utils.js';
 
-// ===== State =====
 let valentineData = [];
 let shipgirlNameMap = new Map();
 let searchIndex = null;
 let selectedShipgirl = null;
 
-// ===== DOM References =====
 const searchInput = document.getElementById('search');
 const shipgirlList = document.getElementById('shipgirl-list');
 const shipgirlCount = document.getElementById('shipgirl-count');
@@ -42,11 +33,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     handleInitialSelection();
 });
 
-/**
- * Load valentine letters and ship group data in parallel.
- * Sorts the valentine list by ship ID (unmatched names go to the end), then creates a Fuse.js index.
- * Throws on fetch failure — loadPageData owns the error/retry UI.
- */
 async function loadData() {
     const [valData, shipGroupData] = await Promise.all([
         fetchJSON('data/valentine_data.json'),
@@ -60,7 +46,6 @@ async function loadData() {
         )
         : [];
 
-    // Build normalized name map for O(1) lookups
     for (const [id, ship] of Object.entries(shipGroupData || {})) {
         ship.id = id;
         if (ship.name) shipgirlNameMap.set(normalizeRomanNumerals(ship.name.trim()), ship);
@@ -88,10 +73,7 @@ const NAME_ALIASES = {
     '어드미럴 나히모프': '아드미랄 나히모프',
 };
 
-/**
- * Look up a shipgirl by valentine name, trying: exact normalized match → alias → suffix match.
- * The suffix fallback handles entries like "라이온" matching "라이온급 전함 - 라이온".
- */
+/** The suffix fallback handles entries like "라이온" matching "라이온급 전함 - 라이온". */
 function findShipgirl(name) {
     const trimmed = name.trim();
     const normalized = normalizeRomanNumerals(trimmed);
@@ -279,7 +261,6 @@ function handleInitialSelection() {
         const entry = valentineData.find(e => e.name === nameParam);
         if (entry) {
             selectShipgirl(nameParam);
-            // Scroll to the item in the list
             const item = shipgirlList.querySelector(`[data-name="${CSS.escape(nameParam)}"]`);
             if (item) item.scrollIntoView({ block: 'center' });
         }

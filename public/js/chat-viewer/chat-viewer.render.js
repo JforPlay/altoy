@@ -1,14 +1,6 @@
-/**
- * chat-viewer.render.js
- * Stateless DOM builders for the chat viewer: avatars, chat-list rows, story tabs,
- * message bubbles, the 전체 대본 choice strip, the 재생 reply buttons and
- * search-highlighted text. No state and no listeners — chat-viewer.engine.js owns both.
- * Data values only ever reach the DOM through textContent / text nodes.
- */
 import { createImgElement, dataForToyUrl, IMG_FALLBACKS } from '../utils.js';
 import { colorRuns } from './chat-viewer.script.js';
 
-/** Element with optional class and text — the only way data reaches these nodes. */
 export function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -22,9 +14,6 @@ export function button(className, text) {
     return node;
 }
 
-// ===== Shared pieces =====
-
-/** Portrait <img>, or a letter tile when there is no icon. */
 export function avatarNode(src, name, className = 'chat-avatar') {
     if (src) return createImgElement(src, name || '', { className, fallback: IMG_FALLBACKS.DEFAULT });
     const tile = el('span', `${className} chat-avatar--letter`, String(name || '?').trim().charAt(0));
@@ -32,12 +21,10 @@ export function avatarNode(src, name, className = 'chat-avatar') {
     return tile;
 }
 
-/** `@handle` label shown beside a speaker name. */
 export function handleNode(handle) {
     return el('span', 'chat-handle', `@${handle}`);
 }
 
-/** Append `text` to `parent`, wrapping each case-insensitive match of `query` in <mark>. */
 export function appendHighlighted(parent, text, query) {
     const value = String(text ?? '');
     const q = String(query || '').trim();
@@ -56,10 +43,8 @@ export function appendHighlighted(parent, text, query) {
 }
 
 /**
- * appendHighlighted for line text that may carry `<color>` tags: each colored run becomes a
- * span whose color the stylesheet clamps to the bubble (the raw game colors assume the game's).
- * ponytail: marks match within one run, so a query spanning a tag edge gets no <mark>
- * (the bubble still takes the hit ring); match on plainText offsets if that ever matters.
+ * ponytail: marks match within one color run, so a query spanning a tag edge gets no <mark> (the bubble still
+ * takes the hit ring); match on plainText offsets if that ever matters.
  */
 function appendRich(parent, text, query) {
     for (const run of colorRuns(text)) {
@@ -74,9 +59,6 @@ function appendRich(parent, text, query) {
     }
 }
 
-// ===== Sidebar + header =====
-
-/** One chat-list row. `chat` = { key, name, handle, icon, storyCount, preview }. */
 export function chatRowNode(chat) {
     const row = button('chat-row');
     row.dataset.chat = chat.key;
@@ -91,7 +73,6 @@ export function chatRowNode(chat) {
     return row;
 }
 
-/** Story tabs for one chat (`stories` = the chat's { storyId: story } record). */
 export function storyTabNodes(stories, activeId) {
     return Object.entries(stories).map(([id, story]) => {
         const tab = button('chat-tab', story.name || `스토리 ${id}`);
@@ -104,9 +85,6 @@ export function storyTabNodes(stories, activeId) {
     });
 }
 
-// ===== Message log =====
-
-/** 해금 조건 line at the top of every story (plus 요구 호감도 for affection unlocks). */
 export function unlockNode(story) {
     const p = el('p', 'chat-unlock');
     p.append(el('strong', '', '해금 조건'), ` ${story.unlock_desc || '-'}`);
@@ -120,13 +98,6 @@ export function endNode() {
     return el('div', 'chat-end', '대화 종료');
 }
 
-/**
- * Node for one visible script line, or null when the line draws nothing (unknown type).
- * @param {Object} line - script line
- * @param {{role: string, gid: number, name: string, handle: string, icon: string|null}} who - speakerOf()
- * @param {{ continued: boolean, query: string }} ctx - continued: same speaker as the line above,
- *   so the name/avatar collapse; query: text to <mark>
- */
 export function lineNode(line, who, ctx) {
     switch (line.type) {
         case 1: return bubbleNode(line, who, ctx);
@@ -174,10 +145,6 @@ function bubbleNode(line, who, ctx) {
     return msg;
 }
 
-/**
- * A sticker's art (`sticker`, a data_for_toy path the pipeline resolved through
- * emoji_template.pic) or, when it has none, its label — the encrypted video stickers.
- */
 function stickerNode(line, who, ctx) {
     const mine = who.role === 'player';
     const msg = el('div', `chat-msg ${mine ? 'chat-msg--player' : 'chat-msg--character'}`);
@@ -195,7 +162,6 @@ function stickerNode(line, who, ctx) {
     return msg;
 }
 
-/** 전체 대본 choice strip: every option as a tab, the picked one active. */
 export function choiceNode(item) {
     const wrap = el('div', 'chat-choice');
     wrap.dataset.choice = String(item.index);
@@ -214,7 +180,6 @@ export function choiceNode(item) {
     return wrap;
 }
 
-/** 재생 reply footer content: a label plus one button per option label. */
 export function replyNodes(pending) {
     return [
         el('span', 'chat-reply-label', '답장 선택'),

@@ -1,8 +1,3 @@
-/**
- * tracker-popover.js
- * One anchored popover for the 육성트래커: list checklist, name forms and the "…" menu.
- * Closes on Escape, an outside press or a resize, and hands focus back to its anchor.
- */
 let shell = null;
 let current = null;
 
@@ -14,7 +9,6 @@ function onKey(e) {
 }
 const onResize = () => { if (!shell.contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') closePopover(false); };
 
-/** @param {boolean} [refocus=true] return focus to the anchor */
 export function closePopover(refocus = true) {
     if (!shell) return;
     const { anchor, onClose } = current;
@@ -29,13 +23,8 @@ export function closePopover(refocus = true) {
 }
 
 /**
- * @param {HTMLElement} anchor
- * @param {string} label - accessible name
- * @param {() => string} html - trusted markup (escape data before building it)
- * @param {object} on
- * @param {(btn: HTMLElement) => boolean|void} [on.click] - a [data-pop] button; return true to keep it open (re-rendered)
- * @param {(name: string) => boolean|void} [on.submit] - the form's text field, trimmed and non-empty
- * @param {() => void} [on.close]
+ * `html` returns trusted markup: escape data before building it. `click` returns true to keep the popover
+ * open.
  */
 export function openPopover(anchor, label, html, { click, submit, close } = {}) {
     closePopover(false);

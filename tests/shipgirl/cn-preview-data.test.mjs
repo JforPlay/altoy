@@ -1,7 +1,6 @@
 /**
- * Shape guard over the committed CN preview file (public/data/preview/cn_preview.json).
- * The page renders it as-is, so a field the pipeline stops emitting would show as
- * blank cards, not as an error. Reads the committed master only (never a data:split artifact).
+ * The page renders this file as-is, so a field the pipeline stops emitting shows as blank cards, not as an
+ * error.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,10 +29,8 @@ test('ship records carry the fields the cards read', () => {
 test('skin records carry the fields the cards read', () => {
     for (const k of doc.skins) {
         assert.equal(typeof k.id, 'number');
-        // Usually skin id = gid × 10 + index, but 3 of the CN skins sit in the
-        // +3000 alternate block (标枪 231211 → 20121, 幽影徘徊之夜 237031 → 20703,
-        // 薯条 431231 → 40123 — each verified against the KR roster name). Accept
-        // both so the guard still catches a genuinely broken dex → gid join.
+        // Usually skin id = gid × 10 + index, but 3 CN skins sit in the +3000 alternate block (231211 →
+        // 20121, 237031 → 20703, 431231 → 40123, each verified against the KR roster name).
         assert.ok([0, 3000].includes(Math.floor(k.id / 10) - k.gid), `${k.id} gid mismatch (${k.gid})`);
         assert.ok(![101171, 201211].includes(k.id), `${k.id} is on the denylist`);
         assert.ok(Array.isArray(k.tags) && Array.isArray(k.voices));

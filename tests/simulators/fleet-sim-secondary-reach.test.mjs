@@ -1,18 +1,7 @@
 /**
- * 주력함대 부포 exclusion — a back-row secondary cannot reach the boss.
- *
- * The main fleet sits at the bottom of the screen and every 구축포/경순포 the
- * 부포 slot takes has a weapon `range` of 50–70, so its boss DPS is fiction —
- * and on a BB it out-DPSes the 주포 several-fold because it reloads ~6× faster.
- * A handful of ships buy the reach back with a skill; that roster is an
- * allowlist because the buffs are runtime and absent from the equipment.
- *
- * Two claims are asserted, and the first is the one that can rot: that NO
- * equippable 부포 reaches natively. If a future patch ships an 80+ range CL gun
- * the allowlist stops being the whole story, and this fails instead of the page
- * quietly under-reporting a real build.
- *
- * Reads only committed data (never a data:split artifact).
+ * A back-row 부포 has a weapon `range` of 50–70 and cannot reach the boss; the skills that buy the reach back
+ * are an allowlist, because the buffs are runtime and absent from the equipment. An equippable 80+ range gun
+ * makes the allowlist incomplete and must fail here.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,16 +17,14 @@ const WEAPONS = read('../../public/data/sim/weapon_property.json');
 
 const byName = (n) => SHIPS.find((s) => s.name === n);
 
-/** weapon_property entries are sparse with a recursive `base` chain — merge it. */
 function mergeWeapon(w, depth = 0) {
     if (!w || w.base == null || depth > 8) return w;
     const base = WEAPONS[w.base];
     return base ? { ...mergeWeapon(base, depth + 1), ...w } : w;
 }
 
-// What the 부포 slot actually accepts, derived from the roster rather than guessed:
-// `equip_2` on the back-row hulls that have one (4 = BC, 5 = BB). Hardcoding this
-// picked up a submarine 203mm at range 80 that no BB can equip.
+// Derived from `equip_2` on the back-row hulls that have a 부포 slot (4 = BC, 5 = BB). Hardcoding it picks up a
+// submarine 203mm at range 80 that no BB can equip.
 const SECONDARY_EQUIP_TYPES = new Set(
     SHIPS.filter((s) => s.type === 4 || s.type === 5).flatMap((s) => s.equip_2 || []));
 
@@ -84,12 +71,10 @@ test('an excluded weapon keeps its row but leaves the ship total and the damage 
     const dropped = simulateAttacker(profile, [gun, { ...secondary, excluded: true }], target, { window: 60 });
     const gunOnly = simulateAttacker(profile, [gun], target, { window: 60 });
 
-    // The row survives with its real numbers...
     assert.equal(dropped.perWeapon.length, 2);
     assert.equal(dropped.perWeapon[1].excluded, true);
     assert.ok(dropped.perWeapon[1].dps > 0);
     assert.equal(dropped.perWeapon[1].dps, both.perWeapon[1].dps);
-    // ...but contributes nothing to the total, and the fast secondary dominated it.
     assert.equal(dropped.total, gunOnly.total);
     assert.ok(both.total > dropped.total * 2, 'fixture no longer exercises a dominating 부포');
     // One schedule means the kill-time solve cannot see it either.

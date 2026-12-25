@@ -1,17 +1,6 @@
 /**
- * 운명 시뮬레이션 (fate simulation) — the second research-ship gate beside 개조.
- *
- * Five steps, and their WHOLE stat payload is 행운: +1+2+3+4+5 on the 29 SSR
- * research ships, +3+4+5+6+7 on the 4 UR ones. Everything else fate grants is a
- * skill upgrade, which `ship.skill[…].requirement` already carries.
- *
- * The toggle's stat half rests on one coupling: `enhance.luck` exists ONLY on the
- * ships that have fate, so turning fate off means dropping exactly that term. That
- * is a property of the emitted data, not of the code, so it is asserted here — a
- * refresh that starts folding 행운 in from somewhere else would otherwise make the
- * toggle silently subtract a stat the ship keeps.
- *
- * Reads only committed data (never a data:split artifact).
+ * The WHOLE stat payload is 행운: +1+2+3+4+5 on the 29 SSR research ships, +3+4+5+6+7 on the 4 UR ones. Fate
+ * off drops `enhance.luck`, so that field must exist ONLY on ships that have fate.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

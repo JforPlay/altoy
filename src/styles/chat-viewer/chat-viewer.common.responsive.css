@@ -1,9 +1,3 @@
-/* =============================================================================
-   chat-viewer.common.responsive.css
-   Phone width: one pane at a time, switched by data-view on .chat-app
-   (chat-viewer.engine.js sets "chat" on open; the header back button sets "list").
-============================================================================= */
-
 @media (max-width: 768px) {
   .chat-page {
     padding: 0.5rem 0.5rem 0.75rem;

@@ -1,4 +1,3 @@
-// tests/damage-engine/reload.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateReloadTime, calculateAirAssistReloadMax } from '../../public/js/engine/damage/reload.js';

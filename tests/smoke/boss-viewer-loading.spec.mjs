@@ -1,11 +1,6 @@
 /**
- * Boss viewer behaviour: the gallery, its filters, and the detail drawer.
- *
- * The all-pages sweep only proves boss-viewer boots without throwing. This spec
- * proves it actually works, and pins the one rule that is silently dangerous to
- * break: Operation Siren rows must never render numeric stats, because their raw
- * config values are wrong by three orders of magnitude (Hermit IX reads hp=240
- * against a real ~1.9M) and would read as authoritative next to real bosses.
+ * Operation Siren rows must never render numeric stats: their raw config values are wrong by orders of
+ * magnitude (Hermit IX reads hp=240 against a real ~1.9M).
  */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
@@ -47,7 +42,6 @@ test('source and armor chips narrow the grid, and clicking an active chip clears
     expect(filtered).toBeGreaterThan(0);
     expect(filtered).toBeLessThan(IDENTITY_COUNT);
 
-    // Armor stacks with source rather than replacing it.
     await page.locator('#bossFilters .chip[data-value="3"]').click();
     const both = await page.locator('#bossGrid .boss-card').count();
     expect(both).toBeLessThanOrEqual(filtered);

@@ -1,10 +1,4 @@
 ---
-/**
- * /wiki — on-site usage guide index.
- * Card grid mirrors the navbar mega-menu (NAV_STRUCTURE × PAGE_CATALOG), so a
- * page registered in the nav automatically appears here; per-page docs live in
- * src/wiki-content/ (staged from dev/wiki by dev/wiki/build-demo.mjs).
- */
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/wiki/wiki.style.css';
 import { NAV_STRUCTURE, PAGE_BY_KEY } from '../../../public/js/pages.catalog.js';
@@ -12,7 +6,6 @@ import { NAV_STRUCTURE, PAGE_BY_KEY } from '../../../public/js/pages.catalog.js'
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const slugOf = (key) => key.toLowerCase().replace(/_/g, '-');
 
-// Only link pages that actually have a staged wiki doc.
 const docs = import.meta.glob('../../wiki-content/*.md');
 const hasDoc = (key) => `../../wiki-content/${key}.md` in docs;
 ---

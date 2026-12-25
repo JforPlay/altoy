@@ -1,15 +1,7 @@
 /**
- * 검열판 toggle on the skin detail stage.
- *
- * The 검열판 manifest lives in JforPlay/data_for_toy_misc beside its PNGs, so the
- * test serves a fixture manifest instead of depending on what that repo holds today,
- * and aborts every other raw.githubusercontent request (no 24 MB paintings).
- *
- * The URLs are what is asserted, not visibility: a `{}` entry means "the painting
- * moves to data_for_toy_misc, the faces STAY in data_for_toy" (the pipeline emits
- * `{}` only when the punched hole is pixel-identical). Either half going wrong still
- * loads an image — the other repo's copy, or a 404 the composite swallows — so only
- * the URL tells "loaded" from "loaded the right one".
+ * Assert URLs, not visibility: a `{}` entry means "the painting moves to data_for_toy_misc, the faces STAY in
+ * data_for_toy", and either half going wrong still loads an image.
+ * The manifest is a fixture because the real one lives in JforPlay/data_for_toy_misc.
  */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
@@ -82,9 +74,8 @@ test('검열판 swaps the painting to data_for_toy_misc and keeps the shared fac
         .toContain(`/data_for_toy_misc/main/hx/${fixture.id}/painting.png`);
     expect(await railSrc(page, '확대')).toContain(`/data_for_toy_misc/main/hx/${fixture.id}/painting_n.png`);
 
-    // The caption is computed from the ACTIVE asset selectAsset just put on stage, so
-    // it proves the stage moved too, not only the rail. (The composite itself can't
-    // be read here: the aborted painting swaps it for a placeholder box.)
+    // The caption is computed from the ACTIVE asset, so it proves the stage moved too. The composite can't be
+    // read here: the aborted painting swaps it for a placeholder box.
     await expect(page.locator('#stage-art-label')).toContainText('검열판');
 
     // `{}` = shared faces: every tile still comes from data_for_toy.

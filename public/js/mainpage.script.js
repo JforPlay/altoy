@@ -1,10 +1,3 @@
-/**
- * mainpage.script.js
- * Main page entry point: hero carousel, live event banner carousel, birthday widget, card animations.
- * Loaded only on index.astro. Event banner data comes from the local lua2json pipeline
- * (public/data/activity_banner.json), cached in localStorage for 30 minutes.
- */
-
 import {
     createImgElement,
     DATA_FOR_TOY_BASE,
@@ -17,14 +10,8 @@ import {
     renderStatus
 } from './utils.js';
 
-// ===== Carousels (hero + event banners) =====
-
 const AUTOPLAY_MS = 5000;
 
-/**
- * Dots, arrows, swipe and autoplay for a track whose children are the slides.
- * Autoplay rests while the pointer is over the carousel, a finger is on it, or the tab is hidden.
- */
 function setupCarousel({ root, track, prev, next, dots, dotClass, dotLabel, start = 0 }) {
     const slides = [...track.children];
     let current = start;
@@ -49,8 +36,6 @@ function setupCarousel({ root, track, prev, next, dots, dotClass, dotLabel, star
         current = (index + slides.length) % slides.length;
         slides.forEach((slide, i) => {
             slide.classList.toggle('active', i === current);
-            // `inert` covers focus exclusion, click suppression, and aria-hidden in one
-            // attribute (Chrome 102+ / Firefox 112+ / Safari 15.5+).
             slide.inert = i !== current;
         });
         buttons.forEach((button, i) => {
@@ -72,7 +57,6 @@ function setupCarousel({ root, track, prev, next, dots, dotClass, dotLabel, star
     track.addEventListener('touchend', (e) => {
         const dx = e.changedTouches[0].screenX - touch.screenX;
         const dy = e.changedTouches[0].screenY - touch.screenY;
-        // A mostly horizontal move of 50px+ is a swipe; anything else is the page scrolling.
         if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
         play();
     }, { passive: true });
@@ -96,32 +80,19 @@ function initHeroCarousel() {
     });
 }
 
-// ===== Event Banner Carousel =====
-
-/**
- * IIFE module managing the live event banner carousel.
- * Banners come from public/data/activity_banner.json (built by the WSL lua2json
- * pipeline) and are cached in localStorage for 30 minutes. Filtered by current
- * date and sorted by type then ID.
- */
 const EventCarousel = (function () {
-    // Local data source — the upstream AzurLaneTools/AzurLaneData KR feed went
-    // stale (last refresh 2026-05-08); the WSL pipeline now ships this file from
-    // the lua2json conversion of KR/sharecfg/activity_banner.lua.
+    // The upstream AzurLaneTools/AzurLaneData KR feed is stale; the WSL pipeline builds this file from
+    // KR/sharecfg/activity_banner.lua.
     const API_URL = `${getBasePath()}/data/activity_banner.json`;
-    // KR 8.5.80 (2026-10-22) moved the main-screen banner art from
-    // activitybanner/ to mainuibanner/ (same `pic` names, refreshed weekly);
-    // the old activitybanner/temp*.webp copies are frozen at 2026-10-08.
+    // The game keeps the main-screen banner art in mainuibanner/; the old activitybanner/temp*.webp copies
+    // are frozen.
     const IMAGE_BASE_URL = `${DATA_FOR_TOY_BASE}/mainuibanner/`;
     // Types the game's ActivityProxy.getBannerDisplays filters out of the
     // main-screen carousel (GAMEUI_BANNER_9..13: limit_skin, food, seasonal).
     const HIDDEN_TYPES = new Set([9, 10, 11, 12, 13]);
-    // Bumped (v2) when the source moved from upstream GitHub to the local file —
-    // forces a fresh fetch for users still holding the 30-min stale-cache entry.
     const CACHE_KEY = 'eventBannersCacheV2';
-    const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
+    const CACHE_DURATION = 30 * 60 * 1000;
 
-    // Maps banner.type integers to Korean display labels
     const typeNames = {
         1: '이벤트',
         2: '상점',
@@ -129,12 +100,10 @@ const EventCarousel = (function () {
         4: '시스템'
     };
 
-    // Transparent fallback — the parent `.event-banner img` already has a themed
-    // dark-gradient background, so omitting the rect lets the gradient show
-    // through in both light and dark modes instead of painting hardcoded #141414.
+    // No background rect: the themed gradient of `.event-banner img` shows through in light and dark.
     const FALLBACK_SVG = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200"%3E%3Ctext x="400" y="100" font-family="Arial" font-size="20" fill="%23bbb" text-anchor="middle" dy=".3em"%3E%EC%9D%B4%EB%AF%B8%EC%A7%80%EB%A5%BC%20%EB%B6%88%EB%9F%AC%EC%98%AC%20%EC%88%98%20%EC%97%86%EC%8A%B5%EB%8B%88%EB%8B%A4%3C/text%3E%3C/svg%3E';
 
-    // Date helpers — banner.time is stored as [[year,month,day],[hour,min,sec]]
+    // banner.time: [start, end], each [[year,month,day],[hour,min,sec]]
     function parseDate(dateArray) {
         if (!Array.isArray(dateArray) || dateArray.length < 2) return null;
         const [date, time] = dateArray;
@@ -213,7 +182,6 @@ const EventCarousel = (function () {
         if (indicatorsContainer) indicatorsContainer.style.display = 'none';
     }
 
-    // localStorage cache helpers (separate from IndexedDB — 30-minute short TTL for live data)
     function getCachedData() {
         try {
             const cached = getStorageItem(CACHE_KEY, null);
@@ -299,8 +267,6 @@ const EventCarousel = (function () {
             });
         } catch (error) {
             console.error('[Event Carousel] Error loading banners:', error);
-            // Repurpose the header loading slot into a compact error status
-            // (renderStatus replaces the spinner markup, keeping it canonical).
             renderStatus(loadingIndicator, '이벤트 배너를 불러올 수 없습니다', 'error', { compact: true });
             showEmptyState();
         }
@@ -309,13 +275,6 @@ const EventCarousel = (function () {
     return { init: loadBanners };
 })();
 
-// ===== Birthday Section =====
-
-/**
- * IIFE module for the homepage birthday widget.
- * Shows today's birthdays if any exist; falls back to the next 5 upcoming birthdays.
- * Data is cached for 24 hours via fetchJSONWithCache.
- */
 const BirthdaySection = (function () {
     const birthdayList = document.getElementById('birthdayList');
     if (!birthdayList) return { init() {} };
@@ -457,12 +416,6 @@ const BirthdaySection = (function () {
     return { init };
 })();
 
-// ===== Card Animations =====
-
-/**
- * Set --card-index CSS custom property on each bento card for staggered entrance animations.
- * External cards continue the index sequence after main cards so delays remain consistent.
- */
 function initCardAnimations() {
     const mainCards = document.querySelectorAll('.bento-grid > .bento-card');
     const externalCards = document.querySelectorAll('.external-links-section .bento-card');
@@ -475,8 +428,6 @@ function initCardAnimations() {
         card.style.setProperty('--card-index', mainCards.length + index + 1);
     });
 }
-
-// ===== Initialization =====
 
 document.addEventListener('DOMContentLoaded', function () {
     initHeroCarousel();

@@ -1,17 +1,5 @@
-/* =============================================================================
-   skin.detail.viewer.dark-mode.css
-   Consumed by src/pages/shipgirl/cn-preview.astro ONLY since the 2026-09-21 console renewal; skin-detail-viewer.astro no longer imports it.
-   Part of the skin.detail.viewer style split (formerly skin.detail.viewer.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* =================================================================
-   DARK MODE OVERRIDES
-   ================================================================= */
+/* Imported by cn-preview.astro only; skin-detail-viewer.astro does not use this sheet. */
 
-/* The 랜덤 스킨 filter override went with its base rule in the 2026-09-22 checkup —
-   cn-preview, this sheet's only consumer, has no such modal. */
-
-/* Voice Line Table - Darker backgrounds for dark mode */
 body.dark-mode .voice-line-table tbody tr:nth-child(even) {
   background-color: var(--overlay-medium);
 }
@@ -20,7 +8,6 @@ body.dark-mode .voice-line-table tbody tr:hover {
   background-color: var(--primary-alpha-10);
 }
 
-/* Image Gallery - Dark mode adjustments */
 body.dark-mode .image-gallery img {
   border: none;
   box-shadow: none;
@@ -30,14 +17,12 @@ body.dark-mode .image-gallery img:not(.base-image):not(.face-overlay):not(.expre
   box-shadow: var(--shadow-md);
 }
 
-/* Volume Control - Dark mode adjustments */
 body.dark-mode .volume-control-container {
   background: var(--bg-elevated);
   border: none;
   box-shadow: none;
 }
 
-/* Volume Slider - Darker track in dark mode */
 body.dark-mode .volume-slider {
   background: var(--bg-tertiary);
 }

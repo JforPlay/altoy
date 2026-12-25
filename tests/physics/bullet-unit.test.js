@@ -5,7 +5,7 @@ import { BulletUnit } from '../../public/js/simulators/physics/bullet-unit.js';
 test('calcSpeed: speed = velocity * 0.2, decomposed along yAngle (0 deg)', () => {
   const b = new BulletUnit({ velocity: 50, yAngle: 0 });
   b.calcSpeed();
-  assert.equal(b.speed.x, 10);            // 50 * 0.2 * cos(0)
+  assert.equal(b.speed.x, 10);
   assert.equal(b.speed.y, 0);
 });
 
@@ -13,7 +13,7 @@ test('calcSpeed: yAngle 90 deg fires straight up the y-axis', () => {
   const b = new BulletUnit({ velocity: 50, yAngle: 90 });
   b.calcSpeed();
   assert.ok(Math.abs(b.speed.x) < 1e-9, 'x component is ~0');
-  assert.equal(b.speed.y, 10);            // 50 * 0.2 * sin(90)
+  assert.equal(b.speed.y, 10);
 });
 
 test('FixRange: range_offset 0 leaves range exact; sqrRange = range^2', () => {
@@ -24,7 +24,6 @@ test('FixRange: range_offset 0 leaves range exact; sqrRange = range^2', () => {
 });
 
 test('FixRange: range = base + offset*(rng()-0.5)', () => {
-  // rng() = 0  ->  (0 - 0.5) = -0.5  ->  range = 40 + 20*(-0.5) = 30
   const b = new BulletUnit({ range: 40, rangeOffset: 20, rng: () => 0 });
   b.FixRange();
   assert.equal(b.range, 30);
@@ -32,7 +31,6 @@ test('FixRange: range = base + offset*(rng()-0.5)', () => {
 });
 
 test('FixRange: a negative roll is clamped to 0', () => {
-  // rng() = 0  ->  range = 10 + 100*(-0.5) = -40  ->  clamp to 0
   const b = new BulletUnit({ range: 10, rangeOffset: 100, rng: () => 0 });
   b.FixRange();
   assert.equal(b.range, 0);
@@ -72,30 +70,26 @@ test('Update: a cannon advances position by speed each tick', () => {
 });
 
 test('Update: reachDestFlag trips when squared distance passes sqrRange', () => {
-  // range 25 -> sqrRange 625. speed.x = 10/tick.
   const b = new BulletUnit({ velocity: 50, yAngle: 0, range: 25, rangeOffset: 0 });
   b.FixRange();
   b.InitSpeed();
-  b.Update();                       // x=10, sqrDist 100
-  b.Update();                       // x=20, sqrDist 400 < 625
+  b.Update();
+  b.Update();
   assert.equal(b.reachDestFlag, false);
-  b.Update();                       // x=30, sqrDist 900 > 625
+  b.Update();
   assert.equal(b.reachDestFlag, true);
 });
 
 test('Update: a gravity bullet detonates at the bomb-detonation height', () => {
   // gravity -0.5 is an exaggerated test value chosen for exact arithmetic.
-  // spawnAltitude 12, verticalSpeed -2: doNothing accrues gravity each tick,
-  // so altitude falls by 2.5, 3.0, 3.5, 4.0 -> 9.5, 6.5, 3.0, -1.0; the bullet
-  // detonates once altitude <= BOMB_DETONATE_HEIGHT (1.2).
   const b = new BulletUnit({ velocity: 0, yAngle: 0, gravity: -0.5, spawnAltitude: 12 });
   b.InitSpeed();
-  b.verticalSpeed = -2;       // seeded as SetSpawnPosition would
-  b.Update();                 // altitude 9.5
-  b.Update();                 // altitude 6.5
-  b.Update();                 // altitude 3.0
+  b.verticalSpeed = -2;
+  b.Update();
+  b.Update();
+  b.Update();
   assert.equal(b.reachDestFlag, false, 'still above the detonation height');
-  b.Update();                 // altitude -1.0
+  b.Update();
   assert.equal(b.reachDestFlag, true, 'detonates at/below 1.2');
 });
 
@@ -127,8 +121,6 @@ test('_accTable: an orbit object makes IsOrbit true', () => {
 });
 
 test('_accTable: accel records AND a tracker — both predicates true', () => {
-  // The game priority chain (InitSpeed) resolves this to doAccelerate; the
-  // predicates themselves just report what data is present.
   const b = new BulletUnit({
     acceleration: { 1: { t: 0, u: 1, v: 0 }, tracker: { angular: 3, range: 50 } },
   });
@@ -178,7 +170,7 @@ test('doAccelerate: a v adds a cross-vector component and re-derives the basis',
   b._speedCross = { x: 0, y: 1 };
   b._speedLength = 1;
   b.doAccelerate();
-  assert.deepEqual(b.speed, { x: 1, y: 0.5 });          // (1,0) + (0,1)*0.5
+  assert.deepEqual(b.speed, { x: 1, y: 0.5 });
   const len = Math.sqrt(1.25);
   assert.ok(Math.abs(b._speedLength - len) < 1e-9);
   assert.ok(Math.abs(b._speedNormal.x - 1 / len) < 1e-9);
@@ -212,8 +204,6 @@ test('doAccelerate: a negative u that would reverse the speed flips every u', ()
 });
 
 test('doAccelerate: u and v applied together compose correctly along forward and cross', () => {
-  // speed (1,0), normal (1,0), cross (0,1); u=0.3, v=0.4
-  // -> speed = (1+1*0.3+0*0.4, 0+0*0.3+1*0.4) = (1.3, 0.4)
   const b = new BulletUnit({ acceleration: [{ t: 0, u: 0.3, v: 0.4 }] });
   b.speed = { x: 1, y: 0 };
   b._speedNormal = { x: 1, y: 0 };
@@ -251,7 +241,6 @@ test('InitSpeed: a plain bullet still resolves to doNothing', () => {
 });
 
 test('Update: an accelerating bullet curves off the firing axis', () => {
-  // Fired along +x with a constant cross-acceleration v=0.5 -> it curves +y.
   const b = new BulletUnit({
     velocity: 5, yAngle: 0, range: 500, rangeOffset: 0,
     acceleration: [{ t: 0, u: 0, v: 0.5 }],
@@ -263,8 +252,7 @@ test('Update: an accelerating bullet curves off the firing axis', () => {
   assert.ok(b.position.y > 0, 'the bullet has curved off the x-axis');
 });
 
-// doTrack test harness: seed the fields InitSpeed's tracker branch will set
-// (Task 7), then drive doTrack directly.
+// Seeds the fields InitSpeed's tracker branch sets, then drives doTrack directly.
 function trackerBullet({ speed, target, trackRange = 100, angularDeg = 30 }) {
   const b = new BulletUnit({ velocity: 10, yAngle: 0 });
   b.speed = { ...speed };
@@ -277,17 +265,14 @@ function trackerBullet({ speed, target, trackRange = 100, angularDeg = 30 }) {
 }
 
 test('doTrack: turns toward a target more than one angular step away', () => {
-  // Heading +x, target at 45deg, angular step 30deg -> turn 30deg toward +y.
   const b = trackerBullet({ speed: { x: 2, y: 0 }, target: { x: 10, y: 10 }, angularDeg: 30 });
   b.doTrack();
-  // rotate((2,0), cos30, -sin30): cross is negative so s = -sin30.
   assert.ok(Math.abs(b.speed.x - 2 * Math.cos(Math.PI / 6)) < 1e-9);
   assert.ok(Math.abs(b.speed.y - 2 * Math.sin(Math.PI / 6)) < 1e-9);
   assert.ok(Math.abs(Math.hypot(b.speed.x, b.speed.y) - 2) < 1e-9, 'speed preserved');
 });
 
 test('doTrack: snaps onto the target when within one angular step', () => {
-  // Heading +x, target at 45deg, angular step 90deg -> snap straight to 45deg.
   const b = trackerBullet({ speed: { x: 2, y: 0 }, target: { x: 10, y: 10 }, angularDeg: 90 });
   b.doTrack();
   assert.ok(Math.abs(b.speed.x - Math.SQRT2) < 1e-9, 'heading lands on the target');
@@ -311,15 +296,15 @@ test('doTrack: a target beyond trackRange is never acquired', () => {
 
 test('doTrack: a target that leaves trackRange is dropped permanently', () => {
   const b = trackerBullet({ speed: { x: 2, y: 0 }, target: { x: 5, y: 5 }, trackRange: 10 });
-  b.doTrack();                                  // acquired (dist ~7.07 < 10), turns
-  const turned = { ...b.speed };
-  b._target = { x: 80, y: 80 };                 // dist ~113 > 10 -> dropped
   b.doTrack();
-  b._target = { x: 3, y: 3 };                   // back in range...
+  const turned = { ...b.speed };
+  b._target = { x: 80, y: 80 };
+  b.doTrack();
+  b._target = { x: 3, y: 3 };
   const before = { ...b.speed };
   b.doTrack();
   assert.deepEqual(b.speed, before, 'a dropped target is never re-acquired');
-  assert.notDeepEqual(turned, { x: 2, y: 0 });  // sanity: the first call did turn
+  assert.notDeepEqual(turned, { x: 2, y: 0 });
 });
 
 test('doTrack: with no target at all, it is a no-op', () => {
@@ -355,7 +340,6 @@ test('InitSpeed: a tracker with no fields falls back to defaults', () => {
   assert.ok(Math.abs(b._trackerAngularRad - 3 * Math.PI / 180) < 1e-12);
 });
 
-// doCircle test harness: seed the fields InitSpeed's circle branch will set.
 function circleBullet({ position, originPos, convertedVelocity, centripetalSpeed = 0,
                         antiClockwise = false, inverseFlag = 1 }) {
   const b = new BulletUnit({ velocity: 10, yAngle: 0 });
@@ -373,15 +357,12 @@ test('doCircle: with no centripetal pull, the radius is pinned exactly', () => {
     position: { x: 10, y: 0 }, originPos: { x: 0, y: 0 }, convertedVelocity: 2,
   });
   b.doCircle();
-  // speed is a displacement; the next position must stay on the radius-10 circle.
   const next = { x: b.position.x + b.speed.x, y: b.position.y + b.speed.y };
   const newRadius = Math.hypot(next.x, next.y);
   assert.ok(Math.abs(newRadius - 10) < 1e-9, `radius pinned at 10, got ${newRadius}`);
 });
 
 test('doCircle: an inward spiral shrinks the radius by centripetalSpeed', () => {
-  // radius 10, centripetal 2, flag 1: 10 - 2*1 = 8 (>= 0, flag stays +1).
-  // newRadius = 8 -> next position lands on the radius-8 circle.
   const b = circleBullet({
     position: { x: 10, y: 0 }, originPos: { x: 0, y: 0 },
     convertedVelocity: 2, centripetalSpeed: 2, inverseFlag: 1,
@@ -394,7 +375,6 @@ test('doCircle: an inward spiral shrinks the radius by centripetalSpeed', () => 
 });
 
 test('doCircle: the inverse flag flips when the radius would go negative', () => {
-  // radius 10, centripetal 15, flag 1: 10 - 15*1 = -5 < 0 -> flag flips to -1.
   const b = circleBullet({
     position: { x: 10, y: 0 }, originPos: { x: 0, y: 0 }, convertedVelocity: 2,
     centripetalSpeed: 15, inverseFlag: 1,
@@ -446,9 +426,8 @@ test('doOrbit: far from the weapon, blends the heading toward it', () => {
   const b = new BulletUnit({ velocity: 10, yAngle: 0 });
   b.position = { x: 0, y: 0 };
   b.speed = { x: 1, y: 0 };
-  b._weaponPos = { x: 100, y: 0 };          // distance 100 > 10 -> far mode
+  b._weaponPos = { x: 100, y: 0 };
   b.doOrbit();
-  // toward (1,0) + heading (1,0), normalised -> (1,0); unit vector.
   assert.ok(Math.abs(b.speed.x - 1) < 1e-9);
   assert.ok(Math.abs(b.speed.y - 0) < 1e-9);
 });
@@ -457,9 +436,8 @@ test('doOrbit: near the weapon, blends the heading perpendicular', () => {
   const b = new BulletUnit({ velocity: 10, yAngle: 0 });
   b.position = { x: 0, y: 0 };
   b.speed = { x: 1, y: 0 };
-  b._weaponPos = { x: 5, y: 0 };            // distance 5 <= 10 -> near mode
+  b._weaponPos = { x: 5, y: 0 };
   b.doOrbit();
-  // perp of toward(1,0) is (0,1); + heading (1,0) -> normalise (1,1).
   assert.ok(Math.abs(b.speed.x - Math.SQRT1_2) < 1e-9);
   assert.ok(Math.abs(b.speed.y - Math.SQRT1_2) < 1e-9);
 });
@@ -481,7 +459,6 @@ test('doOrbit: with no weapon position, it is a no-op', () => {
 });
 
 test('InitSpeed: an orbit bullet resolves to doNothing — doOrbit is never wired', () => {
-  // Spec Open item 1: base InitSpeed has no orbit branch; 0 bullets carry it.
   const b = new BulletUnit({ velocity: 10, yAngle: 0, acceleration: { orbit: {} } });
   b.InitSpeed();
   assert.equal(b.updateSpeed, b.doNothing);

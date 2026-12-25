@@ -1,35 +1,15 @@
-/**
- * island.script.js
- * Page entry script for the island feature. Wires tab navigation, character search,
- * and initializes island.engine.js on DOMContentLoaded. After core init completes,
- * activates the last-used tab (from localStorage) or the default 'characters' tab.
- */
-
 import { init } from './island.engine.js';
 import { getStorageItem } from '../utils.js';
-
-// ===== Initialization =====
 
 document.addEventListener('DOMContentLoaded', async function () {
     setupTabNavigation();
     setupCharacterSearch();
 
-    // Initialize island engine (loads shared data) before activating any tab.
-    // Activating before init would race with module load and force defensive
-    // re-render hooks in dependent modules — see island.engine.js loadModule.
     await init();
 
-    // activateTab normalizes invalid/missing values, syncs tab DOM/ARIA, and
-    // persists via switchTab — same path manual clicks take.
     window.IslandEngine.activateTab(getStorageItem('island-active-tab', null));
 });
 
-// ===== Tab Navigation =====
-
-/**
- * Attach click handlers to all tab buttons. Saved-tab restoration happens
- * separately, after init() — see DOMContentLoaded above.
- */
 function setupTabNavigation() {
     const tabButtons = document.querySelectorAll('.tab-button');
     const tabContents = document.querySelectorAll('.tab-content');
@@ -63,9 +43,6 @@ function setupTabNavigation() {
     });
 }
 
-// ===== Character Search =====
-
-/** Wire the character search input with debouncing and ESC-to-clear. */
 function setupCharacterSearch() {
     const searchInput = document.getElementById('character-search');
     if (!searchInput) return;
@@ -75,14 +52,12 @@ function setupCharacterSearch() {
     searchInput.addEventListener('input', (e) => {
         const query = e.target.value;
 
-        // Debounce search
         clearTimeout(searchTimeout);
         searchTimeout = setTimeout(() => {
             performSearch(query);
         }, 300);
     });
 
-    // Clear search on ESC
     searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             searchInput.value = '';
@@ -91,7 +66,6 @@ function setupCharacterSearch() {
     });
 }
 
-/** Run a character search and re-render the character list with the results. */
 function performSearch(query) {
     if (!window.IslandEngine) return;
 

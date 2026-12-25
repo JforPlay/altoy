@@ -1,8 +1,3 @@
-/**
- * R8 loading boundary: story indexes and chapter selection must not request
- * painting metadata. The first story (including a deep link) loads it once,
- * and a failed optional load is retried by a later story activation.
- */
 import { existsSync, readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';

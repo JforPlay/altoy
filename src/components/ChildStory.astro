@@ -1,12 +1,9 @@
 ---
 /**
- * The whole page of a child story viewer (TB / 네비 / 로라): the three differ only in these props
- * and in the CHILDREN table of public/js/story-viewer/child-story.js.
- *
- * type      'tb' | 'navi' | 'lora'
- * name      Korean name used in the titles and the 일상 tab
- * extraTab  the tab only this child has: { id, icon, label }, id = its category id in CHILDREN
- * photos    label of the photo tab
+ * The child story viewers (TB / 네비 / 로라) differ only in these props and in the CHILDREN table of
+ * public/js/story-viewer/child-story.js.
+ * type: 'tb' | 'navi' | 'lora'
+ * extraTab: { id, icon, label }, id = its category id in CHILDREN
  */
 import Layout from '../layouts/Layout.astro';
 import StoryPlayer from './StoryPlayer.astro';

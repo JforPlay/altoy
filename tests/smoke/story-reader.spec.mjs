@@ -1,9 +1,3 @@
-// tests/smoke/story-reader.spec.mjs
-/**
- * Story reader rework — behaviour smoke. Fixtures are found in COMMITTED story
- * masters (never data:split chunks). Run after `npm run build`:
- *   SMOKE_PORT=4399 npx playwright test tests/smoke/story-reader.spec.mjs --workers=1
- */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
@@ -46,8 +40,8 @@ function findPortraitLine() {
 }
 const PORTRAIT = findPortraitLine();
 
-// A 1x1 transparent PNG: the portrait assertions must not depend on whether
-// data_for_toy has published the storyicon yet (a live 404 would hide the bust).
+// The portrait assertions must not depend on whether data_for_toy has published the storyicon yet: a live 404
+// would hide the bust.
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
 async function openLine(page, { eventId, memoryId, index }) {
@@ -173,7 +167,6 @@ test('settings change the band and survive a reload', async ({ page }) => {
     await openLine(page, PORTRAIT);
     await page.locator('#settings-btn').click();
     await expect(page.locator('#reader-settings')).toHaveClass(/open/);
-    // One scrolling view: every section is there at once, no tabs.
     await expect(page.locator('#reader-settings .rs-section')).toHaveCount(3);
     await expect(page.locator('#reader-settings [role="tab"]')).toHaveCount(0);
     await page.locator('[data-setting="size"][data-step="1"]').click();
@@ -226,8 +219,6 @@ test('finishing a story marks it read on its memory card; the checkbox toggles i
     const stored = await page.evaluate(() => localStorage.getItem('storyReadLog'));
     expect(JSON.parse(stored).d.event?.[PORTRAIT.eventId] ?? []).not.toContain(PORTRAIT.memoryId);
 });
-
-// ---- Final-review fixes (2026-10-12) ---------------------------------------
 
 /** An inline event memory (not its event's last) whose final line is a plain spoken line. */
 function findEndSayStory() {
@@ -426,8 +417,6 @@ test('hidden UI takes its controls out of the Tab order', async ({ page }) => {
     await expect.poll(() => page.locator('#settings-btn').evaluate((b) => getComputedStyle(b).visibility)).toBe('hidden');
 });
 
-// ---- Toolbar / band / BGM polish (2026-10-12) --------------------------------
-
 test('the toolbar controls are equal squares, the BGM one included, icons centred', async ({ page }) => {
     await openLine(page, PORTRAIT);
     await page.evaluate(() => window.StoryViewer.handleBgm('battle-2'));
@@ -436,7 +425,7 @@ test('the toolbar controls are equal squares, the BGM one included, icons centre
         const r = b.getBoundingClientRect();
         const svg = b.querySelector(':scope > svg');
         const s = svg?.getBoundingClientRect();
-        // A legacy #id rule once overrode the square's grid centring (icon pinned left).
+        // A legacy #id rule can override the square's grid centring (icon pinned left).
         return { size: [r.width, r.height], off: s ? [s.x + s.width / 2 - (r.x + r.width / 2), s.y + s.height / 2 - (r.y + r.height / 2)] : [0, 0] };
     }));
     expect(buttons).toHaveLength(5);
@@ -538,13 +527,11 @@ test('the BGM pop-up opens on click with play/pause inside and shares the volume
     await page.locator('#bgm-volume').fill('40');
     await expect(page.locator('#rs-volume')).toHaveValue('40');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('storyReaderSettings')).d.volume)).toBe(40);
-    // A tap on the art closes it without turning the page …
     const idx = await page.evaluate(() => window.StoryViewer.scriptIndex);
     const box = await page.locator('#viewer-container').boundingBox();
     await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.45);
     await expect(page.locator('#bgm-pop')).toBeHidden();
     expect(await page.evaluate(() => window.StoryViewer.scriptIndex)).toBe(idx);
-    // … and Escape closes it without leaving the story.
     await page.locator('#bgm-btn').click();
     await expect(page.locator('#bgm-pop')).toBeVisible();
     await page.keyboard.press('Escape');

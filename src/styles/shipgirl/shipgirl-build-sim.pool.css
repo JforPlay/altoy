@@ -1,11 +1,3 @@
-/* =============================================================================
-   shipgirl-build-sim.pool.css
-   Part of the shipgirl-build-sim style split (formerly shipgirl-build-sim.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-
-/* ===== Ship Adder / Custom Pool ===== */
-
 .ship-adder {
     background: var(--section-bg);
     padding: 1.5rem;
@@ -157,8 +149,6 @@
     border-color: var(--accent-blue);
 }
 
-/* 추가 = `.btn .btn-primary`, 풀 초기화 = `.btn .btn-danger` (components/button.css);
-   sized a touch taller to line up with the adder inputs. */
 .add-ship-btn,
 .reset-pool-btn {
     --btn-pad-y: 0.75rem;
@@ -229,8 +219,6 @@
     color: var(--rarity-ur);
 }
 
-/* ===== Collapsible Sections ===== */
-
 .section-header {
     display: flex;
     justify-content: space-between;
@@ -269,7 +257,6 @@
     transform: rotate(180deg);
 }
 
-/* Collapsible Content */
 .collapsible-content {
     max-height: 5000px;
     overflow: hidden;
@@ -281,8 +268,6 @@
     max-height: 0;
     opacity: 0;
 }
-
-/* ===== Pool Filters ===== */
 
 .pool-filters {
     display: flex;
@@ -334,8 +319,6 @@
     color: var(--text-primary);
     font-size: 1rem;
 }
-
-/* ===== Ship Grid (Pool Browser) ===== */
 
 .ship-grid {
     --grid-min: 100px;

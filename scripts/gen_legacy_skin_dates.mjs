@@ -1,36 +1,22 @@
 /**
- * gen_legacy_skin_dates.mjs — ONE-TIME / MANUAL RUN ONLY.
- *
- * NOT wired into `npm run build`. Regenerates the static historical backfill
- * `public/data/skin/skin_release_dates_legacy.json` by walking the commit
- * history of two archived, no-longer-updated GitHub repos:
- *   - Binary102/AzurLane_ClientSource   (KR data, 2019-01 → 2019-11)
- *   - Dimbreath/AzurLaneData            (ko-KR data, 2020-02 → 2021-01)
- *
- * Requires the `gh` CLI, authenticated (`gh auth status`).
- * Run:  node scripts/gen_legacy_skin_dates.mjs
- *
- * See dev/archive/skin-release-dates-legacy/2026-05-15-legacy-skin-dates.md for the design rationale.
+ * One-time, manual backfill of public/data/skin/skin_release_dates_legacy.json from the commit history of two
+ * archived repos (Binary102, Dimbreath).
+ * Needs the `gh` CLI, authenticated.
+ * Run: node scripts/gen_legacy_skin_dates.mjs
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // Commit-history bounds of each source (actual first/last commit dates).
-const BIN_FIRST_DATE = '2019-01-30';   // Binary102's first KR commit
-const BIN_LAST_DATE  = '2019-11-01';   // Binary102's last KR commit
-const DIM_FIRST_DATE = '2020-02-10';   // Dimbreath's first ko-KR commit
-
-// ===== Pure helpers (exported for tests) =====
+const BIN_FIRST_DATE = '2019-01-30';
+const BIN_LAST_DATE  = '2019-11-01';
+const DIM_FIRST_DATE = '2020-02-10';
 
 /**
- * Extract the set of 5+-digit table-key IDs from a ship_skin_template.lua dump.
- * Matches both the clean `[100000] = {` literal and Dimbreath's decompiled
- * `slot1[100000] = {` assignment form. Short nested indices ([1], [2]) are
- * excluded by the 5-digit minimum; non-skin IDs are filtered later by
- * intersecting against the known skin-ID universe.
- * @param {string} content - raw lua file text
- * @returns {Set<string>} skin-ID strings present in the file
+ * Matches both the clean `[100000] = {` literal and Dimbreath's decompiled `slot1[100000] = {` form. The
+ * 5-digit minimum excludes nested indices ([1], [2]); non-skin IDs are filtered later against the known
+ * skin-ID universe.
  */
 export function extractSkinIds(content) {
     const ids = new Set();
@@ -39,31 +25,21 @@ export function extractSkinIds(content) {
 }
 
 /**
- * Convert a commit timestamp to a KST YYYY-MM-DD, conditionally snapped to the
- * Thursday maintenance day: Thursday kept, Fri/Sat/Sun snapped back to that
- * week's Thursday, Mon/Tue/Wed kept raw (likely a genuine off-schedule update).
- * @param {Date} date - commit timestamp (UTC)
- * @returns {string} YYYY-MM-DD in KST
+ * KST date snapped to the Thursday maintenance day: Fri/Sat/Sun go back to that week's Thursday, Mon/Tue/Wed
+ * stay raw (likely a genuine off-schedule update).
  */
 export function snapToThursday(date) {
     const kst = new Date(date.getTime() + 9 * 3600 * 1000);
-    const dow = kst.getUTCDay();                 // 0=Sun .. 6=Sat, Thu=4
+    const dow = kst.getUTCDay();
     let out = kst;
-    if (dow === 5 || dow === 6 || dow === 0) {   // Fri/Sat/Sun → back to Thursday
+    if (dow === 5 || dow === 6 || dow === 0) {
         const back = dow === 0 ? 3 : dow - 4;
         out = new Date(kst.getTime() - back * 86400000);
     }
     return out.toISOString().slice(0, 10);
 }
 
-/**
- * Classify a skin into its encoded legacy value from its first-appearance in
- * each source. Binary102 entirely predates Dimbreath, so it always wins when
- * the skin appears in it.
- * @param {{ymd:string,isFirstCommit:boolean}|null} binFirst
- * @param {{ymd:string,isFirstCommit:boolean}|null} dimFirst
- * @returns {string|null} encoded value, or null if neither source has the skin
- */
+/** Binary102 entirely predates Dimbreath, so it always wins when the skin appears in it. */
 export function classify(binFirst, dimFirst) {
     if (binFirst) {
         return binFirst.isFirstCommit ? `<${BIN_FIRST_DATE}` : binFirst.ymd;
@@ -74,17 +50,10 @@ export function classify(binFirst, dimFirst) {
     return null;
 }
 
-// ===== GitHub access =====
-
-/** Run a `gh` subcommand, return stdout. */
 function gh(args) {
     return execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
-/**
- * List every commit touching `folderPath`, oldest first.
- * @returns {{sha:string,date:string}[]}
- */
 function listCommits(repo, folderPath) {
     const arr = JSON.parse(gh(['api', `repos/${repo}/commits?path=${folderPath}&per_page=100`]));
     if (arr.length === 100) {
@@ -92,16 +61,15 @@ function listCommits(repo, folderPath) {
     }
     return arr
         .map(c => ({ sha: c.sha, date: c.commit.committer.date }))
-        .reverse();   // oldest first
+        .reverse();
 }
 
-/** Fetch a file's raw content at a commit, or null if it does not exist there. */
 function fetchFile(repo, filePath, sha) {
     try {
         return gh(['api', `repos/${repo}/contents/${filePath}?ref=${sha}`,
             '-H', 'Accept: application/vnd.github.raw']);
     } catch (e) {
-        // 404 = file absent at this sha (expected). Other errors are unusual.
+        // 404 = file absent at this sha (expected).
         const msg = e?.message ?? '';
         if (!msg.includes('404')) {
             process.stderr.write(`[warn] fetchFile ${filePath}@${sha}: ${msg.slice(0, 120)}\n`);
@@ -110,12 +78,7 @@ function fetchFile(repo, filePath, sha) {
     }
 }
 
-/**
- * Walk one source repo oldest→newest, recording each known skin's first
- * appearance. `isFirstCommit` marks skins already present in the source's
- * earliest snapshot.
- * @returns {Map<string,{ymd:string,isFirstCommit:boolean}>}
- */
+/** `isFirstCommit` marks skins already present in the source's earliest snapshot. */
 function walkSource(repo, commits, candidatePaths, knownIds) {
     const firstSeen = new Map();
     let snapshotIndex = 0;
@@ -138,8 +101,6 @@ function walkSource(repo, commits, candidatePaths, knownIds) {
     }
     return firstSeen;
 }
-
-// ===== Main =====
 
 function main() {
     const knownPath = new URL('../public/data/skin/skin_release_dates.json', import.meta.url);
@@ -182,5 +143,4 @@ function main() {
     console.log('Wrote skin_release_dates_legacy.json:', counts);
 }
 
-// Only run the network walk when executed directly, never when imported by tests.
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();

@@ -1,21 +1,8 @@
-/* ==========================================================================
-   ISLAND RESOURCE — 전체 레시피 트리 (forest modal)
-
-   Category identity is carried by the section label it already has, not by a
-   per-category colour: the old `[data-category="N"]` blocks painted six
-   different gradients and border hues onto structure the header already names,
-   which is what made the tab read as decorated rather than organised.
-   ========================================================================== */
-
 .forest-container {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
 }
-
-/* ==========================================================================
-   1. CATEGORY
-   ========================================================================== */
 
 .forest-category {
     border-top: 1px solid var(--island-hair);
@@ -65,10 +52,6 @@
     flex-direction: column;
     padding-top: 0.75rem;
 }
-
-/* ==========================================================================
-   2. ONE TREE
-   ========================================================================== */
 
 .forest-tree-wrapper {
     border-top: 1px solid var(--island-hair-2);
@@ -124,11 +107,6 @@
 .forest-tree-body {
     padding: 0 0 0.5rem 0.75rem;
 }
-
-/* ==========================================================================
-   3. NODES
-   A single hairline guide per level; no per-category tint, no connector art.
-   ========================================================================== */
 
 .forest-tree__group {
     position: relative;

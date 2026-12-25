@@ -1,9 +1,3 @@
-/**
- * R11 loading boundary: the default ship catalog must not request or retain the
- * full ship/skill datasets. Each first-use consumer loads only its dependency
- * group, successful loads are reused, and failed full-data loads remain
- * retryable.
- */
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
@@ -82,8 +76,8 @@ test('R11: default catalog excludes optional data and exposes one page entry', a
 
     await page.goto(SHIPGIRL_INFO_PATH, { waitUntil: 'domcontentloaded' });
     await waitForCatalog(page);
-    // The removed idle warmup had a 3-second timeout. Waiting beyond it proves
-    // the boundary is first-use, not a timer moved past semantic readiness.
+    // Longer than a 3-second idle timeout: proves the load is first-use, not a timer moved past semantic
+    // readiness.
     await page.waitForTimeout(3_500);
 
     expect(
@@ -220,9 +214,6 @@ test('개조 switch adds and removes the retrofit stats in the calculator', asyn
     await expect(page.locator('#retrofitNote')).toContainText(/개조 노드 [1-9]\d*\/\d+ 적용/);
 });
 
-// R11 moved a 5.5 MB download onto the first detail click, so the spinner is the
-// only feedback there. It has to survive `.hidden { display: none !important }`,
-// which an inline style.display cannot override once init() hides the element.
 test('R11: the first-use detail load actually renders the loading spinner', async ({ page }) => {
     let release;
     const held = new Promise((resolve) => { release = resolve; });
@@ -304,12 +295,11 @@ test('flag toggles filter from lite data without optional downloads', async ({ p
     // The hidden counter copy (phone header on desktop) must carry the same numbers.
     await expect(page.locator('[data-stat="filtered"]')).toHaveText([String(sp), String(sp)]);
     await page.locator('#exVoiceFilter').click();
-    await expect(shown).toHaveText(String(both)); // AND, not OR
+    await expect(shown).toHaveText(String(both));
     await page.locator('#spWeaponFilter').click();
     await expect(shown).toHaveText(String(ex));
     expect(requested, 'flag toggles must not fetch optional data').toEqual([]);
 
-    // The existing retrofit toggle still composes with the new ones (AND).
     const retrofitGids = new Set(JSON.parse(readFileSync(
         new URL('../../public/data/ship_info_data.json', import.meta.url),
         'utf8'

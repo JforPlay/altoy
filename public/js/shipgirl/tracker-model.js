@@ -1,21 +1,8 @@
-/**
- * tracker-model.js
- * Pure logic of the 함순이 육성트래커: the roster view model, filter facets with live
- * counts, name search, named lists + saved filters, tech scores and the 요약 ladders.
- * No DOM, no storage — node-tested (tests/shipgirl/tracker-model.test.mjs).
- *
- * A ship's own state is always passed as `stateOf(gid) -> { mask, rec }`:
- * mask = the 3-bit progress mask (get 1, level 2, upgrade 4), rec = investment record.
- */
 import { normalizeRomanNumerals, RARITY_TIERS_DESC } from '../utils.js';
 import { AFF_LABELS, SKL_LABELS, RUNG_LABELS, progressRung } from './tracker-investment.js';
 
-// ===== Roster =====
-
-/** Comparison key for names: roman numerals unified, case and spaces ignored. */
 export const nameKey = (name) => normalizeRomanNumerals(String(name || '').toUpperCase()).replace(/\s+/g, '');
 
-/** Flatten ship_group_data + mappings into the rows every other function reads. */
 export function createRoster(ships, { nations, types, attrs }) {
     const bonus = (attr, hulls, value) => (attr
         ? { attr, attrName: attrs[attr]?.condition || '', hulls: hulls || [], value: Number(value) || 0 }
@@ -48,14 +35,11 @@ export function createRoster(ships, { nations, types, attrs }) {
 export const maxPt = (s) => s.pt.get + s.pt.upgrade + s.pt.level;
 export const earnedPt = (s, mask) => (mask & 1 ? s.pt.get : 0) + (mask & 2 ? s.pt.level : 0) + (mask & 4 ? s.pt.upgrade : 0);
 
-// ===== Facets =====
-
 const labels = (list) => list.map((label, i) => ({ value: String(i), label }));
 
 /**
- * Filter groups. Values inside one facet are OR-ed, facets are AND-ed. Keys and
- * values match the older `shipgirlTrackerFilters` saves wherever one existed.
- * Facets with the same `title` share one block in the sidebar.
+ * Keys and values match the older `shipgirlTrackerFilters` saves wherever one existed. Facets with the same
+ * `title` share one block in the sidebar.
  */
 export function createFacets(roster, { nations, types, attrs }) {
     const used = (field) => new Set(roster.map((s) => s[field]));
@@ -101,9 +85,8 @@ export function createFacets(roster, { nations, types, attrs }) {
 }
 
 /**
- * Untrusted filter object -> `{ facetKey: string[] }` holding only known values.
- * Also reads the pre-rework shape: single strings with 'all' = off, every rarity
- * selected = off, and 개장/전장 '미완' (now part of 남은 육성).
+ * Also reads the older save shape: single strings with 'all' = off, every rarity selected = off, and 개장/전장
+ * '미완' (now part of 남은 육성).
  */
 export function normalizeFilter(raw, facets) {
     const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
@@ -120,15 +103,12 @@ export function normalizeFilter(raw, facets) {
     return out;
 }
 
-/** Two normalized filters select the same thing (normalizing fixes the order). */
 export const sameFilter = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const filterSize = (f) => Object.values(f).reduce((n, v) => n + v.length, 0);
 
-// ===== Name search =====
-
 /**
- * One search chip. A full name pins exactly that 함순이 (`gid`), because 133 names sit
- * inside another one (라피 / 라피Ⅱ); anything else matches every name containing it.
+ * A full name pins that one 함순이 (`gid`): 133 names sit inside another one (라피 / 라피Ⅱ). Anything else matches
+ * every name containing it.
  */
 export function parseTerm(text, roster) {
     const label = text.trim();
@@ -141,15 +121,9 @@ export const NAME_SEPARATOR = /[,，、\n\r\t]+/;
 export const parseTerms = (text, roster) => text.split(NAME_SEPARATOR).map((t) => parseTerm(t, roster)).filter(Boolean);
 export const termHits = (t, s) => (t.gid ? t.gid === s.gid : s.key.includes(t.key));
 
-// ===== Filtering =====
-
 /**
- * @param {object} q
- * @param {object} q.filter - normalized filter
- * @param {Set<string>|null} q.ids - list scope, null = whole roster
- * @param {object[]} q.terms - search chips, OR-ed
- * @returns {{ results: object[], counts: Object<string, Map<string, number>> }}
- *   counts[facet] = how many 함순이 each value would give with every OTHER facet applied
+ * counts[facet] = how many 함순이 each value would give with every OTHER facet applied. `ids` null = whole
+ * roster; `terms` are OR-ed.
  */
 export function filterAndCount(roster, facets, { filter, ids = null, terms = [] }, stateOf) {
     const results = [];
@@ -170,12 +144,9 @@ export function filterAndCount(roster, facets, { filter, ids = null, terms = [] 
     return { results, counts };
 }
 
-// ===== Named lists + saved filters =====
-
 export const NAME_MAX = 24;
 const cleanName = (v) => (typeof v === 'string' ? v.trim().slice(0, NAME_MAX) : '');
 
-/** Validate the `shipgirlTrackerLists` payload. Never throws; drops malformed entries. */
 export function parseLists(value) {
     const rows = (v) => (Array.isArray(v) ? v : []).filter((x) => x && typeof x === 'object' && cleanName(x.name));
     const ids = new Set();
@@ -197,7 +168,6 @@ export function parseLists(value) {
     };
 }
 
-/** Add all gids to the list, or take them out when every one is already in it. */
 export function toggleInList(list, gids) {
     const has = new Set(list.gids);
     list.gids = gids.every((g) => has.has(g))
@@ -205,26 +175,16 @@ export function toggleInList(list, gids) {
         : [...new Set([...list.gids, ...gids])];
 }
 
-// ===== 요약 ladders =====
-
-/** `max` is the top step, so one bar draws value/max for all three. */
 export const WALL_METRICS = {
     lv: { name: '육성 레벨', labels: RUNG_LABELS, max: RUNG_LABELS.length - 1, read: (mask, rec) => progressRung(mask, rec.cap) },
     skl: { name: '스작', labels: SKL_LABELS, max: SKL_LABELS.length - 1, read: (mask, rec) => rec.skl || 0 },
     aff: { name: '호감작', labels: AFF_LABELS, max: AFF_LABELS.length - 1, read: (mask, rec) => rec.aff || 0 },
 };
 
-/**
- * 요약 sort key, low first: highest step first, and 미획득 after owned at the same step
- * (without that term 스작/호감작 mix unrecorded and unowned ships, both read 0).
- */
 export function wallRank(metric, mask, rec) {
     return (metric.max - metric.read(mask, rec)) * 2 + (mask & 1 ? 0 : 1);
 }
 
-// ===== Scores =====
-
-/** Tech points and stat bonuses for the summary, 점수판 and 연구 목표. */
 export function computeScores(roster, progress) {
     const out = { total: 0, max: 0, owned: 0, byNation: {}, byName: {}, positions: {}, stats: {} };
     const addStat = (b, field) => b?.hulls.forEach((hull) => {

@@ -1,10 +1,6 @@
-// tests/simulators/fleet-sim-air-pierce.test.mjs
-//
-// 항공 저항 관통 is keyed on the HULL, never on the weapon attribute. The Lua gates it on
-// `airResistPierceActive`, which only Cloak() raises (battleattr.lua:166), and the cloak
-// component is attached to ShipType.CloakShipTypeList alone (battlefleetvo.lua:685). An
-// 항공전함 carries aircraft and is NOT on that list, so an attribute-keyed rule would
-// silently over-report every one of them — which is exactly what this pins.
+// 항공 저항 관통 is keyed on the HULL, never on the weapon attribute: the Lua gates it on `airResistPierceActive`,
+// which only Cloak() raises (battleattr.lua:166), and the cloak component goes to ShipType.CloakShipTypeList
+// alone (battlefleetvo.lua:685). An 항공전함 carries aircraft and is NOT on that list.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,7 +25,7 @@ test('the gate separates carriers from 항공전함, and is not vacuous', () => 
 });
 
 test('both carriers in the reference fleet are cloak hulls', () => {
-    // 아드미랄 나히모프 / 프리츠 루메이 — the 소류·META run this lane was measured against.
+    // 아드미랄 나히모프 / 프리츠 루메이
     for (const gid of [79902, 40704]) {
         const s = ships.find((x) => x.gid === gid);
         assert.ok(s, `gid ${gid} in roster`);
@@ -37,9 +33,8 @@ test('both carriers in the reference fleet are cloak hulls', () => {
     }
 });
 
-// Type 21 ships a ZERO roster count on purpose: the 미구-후열 form is not reachable from a
-// ship record (statTableKey always resolves 전열), so the entry mirrors the Lua list and is
-// inert today. Asserted so a future pipeline that starts emitting it is a visible change.
+// ZERO on purpose: statTableKey always resolves 전열, so the 미구-후열 form is not reachable from a ship record;
+// the entry only mirrors the Lua list.
 test('미구-후열 is carried but unreachable from the roster today', () => {
     assert.equal(typesOf(21).length, 0);
 });

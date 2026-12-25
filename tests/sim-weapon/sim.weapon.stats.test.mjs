@@ -10,10 +10,7 @@ import {
 import { WeaponSimData } from '../../public/js/simulators/sim.weapon.data.js';
 import { BulletEngine } from '../../public/js/simulators/sim.engine.bullet.js';
 
-// ===== weaponCooldownSeconds =====
-
 test('weaponCooldownSeconds matches the game formula at default load speed', () => {
-    // reload_max 240 @ loadSpeed 100 → 240/6/sqrt(200*3.14) ≈ 1.596s
     const cd = weaponCooldownSeconds(240);
     assert.ok(Math.abs(cd - 1.596) < 0.01, `expected ~1.60, got ${cd}`);
 });
@@ -27,8 +24,6 @@ test('weaponCooldownSeconds returns null for missing reload', () => {
     assert.equal(weaponCooldownSeconds(undefined), null);
 });
 
-// ===== computeBarrageStats =====
-
 const stores = (barrages) => ({ barrageData: barrages, bulletData: {} });
 
 test('single barrage: total = (senior+1) * (primal+1)', () => {
@@ -38,7 +33,7 @@ test('single barrage: total = (senior+1) * (primal+1)', () => {
     assert.equal(s.waves, 3);
     assert.equal(s.bulletsPerWave, 5);
     assert.equal(s.totalBullets, 15);
-    assert.equal(s.scatterAngle, 12);   // |3| * 4
+    assert.equal(s.scatterAngle, 12);
     assert.equal(s.patternCount, 1);
     assert.equal(s.uniform, true);
 });
@@ -61,7 +56,7 @@ test('multi-pattern non-uniform flags uniform=false', () => {
     const weapon = { barrage_ID: [1, 2], bullet_ID: [1, 2] };
     const barrages = { 1: { primal_repeat: 1 }, 2: { primal_repeat: 3 } };
     const s = computeBarrageStats(weapon, stores(barrages));
-    assert.equal(s.totalBullets, 6);    // (1*2) + (1*4)
+    assert.equal(s.totalBullets, 6);
     assert.equal(s.uniform, false);
 });
 
@@ -75,8 +70,6 @@ test('random_angle uses angle as scatter', () => {
 test('no valid barrage returns null', () => {
     assert.equal(computeBarrageStats({ barrage_ID: [99] }, stores({})), null);
 });
-
-// ===== formatSkillDesc =====
 
 test('substitutes $n with min~max range', () => {
     const out = formatSkillDesc('$1 확률로 $2 상승', { descGetAdd: [['7.0%', '20.0%'], ['17.0%', '40.0%']] });
@@ -104,10 +97,6 @@ test('falls back to raw desc when no data', () => {
 test('empty desc → 설명 없음', () => {
     assert.equal(formatSkillDesc('', {}), '설명 없음');
 });
-
-// ===== targetChoiceAimsAtEnemy =====
-// Skill weapons fire via SingleFire, which aims iff the skill resolved an enemy
-// target — NOT by weapon.aim_type. "Harm" target choices select enemies.
 
 test('TargetNil / TargetNull / null / undefined → forward (no aim)', () => {
     assert.equal(targetChoiceAimsAtEnemy('TargetNil'), false);
@@ -137,14 +126,8 @@ test('self / ally / bare same-IFF tag → forward', () => {
 });
 
 test('Amagi 봉황의 연으로 부익하리 (skill 150480, TargetNil) fires forward', () => {
-    // The bug report: aim_type=1 weapon, but the skill resolves no target → forward.
     assert.equal(targetChoiceAimsAtEnemy('TargetNil'), false);
 });
-
-// ===== airdropExplodeBase =====
-// A skill-fired bomb lands on the resolved target, else forward-from-host
-// (battlebulletdatafunction.lua _createBombBullet EqualZero() fallback) — the
-// same target_choise resolution as the launch aim, NOT weapon.aim_type.
 
 const HOST = { x: -105, y: 58 };   // mainfleet (backline) game pos; sim y = game depth
 const ENEMY = { x: 15, y: 72 };
@@ -163,7 +146,7 @@ test('no target (forward) → host + range·direction, host depth', () => {
 test('forward is a FIXED distance, independent of the enemy position', () => {
     const near = airdropExplodeBase({ aimAtEnemy: false, host: HOST, enemy: { x: 5, y: 60 }, range: 90 });
     const far = airdropExplodeBase({ aimAtEnemy: false, host: HOST, enemy: { x: 80, y: 40 }, range: 90 });
-    assert.deepEqual(near, far);                 // enemy moved, drop point did not
+    assert.deepEqual(near, far);
     assert.deepEqual(near, { x: -15, y: 58 });
 });
 
@@ -193,8 +176,6 @@ test('missing range defaults to 0 → drop at host', () => {
     const p = airdropExplodeBase({ aimAtEnemy: false, host: HOST, enemy: ENEMY });
     assert.deepEqual(p, { x: -105, y: 58 });
 });
-
-// ===== firing list and drawing =====
 
 test('getWeaponIdsFromSkill keeps a weapon fired again after a delay', () => {
     const data = new WeaponSimData({});

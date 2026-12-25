@@ -1,15 +1,4 @@
-/* ==========================================================================
-   ISLAND PAGE STYLES - GLOBAL/SHARED
-   Modern, clean UI/UX design for island management interface
-   ========================================================================== */
-
-/* ==========================================================================
-   1. THEME VARIABLES
-   ========================================================================== */
-
-/* Light mode defaults + mode-independent constants */
 :root {
-    /* Light Mode Colors */
     --island-bg: #f5f7fa;
     --island-surface: #ffffff;
     --island-surface-hover: #f8f9fa;
@@ -28,12 +17,11 @@
     --island-hair: rgba(0, 0, 0, 0.075);
     --island-hair-2: rgba(0, 0, 0, 0.045);
 
-    /* `--island-success` is a FILL (~3.0:1 as text on a white card). Colored text
-       takes the paired `-text` variant that inverts per theme, like rarity.css. */
+    /* `--island-success` is a fill (~3.0:1 as text on a white card). Colored text takes the paired `-text`
+       variant. */
     --island-success-text: #15803d;
     --island-success-soft: rgba(21, 128, 61, 0.12);
 
-    /* Status Colors (mode-independent) */
     --island-danger: #e74c3c;
     --island-danger-hover: #c0392b;
     --island-success: #27ae60;
@@ -45,45 +33,38 @@
 
     --island-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
-    /* Spacing System (mode-independent) */
-    --island-spacing-xs: 0.5rem;    /* 8px */
-    --island-spacing-sm: 0.75rem;   /* 12px */
-    --island-spacing-md: 1rem;      /* 16px */
-    --island-spacing-lg: 1.5rem;    /* 24px */
-    --island-spacing-xl: 2rem;      /* 32px */     /* 48px */
+    --island-spacing-xs: 0.5rem;
+    --island-spacing-sm: 0.75rem;
+    --island-spacing-md: 1rem;
+    --island-spacing-lg: 1.5rem;
+    --island-spacing-xl: 2rem;
 
-    /* Gap Sizes (mode-independent) */
-    --island-gap-xs: 0.375rem;      /* 6px */
-    --island-gap-sm: 0.5rem;        /* 8px */
-    --island-gap-md: 0.75rem;       /* 12px */
-    --island-gap-lg: 1rem;          /* 16px */        /* 24px */
+    --island-gap-xs: 0.375rem;
+    --island-gap-sm: 0.5rem;
+    --island-gap-md: 0.75rem;
+    --island-gap-lg: 1rem;
 
-    /* Border Radius (mode-independent) */
     --island-radius-sm: 6px;
     --island-radius-md: 8px;
     --island-radius-lg: 10px;
     --island-radius-xl: 12px;
     --island-radius-round: 50%;
 
-    /* Font Sizes (mode-independent) */
-    --island-text-xs: 0.75rem;      /* 12px */
-    --island-text-sm: 0.8125rem;    /* 13px */
-    --island-text-base: 0.875rem;   /* 14px */
-    --island-text-md: 0.9375rem;    /* 15px */
-    --island-text-lg: 1rem;         /* 16px */
-    --island-text-xl: 1.125rem;     /* 18px */     /* 20px */      /* 24px */        /* 32px */
+    --island-text-xs: 0.75rem;
+    --island-text-sm: 0.8125rem;
+    --island-text-base: 0.875rem;
+    --island-text-md: 0.9375rem;
+    --island-text-lg: 1rem;
+    --island-text-xl: 1.125rem;
 
-    /* Icon Sizes (mode-independent) */
-    --island-icon-xs: 1rem;         /* 16px */
-    --island-icon-sm: 1.125rem;     /* 18px */
-    --island-icon-md: 1.25rem;      /* 20px */       /* 24px */
-    --island-icon-xl: 2rem;         /* 32px */      /* 40px */
+    --island-icon-xs: 1rem;
+    --island-icon-sm: 1.125rem;
+    --island-icon-md: 1.25rem;
+    --island-icon-xl: 2rem;
 
-    /* Z-Index Scale (mode-independent) */
     --island-z-modal: var(--z-modal);
 }
 
-/* Dark Mode Override */
 body.dark-mode {
     --island-bg: #1e222a;
     --island-surface: #282c34;
@@ -109,10 +90,6 @@ body.dark-mode {
     --island-shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
-/* ==========================================================================
-   2. CONTAINER & LAYOUT
-   ========================================================================== */
-
 .island-container {
     max-width: 1400px;
     margin: 0 auto;
@@ -121,14 +98,9 @@ body.dark-mode {
     background: var(--island-bg);
 }
 
-/* Apply background to body for full coverage */
 body {
     background: var(--island-bg);
 }
-
-/* ==========================================================================
-   3. HEADER
-   ========================================================================== */
 
 .island-header {
     text-align: center;
@@ -159,10 +131,6 @@ body {
     margin: 0;
     font-weight: 400;
 }
-
-/* ==========================================================================
-   4. TAB NAVIGATION
-   ========================================================================== */
 
 .tab-navigation {
     display: flex;
@@ -224,10 +192,6 @@ body {
     box-shadow: var(--island-shadow-sm);
 }
 
-/* ==========================================================================
-   5. TAB CONTENT
-   ========================================================================== */
-
 .tab-content-wrapper {
     position: relative;
 }
@@ -252,10 +216,6 @@ body {
     }
 }
 
-/* ==========================================================================
-   6. SEARCH SECTION
-   ========================================================================== */
-
 .search-section {
     margin-bottom: 2rem;
 }
@@ -265,23 +225,12 @@ body {
     margin: 0 auto;
 }
 
-/* ==========================================================================
-   7. CONTENT LAYOUT (Master-Detail)
-   ========================================================================== */
-
 .content-layout {
     display: grid;
     grid-template-columns: 380px 1fr;
     gap: 2rem;
     align-items: start;
 }
-
-/* Loading / empty / error states use the global `.page-status` component
-   (src/styles/components/status.css) — no island-specific status CSS here. */
-
-/* ==========================================================================
-   9. DETAIL SECTIONS (Shared Structure)
-   ========================================================================== */
 
 .detail-section {
     margin-bottom: 2rem;
@@ -308,7 +257,6 @@ body {
     gap: 0.5rem;
 }
 
-/* Help Icon & Tooltip */
 .help-icon {
     cursor: pointer;
     opacity: 0.6;
@@ -362,13 +310,6 @@ body {
 .help-tooltip strong {
     color: var(--island-accent);
 }
-
-/* Section 12 (.island-btn unified button system) removed — migrated to the
-   canonical .btn component (src/styles/components/button.css). */
-
-/* ==========================================================================
-   15. RESPONSIVE DESIGN (Global)
-   ========================================================================== */
 
 @media (max-width: 1024px) {
     .content-layout {
@@ -429,10 +370,6 @@ body {
     }
 }
 
-/* ==========================================================================
-   18. ANIMATIONS (Shared)
-   ========================================================================== */
-
 @keyframes flash {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.5; transform: scale(1.1); }
@@ -450,10 +387,6 @@ body {
     75% { transform: translateY(-3px); }
 }
 
-/* ===== Season Badge (island.season-map.js) =====
-   Shape + fill/text from the shared `.badge` component
-   (`.badge.badge--success` current, `.badge.badge--neutral` past).
-   Only the leading status dot is season-specific. */
 .season-badge__dot {
     width: 6px;
     height: 6px;

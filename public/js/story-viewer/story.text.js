@@ -1,12 +1,5 @@
 /**
- * story.text.js
- * Text-fidelity helpers for the story viewer, mirroring the KR client's
- * dialogue text handling. Pure data-in/data-out — node-importable for tests.
- */
-
-/**
- * KR client nameColor correction map (dialoguestep.lua:14-32). The raw story
- * configs carry CN-era colors; the KR build remaps them for readability on
+ * dialoguestep.lua:14-32: the raw configs carry CN-era colors, which the KR build remaps for readability on
  * its dialogue panel. Keys are lowercase 6-digit hex.
  */
 export const KR_NAME_COLOR_MAP = {
@@ -19,11 +12,7 @@ export const KR_NAME_COLOR_MAP = {
     '#ffffff': '#FFFFFF',
 };
 
-/**
- * Apply the KR client's nameColor correction. Case-insensitive; tolerates
- * 8-digit hex with a trailing alpha pair (the Lua does the same). Unknown
- * colors pass through unchanged.
- */
+/** Tolerates 8-digit hex with a trailing alpha pair, as the Lua does. */
 export function correctKrNameColor(color) {
     if (typeof color !== 'string') return color;
     let key = color.trim().toLowerCase();

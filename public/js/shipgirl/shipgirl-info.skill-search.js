@@ -1,9 +1,3 @@
-/**
- * shipgirl-info.skill-search.js
- * Skill search modal: find ships by skill name, rendered description, or derived keyword tags.
- * Part of the shipgirl-info module group. State is shared via a ref passed to setup().
- */
-
 import {
     processSkillDescription,
     getSkillIconUrl,
@@ -16,14 +10,8 @@ import { openModal, closeModal, createSearchIndex, ensureFuse, debounce, escapeH
 
 'use strict';
 
-// ============================================
-// TAG KEYWORD MAP
-// ============================================
-// Each tag name is the chip label shown in the UI.
-// Each value is a list of regex alternates tested against the rendered description.
-// These are intentionally coarse — see dev/design/2026-04-23-shipgirl-skill-search-design.md
-// for the documented edge cases (e.g. `기함` over-matches, `대미지 감소` doesn't
-// distinguish defensive vs debuff).
+// Chip label → regex alternates tested against the rendered description. Coarse on purpose: `기함`
+// over-matches, and `대미지 감소` doesn't distinguish defensive vs debuff.
 const TAG_MAP = {
     stat: {
         '화력':     [/화력/],
@@ -58,7 +46,6 @@ const TAG_MAP = {
     },
 };
 
-/** Return { stat:[], weapon:[], effect:[], trigger:[] } for a rendered skill description. */
 function classifySkill(desc) {
     const tags = { stat: [], weapon: [], effect: [], trigger: [] };
     for (const group of Object.keys(TAG_MAP)) {
@@ -71,24 +58,21 @@ function classifySkill(desc) {
     return tags;
 }
 
-// ============================================
-// STATE
-// ============================================
-let state;                 // shared state ref from shipgirl-info.js
-let skillCorpus = null;    // built once on first open; array of per-skill records
-let shipIndex = null;      // Map<number, {id, gid, name, shipyard, rarity}> for fast ship lookup
-const BATCH_SIZE = 50;     // cards rendered per batch when result set is large
-let batchObserver = null;  // IntersectionObserver driving incremental render
-let fuseIndex = null;      // built once after corpus
+let state;
+let skillCorpus = null;
+let shipIndex = null;
+const BATCH_SIZE = 50;
+let batchObserver = null;
+let fuseIndex = null;
 const filters = {
     query: '',
     stat: new Set(),
     weapon: new Set(),
     effect: new Set(),
     trigger: new Set(),
-    rarity: new Set(['all']),  // 'all' OR any of: 'UR','SSR','SR','R','N'
-    shipType: 'all',           // 'all' OR stringified type number
-    view: 'skill'              // 'skill' | 'ship'
+    rarity: new Set(['all']),
+    shipType: 'all',
+    view: 'skill'
 };
 
 export function setup(stateRef) {
@@ -100,19 +84,9 @@ export function setup(stateRef) {
     }
 }
 
-// ============================================
-// CORPUS BUILD (lazy, first open only)
-// ============================================
-
-/**
- * Build the skill corpus on first open. Independent data and Fuse requests run
- * together, and loadFullData() shares concurrent work with other consumers.
- */
 async function buildCorpus() {
     if (skillCorpus) return skillCorpus;
 
-    // Kick off the lazy Fuse load alongside the ship/skill data fetches;
-    // getFilteredSkills can stay synchronous because Fuse is ready first.
     await Promise.all([
         loadFullData(),
         loadSkillIconData(),
@@ -125,7 +99,6 @@ async function buildCorpus() {
         throw new Error('데이터 로딩이 완료되지 않았습니다');
     }
 
-    // Step 1: build ship lookup index (id → lite-ish record for cards/avatars).
     shipIndex = new Map();
     for (const ship of state.shipgirlData) {
         shipIndex.set(ship.id, {
@@ -138,7 +111,6 @@ async function buildCorpus() {
         });
     }
 
-    // Step 2: collect skill ID → [shipId,...] reverse index.
     const skillToShips = new Map();
     for (const ship of Object.values(state.fullShipData)) {
         const ids = new Set();
@@ -156,7 +128,6 @@ async function buildCorpus() {
         }
     }
 
-    // Step 3: resolve each skill ID through skill_data_template, drop empty descriptions.
     skillCorpus = [];
     for (const [skillId, shipIds] of skillToShips) {
         const raw = state.skillDataTemplate[String(skillId)];
@@ -177,10 +148,6 @@ async function buildCorpus() {
     return skillCorpus;
 }
 
-// ============================================
-// OPEN / RENDER
-// ============================================
-
 async function handleOpen() {
     openModal('skillSearchModal');
 
@@ -200,8 +167,6 @@ async function handleOpen() {
         }
     }
 
-    // Only render the shell + wire controls once. On reopen, the DOM persists
-    // (still inside the hidden modal), so filter/chip/input state stays in sync.
     if (!document.getElementById('skillSearchResults')) {
         body.innerHTML = renderShell();
         wireControls();
@@ -221,8 +186,6 @@ function renderShell() {
         </div>`;
     }).join('');
 
-    // Rarity chips: [전체] [UR] [SSR] [SR] [R] [N].
-    // Has an extra 'all' filter entry; not utils.RARITY_TIERS_DESC.
     const rarityOptions = ['all', 'UR', 'SSR', 'SR', 'R', 'N'];
     const rarityChips = rarityOptions.map(r => {
         const label = r === 'all' ? '전체' : r;
@@ -231,7 +194,6 @@ function renderShell() {
         return `<button type="button" class="skill-chip skill-rarity-chip${rarityClass}${activeClass}" data-rarity="${r}">${label}</button>`;
     }).join('');
 
-    // Ship type dropdown options (distinct types, sorted, with Korean names from shipTypeData).
     const presentTypes = [...new Set(state.shipgirlData.map(s => s.type))]
         .sort((a, b) => a - b);
     const shipTypeOptions = ['<option value="all">모든 함종</option>']
@@ -267,10 +229,6 @@ function renderShell() {
         <div id="skillSearchResults" class="skill-search-results"></div>
     `;
 }
-
-// ============================================
-// CONTROLS WIRING & FILTERING
-// ============================================
 
 function wireControls() {
     const input = document.getElementById('skillSearchInput');
@@ -334,12 +292,11 @@ function wireControls() {
         });
     }
 
-    // Rarity chip handling with "전체" (all) vs specific-mode semantics.
     document.querySelectorAll('.skill-rarity-chip').forEach(btn => {
         btn.addEventListener('click', () => {
             const rarity = btn.dataset.rarity;
             if (rarity === 'all') {
-                if (filters.rarity.has('all')) return;  // no-op: already all
+                if (filters.rarity.has('all')) return;
                 filters.rarity.clear();
                 filters.rarity.add('all');
             } else {
@@ -353,7 +310,6 @@ function wireControls() {
                     filters.rarity.add(rarity);
                 }
             }
-            // Sync DOM active state across all rarity chips.
             document.querySelectorAll('.skill-rarity-chip').forEach(c => {
                 c.classList.toggle('active', filters.rarity.has(c.dataset.rarity));
             });
@@ -361,7 +317,6 @@ function wireControls() {
         });
     });
 
-    // Ship type dropdown.
     const shipTypeSel = document.getElementById('skillShipTypeFilter');
     if (shipTypeSel) {
         shipTypeSel.addEventListener('change', () => {
@@ -371,7 +326,6 @@ function wireControls() {
     }
 }
 
-/** Ship passes rarity + shipType filters. Called by skill and ship views. */
 function shipPassesMetaFilter(shipId) {
     const ship = shipIndex.get(shipId);
     if (!ship) return false;
@@ -380,11 +334,9 @@ function shipPassesMetaFilter(shipId) {
     return true;
 }
 
-/** Filter corpus by active tags then text query. Returns a list of skill records. */
 function getFilteredSkills() {
     if (!skillCorpus) return [];
 
-    // Tag filter: within-group OR, across-group AND.
     let filtered = skillCorpus.filter(s => {
         for (const g of ['stat', 'weapon', 'effect', 'trigger']) {
             const active = filters[g];
@@ -395,15 +347,11 @@ function getFilteredSkills() {
         return true;
     });
 
-    // Ship meta filter: rarity + shipType. A skill passes if at least ONE of
-    // its owning ships passes the meta filter. For performance, skip the check
-    // when no meta filter is active.
     const metaActive = !filters.rarity.has('all') || filters.shipType !== 'all';
     if (metaActive) {
         filtered = filtered.filter(s => s.ships.some(shipPassesMetaFilter));
     }
 
-    // Text search via Fuse (built once against the full corpus).
     if (filters.query) {
         if (!fuseIndex) {
             fuseIndex = createSearchIndex(skillCorpus, {
@@ -427,7 +375,6 @@ function renderSkillCard(skill) {
     const allTags = [...skill.tags.stat, ...skill.tags.weapon, ...skill.tags.effect, ...skill.tags.trigger];
     const tagHtml = allTags.map(t => `<span class="skill-tag">#${t}</span>`).join('');
 
-    // Cap avatar row at 8, show +N for the rest.
     const ships = skill.ships.map(id => shipIndex.get(id)).filter(Boolean);
     const visibleShips = ships.slice(0, 8);
     const hiddenCount = ships.length - visibleShips.length;
@@ -460,10 +407,6 @@ function renderSkillCard(skill) {
     `;
 }
 
-/**
- * Project a list of filtered skills into a list of ships, keyed by ship.id,
- * with the matching skills attached. Used by the ship-centric view.
- */
 function projectToShips(skills) {
     const byShip = new Map();
     for (const skill of skills) {
@@ -475,16 +418,12 @@ function projectToShips(skills) {
             byShip.get(shipId).skills.push(skill);
         }
     }
-    // Sort ships by matching-skill count desc, then by id asc.
     return [...byShip.values()].sort((a, b) =>
         (b.skills.length - a.skills.length) || (a.ship.id - b.ship.id)
     );
 }
 
 function renderShipCard({ ship, skills }) {
-    // Compact one-row-per-skill: bolded name + middle dot + CSS-truncated desc.
-    // `title` attr keeps hover-for-full-desc working on desktop; mobile gets
-    // always-visible info via the inline truncated line.
     const rows = skills.map(s => {
         const inlineDesc = s.desc.replace(/\s+/g, ' ').trim();
         return `
@@ -510,11 +449,6 @@ function renderShipCard({ ship, skills }) {
     `;
 }
 
-/**
- * Render a list in 50-item batches driven by IntersectionObserver so first paint
- * stays fast. `renderFn(item)` returns an HTML string. Disconnects any prior
- * observer on entry — safe to call from any path without a caller-side reset.
- */
 function renderBatchedResults(items, listEl, renderFn) {
     if (batchObserver) {
         batchObserver.disconnect();
@@ -523,7 +457,6 @@ function renderBatchedResults(items, listEl, renderFn) {
 
     let cursor = 0;
 
-    // Eager first batch for fast first paint.
     const firstChunk = items.slice(0, BATCH_SIZE);
     listEl.innerHTML = firstChunk.map(renderFn).join('');
     cursor = firstChunk.length;
@@ -566,8 +499,6 @@ function applyFilters() {
     const listEl = document.getElementById('skillSearchResults');
     if (!listEl) return;
 
-    // Reset the batch observer on every filter change so stale chunks don't append
-    // to the new result set.
     if (batchObserver) {
         batchObserver.disconnect();
         batchObserver = null;

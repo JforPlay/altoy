@@ -1,4 +1,3 @@
-// tests/story/story-typewriter.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { revealCounts } from '../../public/js/story-viewer/story.typewriter.js';

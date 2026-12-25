@@ -1,8 +1,6 @@
-/* =========================================================================
-   filter-bar.css — the row/container that lays out filter chips & controls.
-   Base = bare flex row. --card adds the boxed surface (usable standalone as a
-   panel wrapper). Token-only. Per-page responsive collapse stays local.
-   ========================================================================= */
+/* .filter-bar  flex row for filter chips and controls
+   .filter-bar--card  boxed surface, also usable alone as a panel
+   --filter-bar-gap (0.5rem) */
 .filter-bar {
   display: flex;
   flex-wrap: wrap;

@@ -41,8 +41,6 @@ test('throws on a boss with no tiers', () => {
   assert.throws(() => makeMetaTarget({ id: 1, name: 'x', tiers: [] }, 1));
 });
 
-// --- boss skills (WSL meta_boss_process resolves the enemy buff_list) --------
-
 test("the boss's own 받는 피해 skill rides the tier record into injureRatio", () => {
   const boss = { ...BOSS, tiers: [{ ...BOSS.tiers[0], injureRatio: -0.6, unmodeledBuffs: 2 }] };
   const t = makeMetaTarget(boss, 1);

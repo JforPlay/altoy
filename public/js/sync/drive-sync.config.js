@@ -1,10 +1,6 @@
 /**
- * drive-sync.config.js
- * Configuration constants for Google Drive sync: OAuth client, scope,
- * Drive API endpoints, sync file metadata, cooldown, and localStorage keys.
- *
- * The Client ID is a PUBLIC value — safe to commit. Authorization is
- * pinned via Authorized JavaScript Origins in Google Cloud Console.
+ * The Client ID is a PUBLIC value, safe to commit: access is pinned by Authorized JavaScript Origins in
+ * Google Cloud Console.
  */
 
 export const OAUTH_CLIENT_ID = '876344276905-vjahr2hjf5nmon4km7fmsid7fpuv2kvt.apps.googleusercontent.com';

@@ -1,17 +1,9 @@
-/* =============================================================================
-   fleet-sim.layout.css — toolbar, scope tabs, page body, card columns.
-   Design record: dev/archive/fleet-sim/2026-12-23-fleet-sim-glance-redesign.md
-============================================================================= */
-
 .fleet-sim-page {
   max-width: 88rem;
   color: var(--text-primary);
   line-height: 1.6;
 }
 
-/* ===== TOOLBAR ===== */
-
-/* A plain row, not the shared .sim-header card: the cards below are the content. */
 .fleet-sim-page .sim-header {
   display: flex;
   align-items: center;
@@ -40,20 +32,16 @@
   gap: 0.25rem;
 }
 
-/* Never shrinks: a toolbar that runs out of room wraps instead of sliding the scope
-   tabs under the view switch. */
 .fleet-scopes {
   flex: 1 0 auto;
 }
 
-/* Which main fleet, set apart from which scope. */
 #fleet-tabs {
   padding-right: 0.5rem;
   margin-right: 0.25rem;
   border-right: 1px solid var(--border-color);
 }
 
-/* One fleet has nothing to remove, so the button would be a dead control. */
 .fleet-tabs [data-action="remove-fleet"]:disabled {
   display: none;
 }
@@ -70,8 +58,6 @@
 .fs-short {
   display: none;
 }
-
-/* ===== BODY ===== */
 
 .fs-body {
   display: flex;
@@ -115,7 +101,6 @@
   gap: var(--spacing-sm);
 }
 
-/* The 3-card 잠수함대 spans both columns and flows its cards across them. */
 .fleet-section--span {
   grid-column: 1 / -1;
 }

@@ -1,28 +1,9 @@
 ---
 /**
- * Skin Detail Viewer — three-column console (renewal 2026-09-21).
- *
- * NOTHING sits above the art but the global navbar. The page-level top bar was
- * deleted in the 2026-09-21 polish round: 함순이 검색 and 찾아보기 · 랜덤 moved into
- * the rail's head (a column with a thousand spare pixels), and the skin's own
- * caption, the 일러 picker and the 표정 picker all FLOAT on the art instead of
- * stacking bands over it. That is worth ~143px of art height at 1080p, which is
- * the whole point — see §13 of the renewal doc.
- *
- * Static shell only. Every data region below is filled at runtime and its owner
- * is fixed by the DOM contract in dev/archive/skin-detail-viewer/2026-09-21-skin-detail-viewer-renewal.md §3.1:
- *   controller (skin.detail.viewer.js) → #skin-rail, #skin-title/#skin-type/#skin-meta,
- *                                        #char-db-link, #stage-db-link (함순이 DB links),
- *                                        #voice-tabs, #voice-bank, #voice-desc,
- *                                        #voice-list, #player-bar
- *   stage module (skin.detail.stage.js) → #skin-stage, #stage-art-label, #stage-tools,
- *                                        #stage-assets, #asset-rail, #stage-dock,
- *                                        #face-grid, #stage-viewer
- *   search module (skin.detail.search.js) → #sf-results / #sf-count inside #skin-search-modal
- * Those elements ship EMPTY on purpose — do not seed them with placeholder markup.
- *
- * The six legacy skin.detail.viewer.{header,gallery,content,responsive,dark-mode,expression}
- * sheets are deliberately NOT imported here any more; they now serve cn-preview.astro only.
+ * The data regions ship EMPTY on purpose (skin.detail.viewer.js, skin.detail.stage.js and
+ * skin.detail.search.js fill them): do not seed placeholder markup.
+ * Do not import the skin.detail.viewer.{header,gallery,content,responsive,dark-mode,expression} sheets here:
+ * they serve cn-preview.astro only.
  */
 import Layout from '../../layouts/Layout.astro';
 import Modal from '../../components/Modal.astro';
@@ -40,7 +21,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div class="main-container sdv-page">
         <div class="sdv-console">
             <aside class="sdv-rail" aria-label="함순이 · 스킨 선택">
-                <!-- The page's whole navigation, in the column that can afford it. -->
                 <div class="sdv-rail-head">
                     <div class="sdv-rail-brand">
                         <span class="sdv-title-mark" aria-hidden="true"><i class="fas fa-shirt"></i></span>
@@ -53,9 +33,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                     <div class="dropdown-container sdv-rail-pick">
                         <i class="fas fa-search sdv-pick-icon" aria-hidden="true"></i>
                         <input type="text" id="character-search-input" placeholder="함순이 이름으로 검색" autocomplete="off" aria-label="함순이 검색" aria-autocomplete="list" aria-controls="character-dropdown-content">
-                        <!-- Takes the chevron's place while the box has text. Touch
-                             has no Escape and no easy select-all, so this is the
-                             only quick way to drop a half-typed name. -->
                         <button id="character-search-clear" class="btn btn-close sdv-pick-clear" type="button" aria-label="검색어 지우기" hidden>
                             <i class="fas fa-times" aria-hidden="true"></i>
                         </button>
@@ -69,10 +46,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                         <span class="sdv-browse-part"><i class="fas fa-dice" aria-hidden="true"></i> 랜덤</span>
                     </button>
 
-                    <!-- To the picked 함순이's 함순이 DB page; the controller fills the
-                         name and href, and keeps it hidden until a 함순이 is picked.
-                         No .btn-block: its width: 100% plus the button's padding ran
-                         past the rail on phones; the column flex stretches it anyway. -->
+                    <!-- No .btn-block: its width: 100% plus the padding runs past the rail on phones, and the
+                         column flex stretches the link anyway. -->
                     <a id="char-db-link" class="btn btn-primary sdv-db-link hidden" href="#">
                         <span class="sdv-db-name"></span> 함순이 DB <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </a>
@@ -83,8 +58,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </aside>
 
             <main class="sdv-stage">
-                <!-- Caption. Absolutely positioned over the art on a soft scrim, so
-                     the skin's identity costs zero height above the picture. -->
                 <header class="sdv-stage-head">
                     <div class="sdv-stage-caption">
                         <h2 id="skin-title" class="sdv-stage-title"></h2>
@@ -92,8 +65,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                         <p id="skin-meta" class="sdv-stage-meta"></p>
                         <span id="stage-art-label" class="sdv-art-label"></span>
                     </div>
-                    <!-- The caption's right end: the controller's 함순이 DB link, then the
-                         stage module's own slot (#stage-tools). -->
                     <div class="sdv-stage-actions">
                         <a id="stage-db-link" class="sdv-art-db sdv-glass hidden" href="#">
                             <i class="fas fa-id-card" aria-hidden="true"></i>함순이 DB
@@ -110,22 +81,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
                 <div id="skin-stage" class="sdv-stage-body"></div>
 
-                <!-- 일러 picker: a vertical glass column on the art's right edge. Six
-                     cards at most, so it costs horizontal space and no height at all —
-                     and its position never depends on how tall the art is, which is what
-                     stranded it a screen below a 150px SD sprite before. -->
                 <div id="stage-assets" class="sdv-assets sdv-glass">
                     <div id="asset-rail" class="sdv-asset-rail" role="group" aria-label="일러스트 종류 선택"></div>
                 </div>
 
-                <!-- 표정 picker: filled by the stage module. Folded to a pill by default
-                     (0.5% of the drawing); the thumbnail row unfolds on hover, on focus,
-                     or when pinned. Horizontal by necessity — face patches keep their own
-                     box ratio, so a vertical strip runs past 1800px for 21 faces. -->
-                <!-- No .sdv-glass here: this element is the positioning FRAME and
-                     spans the whole stage band, so the glass painted a full-width
-                     pane behind the card. The CARD is .sdv-dock-group, built by the
-                     stage module, and it is what carries the material. -->
+                <!-- No .sdv-glass here: this is the positioning FRAME across the whole stage band. The glass
+                     goes on .sdv-dock-group, built by the stage module. -->
                 <div id="stage-dock" class="sdv-dock"></div>
             </main>
 
@@ -137,12 +98,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                     <div id="voice-tabs" class="sdv-tabs" role="tablist" aria-label="대사 종류"></div>
                     <div id="voice-bank" class="sdv-voice-bank"></div>
                 </div>
-                <!-- ONE scroller over 설명/자기소개 AND the 대사 rows. They used to be
-                     two independent scroll regions stacked in the flex column, which
-                     put two scrollbars in a 410px drawer and made the description a
-                     separate little box you scrolled to the end of on its own. The
-                     head above and the player bar below stay pinned, so this wrapper
-                     is the only thing between them that moves. -->
+                <!-- ONE scroller over 설명/자기소개 and the 대사 rows on purpose: two stacked ones put two scrollbars
+                     in the drawer. -->
                 <div class="sdv-voice-scroll scroll-styled">
                     <div id="voice-desc" class="sdv-voice-desc"></div>
                     <div id="voice-list" class="sdv-voice-list"></div>
@@ -150,9 +107,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 <div id="player-bar" class="sdv-player"></div>
             </section>
 
-            <!-- Replaces the collapse handle once the drawer is shut. Fixed, so it
-                 sits in the console only to inherit the layout tokens its collision
-                 floor is measured from; the controller toggles .hidden on it. -->
+            <!-- Fixed; it sits in the console only to inherit the layout tokens its position is measured from. -->
             <button id="voice-peek" class="sdv-voice-peek hidden" type="button" aria-label="대사 패널 열기">
                 <i class="fas fa-comment-dots" aria-hidden="true"></i>
                 <span>대사</span>
@@ -194,9 +149,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     <Modal id="skin-search-modal" title="함순이 찾아보기" maxWidth="960px">
         <div class="sdv-search-filters filter-bar">
-            <!-- Name box FIRST and wider: it narrows the grid below, which is a
-                 different job from the topbar combobox (that one JUMPS to a 함순이).
-                 Keeping both is deliberate — see the renewal spec §6. -->
             <div class="sdv-search-field sdv-search-field--name">
                 <label for="sf-name">이름</label>
                 <input type="search" id="sf-name" placeholder="함순이 · 스킨 이름으로 좁히기" autocomplete="off">
@@ -235,9 +187,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </div>
     </Modal>
 
-    <!-- Empty shells only. `ensureOverlay` in the stage module OVERWRITES className
-         (to .sdv-facegrid / .sdv-viewer), so any class written here is discarded the
-         moment the module boots — don't style these through a class on this line. -->
     <div id="face-grid" class="hidden" role="dialog" aria-modal="true" aria-label="전체 표정"></div>
     <div id="stage-viewer" class="hidden" role="dialog" aria-modal="true" aria-label="일러스트 전체화면"></div>
 

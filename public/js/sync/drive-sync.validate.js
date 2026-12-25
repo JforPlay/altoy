@@ -1,22 +1,10 @@
 /**
- * drive-sync.validate.js
- * Per-key shape validation for synced values arriving from outside the app —
- * Drive downloads and file imports (applyRemoteData in drive-sync.engine.js).
- * Imported values land in localStorage and are later JSON.parsed by their
- * consumer pages, so reject values whose root shape can't be what the
- * consumer writes.
- *
- * Checks are shallow on purpose — root type + size only — so consumer-side
- * schema evolution (e.g. migrating a key to the syncedStorage `{v, d}`
- * envelope, whose root is still an object) doesn't invalidate older exports.
- *
- * Keep VALUE_KINDS in sync with utils.js SYNCED_KEYS — an infra test fails
- * when a synced key has no entry here. A key missing at RUNTIME is accepted
- * (size-capped only) so an out-of-date validator never drops user data.
+ * Checks only root type and size, on purpose: a consumer's schema change (such as the {v, d} envelope) must
+ * not invalidate older exports. A key with no entry is accepted, so an out-of-date validator never drops user
+ * data.
  */
 
-// localStorage quota is ~5 MB total; the largest legitimate value
-// (fleetSimSaves) is tens of KB. Caps a malicious file's quota damage.
+// localStorage holds ~5 MB in total; the largest legitimate value (fleetSimSaves) is tens of KB.
 export const MAX_VALUE_BYTES = 1024 * 1024;
 
 function tryParse(raw) {
@@ -25,13 +13,8 @@ function tryParse(raw) {
 }
 
 /**
- * Expected root shape per synced key:
- * - 'object'          JSON whose root is a non-array object
- * - 'array'           JSON whose root is an array
- * - 'object-or-array' either (keys like skinCollection accept both forms)
- * - 'json'            any valid JSON (inner shape unknown/consumer-owned)
- * - 'string'          plain string stored raw, not JSON (size cap only)
- * - 'number-string'   numeric string, e.g. '12345'
+ * 'json' = any valid JSON (consumer-owned shape); 'string' = stored raw, size cap only; 'object-or-array' =
+ * the consumer accepts both forms.
  */
 export const VALUE_KINDS = {
     shipgirlTrackerProgress: 'object',
@@ -56,16 +39,8 @@ export const VALUE_KINDS = {
     recapPicks: 'object',
 };
 
-/**
- * Validate one imported key/value pair against its expected shape.
- * @param {string} key - Synced localStorage key
- * @param {string} value - Raw string value from the imported payload
- * @returns {boolean} True if the value is safe to write to localStorage
- */
 export function validateSyncedValue(key, value) {
     if (typeof value !== 'string') return false;
-    // String length under-counts multi-byte UTF-8, but as a quota cap the
-    // 1 MB order of magnitude is what matters — not byte exactness.
     if (value.length > MAX_VALUE_BYTES) return false;
 
     const kind = VALUE_KINDS[key];

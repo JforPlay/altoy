@@ -1,17 +1,9 @@
-/**
- * Tests for scripts/check-data-shape.mjs — the build-time data-shape guard.
- * Pure-logic cases exercise validateOne()/sampleIndices()/profileRecords(); the
- * integration case asserts the live MANIFEST still matches the real public/data
- * (skipped if data isn't present).
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
     validateOne, validateShape, sampleIndices, profileRecords, MANIFEST, DATA_DIR,
 } from '../../scripts/check-data-shape.mjs';
-
-// --- container kind ---
 
 test('array: passes when sampled records satisfy the fields contract', () => {
     const entry = { file: 'x', kind: 'array', fields: { id: 'number', name: 'string' } };
@@ -46,8 +38,6 @@ test('object: checks fields at the top level', () => {
     assert.deepEqual(validateOne({ file: 'x', kind: 'object', fields: { v: 'number' } }, { v: 1 }), []);
     assert.match(validateOne({ file: 'x', kind: 'object', fields: { v: 'number' } }, { w: 1 })[0], /missing field "v"/);
 });
-
-// --- field contract semantics ---
 
 test('missing required field is reported', () => {
     const entry = { file: 'x', kind: 'array', fields: { id: 'number', name: 'string' } };
@@ -90,8 +80,6 @@ test('allowed values accept declared enum members and reject other values', () =
     assert.match(validateOne(entry, [{ kind: 'c' }])[0], /unsupported value "c".*"a", "b"/);
 });
 
-// --- sampling ---
-
 test('sampleIndices: all indices when small, first+last+spread when large', () => {
     assert.deepEqual(sampleIndices(3, 5), [0, 1, 2]);
     const idx = sampleIndices(100, 5);
@@ -119,8 +107,6 @@ test('non-object sampled record is reported', () => {
     assert.match(validateOne(entry, [42])[0], /not an object/);
 });
 
-// --- describe profiling (contract authoring helper) ---
-
 test('profileRecords: counts presence and collects observed types', () => {
     const profile = profileRecords([{ a: 1, b: 'x' }, { a: null }]);
     assert.equal(profile.get('a').count, 2);
@@ -128,8 +114,6 @@ test('profileRecords: counts presence and collects observed types', () => {
     assert.equal(profile.get('b').count, 1);
 });
 
-// Integration: the real data must satisfy the manifest. Doubles as a regression guard
-// that the MANIFEST contracts stay in sync with the actual files. Skipped when data is absent.
 test('MANIFEST matches the real public/data', { skip: !existsSync(DATA_DIR) }, () => {
     const errors = validateShape(MANIFEST, DATA_DIR);
     assert.deepEqual(errors, [], `data-shape errors:\n${errors.join('\n')}`);

@@ -1,4 +1,3 @@
-/* ===== Map Grid ===== */
 .map-grid-wrapper {
     display: flex;
     justify-content: center;
@@ -18,7 +17,6 @@
     justify-content: center;
 }
 
-/* -- Grid Cells -- */
 .map-cell {
     width: var(--map-cell-size);
     height: var(--map-cell-size);
@@ -35,14 +33,12 @@
     transition: transform var(--transition-fast);
 }
 
-/* Sea (empty walkable) */
 .map-cell--sea {
     background: #e8edf2;
     border: 1px solid #d0d7de;
     color: var(--text-dim);
 }
 
-/* Impassable */
 .map-cell--void {
     background: #c8cdd3;
 }
@@ -56,7 +52,6 @@ body.dark-mode .map-cell--void {
     background: #1a1b1e;
 }
 
-/* Node badge base */
 .map-cell--node {
     cursor: default;
 }
@@ -73,7 +68,6 @@ body.dark-mode .map-cell--void {
     outline-offset: 2px;
 }
 
-/* Node inner badge */
 .node-badge {
     width: var(--map-badge-size);
     height: var(--map-badge-size);
@@ -87,7 +81,6 @@ body.dark-mode .map-cell--void {
 }
 
 /* -- Node type colors (game-canonical — keep hardcoded) -- */
-/* Enemy: no badge circle, icon rendered directly in cell */
 .map-cell--enemy { color: #eab308; }
 .map-cell--enemy .material-symbols-outlined { font-size: 1.25rem; }
 .map-cell--elite { color: #e74c3c; }
@@ -97,7 +90,6 @@ body.dark-mode .map-cell--void {
 .node-badge--champion{ background: #2a2010; border-color: #f59e0b66; color: #f59e0b; }
 .node-badge--spawn   { background: #0a1e10; border-color: #22c55e66; color: #22c55e; }
 
-/* Material icon sizing inside badges */
 .node-badge .material-symbols-outlined {
     font-size: 0.95rem;
     line-height: 1;
@@ -111,12 +103,10 @@ body.dark-mode .map-cell--void {
 .node-badge--landbase { background: #1e1810; border-color: #a8845066; color: #a88450; }
 .node-badge--unknown { background: #1a1a1a; border-color: #66666666; color: #666; }
 
-/* Boss glow */
 .map-cell--boss {
     box-shadow: 0 0 10px #ef444433;
 }
 
-/* -- Legend -- */
 .map-legend {
     display: flex;
     gap: var(--spacing-md);
@@ -144,8 +134,6 @@ body.dark-mode .map-cell--void {
     line-height: 1;
 }
 
-
-/* Legend icon without badge circle */
 .map-legend-icon {
     width: 1.125rem;
     height: 1.125rem;
@@ -169,7 +157,6 @@ body.dark-mode .map-cell--void {
     border-radius: var(--radius-sm);
 }
 
-/* -- World Grid (simpler) -- */
 .map-cell--world-sea {
     background: var(--bg-secondary);
     border: 1px solid var(--border-color);

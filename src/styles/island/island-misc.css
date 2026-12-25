@@ -1,15 +1,6 @@
-/* ==========================================================================
-   ISLAND MISC PAGE - Uses island design system variables from island.style.css
-   ========================================================================== */
-
-/* Background - match island page */
 body {
   background: var(--island-bg);
 }
-
-/* ==========================================================================
-   HEADER - Match island-header pattern
-   ========================================================================== */
 
 .island-misc-header {
   text-align: center;
@@ -41,19 +32,11 @@ body {
   font-weight: 400;
 }
 
-/* ==========================================================================
-   CONTAINER
-   ========================================================================== */
-
 .island-misc-container {
   max-width: 1400px;
   margin: 0 auto;
   padding: 0 1.5rem 2rem;
 }
-
-/* ==========================================================================
-   COLLAPSIBLE SECTIONS
-   ========================================================================== */
 
 .island-misc-section {
   margin-bottom: var(--island-spacing-lg);
@@ -113,10 +96,6 @@ body {
   color: var(--island-text-tertiary);
   margin-left: auto;
 }
-
-/* ==========================================================================
-   GALLERY GRID - Reduced icon sizes (100px base)
-   ========================================================================== */
 
 .island-misc-gallery {
   --grid-min: 100px;
@@ -205,10 +184,6 @@ body {
 .island-misc-item:focus-visible .item-caption {
   opacity: 1;
 }
-
-/* ==========================================================================
-   LIGHTBOX
-   ========================================================================== */
 
 .island-misc-lightbox {
   display: none;
@@ -328,13 +303,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-/* Loading / empty / error states use the global `.page-status` component
-   (src/styles/components/status.css), rendered via renderStatus(). */
-
-/* ==========================================================================
-   RESPONSIVE
-   ========================================================================== */
 
 @media (max-width: 768px) {
   .island-misc-header h1 {

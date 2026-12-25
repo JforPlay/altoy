@@ -1,25 +1,7 @@
 /**
- * skin.detail.search.js
- * 함순이 찾아보기 + 랜덤 — the merged browse/random modal for /skin/skin-detail-viewer.
- * (Spec: dev/archive/skin-detail-viewer/2026-09-21-skin-detail-viewer-renewal.md §6.)
- *
- * ONE modal does both jobs on purpose. 「이 중에서 랜덤으로 보기」 always draws from the
- * CURRENTLY FILTERED set, so narrowing the filters is how a visitor narrows a random
- * pick — that is the merge, and it is why the random button sits under the same count
- * line as the results rather than behind a second entry point.
- *
- * Everything is lazy: the pool is built on the FIRST open, never at page boot, because
- * a visitor arriving on a deep link may never open it. 함종 is the only filter needing
- * data the skin index does not carry (two extra files, ~21 KB gz); it is the only fetch
- * this module makes, and a failure hides that one <select> instead of failing the modal.
- * Everything else — including each row's `clientId`, which the portrait URL and the 함종
- * join both need — rides `getSkinFilterData()`'s pool, so the 317 KB skin index is
- * parsed exactly once per session by skin.data.js.
- *
- * Results cap at PAGE_SIZE rendered cards with a 더 보기 step. That is not cosmetic:
- * raw.githubusercontent.com 429-throttles on image bursts and then serves permanent
- * placeholders (see reference_raw_github_429_images), so ~2,400 portraits at once is
- * not an option.
+ * The pool is built on the first open, never at page boot. Results render PAGE_SIZE cards at a time:
+ * raw.githubusercontent.com throttles image bursts (429) and then serves permanent placeholders, so never
+ * draw all ~2,400 portraits at once.
  */
 
 import {
@@ -28,8 +10,6 @@ import {
     requireElements, toggleElement, hideElement, debounce, normalizeRomanNumerals
 } from '../utils.js';
 import { getSkinFilterData } from './skin.data.js';
-
-// ===== Constants =====
 
 const MODAL_ID = 'skin-search-modal';
 
@@ -43,26 +23,17 @@ const SHIP_TYPE_MAP_URL = 'data/mapping/ship_type_mapping.json';
 
 const byKo = (a, b) => a.localeCompare(b, 'ko');
 
-// ===== State =====
-
 const els = {};
 
 const state = {
     onPick: null,
-    ready: false,        // pool built + selects populated
-    dataPromise: null,   // in-flight/settled first-open load, so re-opens never refetch
+    ready: false,
+    dataPromise: null,
     pool: [],
     filtered: [],
-    shown: 0             // cards currently in the DOM, for the 더 보기 step
+    shown: 0
 };
 
-// ===== Data =====
-
-/**
- * gid → 함종 name. Split out because it is the one failure this modal must survive:
- * the caller catches it and the 함종 <select> disappears while everything else works.
- * @returns {Promise<Map<number, string>>}
- */
 async function loadShipTypes() {
     const [ships, typeMap] = await Promise.all([
         fetchJSONWithCache(SHIP_LITE_URL),
@@ -79,12 +50,6 @@ async function loadShipTypes() {
     return byGid;
 }
 
-/**
- * Build the filter pool for the modal. Throws on failure so loadPageData() owns the
- * loading/error/retry UI — including the case where skin.data.js has not finished its
- * own init yet, where a retry is exactly the right affordance.
- * @returns {Promise<{pool: Array, filters: Object, shipTypes: string[]|null}>}
- */
 async function buildPool() {
     const { pool, filters } = getSkinFilterData();
     if (pool.length === 0) throw new Error('skin index not loaded yet');
@@ -96,8 +61,6 @@ async function buildPool() {
 
     const typeNames = new Set();
     for (const row of pool) {
-        // Precomputed once: the name box filters on every keystroke over ~2,400
-        // rows, and normalizing both names per row per keystroke is the whole cost.
         row.search = normalizeRomanNumerals(`${row.charName} ${row.skinName}`).toLowerCase();
         row.shipType = shipTypes?.get(row.gid) || '';
         if (row.shipType) typeNames.add(row.shipType);
@@ -106,7 +69,6 @@ async function buildPool() {
     return { pool, filters, shipTypes: shipTypes ? [...typeNames].sort(byKo) : null };
 }
 
-/** Start (or reuse) the first-open load. Re-opens and retries share one promise. */
 function ensureData() {
     if (state.dataPromise) return state.dataPromise;
 
@@ -124,14 +86,12 @@ function ensureData() {
     return state.dataPromise;
 }
 
-/** Stock the five selects from the data that actually exists, then draw. */
 function applyData({ pool, filters, shipTypes }) {
     state.pool = pool;
 
     if (shipTypes) {
         fillSelect(els.shipType, shipTypes);
     } else {
-        // Degrade, never fail: the other four filters and the random pick still work.
         hideElement(els.shipType.closest('.sdv-search-field') || els.shipType);
     }
     fillSelect(els.rarity, filters.rarities);          // already N → UR, not alphabetical
@@ -147,16 +107,9 @@ function fillSelect(select, values) {
     for (const value of values) select.add(new Option(value, value));
 }
 
-// ===== Filtering =====
-
 /**
- * Apply the name box and the five selects. An empty value means 전체 / no
- * narrowing, so it is skipped entirely.
- *
- * The name box is a plain substring match over the precomputed `row.search`, NOT
- * the Fuse index the topbar combobox uses: this one narrows a grid the visitor is
- * looking at, so a fuzzy hit that leaves an unrelated 함순이 on screen reads as a
- * bug, where the combobox's job is to guess a name from a typo.
+ * The name box is a plain substring match, NOT the combobox's Fuse index: a fuzzy hit that leaves an
+ * unrelated 함순이 in the grid reads as a bug.
  */
 function getFiltered() {
     const name = normalizeRomanNumerals(els.name.value.trim()).toLowerCase();
@@ -177,9 +130,6 @@ function getFiltered() {
     });
 }
 
-// ===== Render =====
-
-/** Full redraw: every filter change resets the 더 보기 paging back to page one. */
 function render() {
     if (!state.ready) return;
 
@@ -195,7 +145,6 @@ function render() {
     appendPage();
 }
 
-/** Append the next PAGE_SIZE cards. One fragment, one reflow. */
 function appendPage() {
     const next = state.filtered.slice(state.shown, state.shown + PAGE_SIZE);
     const frag = document.createDocumentFragment();
@@ -205,18 +154,10 @@ function appendPage() {
     updateFoot();
 }
 
-/**
- * One result card. Built as nodes with textContent — never innerHTML — because every
- * string here is upstream game data.
- * @param {Object} row - pool row
- * @param {number} idx - index into state.filtered, read back by the click delegate
- */
 function makeCard(row, idx) {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'sdv-card card-hover';
-    // The palette class only sets --r / --r-fg; the .rarity-tint chip below inherits
-    // them, so the rarity colour is declared once and never re-hardcoded here.
     if (row.rarity) card.classList.add(`rarity-${row.rarity}`);
     card.dataset.idx = String(idx);
     card.title = `${row.charName} · ${row.skinName}`;
@@ -230,9 +171,8 @@ function makeCard(row, idx) {
     ));
     if (row.rarity) {
         const tier = document.createElement('span');
-        // `.rarity-badge`, not `.rarity-tint`: the tint is a 20% wash of --r, and
-        // skin portraits are bright, so on a light card it was invisible. The solid
-        // chip is rarity.css's own high-contrast treatment — nothing local needed.
+        // `.rarity-badge`, not `.rarity-tint`: the tint is a 20% wash of --r, invisible over bright skin
+        // portraits.
         tier.className = 'sdv-card-rarity rarity-badge';
         tier.textContent = row.rarity;
         thumb.appendChild(tier);
@@ -254,7 +194,6 @@ function makeCard(row, idx) {
     return card;
 }
 
-/** Count line, random availability and the 더 보기 step all follow the filtered set. */
 function updateFoot() {
     const chars = new Set(state.filtered.map((row) => row.charName));
     els.count.textContent = `함순이 ${chars.size}명 · 스킨 ${state.filtered.length}개`;
@@ -262,14 +201,6 @@ function updateFoot() {
     toggleElement(els.more, state.shown < state.filtered.length);
 }
 
-// ===== Wiring =====
-
-/**
- * Wire the merged 찾아보기 + 랜덤 modal. Call once at boot; no data is touched until
- * the opener is pressed.
- * @param {Object} config
- * @param {(charName: string, skinName: string) => void} config.onPick - selection handler
- */
 export function initSearchModal({ onPick } = {}) {
     Object.assign(els, {
         browseBtn: document.getElementById('skin-browse-btn'),
@@ -295,8 +226,6 @@ export function initSearchModal({ onPick } = {}) {
     els.browseBtn.addEventListener('click', () => {
         els.browseBtn.setAttribute('aria-expanded', 'true');
         openModal(MODAL_ID, { focusFirst: false });
-        // The name box is the natural entry point, and focusing it is also what
-        // makes it discoverable next to five selects.
         els.name.focus();
         ensureData();
     });
@@ -304,13 +233,11 @@ export function initSearchModal({ onPick } = {}) {
     [els.shipType, els.rarity, els.nation, els.gimmick, els.type]
         .forEach((select) => select.addEventListener('change', render));
 
-    // Korean IME composition fires `input` per jamo, so a bare handler re-filters
-    // ~2,400 rows mid-syllable; 160ms is below the perceived-lag threshold.
+    // Debounced because Korean IME composition fires `input` per jamo.
     els.name.addEventListener('input', debounce(render, 160));
 
     els.more.addEventListener('click', appendPage);
 
-    // Delegated: a full page is 120 cards, and each redraw would otherwise re-bind them.
     els.results.addEventListener('click', (e) => {
         const card = e.target.closest('.sdv-card');
         if (!card) return;
@@ -324,7 +251,6 @@ export function initSearchModal({ onPick } = {}) {
     });
 }
 
-/** Commit a choice: close first so the page behind is visible as it loads. */
 function pick(row) {
     collapseAndClose();
     if (state.onPick) state.onPick(row.charName, row.skinName);

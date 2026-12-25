@@ -1,10 +1,3 @@
-/**
- * shipgirl-relations.js
- * Page entry for 함순이 관계도 (/shipgirl/shipgirl-relations/). Boots the graph
- * (relmap_graph.json), mounts the canvas view, wires toolbar, search, panel and
- * ?gid= deep links. Evidence (relmap_evidence.json) loads on the first selection.
- * Siblings: .model.js (scoring/parsing), .camera.js (math), .canvas.js (map), .panel.js.
- */
 import {
     requireElements, loadPageData, fetchJSONWithCache, resolveUrl, setupDropdown,
     getUrlParam, setUrlParams, showElement, hideElement, normalizeRomanNumerals,
@@ -53,7 +46,6 @@ async function init() {
         onNation: (nat) => view.flyToNation(nat),
     });
 
-    // ===== Evidence (lazy, first selection) =====
     let evidencePromise = null;
     function ensureEvidence() {
         const url = resolveUrl('data/relmap/relmap_evidence.json');
@@ -62,14 +54,13 @@ async function init() {
             .catch((err) => {
                 console.warn('ShipgirlRelations: evidence load failed', err);
                 state.evidenceState = 'error';
-                evidencePromise = null; // the next selection retries
+                evidencePromise = null;
             })
             .finally(renderPanel);
         if (state.evidenceState !== 'ready') state.evidenceState = 'loading';
         return evidencePromise;
     }
 
-    // ===== Selection + panel =====
     function select(n, fly = true) {
         state.focus = n;
         view.setFocus(n);
@@ -110,7 +101,6 @@ async function init() {
         }
     });
 
-    // ===== Toolbar =====
     function applyFilter() {
         const visible = view.setFilter(state.on, state.minScore, state.showClasses);
         el.count.textContent = `함순이 ${model.nodes.length.toLocaleString()}명 · 연결 ${visible.toLocaleString()}개`;
@@ -124,9 +114,7 @@ async function init() {
     });
     el.fit.addEventListener('click', () => { select(null); view.fitAll(); });
 
-    // Search: roman-numeral-insensitive substring, exact name first, then prefixes,
-    // so Enter on an exact name jumps straight to her. No select-while-typing:
-    // "Z1" is also the start of "Z13".
+    // No select-while-typing: "Z1" is also the start of "Z13".
     const key = (s) => normalizeRomanNumerals(String(s).trim()).toLowerCase();
     const rank = (name, k) => (name === k ? 0 : name.startsWith(k) ? 1 : 2);
     setupDropdown({
@@ -149,7 +137,6 @@ async function init() {
     if (deepLinked) select(deepLinked);
 }
 
-// One toggle chip per link source, plus 함급 (outlines + sister lines, not scored).
 function renderChips(container, state, onChange) {
     for (const key of [...SOURCES, 'class']) {
         const chip = document.createElement('button');

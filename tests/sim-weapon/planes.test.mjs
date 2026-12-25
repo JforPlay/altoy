@@ -13,7 +13,6 @@ const { weaponSees } = await import('../../public/js/simulators/sim.engine.aircr
 const weapons = read('sim/weapon_property.json');
 const SHIP = { x: -105, y: 58 };
 
-/** Launch one weapon's planes, fly them across, and list where each left, flew and fired. */
 function launch(weaponId, { enemy = { x: 15, y: 72 }, emitter } = {}) {
     const planes = [];
     let at = 0;

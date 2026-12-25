@@ -1,15 +1,3 @@
-/**
- * story-viewer.engine.js
- * Shared story viewer engine for all story viewer pages (main, world, secretary, HOF, child).
- * Exposes window.StoryViewer and is configured by a page-specific init script that calls
- * window.StoryViewer.init(config). The config object provides data paths, data processing,
- * event/memory accessors, and optional overrides for grid population.
- *
- * Concerns handled here: data loading, URL routing, view switching, script navigation
- * (including branching with option flags), background/BGM sync, painting/expression
- * rendering, screen shake/flash effects, SFX playback, auto-play, full-script modal,
- * and all keyboard/pointer event wiring.
- */
 import { debounce, fetchJSONWithCache, getUrlParam, setUrlParams, hideElement, showElement, toggleElement, makeKeyboardActivatable, DATA_FOR_TOY_BASE } from '../utils.js';
 import { getExpressionData, updatePaintings, clearPaintings } from './story.painting.js';
 import { resolveStoryPortrait } from './story.portrait.js';
@@ -25,18 +13,17 @@ import { resolveAudioCueUrl } from './story.bgm.js';
 import { ensureExpressionManifest as loadExpressionManifest } from '../expression-manifest.js';
 document.addEventListener('DOMContentLoaded', () => {
     window.StoryViewer = {
-        // ===== State & Constants =====
-        config: {}, // Page-specific configuration
+        config: {},
         storylineData: {},
-        storylineSummaryData: {}, // Only used by world viewer
+        storylineSummaryData: {},
         shipgirlData: {},
-        expressionManifest: null, // Painting/expression data, loaded on first story playback
-        paintingFrames: null, // painting_frames.json duihua rects, loaded with the manifest
-        typewriter: null, // story.typewriter.js reveal for the current line (created in init)
-        uiHidden: false, // H / eye chip: chrome + band hidden to look at the art
-        settings: null, // reader settings (story.settings.js), applied by applyReaderSettings
-        settingsPanel: null, // story.settings-ui.js { open, close, isOpen }
-        readLog: null, // story.readlog.js store: which stories this reader finished (Drive-synced)
+        expressionManifest: null,
+        paintingFrames: null,
+        typewriter: null,
+        uiHidden: false,
+        settings: null,
+        settingsPanel: null,
+        readLog: null,
         currentEventId: null,
         currentMemoryId: null,
         currentStoryScript: [],
@@ -44,23 +31,19 @@ document.addEventListener('DOMContentLoaded', () => {
         lastPortraitUrl: null,
         nextMemory: null,
         currentBgm: null,
-        currentStoryDefaultBgUrl: null, // Only used by main viewer
+        currentStoryDefaultBgUrl: null,
         audio: new Audio(),
-        activeSfx: [], // Track active sound effects to prevent memory leaks
+        activeSfx: [],
 
-        // Branching state, for handling options
-        activeOptionFlag: null,     // currently selected option flag (null when not in a branch)
-        lastOptionIndex: -1,        // index of the last line that presented options (decision point)
+        activeOptionFlag: null,
+        lastOptionIndex: -1,
 
-        // Transcript cache for the full-script modal (per-story AND group
-        // views share it; key = 'story:<memoryId>' / 'group:<eventId>')
         cachedTranscript: null,
 
-        backgroundIndex: -1, // script line the background was last set for
+        backgroundIndex: -1,
 
         BASE_URL: `${DATA_FOR_TOY_BASE}/`,
 
-        // ===== DOM Elements =====
         elements: {
             eventSelectionView: document.getElementById('event-selection-view'),
             memorySelectionView: document.getElementById('memory-selection-view'),
@@ -114,47 +97,30 @@ document.addEventListener('DOMContentLoaded', () => {
             branchBackBtn: document.getElementById('branch-back-btn'),
             lineStatus: document.getElementById('line-status'),
             readerSettings: document.getElementById('reader-settings'),
-            // Cached elements (populated on first access)
             storyBackground: null,
         },
 
-        // Auto-play: on/off, kept across stories within the page (the E2 card
-        // chains them), reset on reload. The per-line delay is the reader's
-        // 자동 진행 speed (story.settings.js AUTO_DELAY_MS).
         autoPlay: false,
         _autoPlayTimer: null,
         _upNextTimer: null,
-        _upNextCancelled: false, // 취소 on the card sticks until the next render
+        _upNextCancelled: false,
         UP_NEXT_COUNTDOWN_MS: 8000,
-        failedPortraitUrls: new Set(), // storyicons that 404'd once stay hidden for the page
+        failedPortraitUrls: new Set(),
 
-        // Painting state — one painting per side (0=left, 1=right, 2=center).
-        // Paintings are rebuilt from the script on every render, matching the
-        // game's dialoguestoryplayer.lua. Non-active sides dim to the current
-        // step's painting.alpha; the active speaker is always at 1.0.
-        paintingsBySide: new Map(), // Map<side:number, {actorId, element, expression, side, dir, placeKey, want}>
+        paintingsBySide: new Map(),
         stageNeed: null,     // stage px the painting layer fits across the viewer (story.painting.js fitStage)
-        stageObserver: null, // re-crops on resize when the fit pad moves
+        stageObserver: null,
         PAINTING_FADE_OUT_MS: 150, // game fadeOutPaintingTime default (dialoguestep.lua:71)
 
-        // Effect tuning. Shake "speed" in game data is a small-int tier; we map
-        // it to a per-cycle duration. Flash duration caps keep runaway 'number:
-        // 999' entries from pinning the screen forever.
+        // The caps keep runaway 'number: 999' entries from pinning the screen forever.
         SHAKE_DEFAULT_X_PX: 8,
         SHAKE_MAX_TOTAL_MS: 8000,
         FLASH_MAX_TOTAL_MS: 8000,
         // Hard cap on how long a flashout cover may defer the next line's
         // render (covers in data are ~1s; a bad dur must not lock input).
         FLASH_COVER_MAX_MS: 3000,
-        _flashTransition: null, // pending {timer} while a flashout cover plays
+        _flashTransition: null,
 
-        // ===== Initialization =====
-
-        /**
-         * Bootstrap the engine with a page-specific config.
-         * Loads all data, renders the event grid, handles deep-link URL params,
-         * and wires all event listeners and the browser back button.
-         */
         init(config) {
             this.config = config;
             this.audio.loop = true;
@@ -176,10 +142,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
         },
 
-        /**
-         * Fetch the boot data paths declared by config and delegate to
-         * config.processLoadedData.
-         */
         async loadData() {
             const fetchPromises = this.config.dataPaths.map(path => fetchJSONWithCache(path));
             const jsonDataArray = await Promise.all(fetchPromises);
@@ -188,27 +150,17 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * Load painting/expression metadata when story playback first needs it,
-         * via the shared expression-manifest loader (one cached request; failure
-         * resolves null and the next activation retries without the IndexedDB
-         * entry). A missing manifest degrades to dialogue without paintings.
+         * A failed load resolves null and the next activation retries; without the manifest, dialogue plays
+         * without paintings.
          */
         async ensureExpressionManifest() {
             this.expressionManifest = await loadExpressionManifest();
             return this.expressionManifest;
         },
 
-        // ===== Event Listeners =====
-
-        /**
-         * Wire all DOM event listeners for search, navigation buttons, story
-         * interaction, modals, and the audio player.
-         */
         setupEventListeners() {
             const el = this.elements;
 
-            // --- Listeners for Static Page Elements ---
-            // Debounce search to avoid rebuilding grid on every keystroke
             if (el.searchBar) {
                 const debouncedSearch = debounce((value) => this.populateEventGrid(value), 300);
                 el.searchBar.addEventListener('input', (e) => debouncedSearch(e.target.value));
@@ -223,8 +175,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.returnToMemorySelection();
             });
 
-            // Tap zones: the left third goes back, the rest advances (or finishes
-            // a typing line). While the UI is hidden, any tap only restores it.
             el.storyViewerView?.addEventListener('click', (e) => {
                 if (this.uiHidden) { this.setUiHidden(false); return; }
                 if (this.settingsPanel?.isOpen()) { this.settingsPanel.close(); return; }
@@ -241,7 +191,6 @@ document.addEventListener('DOMContentLoaded', () => {
             el.autoPlayBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.toggleAutoPlay(); });
             el.branchBackBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.jumpToLastChoice(); });
             el.upNextCancel?.addEventListener('click', (e) => { e.stopPropagation(); this._upNextCancelled = true; this.cancelUpNextCountdown(); });
-            // A hidden tab pauses both clocks: the line wait and the E2 countdown.
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden) this.cancelAutoAdvance(); else this.scheduleAutoAdvance();
             });
@@ -256,10 +205,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
             el.playPauseBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.audio.paused ? this.audio.play().catch(console.warn) : this.audio.pause(); });
             el.bgmBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.setBgmPopOpen(!this.isBgmPopOpen()); });
-            // The BGM pop-up closes on any click outside it (capture phase, so a
-            // toolbar button's stopPropagation can't keep it open). A tap on the
-            // art that closes it is consumed, like the settings panel's, so it
-            // doesn't also turn the page.
             document.addEventListener('click', (e) => {
                 if (!this.isBgmPopOpen() || e.target.closest('.bgm-ctl')) return;
                 this.setBgmPopOpen(false);
@@ -268,36 +213,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
             this.cleanupAudioListeners();
 
-            // Keyboard navigation (only when the story viewer pane is active
-            // and the user isn't typing into an input).
             this.setupKeyboardNavigation();
         },
 
-        /** Return true when the story viewer pane is visible (not in event/memory selection). */
         isStoryViewActive() {
             const v = this.elements.storyViewerView;
             if (!v) return false;
-            // switchView toggles display:none/flex via the standard 'hidden' class;
-            // fall back to a computed style check so we work either way.
             if (v.classList.contains('hidden')) return false;
             return v.offsetParent !== null;
         },
 
-        /**
-         * Register the document-level keydown handler for story navigation.
-         * Replaces any previously registered handler so re-calls are safe.
-         * Arrow keys / Space advance or rewind; Escape returns to memory selection;
-         * 'A' toggles auto-play; 'S' opens the full-script modal.
-         */
         setupKeyboardNavigation() {
             if (this._keydownHandler) {
                 document.removeEventListener('keydown', this._keydownHandler);
             }
             this._keydownHandler = (e) => {
-                // Don't steal keys from form inputs, textareas, or contenteditable.
                 const t = e.target;
                 if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-                // Browser/OS shortcuts (Ctrl+L, Alt+←, Ctrl+A …) are never story keys.
                 if (e.ctrlKey || e.metaKey || e.altKey) return;
                 // A control reached by keyboard (chips, card buttons, the settings
                 // panel) handles its own Space/Enter; a mouse-focused one does not,
@@ -305,11 +237,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const onControl = t?.closest?.('button, a, [role="button"], [role="checkbox"], [role="tab"], .reader-settings');
                 if (onControl && t.matches?.(':focus-visible') && ['Space', 'Enter', 'NumpadEnter'].includes(e.code)) return;
 
-                // If a modal is open, let Escape close it but ignore other keys.
-                // A page without the modal element counts as CLOSED — the
-                // `!...?.` form turned missing modals into "open" and silently
-                // swallowed all story keyboard nav (main-story has no summary
-                // modal, so Space/Enter/arrows were dead there).
+                // A page without the modal element counts as closed: `!el?.classList.contains('hidden')`
+                // would read a missing modal as open and swallow every story key.
                 const scriptOpen = this.elements.scriptModalOverlay
                     ? !this.elements.scriptModalOverlay.classList.contains('hidden') : false;
                 const summaryOpen = this.elements.summaryModalOverlay
@@ -333,8 +262,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 // e.code names the physical key, so the letters work with the Korean IME on.
                 switch (e.code) {
                     case 'Space': case 'ArrowRight': case 'Enter': case 'NumpadEnter':
-                        // While options are displayed, let the user pick with a click;
-                        // don't advance past a decision point.
                         if (hasOptions) return;
                         e.preventDefault(); this.nextOrFinish(); break;
                     case 'ArrowLeft':
@@ -352,14 +279,10 @@ document.addEventListener('DOMContentLoaded', () => {
             document.addEventListener('keydown', this._keydownHandler);
         },
 
-        // ===== Auto-Play =====
-
-        /** Sync the AUTO chip's pressed state (its label stays "AUTO"). */
         updateAutoPlayButton() {
             this.elements.autoPlayBtn?.setAttribute('aria-pressed', String(this.autoPlay));
         },
 
-        /** Toggle auto-play. It stays on across stories in this page (E2 chains them). */
         toggleAutoPlay() {
             this.autoPlay = !this.autoPlay;
             this.updateAutoPlayButton();
@@ -368,11 +291,8 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * The one owner of both auto-play clocks: queue the next advance after the
-         * reader's 자동 진행 delay or — at the end of the path — the E2 card's 8 s
-         * countdown. No-op while typing (onLineShown re-calls it), at a choice,
-         * with settings or the LOG open, or when the tab is hidden; every one of
-         * those re-calls it when it clears. The hairline shows the line wait.
+         * The one owner of both auto-play clocks (the line wait and the up-next countdown). Everything that
+         * blocks it (typing, a choice, settings, the LOG, a hidden tab) must re-call it when it clears.
          */
         scheduleAutoAdvance() {
             this.cancelAutoAdvance();
@@ -391,21 +311,18 @@ document.addEventListener('DOMContentLoaded', () => {
             this.elements.dialogueBox.classList.add('is-counting');
             this._autoPlayTimer = setTimeout(() => {
                 this._autoPlayTimer = null;
-                // Guard again at fire time — state may have changed.
                 if (!this.autoPlay || !this.isStoryViewActive()) return;
                 if (this.elements.optionsBox?.children.length > 0) return;
                 this.advanceStory();
             }, delay);
         },
 
-        /** Stop both auto-play clocks (the line wait and the E2 countdown). */
         cancelAutoAdvance() {
             if (this._autoPlayTimer != null) { clearTimeout(this._autoPlayTimer); this._autoPlayTimer = null; }
             this.elements.dialogueBox?.classList.remove('is-counting');
             this.cancelUpNextCountdown();
         },
 
-        /** E2: count 8 s down inside the card, then play the next story. */
         startUpNextCountdown() {
             this.cancelUpNextCountdown();
             const el = this.elements;
@@ -429,9 +346,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (el.upNextCancel) hideElement(el.upNextCancel);
         },
 
-        /**
-         * Browser back/forward: show whatever the restored URL names.
-         */
         setupBrowserBackButton() {
             window.addEventListener('popstate', () => {
                 this.hideUpNext();
@@ -440,11 +354,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         },
 
-        /**
-         * Replace the audio element's play/pause listeners with fresh ones.
-         * Called by setupEventListeners to avoid stacking duplicate handlers
-         * if init() is somehow called more than once.
-         */
         cleanupAudioListeners() {
             if (this.audioPlayHandler) {
                 this.audio.removeEventListener('play', this.audioPlayHandler);
@@ -460,9 +369,6 @@ document.addEventListener('DOMContentLoaded', () => {
             this.audio.addEventListener('pause', this.audioPauseHandler);
         },
 
-        // ===== URL & View Management =====
-
-        /** Push or replace the URL to reflect the current event/story selection. */
         updateUrl(eventId, storyId, clear = false) {
             if (clear) {
                 history.pushState({}, '', window.location.pathname);
@@ -474,12 +380,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }, { replace: false });
         },
 
-        /**
-         * Read `eventid` and `story` URL params on initial load and open the
-         * matching event or story directly, bypassing the selection grids.
-         */
         async handleUrlParameters() {
-            const eventId = getUrlParam('eventid'); // Consistently use lowercase 'eventid'
+            const eventId = getUrlParam('eventid');
             const storyId = getUrlParam('story');
 
             if (eventId && this.storylineData[eventId]) {
@@ -498,11 +400,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        /**
-         * Show one of the three views (event grid / memory grid / story viewer)
-         * and hide the other two. Also pauses audio and cancels auto-play when
-         * leaving the story viewer pane.
-         */
         switchView(viewToShow, scrollToTop = true) {
             [this.elements.eventSelectionView, this.elements.memorySelectionView, this.elements.storyViewerView].forEach(view => {
                 if (view) toggleElement(view, view === viewToShow);
@@ -520,15 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        /**
-         * Lazy-load full chapter data for a specific event.
-         * Only fetches if the chapter hasn't been loaded yet (no memory_id).
-         * Requires config.chapterDataPath to be set.
-         * @param {string} eventId - The chapter/event ID
-         * @returns {Promise<Object>} - The full chapter data
-         */
         async loadChapterData(eventId) {
-            // If full data already loaded (has memory_id), return it
             if (this.storylineData[eventId]?.memory_id) {
                 return this.storylineData[eventId];
             }
@@ -544,24 +433,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return this.storylineData[eventId];
         },
 
-        // ===== UI Population & Navigation =====
-
-        /**
-         * Render the event/chapter grid, optionally filtered by a search term.
-         * Called on init and on search input; also called by the secretary-story
-         * page's filter logic after it re-renders via renderEventEntries.
-         */
         populateEventGrid(searchTerm = '') {
-            // Page-supplied index renderer (e.g. the event archive's year-grid).
-            // Absent on all other story pages → unchanged flat-grid behavior below.
             if (this.config.renderEventGrid) {
                 this.config.renderEventGrid(this, searchTerm);
                 return;
             }
 
             this.elements.eventGrid.textContent = '';
-            // Optional page-supplied predicate (e.g. main-story's 진영 필터)
-            // composes with the name search; absent → search-only as before.
             const extraFilter = this.config.filterEvent || (() => true);
             const filteredEvents = Object.entries(this.storylineData)
                 .filter(([key, event]) => event.name.toLowerCase().includes((searchTerm || '').toLowerCase())
@@ -596,11 +474,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         },
 
-        /**
-         * Build a clickable grid card DOM element. The icon URL is resolved from
-         * a base path + filename unless it is already an absolute URL or a local
-         * asset path. Used for both event and memory grid cards.
-         */
         createCard(title, subtitle, icon, pathPrefix, onClick, id = null) {
             const card = document.createElement('div');
             card.className = 'grid-card';
@@ -632,12 +505,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return card;
         },
 
-        /**
-         * Navigate to the memory-selection view for the given event/chapter.
-         * Lazy-loads full chapter data if only index metadata is available,
-         * delegates extras injection to config.populateMemoryGridExtras, and
-         * renders the memory card list via config.getEventMemories.
-         */
         async selectEvent(eventId, updateUrl = true) {
             this.currentEventId = eventId;
             this.cachedTranscript = null;
@@ -656,7 +523,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     const card = this.createCard(
                         memory.title || memory.name,
                         memory.condition,
-                        // memoryicon/ is lowercase-only; main ev49/50 spell icons in caps
                         memory.icon && memory.icon.toLowerCase(),
                         `${this.BASE_URL}memoryicon/`,
                         () => this.startStory(memory),
@@ -667,9 +533,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
 
-            // Group transcript button (markup opt-in per page): show only when
-            // at least one entry actually carries a script — deeplink /
-            // index-only events don't.
+            // Deeplink / index-only events carry no script, so they get no group transcript button.
             if (this.elements.groupScriptBtn) {
                 const hasScripts = Array.isArray(memories) && memories.some(m => {
                     return !!this.getStory(m)?.scripts?.length;
@@ -684,16 +548,11 @@ document.addEventListener('DOMContentLoaded', () => {
             this.switchView(this.elements.memorySelectionView);
         },
 
-        /**
-         * Return to the memory-selection view without scrolling to top, and
-         * highlight the next memory card (if any) so the user can see where
-         * they left off.
-         */
         returnToMemorySelection() {
             this.hideUpNext();
             this.cancelAutoAdvance();
             this.updateUrl(this.currentEventId);
-            this.switchView(this.elements.memorySelectionView, false); // Don't scroll to top when going back
+            this.switchView(this.elements.memorySelectionView, false);
 
             const previouslyHighlighted = this.elements.memoryGrid.querySelector('.highlighted-card');
             if (previouslyHighlighted) previouslyHighlighted.classList.remove('highlighted-card');
@@ -707,13 +566,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        // ===== Line Navigation =====
-
-        /**
-         * Index of the nearest displayable line before (step -1) or after (step 1)
-         * the current one that the reader can reach: an unflagged line, or one in
-         * the given option branch. -1 when there is none.
-         */
         findLine(step, flag) {
             const lines = this.currentStoryScript;
             for (let i = this.scriptIndex + step; i >= 0 && i < lines.length; i += step) {
@@ -723,9 +575,8 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * A memory's story with `scripts` always an array. A few game scripts close a
-         * brace early, so one step's fields land beside the steps and the data comes
-         * out as {1: …, 2: …, flashin: …}; the game walks the numbered ones only.
+         * A few game scripts close a brace early, so one step's fields land beside the steps and the data
+         * comes out as {1: …, 2: …, flashin: …}; the game walks the numbered ones only.
          */
         getStory(memory) {
             const story = this.config.getMemoryStory(memory);
@@ -733,13 +584,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return { ...story, scripts: Object.entries(story.scripts).filter(([key]) => /^\d+$/.test(key)).map(([, line]) => line) };
         },
 
-        // ===== Story Player Logic =====
-
-        /**
-         * Initialize and begin playing a memory (story script). Resets all per-
-         * story state (script index, paintings, background cache, auto-play),
-         * preloads the first background image, and switches to the story viewer pane.
-         */
         async startStory(memory, updateUrl = true) {
             const story = this.getStory(memory);
             if (!story?.scripts) {
@@ -773,16 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
             this.scheduleAutoAdvance();
         },
 
-        /**
-         * Reset every per-story field, make sure the stage data is loaded, and
-         * render line 0. Shared by startStory and child-story.js playStory so a
-         * per-story behaviour lives in exactly one place.
-         */
         async beginScript({ scripts, memoryId, eventId, title, mask, nextMemory }) {
-            // The event/chapter grids do not consume painting metadata. Wait
-            // for it only at the first playback boundary so the initial line's
-            // portrait and painting render deterministically. Failure remains
-            // non-fatal and is retried by a later story activation.
             const [, frames] = await Promise.all([this.ensureExpressionManifest(), ensurePaintingFrames()]);
             this.paintingFrames = frames;
             this.setUiHidden(false);
@@ -807,19 +642,10 @@ document.addEventListener('DOMContentLoaded', () => {
             this.refreshReadMarks(this.elements.storyViewerView);
         },
 
-        /**
-         * Return true if a script line should be presented as a navigable step.
-         * Lines with no visible content and no scene transition are skipped by
-         * findLine so the user never lands on a blank dialogue state.
-         */
         isLineDisplayable(line) {
             if (!line) return false;
-            // A line is a "step" the user should navigate through if it has
-            // ANY visible content OR a scene transition. Terminal visual-only
-            // steps (e.g., chapter 9 memory 797 line 14: empty sequence text
-            // but flashout/flashin + IronBloodLogoEffect) are part of the
-            // game's step sequence and must be reachable so the user can see
-            // the outro transition instead of getting stranded one step early.
+            // A step with no text but a scene transition (chapter 9 memory 797 line 14) is part of the game's
+            // step sequence and must stay reachable, or the reader is stranded one step early.
             return !!(
                 line.say ||
                 (line.sequence && line.sequence[0] && line.sequence[0][0]) ||
@@ -829,22 +655,15 @@ document.addEventListener('DOMContentLoaded', () => {
             );
         },
 
-        /**
-         * Advance to the next reachable displayable line in the current branch context.
-         * Sets _playFlashOnNextRender so flash/shake effects trigger on forward nav only.
-         */
         advanceStory() {
-            // A flashout cover is mid-transition: the step change is already
-            // in flight, so further advance input is consumed (the game also
-            // doesn't accept input during the exit-transition stages).
+            // A flashout cover is playing, so the step change is already in flight. The game takes no input
+            // during it either.
             if (this._flashTransition) return;
             if (this.scriptIndex >= this.currentStoryScript.length - 1) return;
 
             const next = this.findLine(1, this.currentStoryScript[this.scriptIndex]?.optionFlag);
             if (next !== -1) {
                 this.scriptIndex = next;
-                // Only forward advance replays flash curtains — backward nav,
-                // resume, and jumps should NOT re-trigger blackouts.
                 this._playFlashOnNextRender = true;
                 this.renderAfterFlashCover();
             }
@@ -853,11 +672,8 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * Render the (already-set) current line, playing its flashout as a
-         * PRE-render cover when present. Game order (storyplayer.lua Play
-         * :323-360): the curtain covers the OLD scene, content swaps behind
-         * it, then the step's flashin reveals. Only natural forward advance
-         * (advanceStory / selectOption) comes through here.
+         * The flashout plays BEFORE the render: the game covers the OLD scene and swaps the content behind it
+         * (storyplayer.lua Play :323-360).
          */
         renderAfterFlashCover() {
             const line = this.currentStoryScript[this.scriptIndex];
@@ -874,9 +690,8 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * Abort a pending cover transition (back-nav, jumps, story switch).
-         * The interrupted advance never rendered, so its effect flag must not
-         * leak onto the unrelated render that interrupted it.
+         * The interrupted advance never rendered, so its effect flag must not leak onto the render that
+         * interrupted it.
          */
         cancelFlashTransition() {
             if (this._flashTransition) {
@@ -886,18 +701,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        /**
-         * Move to the previous reachable displayable line, respecting the active
-         * branch context. Crossing back over a decision point (lastOptionIndex)
-         * exits branch mode and returns to the options line.
-         */
         goBackStory() {
             if (this.scriptIndex <= 0) return;
 
             const prev = this.findLine(-1, this.activeOptionFlag ?? this.currentStoryScript[this.scriptIndex]?.optionFlag);
             if (prev !== -1) {
                 if (this.activeOptionFlag !== null && prev <= this.lastOptionIndex) {
-                    // Crossed the decision point — exit branch mode and land on the options line.
                     this.activeOptionFlag = null;
                     this.scriptIndex = this.lastOptionIndex;
                 } else {
@@ -907,17 +716,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-
-        /**
-         * Render the current script line to the DOM. Updates background, BGM, paintings,
-         * dialogue/sequence content, navigation button states, option buttons, the
-         * branch-end hint, progress indicator, and schedules the next auto-advance.
-         * This is the central render function called after every index change.
-         */
         renderScriptLine() {
-            // Any render NOT coming from a cover-transition completion kills
-            // the pending transition (the completion callback nulls the
-            // handle before calling us, so this no-ops on that path).
+            // No-op when the cover's own completion calls us: it nulls the handle first.
             this.cancelFlashTransition();
             this.hideUpNext();
             this.typewriter?.cancel();
@@ -932,19 +732,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             this.updateBackground();
             this.updateOldPhoto(line);
-            // Line-level visual/audio effects (game's per-step playback).
-            // Gated to forward-advance only (same rule as flashout/flashin) —
-            // replaying shake/flash/sfx on backward nav feels like the story is
-            // resetting on the user. Jumps & resumes also skip. We still cancel
-            // any in-flight effects so a mid-animation escape doesn't linger.
-            //   line.shakeTime — full-screen shake (rare, dramatic moments)
-            //   line.shake — painting shake (NOT screen shake; storymgr.lua:991)
-            //   line.dialogShake — dialogue box shake
-            //   line.action[].type="shake" — painting/portrait shake
-            //   line.flashN    — color blink sequence (white/red/etc)
-            //   line.soundeffect + line.seDelay — SFX with delay
-            //   line.effects[] — named GameObject overlays (ignored: assets not
-            //                    available as web resources)
+            // Effects and curtains play on natural forward advance only; back, jumps and resumes clear them
+            // instead of replaying them.
+            // `line.effects[]` is ignored: its GameObject overlays are not available as web resources.
             if (this._playFlashOnNextRender) {
                 this.handleLineShake(line);
                 this.handleLineDialogShake(line);
@@ -954,16 +744,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 this.clearLineEffects();
             }
-            // Re-sync BGM from the script position (not just the current line)
-            // so back-navigation and resume jumps land on the correct track.
             this.updateBgm();
-            // Step-start curtain effects: flashin reveal + `flash` blink. The
-            // flashout COVER already played before this render (see
-            // renderAfterFlashCover — game plays it while leaving the previous
-            // step). Only natural forward advance replays these — backward
-            // nav, jumps, and resumes should NOT retrigger blackouts the user
-            // has already seen; those paths clear any lingering overlay
-            // instead so the screen never stays covered.
             if (this._playFlashOnNextRender) {
                 this._playFlashOnNextRender = false;
                 this.handleLineFlash(line);
@@ -972,9 +753,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.clearFlashOverlay();
             }
 
-            // Painting state is rebuilt from the full script history so that
-            // forward AND backward navigation always land on the same visual
-            // state the game would show at this step.
             this.updatePaintings();
 
             const hasSequenceContent = this.renderSequenceContent(line);
@@ -984,7 +762,6 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (line.say) {
                 showElement(el.dialogueBox);
 
-                // Handle text formatting based on viewer type
                 if (this.config.viewerType === 'main') {
                     this.renderColoredDialogue(el.dialogueText, line.say);
                 } else {
@@ -998,17 +775,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     displayedName = '';
                 }
 
-                // Name text + faction tag refresh on every line (cheap, and
-                // actorName/factiontag can change while the speaker id stays
-                // the same).
+                // Refresh on every line: actorName / factiontag can change while the speaker id stays the
+                // same.
                 this.renderActorName(displayedName, line);
 
-                // The band image is the step's own `portrait` (storyicon), never
-                // the speaker's painting — game dialoguestoryplayer.lua UpdatePortrait.
                 this.renderBandPortrait(resolveStoryPortrait(line, this.BASE_URL), actorInfo.name);
 
-                // The KR client remaps several legacy nameColor values
-                // (dialoguestep.lua:14-32) — apply the same correction.
                 el.actorName.style.color = line.nameColor ? correctKrNameColor(line.nameColor) : '';
             }
 
@@ -1021,13 +793,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             toggleElement(el.nextLineBtn, !(hasOptions || !nextDisplayableExists));
 
-            // End of a branch (but not of the script): offer the last decision
-            // point. "End of branch" vs "end of file" = are there lines beyond us
-            // that this path cannot reach.
             const isBranchDeadEnd = isAtPathEnd && !isAtFileEnd && !hasOptions;
             toggleElement(el.branchEnd, isBranchDeadEnd);
             this.showUpNext((isAtFileEnd || isAtPathEnd) && !hasOptions);
-            // The ▼ continue cue is the text's own ::after (story-player.css).
             el.dialogueBox.classList.toggle('can-continue', !(isAtPathEnd || hasOptions));
 
             this.updateProgressIndicator();
@@ -1050,7 +818,6 @@ document.addEventListener('DOMContentLoaded', () => {
             else this.scheduleAutoAdvance();
         },
 
-        /** Type the current line out (reader setting), or show it at once. */
         revealLine() {
             const el = this.elements;
             const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1064,7 +831,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        /** The current line is fully visible: announce it once, then let auto-play continue. */
         onLineShown() {
             const el = this.elements;
             el.dialogueText.setAttribute('aria-busy', 'false');
@@ -1073,19 +839,16 @@ document.addEventListener('DOMContentLoaded', () => {
             this.scheduleAutoAdvance();
         },
 
-        /** Advance, or finish a line that is still typing. */
         nextOrFinish() {
             if (this.typewriter?.isTyping()) { this.typewriter.finish(); return; }
             if (this.elements.optionsBox.children.length === 0) this.advanceStory();
         },
 
-        /** Hide the chrome/band/choices to look at the art; a tap or H restores. */
         setUiHidden(hidden) {
             this.uiHidden = hidden;
             this.elements.storyViewerView.dataset.ui = hidden ? 'hidden' : 'shown';
         },
 
-        /** Apply reader settings to the player root, audio and pacing. */
         applyReaderSettings(s) {
             this.settings = s;
             const root = this.elements.storyViewerView;
@@ -1099,7 +862,6 @@ document.addEventListener('DOMContentLoaded', () => {
             this.audio.muted = s.volume === 0;
         },
 
-        /** The E2 ending card. */
         showUpNext(atEnd) {
             const el = this.elements;
             if (!atEnd || !el.upNext) return;
@@ -1109,7 +871,6 @@ document.addEventListener('DOMContentLoaded', () => {
             toggleElement(el.nextStoryBtn, !!this.nextMemory);
             showElement(el.upNext);
             toggleElement(el.upNextRead, this.markCurrentStoryRead());
-            // The countdown starts from scheduleAutoAdvance once the last line is shown.
         },
 
         hideUpNext() {
@@ -1118,12 +879,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (this.elements.upNext) hideElement(this.elements.upNext);
         },
 
-        // ===== Read tracking (story.readlog.js) =====
-
-        /** Read-log scope: memory ids are only unique within one story source. */
         readScope() { return this.config.viewerType || 'story'; },
 
-        /** Mark the open story read; returns true when this call newly marked it. */
         markCurrentStoryRead() {
             const scope = this.readScope();
             if (!this.readLog || this.currentEventId == null || this.currentMemoryId == null) return false;
@@ -1133,7 +890,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         },
 
-        /** A role=checkbox toggle on a memory card (secretary's pattern, shared). */
         decorateReadCheckbox(card, eventId, memoryId) {
             const box = document.createElement('div');
             box.className = 'card-checkbox';
@@ -1149,7 +905,6 @@ document.addEventListener('DOMContentLoaded', () => {
             this.refreshReadMarks(card);
         },
 
-        /** A "3 / 8" badge on an event card; a full check once all are read. */
         decorateReadCount(card, eventId, total) {
             if (!total) return;
             const badge = document.createElement('span');
@@ -1160,7 +915,6 @@ document.addEventListener('DOMContentLoaded', () => {
             this.refreshReadMarks(card);
         },
 
-        /** Re-sync every read mark under `root` (a card, or the whole page). */
         refreshReadMarks(root = document) {
             if (!this.readLog) return;
             const scope = this.readScope();
@@ -1182,7 +936,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        /** ↶ 마지막 선택지로: re-show the last decision point's options. */
         jumpToLastChoice() {
             if (this.lastOptionIndex < 0) return;
             this.activeOptionFlag = null;
@@ -1190,10 +943,6 @@ document.addEventListener('DOMContentLoaded', () => {
             this.renderScriptLine();
         },
 
-        /**
-         * Record the player's choice at a branching decision point, set the active
-         * flag context, and navigate to the first reachable line in the chosen branch.
-         */
         handleOptionSelect(chosenFlag) {
             this.lastOptionIndex = this.scriptIndex;
             // A few choices carry no flag: they open no branch, the story just goes on.
@@ -1202,21 +951,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const next = this.findLine(1, chosenFlag);
             if (next !== -1) {
                 this.scriptIndex = next;
-                // Treat option selection as a forward advance so flash curtains baked
-                // into the first line of the chosen branch play on the natural path.
                 this._playFlashOnNextRender = true;
                 this.renderAfterFlashCover();
             } else {
-                // No reachable line — this branch ends immediately; render to show end state.
                 this.renderScriptLine();
             }
         },
 
-        /**
-         * Render sequence/signDate overlay text (fullscreen title cards) to the
-         * info-screen element. Returns true when content was rendered so the caller
-         * knows to skip the normal dialogue path.
-         */
         renderSequenceContent(line) {
             const sequences = this.extractSequenceLines(line);
             if (sequences.length === 0) return false;
@@ -1240,17 +981,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         },
 
-        // Sequence/title-card parsing is implemented in ./story.transcript.js
-        // (pure, node-tested — shared with the transcript modal); these thin
-        // wrappers keep the engine entry points stable.
         extractSequenceLines(line) { return extractSequenceLines(line); },
 
         /**
-         * Render the speaker name plus the optional faction tag suffix
-         * (game's factiontag/subText — dialoguestep.lua GetSubActorName).
-         * factiontagColor is used raw (the Lua applies no correction map to
-         * it); when unset we inherit the theme color rather than forcing the
-         * game's #FFFFFF default onto a possibly-light panel.
+         * factiontag is the game's subText (dialoguestep.lua GetSubActorName). Its color is used raw because
+         * the Lua applies no correction map to it; unset inherits the theme color, not the game's #FFFFFF,
+         * which could sit on a light panel.
          */
         renderActorName(displayedName, line) {
             const el = this.elements.actorName;
@@ -1264,11 +1000,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        /**
-         * Show (or clear) the band portrait. Rebuilds the <img> only when the
-         * resolved URL changes, so a same-portrait run never reloads. A failed
-         * load hides the slot — a portrait can ship before its extraction runs.
-         */
         renderBandPortrait(portrait, alt) {
             const box = this.elements.actorPortrait;
             // A storyicon that 404'd stays hidden for the page: a speaker run shares
@@ -1296,13 +1027,6 @@ document.addEventListener('DOMContentLoaded', () => {
             showElement(box);
         },
 
-        /**
-         * Render dialogue text with <color=#XXX>...</color> tags into a target
-         * element using DOM nodes (no innerHTML). Text inside color tags is
-         * inserted via textContent, so any other HTML in the raw data is
-         * treated as plain text. Only hex color values that match the pattern
-         * are applied.
-         */
         renderColoredDialogue(target, rawSay) {
             target.textContent = '';
             if (!rawSay || typeof rawSay !== 'string') return;
@@ -1331,35 +1055,22 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-
-        // ===== Helpers: Visual & Audio =====
-
-        /**
-         * Resolve display info (id, name) for a script line's speaker.
-         * Handles the many ways the game identifies actors: numeric IDs,
-         * actorName overrides, Commander (actor 0), world-viewer Narrator,
-         * and pure narration lines with no speaker.
-         */
         getActorInfo(line) {
             const isKorean = (text) => /[\uAC00-\uD7AF]/.test(text || '');
 
-            // Narration: no actor or actorName.
             if (line.actor == null && !line.actorName) {
                 return { id: 'no-actor', name: '' };
             }
 
-            // Named character with no numeric actor ID — show the name as given.
             if (line.actor == null && line.actorName && isKorean(line.actorName)) {
                 return { id: line.actorName, name: line.actorName };
             }
 
             let actorInfo = { id: null, name: '' };
 
-            // Step 1: Base actor from line.actor
             const char = this.shipgirlData[line.actor];
             if (char) actorInfo = { id: line.actor, name: char.name };
 
-            // Step 2: actorName overrides
             if (line.actorName) {
                 const actorNameId = parseInt(line.actorName, 10);
                 if (!isNaN(actorNameId) && this.shipgirlData[actorNameId]) {
@@ -1372,7 +1083,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // Step 3: Special cases — Commander, world-viewer Narrator
             if ((line.actor === 0 || line.portrait === 'zhihuiguan') && !line.actorName) {
                 actorInfo = { id: 0, name: '지휘관' };
             } else if (this.config.viewerType === 'world' && line.say && !line.actor && !line.actorName) {
@@ -1381,7 +1091,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 actorInfo.name = 'Narrator';
             }
 
-            // Step 4: Numeric-only names are raw IDs with no translation — show as Narrator
+            // A numeric-only name is a raw ID with no translation.
             if (!isNaN(parseInt(actorInfo.name, 10))) {
                 actorInfo.name = 'Narrator';
             }
@@ -1389,35 +1099,19 @@ document.addEventListener('DOMContentLoaded', () => {
             return actorInfo;
         },
 
-        /**
-         * Apply the background for the current script line. Mirrors the game's
-         * Reset()+UpdateBg() flow: each step uses only THIS line's bgName/blackBg,
-         * falling back to the memory's default mask. Backward nav and resume jumps
-         * therefore always show the correct background rather than whatever was
-         * last rendered. Short-circuits if the index hasn't changed.
-         */
         updateBackground() {
-            // Cache the background element on first access
             if (!this.elements.storyBackground) {
                 this.elements.storyBackground = this.elements.storyViewerView.querySelector('.story-background');
             }
             const backgroundElement = this.elements.storyBackground;
 
-            // Short-circuit if we're rendering the same index we just rendered.
             if (this.backgroundIndex === this.scriptIndex) {
                 return;
             }
 
-            // Per-step bg resolution — matches the game's Reset()+UpdateBg() flow
-            // (storyplayer.lua:1085-1123). Reset() deactivates bgPanel/curtain on
-            // every step entry, and UpdateBg() only re-activates them if THIS step
-            // defines bgName / blackBg. If neither is set, the scene falls back to
-            // the memory's default mask (what shows through the inactive panels).
-            //
-            // The old implementation scanned backward for the most recent bgName,
-            // which is wrong: it left stale backgrounds on lines that were meant
-            // to revert to the memory default (e.g., chapter 9 memory 804 lines
-            // 67-69 should show the memory mask, not bg_bsm_1 from line 66).
+            // Only THIS step's bgName / blackBg count: the game's Reset() turns the bg panels off on every
+            // step and UpdateBg() turns them back on (storyplayer.lua:1085-1123). Do not scan back for the
+            // last bgName: lines meant to revert to the memory's mask would keep a stale background.
             const line = this.currentStoryScript[this.scriptIndex];
             let backgroundImageUrl = null;
             let isBlackBackground = false;
@@ -1430,9 +1124,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // Fall back to the memory's default mask when this step doesn't set
-            // its own bg. Without a mask we land on transparent (the layer under
-            // the story-background element will show).
             if (!isBlackBackground && !backgroundImageUrl && this.currentStoryDefaultBgUrl) {
                 backgroundImageUrl = `url('${this.currentStoryDefaultBgUrl}')`;
             }
@@ -1449,10 +1140,8 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * Toggle the per-step oldPhoto sepia tint (storyplayer.lua:1157-1169 —
-         * flashback scenes). `oldPhoto` is `true` for the default vintage
-         * color or an [r,g,b,a] array (0..1) for a custom tint. The overlay is
-         * created on first use and toggled per line afterwards.
+         * oldPhoto (flashbacks, storyplayer.lua:1157-1169) is `true` for the default vintage tint or
+         * [r,g,b,a] in 0..1.
          */
         updateOldPhoto(line) {
             const spec = line?.oldPhoto;
@@ -1462,8 +1151,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 overlay = document.createElement('div');
                 overlay.className = 'story-oldphoto-overlay';
                 overlay.setAttribute('aria-hidden', 'true');
-                // Inside the stage (spec: overlays inside the stage), so it tints
-                // the scene and never the band or chrome above it.
+                // Inside the stage, so it tints the scene and never the band or chrome above it.
                 const stage = this.elements.storyViewerView?.querySelector('.story-stage-canvas');
                 (stage || this.elements.viewerContainer).appendChild(overlay);
                 this.elements.oldPhotoOverlay = overlay;
@@ -1474,7 +1162,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     overlay.style.backgroundColor =
                         `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, ${a ?? 0.36})`;
                 } else {
-                    overlay.style.backgroundColor = ''; // CSS default vintage tint
+                    overlay.style.backgroundColor = '';
                 }
                 showElement(overlay);
             } else {
@@ -1483,16 +1171,9 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * Resolve which BGM should be playing at the current script position by
-         * scanning backwards for the most recent `bgm`/`stopbgm` directive, and
-         * apply it. This makes backward navigation and resume-jumps land on the
-         * correct track instead of inheriting whatever was last played.
-         *
-         * `bgmDelay` (game data, in seconds) is honored ONLY when the BGM switch
-         * happens on the CURRENT line during forward advance — matches game
-         * semantics where DelayCall(bgmDelay) wraps TempPlay(bgm) per step
-         * (storyplayer.lua:1412). Backward nav and jumps play immediately since
-         * the user has already "passed" the delay.
+         * Scans back for the last bgm/stopbgm, so back-navigation and jumps land on the right track.
+         * `bgmDelay` (seconds) counts only when the switch is on the current line during forward advance, as
+         * in the game (storyplayer.lua:1412).
          */
         updateBgm() {
             let resolved = null; // null = no change, false = stop, string = play
@@ -1502,9 +1183,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!line) continue;
                 if (line.stopbgm) { resolved = false; resolvedOnCurrentLine = (i === this.scriptIndex); break; }
                 if (line.bgm) {
-                    // A few game scripts write the stop directive as the bgm
-                    // VALUE (`bgm = "stopbgm"`, e.g. jufengyuqingchunzhiquan3)
-                    // — no such bundle exists, the in-game result is silence.
+                    // A few game scripts write `bgm = "stopbgm"` (jufengyuqingchunzhiquan3): no such bundle
+                    // exists, and the in-game result is silence.
                     resolved = line.bgm === 'stopbgm' ? false : line.bgm;
                     resolvedOnCurrentLine = (i === this.scriptIndex);
                     break;
@@ -1516,7 +1196,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const currentLine = this.currentStoryScript[this.scriptIndex];
             const bgmDelaySec = Number.isFinite(currentLine?.bgmDelay) ? currentLine.bgmDelay : 0;
 
-            // Cancel any pending delayed BGM switch from a previous render.
             if (this._bgmDelayTimer) { clearTimeout(this._bgmDelayTimer); this._bgmDelayTimer = null; }
 
             const shouldDelay = resolvedOnCurrentLine
@@ -1533,27 +1212,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
 
-        // ===== Painting & Expression Rendering =====
-        // Implemented in ./story.painting.js — computePaintingStateAt,
-        // applyPaintingState, createPaintingContainer, evictSidePainting,
-        // and the canvas compositing pipeline live there as module helpers.
-        // These thin wrappers are the engine entry points; the painting
-        // module takes the engine instance as an explicit `ctx` argument
-        // instead of relying on `this`.
         getExpressionData(actorId) { return getExpressionData(this, actorId); },
         updatePaintings() { return updatePaintings(this); },
         clearPaintings() { return clearPaintings(this); },
 
-        /**
-         * Return true if there is at least one displayable line reachable from the
-         * current position in the active branch context. Used to decide whether to
-         * show the Next button and whether auto-play should schedule another advance.
-         */
         hasReachableNextDisplayable() {
             const curr = this.currentStoryScript[this.scriptIndex];
 
-            // If we're currently on an options line, do NOT consider this a path end.
-            // We still have pending user choice, so treat it as having a "next".
             if (curr?.options?.length) {
                 return true;
             }
@@ -1561,13 +1226,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return this.findLine(1, curr?.optionFlag) !== -1;
         },
 
-        // ===== Line Effects (shake / dialog-shake / painting-shake / flash / flashN / SFX) =====
-        // Implemented in ./story.effects.js — _clearPaintingShake,
-        // _ensureFlashNOverlay, and _ensureFlashOverlay live there as
-        // module-private helpers. These thin wrappers are the engine entry
-        // points; the effects module takes the engine instance as an explicit
-        // `ctx` argument. handleLineSoundEffect defers to ctx.playSfx (audio
-        // playback stays in the engine).
         clearLineEffects() { return clearLineEffects(this); },
         handleLineShake(line) { return handleLineShake(this, line); },
         handleLineDialogShake(line) { return handleLineDialogShake(this, line); },
@@ -1578,16 +1236,11 @@ document.addEventListener('DOMContentLoaded', () => {
         handleLineFlash(line) { return handleLineFlash(this, line); },
         playFlashoutCover(line) { return playFlashoutCover(this, line); },
 
-        /**
-         * Play a short sound effect with bounded concurrency and guaranteed cleanup.
-         * SFX that fail to decode or never fire 'ended' are still released via a
-         * timeout fallback so the activeSfx array cannot grow unbounded.
-         */
+        /** An SFX that never fires 'ended' is released by a timeout, so activeSfx cannot grow unbounded. */
         playSfx(audioId) {
             resolveAudioCueUrl(audioId).then(url => {
-                // FMOD `event:/...` cues and unextracted bundles resolve to
-                // null — skip silently (these never resolved on the legacy
-                // host either; a warn here would spam every battle scene).
+                // FMOD `event:/...` cues and unextracted bundles resolve to null. Skip silently: a warn here
+                // would spam every battle scene.
                 if (url) this._playSfxUrl(url);
             });
         },
@@ -1596,8 +1249,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const MAX_CONCURRENT_SFX = 3;
             const MAX_SFX_LIFETIME_MS = 15000;
 
-            // Release finished SFX. Paused-but-not-ended entries stay active
-            // until their own cleanup timer fires.
             this.activeSfx = this.activeSfx.filter(sfx => !sfx.ended);
 
             if (this.activeSfx.length >= MAX_CONCURRENT_SFX) {
@@ -1627,11 +1278,6 @@ document.addEventListener('DOMContentLoaded', () => {
             sfx.play().catch(e => { console.warn("SFX playback failed.", e); cleanup(); });
         },
 
-        /**
-         * Apply a BGM change: start playing the named track, stop BGM when null,
-         * show/hide the audio player container, and update the UI. No-op when
-         * the same track is already playing.
-         */
         handleBgm(bgmName) {
             toggleElement(this.elements.audioPlayerContainer, !!bgmName);
             if (!bgmName) this.setBgmPopOpen(false);
@@ -1646,14 +1292,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 // leave the previous one audible in the gap.
                 this.audio.pause();
                 resolveAudioCueUrl(requested).then(url => {
-                    // A newer request (or a stop) may have claimed the dedupe
-                    // key while the cue map loaded — only the latest touches
-                    // the audio element.
+                    // A newer request (or a stop) may have claimed the dedupe key while the cue map loaded.
                     if (this.currentBgm !== requested) return;
                     if (!url) {
-                        // Cue missing from audio_for_toy (game-data typo or a
-                        // bundle newer than the last extraction) — stay silent,
-                        // keep the dedupe key so repeats of the line don't spam.
+                        // Cue missing from audio_for_toy (a game-data typo, or a bundle newer than the last
+                        // extraction): keep the dedupe key so repeats of the line don't spam.
                         console.warn(`BGM cue not in audio map: ${requested}`);
                         return;
                     }
@@ -1664,9 +1307,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             // pause()/load() (track switch, BGM-stop line, view
                             // change) or the user's pause — intentional, not a failure.
                             if (e.name === 'AbortError') return;
-                            // Genuine failure (autoplay policy, network/decode).
-                            // Clear the dedupe key — only if a newer request hasn't
-                            // claimed it — so the next handleBgm call retries.
+                            // Clear the dedupe key, unless a newer request claimed it, so the next handleBgm
+                            // call retries.
                             if (this.currentBgm === requested) this.currentBgm = null;
                             console.warn("Audio playback failed.", e);
                         });
@@ -1680,7 +1322,6 @@ document.addEventListener('DOMContentLoaded', () => {
             this.updateAudioPlayerUI();
         },
 
-        /** Open or close the toolbar's BGM pop-up (play/pause, track name, volume). */
         setBgmPopOpen(open) {
             this.elements.audioPlayerContainer?.classList.toggle('open', open);
             this.elements.bgmBtn?.setAttribute('aria-expanded', String(open));
@@ -1688,35 +1329,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
         isBgmPopOpen() { return !!this.elements.audioPlayerContainer?.classList.contains('open'); },
 
-        /** Sync the BGM controls: animated bars + pause icon while playing, the note + play icon while paused. */
         updateAudioPlayerUI() {
             const playing = !this.audio.paused;
             this.elements.playPauseBtn?.setAttribute('aria-pressed', String(playing));
             this.elements.audioPlayerContainer?.classList.toggle('playing', playing);
         },
 
-        /** Display an error message in the error container for 5 seconds. */
         showError(message) {
             this.elements.errorContainer.textContent = message;
             showElement(this.elements.errorContainer);
             setTimeout(() => hideElement(this.elements.errorContainer), 5000);
         },
 
-        /** Update the line-count and progress-bar UI based on the current script position. */
         updateProgressIndicator() {
             if (this.elements.progressIndicator) this.elements.progressIndicator.textContent = `${this.scriptIndex + 1} / ${this.currentStoryScript.length}`;
         },
 
-        // ===== Modals =====
-
-        /**
-         * Open the full-script modal for the CURRENT story. Transcript DOM +
-         * copy text are built once per story (cachedTranscript) and cloned on
-         * subsequent opens.
-         */
         showFullScript() {
             if (!this.currentStoryScript || this.currentStoryScript.length === 0) return;
-            this.cancelAutoAdvance();   // reading the log pauses auto-play; hideFullScript resumes
+            this.cancelAutoAdvance();
 
             const key = `story:${this.currentEventId}:${this.currentMemoryId}`;
             if (this.cachedTranscript?.key !== key) {
@@ -1736,10 +1367,8 @@ document.addEventListener('DOMContentLoaded', () => {
         },
 
         /**
-         * Open the full-script modal for EVERY entry of the current event/
-         * chapter, concatenated in entry order ("전체 대사 모아보기"). Entries
-         * whose story data is missing (e.g. pruned dungeon configs) render a
-         * muted marker instead of being silently dropped.
+         * An entry without story data (e.g. a pruned dungeon config) gets a muted marker instead of being
+         * silently dropped.
          */
         showGroupScript() {
             const event = this.storylineData[this.currentEventId];
@@ -1768,7 +1397,6 @@ document.addEventListener('DOMContentLoaded', () => {
             this.openTranscriptModal();
         },
 
-        /** Mount the cached transcript into the modal and show it. */
         openTranscriptModal() {
             const el = this.elements;
             if (el.scriptModalTitle) el.scriptModalTitle.textContent = this.cachedTranscript.title;
@@ -1780,7 +1408,6 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         hideFullScript() { hideElement(this.elements.scriptModalOverlay); this.scheduleAutoAdvance(); },
 
-        /** Copy the open transcript as plain text (deterministic 화자: 대사 grammar). */
         copyTranscript() {
             if (!this.cachedTranscript) return;
             navigator.clipboard.writeText(this.cachedTranscript.text)
@@ -1788,7 +1415,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 .catch(() => this.flashCopyButton('복사 실패'));
         },
 
-        /** Swap the copy button label for ~1.5s as click feedback. */
         flashCopyButton(message) {
             const label = this.elements.copyScriptBtn?.querySelector('.copy-script-label');
             if (!label) return;
@@ -1801,7 +1427,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 1500);
         },
 
-        /** Restore the copy button label immediately (modal re-open). */
         resetCopyButton() {
             if (this._copyResetTimer) {
                 clearTimeout(this._copyResetTimer);
@@ -1811,10 +1436,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (label && this._copyLabelDefault != null) label.textContent = this._copyLabelDefault;
         },
 
-        /**
-         * Open the world-story summary modal for the given event ID.
-         * Renders title, summary text, and key character list from storylineSummaryData.
-         */
         showSummaryModal(eventId) {
             const data = this.storylineSummaryData[eventId];
             if (!data) return;

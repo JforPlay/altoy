@@ -1,13 +1,3 @@
-/**
- * research-tracker.js
- * Fleet tech point tracker for research ship unlock requirements.
- * Displays permanent-acquisition ships by faction, grouped by acquisition source —
- * a ship appears in every source group it qualifies for — tracks get/level/upgrade
- * progress, and shows research ship unlock progress bars.
- * Shares progress with shipgirl-tracker.js via localStorage (SAVE_KEY = 'shipgirlTrackerProgress').
- * The storage event keeps both pages in sync across tabs without circular triggering.
- */
-
 import { fetchJSONWithCache, createImg, IMG_FALLBACKS, createSearchIndex, ensureFuse, debounce, syncedStorage, RARITY_ORDER as rarityOrder, renderStatus } from '../utils.js';
 import { ShipgirlTrackerUtils } from './shipgirl-tracker-utils.js';
 import { parseInvestment, applyMaskChange } from './tracker-investment.js';
@@ -19,14 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const SAVE_KEY = 'shipgirlTrackerProgress';
     const PINNED_KEY = 'researchTrackerPinned';
 
-    // buildNationSearchIndex below is called from sync render paths. Kick off
-    // the lazy Fuse load now so the index is ready by the time the user opens
-    // a nation tab. If Fuse hasn't loaded yet, createSearchIndex returns null
-    // and the quick-add widget shows no results until the next user input.
     ensureFuse();
-
-    // Shop / 기타 routes (MrLar `acquire` codes) live in ship-acquisition.js,
-    // shared with shipgirl-info's 실제 드랍 정보.
 
     const FACTION_ABBR = {
         '로열 네이비': 'HMS',
@@ -40,12 +23,6 @@ document.addEventListener('DOMContentLoaded', () => {
         '노스 유니온': 'SN',
     };
 
-    // Right-pane group display order: map drops → archive drops → build → shop → other.
-    // Grouping is multi-assignment: a ship joins EVERY group whose test passes, so all of
-    // its permanent acquisition routes are visible at once (a map-drop ship that is also in
-    // the permanent build pool renders under both 해역 드랍 and 상시 건조). Duplicate rows of
-    // the same ship stay in sync via the shared rightPane change handler. The order also
-    // sets the location-label fallback priority in getRowLocation (map > archive > shop).
     const SOURCE_GROUPS = [
         {
             key: 'map',
@@ -60,11 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
             test: ship => archiveDropGids.has(ship.gid),
         },
         {
-            // 상시 건조 membership comes from the generated live build-pool flags
-            // (buildPoolGids), NOT the ship_data_group description. The game's
-            // description is frozen at a ship's debut event, so it misses every
-            // 상시편입 ship (event-debut → later added to permanent construction,
-            // e.g. 지엔우/무사시/로마) and wrongly keeps limited-event builds.
             key: 'build',
             label: '상시 건조',
             icon: 'construction',
@@ -88,16 +60,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let nationalityData = null;
     let shipTypeData = null;
     let fleetTechGoalData = null;
-    // Set<string> gids + parallel Map<gid, shortLabel>. Built once in loadData() from
-    // ship_info_lite.json and the compact archive index so drop-based grouping no longer
-    // depends on acquireTip description strings or the full map-detail dataset.
-    // The label is a brief hint rendered under the ship name — e.g. "1-4, 3-2" for map drops,
-    // "홍염의 방문자" for archive drops.
     let mapDropGids = new Set();
     let archiveDropGids = new Set();
-    // 상시 건조 (permanent construction) pool, sourced from the generated light/heavy/special
-    // flags in ship_info_lite.json — see the build group in SOURCE_GROUPS for why the
-    // game's ship_data_group description can't drive this.
     const buildPoolGids = new Set();
     const mapDropLabel = new Map();
     const archiveDropLabel = new Map();
@@ -129,7 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
         },
     });
 
-    // 육성트래커's record: only its 유닛 breaks are touched here, by clearBreaks.
     const investmentStore = syncedStorage('shipgirlInvestment', { parse: parseInvestment, version: 1 });
 
     const pinnedStore = syncedStorage(PINNED_KEY, {
@@ -145,16 +108,6 @@ document.addEventListener('DOMContentLoaded', () => {
         renderStatus(rightPane, '데이터를 불러오는 데 실패했습니다.', 'error');
     }
 
-    /**
-     * Load all data sources in parallel and build authoritative drop gid sets.
-     *
-     * Map drops come from ship_info_lite.json (each ship has a `maps` array of
-     * main-story areas; any non-empty entry means the ship drops somewhere).
-     * The 상시 건조 build pool also comes from ship_info_lite.json via generated
-     * light/heavy/special flags (→ buildPoolGids).
-     * Archive drops come from the map pipeline's compact archive_drop_index.json,
-     * which contains only the gid and short event label needed by this page.
-     */
     async function loadData() {
         try {
             let shipInfoLite, archiveDropIndex;
@@ -164,23 +117,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 fetchJSONWithCache('data/mapping/ship_type_mapping.json'),
                 fetchJSONWithCache('data/shipgirl/fleet_tech_goal.json'),
                 fetchJSONWithCache('data/ship_info_lite.json'),
-                // Optional: only the 아카이브 group depends on it, so a failed
-                // request must not reject the boot alongside the required files.
                 fetchJSONWithCache('data/shipgirl/archive_drop_index.json').catch(() => null),
             ]);
 
-            // ship_info_lite.json is an array. Each entry has numeric id + gid.
-            // Build the map-drop gid set and per-gid stage label
-            // ("1-4, 3-2, …") in one pass.
             for (const ship of shipInfoLite || []) {
-                // 상시 건조 pool: generated light/heavy/special flags. Must run before the maps
-                // early-continue below, since construction-only ships have empty maps.
+                // Must run before the maps early-continue below: construction-only ships have empty maps.
                 if (ship.gid != null && (ship.light || ship.heavy || ship.special)) {
                     buildPoolGids.add(String(ship.gid));
                 }
                 if (ship.gid == null) continue;
                 const gidStr = String(ship.gid);
-                // MrLar source codes ride on the group entry the SOURCE_GROUPS tests receive.
                 if (Array.isArray(ship.acquire) && shipData[gidStr]) shipData[gidStr].acquire = ship.acquire;
                 const stages = mapStages(ship.maps);
                 if (stages.length > 0) {
@@ -189,9 +135,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            // A missing or future-schema index costs only the 아카이브 group, so it
-            // degrades to an empty group rather than failing the whole page. The
-            // build-time shape guard is what keeps a broken file from shipping.
             const archiveEntries = archiveDropEntries(archiveDropIndex);
             if (archiveEntries) {
                 for (const [gid, label] of Object.entries(archiveEntries)) {
@@ -202,9 +145,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.error('archive_drop_index.json unavailable or unsupported; 아카이브 그룹을 건너뜁니다.');
             }
 
-            // Shop labels come from the `acquire` codes attached above (tooltip fallback).
-            // We compute them for every ship; getRowLocation shows them on shop-group rows and
-            // as the last fallback on rows of groups without their own label kind.
             for (const [gid, ship] of Object.entries(shipData)) {
                 const label = shopRoutes(ship).join(', ');
                 if (label) shopDropLabel.set(gid, label);
@@ -219,27 +159,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    /**
-     * Returns true if the ship can be obtained via any permanent (non-limited) source.
-     * Delegates to SOURCE_GROUPS so the grouping logic and the permanence check can never
-     * drift apart — if a ship qualifies for any group, it is permanent.
-     */
     function isPermanentShip(ship) {
         return SOURCE_GROUPS.some(sg => sg.test(ship));
     }
 
-    /**
-     * Ships that grant zero fleet tech points (e.g. 부린, 꼬마 chibi ships, μ장비 retrofits)
-     * are hidden across the tracker — they're meaningless in a fleet-tech-points UI.
-     */
     function hasTechPoints(ship) {
         return ((ship.pt_get || 0) + (ship.pt_level || 0) + (ship.pt_upgrage || 0)) > 0;
     }
 
-    /**
-     * Calculate earned vs. total fleet tech points for a single ship.
-     * Progress bitmask: bit 0 = get (+pt_get), bit 1 = level (+pt_level), bit 2 = upgrade (+pt_upgrage).
-     */
     function getShipTechPoints(shipId) {
         const state = progress[shipId] || 0;
         const ship = shipData[shipId];
@@ -258,10 +185,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     }
 
-    /**
-     * Build a Map of faction name → Set of research ship names that require that faction.
-     * Drives the tab order and content for the faction selector.
-     */
     function getRequiredFactions() {
         const factions = new Map();
         for (const [name, goal] of Object.entries(fleetTechGoalData)) {
@@ -276,7 +199,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return factions;
     }
 
-    // Memoized nationality name → ID lookup (built once in init)
     let nationalityNameToId = null;
     function getNationalityIdByName(name) {
         if (!nationalityNameToId) {
@@ -293,8 +215,6 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const [gid, ship] of Object.entries(shipData)) {
             if (ship.nationality !== natId) continue;
             if (!hasTechPoints(ship)) continue;
-            // SOURCE_GROUPS tests reference ship.gid for mapDropGids/archiveDropGids lookup,
-            // so attach the gid before the permanence check.
             const withGid = { ...ship, gid };
             if (isPermanentShip(withGid)) ships.push(withGid);
         }
@@ -313,12 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return { earned, total };
     }
 
-    /**
-     * Count owned vs total ships of a nation by position (전열/후열/잠수).
-     * Returns { '전열': {owned, total}, '후열': {owned, total}, '잠수': {owned, total} }.
-     * "owned" means bit 0 of progress is set. "total" includes ALL ships (event/limited too)
-     * so owned can never exceed total.
-     */
+    /** "total" counts ALL ships (event/limited too), so owned can never exceed it. */
     function buildPositionCounts(natId) {
         const counts = {
             '전열': { owned: 0, total: 0 },
@@ -336,16 +251,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return counts;
     }
 
-    /**
-     * Build a search index of all ships belonging to a nation.
-     * Each entry is { gid, name, rarity, typeName, position, icon, isPermanent }.
-     *
-     * Returns a wrapper with a `search(query)` method that mirrors Fuse's
-     * `[{ item }]` shape. If Fuse.js has not finished loading yet, the wrapper
-     * falls back to substring matching and lazily swaps in the real Fuse index
-     * once it resolves — so `renderQuickAdd` callers never see a null index
-     * even if the user opens a tab before the deferred Fuse fetch completes.
-     */
     function buildNationSearchIndex(natId) {
         const entries = [];
         for (const [gid, ship] of Object.entries(shipData)) {
@@ -386,11 +291,6 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
-    /**
-     * Render the quick-add search widget.
-     * Search across all ships of the active nation. Clicking "+ 추가" marks 입수.
-     * Ships that already have progress show a muted "이미 체크됨" label.
-     */
     function renderQuickAdd(natId) {
         const wrap = document.createElement('div');
         wrap.className = 'rt-quickadd';
@@ -438,8 +338,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const gid = btn.dataset.gid;
             pinned.add(gid);
             savePinned();
-            // Convenience: also mark 입수 since the typical case is "I own this ship, pin + track it".
-            // Users can still uncheck 체 afterward if they want to pin without marking owned.
             progress[gid] = (progress[gid] || 0) | 1;
             saveProgress();
             input.value = '';
@@ -486,10 +384,6 @@ document.addEventListener('DOMContentLoaded', () => {
         renderFactionContent(factionName);
     }
 
-    /**
-     * Render the full panel for a faction: sidebar (summary + research ships)
-     * and right pane (filter bar + source groups).
-     */
     function renderFactionContent(factionName) {
         sidebarBody.innerHTML = '';
         rightPane.innerHTML = '';
@@ -499,14 +393,12 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Sidebar: summary + research list + quick-add
         const sidebarFragment = document.createDocumentFragment();
         sidebarFragment.appendChild(renderFactionSummary(factionName, natId));
         sidebarFragment.appendChild(renderResearchShips(factionName));
         sidebarFragment.appendChild(renderQuickAdd(natId));
         sidebarBody.appendChild(sidebarFragment);
 
-        // Right pane: filter bar + source groups
         const rightFragment = document.createDocumentFragment();
         rightFragment.appendChild(renderFilterBar());
         rightFragment.appendChild(renderSourceGroups(natId));
@@ -568,10 +460,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return bar;
     }
 
-    /**
-     * Render the progress bar header for a faction.
-     * Markers on the bar indicate each research ship's required score; the bar fills to the next goal.
-     */
     function renderFactionSummary(factionName, natId) {
         const { earned, total } = getFactionTotalPoints(natId);
         const natInfo = nationalityData[natId];
@@ -618,11 +506,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return section;
     }
 
-    /**
-     * Render the research ship list for a faction as compact rows.
-     * Each row shows icon, name, a chip per requirement, and a ✓ when all are met.
-     * Requirement chips cover both score (점수) and position (전열/후열/잠수) requirements.
-     */
     function renderResearchShips(factionName) {
         const section = document.createElement('div');
         section.className = 'rt-research-panel';
@@ -692,11 +575,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return section;
     }
 
-    /**
-     * Evaluate a single unlock requirement against the current progress state.
-     * Supports 점수 (score) and 전열/후열/잠수 (position count).
-     * Returns { met: boolean, label: string }.
-     */
     function evaluateRequirement(req) {
         const reqNatId = getNationalityIdByName(req.faction);
         const abbr = FACTION_ABBR[req.faction] || req.faction;
@@ -715,11 +593,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return { met: false, label: `${abbr} ${req.type} ${req.value}` };
     }
 
-    /**
-     * Render collapsible source groups for a faction.
-     * Each group header shows label, ship count, mini progress bar, and earned/max pts.
-     * Group bodies render ships as dense 2-column rows.
-     */
     function renderSourceGroups(natId) {
         const section = document.createElement('div');
         section.className = 'rt-source-groups';
@@ -728,10 +601,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const grouped = {};
         for (const sg of SOURCE_GROUPS) grouped[sg.key] = [];
-        // Multi-assignment: a ship joins every group whose test passes so each of its
-        // acquisition routes shows up in its own group. Group counts/pts therefore
-        // overlap across groups by design; faction totals stay duplicate-free because
-        // getFactionTotalPoints sums the roster, not the groups.
+        // A ship joins every group whose test passes, so group counts and points overlap by design; faction
+        // totals sum the roster, not the groups.
         for (const ship of ships) {
             for (const sg of SOURCE_GROUPS) {
                 if (sg.test(ship)) grouped[sg.key].push(ship);
@@ -761,10 +632,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return section;
         }
 
-        // Filter-empty notice: a canonical status element kept as a sibling of the
-        // groups and toggled via the .rt-filter-empty hook in applyFilters().
-        // Built off-DOM by renderStatus, then tagged + hidden before append so it
-        // coexists with the rendered groups instead of replacing them.
         const filterEmptyHost = document.createElement('div');
         const filterEmpty = renderStatus(filterEmptyHost, '현재 필터와 일치하는 함순이가 없습니다.', 'empty', { compact: true });
         filterEmpty.classList.add('rt-filter-empty');
@@ -774,9 +641,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return section;
     }
 
-    /**
-     * Build a single source group: header with earned/max pts + 2-col ship row grid.
-     */
     function createShipGroup(sg, groupShips) {
         let earned = 0;
         let max = 0;
@@ -825,11 +689,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return group;
     }
 
-    /**
-     * Build the manual pinned group for the given nation.
-     * Contents = all pinned ships whose nationality matches natId.
-     * Returns null if no pinned ships apply to this nation.
-     */
     function renderManualGroup(natId) {
         const ships = [];
         for (const gid of pinned) {
@@ -852,7 +711,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const group = createShipGroup(sg, ships);
         group.classList.add('rt-group-manual');
 
-        // Add ✕ remove button to every row in this group.
         group.querySelectorAll('.rt-ship-row').forEach(row => {
             const gid = row.dataset.shipId;
             const removeBtn = document.createElement('button');
@@ -874,13 +732,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return group;
     }
 
-    /**
-     * Pick the location hint (kind + text) for a ship row's second line.
-     * A ship can render in several source groups, so each row prefers the label kind
-     * matching its own group — map stages under 해역 드랍, event names under 작전문서 드랍,
-     * shop names under 상점 교환. Groups without a label kind of their own
-     * (build/other/manual) fall back to SOURCE_GROUPS priority: map > archive > shop.
-     */
     function getRowLocation(ship, groupKey) {
         const byKind = {
             map: () => (mapDropGids.has(ship.gid) ? { kind: 'map', label: mapDropLabel.get(ship.gid) || '' } : null),
@@ -897,12 +748,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return { kind: '', label: '' };
     }
 
-    /**
-     * Build a single dense ship row for the right-pane grid.
-     * Layout: [icon] [name + type + rarity  /  drop location] [3 toggles] [pts]
-     * Name, type badge, and rarity badge share a header line inside the main column;
-     * the second line is the getRowLocation hint ("1-4, 3-2", event name, or shop name).
-     */
     function createShipRow(ship, groupKey) {
         const row = document.createElement('div');
         row.className = `rt-ship-row rarity-border-${ship.rarity.toLowerCase()}`;
@@ -920,7 +765,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const earnedNow = getShipTechPoints(ship.gid).earned;
 
-        // Each kind picks its own icon and color in the CSS via .rt-row-location-{kind}.
         const { kind: dropLabelKind, label: dropLabel } = getRowLocation(ship, groupKey);
 
         const LOCATION_ICONS = { map: 'sailing', archive: 'menu_book', shop: 'shopping_cart' };
@@ -963,7 +807,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return row;
     }
 
-    /** Sync a row's current/total points text with the in-memory progress state. */
     function updateRowPts(row) {
         const shipId = row.dataset.shipId;
         const { earned } = getShipTechPoints(shipId);
@@ -971,7 +814,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el) el.textContent = String(earned);
     }
 
-    /** Restore checkbox states on all visible ship rows from in-memory progress. */
     function applyProgress() {
         rightPane.querySelectorAll('.rt-ship-row').forEach(row => {
             const shipId = row.dataset.shipId;
@@ -998,15 +840,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function saveProgress() {
-        // Serialize in-memory progress directly — don't re-derive from DOM
-        // (DOM only shows current faction's ships; rebuilding would lose other factions)
+        // From memory, never from the DOM, which holds only the current faction's ships.
         progressStore.save(progress);
     }
 
-    /**
-     * Lightweight sidebar update: replace only the summary and research-ship sections,
-     * leaving the quick-add widget (and its event listeners / search index) intact.
-     */
     function updateSidebarOnChange() {
         if (!activeFaction) return;
         const natId = getNationalityIdByName(activeFaction);
@@ -1027,7 +864,6 @@ document.addEventListener('DOMContentLoaded', () => {
         pinnedStore.save([...pinned]);
     }
 
-    /** Show/hide ship rows based on active rarity and ownership status filters. */
     function applyFilters() {
         rightPane.querySelectorAll('.rt-ship-row').forEach(row => {
             const rarity = row.dataset.rarity;
@@ -1048,10 +884,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (filterEmpty) filterEmpty.hidden = totalVisible > 0;
     }
 
-    /**
-     * Recompute earned/max pts for group headers in the right pane.
-     * @param {Iterable<Element>} [groups] — only update these groups; omit to update all.
-     */
     function refreshGroupHeaders(groups) {
         (groups || rightPane.querySelectorAll('.rt-group')).forEach(group => {
             let earned = 0;
@@ -1090,7 +922,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Update in-memory progress
         const shipId = row.dataset.shipId;
         const state = ((getBox?.checked ? 1 : 0) | (levelBox?.checked ? 2 : 0) | (upgradeBox?.checked ? 4 : 0));
         if (state > 0) {
@@ -1103,12 +934,10 @@ document.addEventListener('DOMContentLoaded', () => {
         row.classList.toggle('completed', state === 7);
         updateRowPts(row);
 
-        // Collect affected groups for targeted header refresh
         const affectedGroups = new Set();
         const changedGroup = row.closest('.rt-group');
         if (changedGroup) affectedGroups.add(changedGroup);
 
-        // Sync all other rows for the same ship (duplicates across source groups)
         rightPane.querySelectorAll(`.rt-ship-row[data-ship-id="${shipId}"]`).forEach(other => {
             if (other === row) return;
             const g = other.querySelector('[data-type="get"]');

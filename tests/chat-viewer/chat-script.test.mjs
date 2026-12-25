@@ -1,9 +1,3 @@
-/**
- * chat-script.test.mjs
- * Pure chat-script logic behind JUUS 보기 / 3D숙소 JUUS: the game's branch filter
- * (both modes), reaching a line inside a branch, speaker @handles, and search.
- * Fixtures are the COMMITTED data files — never data:split artifacts.
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -42,8 +36,6 @@ test('fixtures are the stories these tests were written against', () => {
     assert.equal(TEMPESTA.name, '집무실의 보물?');
 });
 
-// ===== visibleLines: 재생 =====
-
 test('재생 walk stops at the first unanswered choice', () => {
     const walk = visibleLines(GANJ.scripts, {});
     assert.deepEqual(lineIds(walk), [1, 2]);
@@ -52,7 +44,6 @@ test('재생 walk stops at the first unanswered choice', () => {
 });
 
 test('regression: a finished branch does not run on into the unpicked ones', () => {
-    // Today's jump-based engine plays lines 11-16 (flag 5, then flag 2) after this path.
     const walk = visibleLines(GANJ.scripts, { 1: 1, 3: 3, 6: 4 });
     assert.deepEqual(lineIds(walk), range(1, 10));
     assert.equal(walk.pending, null);
@@ -78,8 +69,6 @@ test('a choice on a sticker line (Juus type 4) stops the 재생 walk', () => {
     }
 });
 
-// ===== visibleLines: 전체 대본 =====
-
 test('전체 walk takes the first option at every choice and marks each one', () => {
     const walk = visibleLines(GANJ.scripts, {}, { full: true });
     assert.deepEqual(lineIds(walk), range(1, 10));
@@ -92,8 +81,6 @@ test('전체 walk follows a picked branch and defaults the choices below it', ()
     const walk = visibleLines(GANJ.scripts, { 1: 2 }, { full: true });
     assert.deepEqual(lineIds(walk), [1, 2, 15, 16, 17, 18, 19, 20]);
 });
-
-// ===== picksToReach =====
 
 test('picksToReach makes every 여행 line visible, including ones off the default path', () => {
     const hits = storyHits(GANJ.scripts, { query: '여행' });
@@ -112,8 +99,6 @@ test('picksToReach takes the nearest choice when two branches offer the same fla
 test('picksToReach of a trunk line is empty', () => {
     assert.deepEqual(picksToReach(GANJ.scripts, 0), {});
 });
-
-// ===== speakers =====
 
 test('isGroupChat: group rooms have no story icon, 1:1 and Dorm3D stories do', () => {
     assert.equal(isGroupChat(TEMPESTA), true);
@@ -140,14 +125,11 @@ test('speakerOf: Dorm3D lines borrow the owner, 시스템 is a narrator, ship_gr
     assert.equal(speakerOf({ ship_group: 0 }, GANJ, USERNAMES).role, 'player');
 });
 
-// ===== search =====
-
 test('buildSpeakerIndex: 돌핀 owns a 1:1 and speaks in two group rooms', () => {
     const dolphin = buildSpeakerIndex(JUUS, USERNAMES).find(s => s.gid === DOLPHIN);
     assert.equal(dolphin.ownChat, '돌핀');
     assert.equal(dolphin.handle, 'Dolphin');
-    // 템페스타 채팅방 has two stories: 19 집무실의 보물? (5) and, since 2026-11-05,
-    // 417 해적 모험은 멀티 플레이! (2).
+    // 템페스타 채팅방 has two stories: 19 집무실의 보물? (5) and 417 해적 모험은 멀티 플레이! (2).
     assert.deepEqual(
         dolphin.appearances.map(a => [a.chatKey, a.count]).sort(),
         [['이벤트 준비회', 1], ['템페스타 채팅방', 2], ['템페스타 채팅방', 5]],
@@ -191,7 +173,6 @@ test('searchLines skips sticker ids (a type-4 param is an emoji id, not text)', 
 });
 
 test('colorRuns splits <color> tags into runs; plainText is what the player reads', () => {
-    // 이스트 글림 채팅방: a colored @mention run, then plain text.
     const mention = '<color=#93e9ff>@딩안 @롱우 </color>그러고 보니';
     assert.deepEqual(colorRuns(mention), [{ text: '@딩안 @롱우 ', color: '#93e9ff' }, { text: '그러고 보니', color: null }]);
     assert.equal(plainText(mention), '@딩안 @롱우 그러고 보니');
@@ -216,8 +197,6 @@ test('storyHits: a speaker\'s lines or a text query, in script order', () => {
     assert.deepEqual(storyHits(GANJ.scripts, {}), []);
 });
 
-// ===== Review focus: inputs the spec implies but the cases above don't reach =====
-
 test('an empty script list walks to nothing in both modes', () => {
     assert.deepEqual(visibleLines([], {}), { items: [], pending: null });
     assert.deepEqual(visibleLines([], {}, { full: true }), { items: [], pending: null });
@@ -232,11 +211,7 @@ test('search tolerates regex-special characters and whitespace-only queries', ()
     assert.deepEqual(storyHits(GANJ.scripts, { query: '  ' }), []);
 });
 
-// ===== The game's own rule, replayed (oracle) =====
-
-// Literal port of instagramtopic.lua SetDisplayWordList. Before the first reply it shows every
-// line up to and including the first one with an option, whatever its flag; after that it
-// filters by flag and stops at the first shown option line past the latest reply.
+// Literal port of instagramtopic.lua SetDisplayWordList.
 function gameDisplay(scripts, replies) {
     const out = [];
     if (!replies.length) {
@@ -259,9 +234,8 @@ function gameDisplay(scripts, replies) {
 }
 
 /**
- * Play a story the game's way, answering each choice with `choose(options)`. A red packet
- * (a string `option`, its packet id) waits for a tap in game, which is recorded as a reply;
- * the viewer shows it without stopping. Checks the 재생 walk stops where the game waits.
+ * A red packet (a string `option`, its packet id) waits for a tap in game, which is recorded as a reply; the
+ * viewer shows it without stopping.
  */
 function playLikeTheGame(scripts, choose) {
     const replies = [];
@@ -337,16 +311,13 @@ test('addedOrder ranks chats by their newest line id — the only release order 
     // Juus story ids are global and grow per release; line ids agree on every chat.
     const maxStoryId = (stories) => Math.max(...Object.keys(stories).map(Number));
     assert.deepEqual(newestFirst(JUUS, addedOrder), newestFirst(JUUS, maxStoryId));
-    // Dorm3D story ids embed the ship group, so only line ids order its rooms. KR first-seen
-    // dates (AzurLaneLuaScripts git history): the first three 2025-03-13, 뉴저지 2025-06-26,
-    // 다이호 2025-10-09, 에기르 2026-01-08, 나히모프 2026-07-09.
+    // Dorm3D story ids embed the ship group, so only line ids order its rooms. Expected order = KR first-seen
+    // dates (AzurLaneLuaScripts git history).
     assert.deepEqual(
         newestFirst(DORM, addedOrder).reverse().slice(0, 7),
         ['시리우스', '노시로', '앵커리지', '뉴저지', '다이호', '에기르', '아드미랄 나히모프'],
     );
 });
-
-// ===== Pipeline-stamped art (WSL chat_viewer_process + build_juus_images) =====
 
 const linesOf = (data) => Object.values(data).flatMap((stories) =>
     Object.values(stories).flatMap((story) => story.scripts || []));
@@ -358,7 +329,7 @@ test('a sticker resolves through emoji_template.pic, never its own param (갤런
     assert.equal(missing.param, '239');
     assert.equal(missing.sticker, 'juus_emoji/line_part2_39.webp');
     assert.equal(missing.label, '[…거다！]');
-    // emoji/13 is a different sticker ([OK], emoji 15's art) — the page used to show it here.
+    // emoji/13 is a different sticker ([OK], emoji 15's art).
     assert.equal(wrong.param, '13');
     assert.equal(wrong.sticker, 'juus_emoji/11.webp');
     assert.equal(wrong.label, '[심쿵]');

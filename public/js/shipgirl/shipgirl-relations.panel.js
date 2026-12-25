@@ -1,16 +1,8 @@
-/**
- * shipgirl-relations.panel.js
- * Markup for the 함순이 관계도 selection panel: one row per visible link with
- * its evidence (⚓ fleet line with the exact trigger, 💬 mention with the matched
- * name marked, 📖 story links), then class sisters with no other link.
- * Pure string building (every data value escaped) so it is node-tested.
- */
 import { escapeHtml, dataForToyUrl, IMG_FALLBACKS } from '../utils.js';
 import { SOURCES, SOURCE_COLOR, SOURCE_LABEL, fleetTrigger } from './shipgirl-relations.model.js';
 
 const STORY_VIEWER = { m: 'story-viewer/main-story/', e: 'story-viewer/event-story/', w: 'story-viewer/world-story/' };
 
-/** Site-relative story viewer deep link (same format as story-search). */
 export function storyPath(src, eventId, storyId) {
     return `${STORY_VIEWER[src]}?eventid=${eventId}&story=${storyId}`;
 }
@@ -20,7 +12,6 @@ const play = (audio) => (audio
     ? `<button type="button" class="relmap-play" data-audio="${escapeHtml(audio)}" aria-label="대사 재생">▶</button>`
     : '');
 const swatch = (key, title) => `<span class="relmap-swatch" style="background:${SOURCE_COLOR[key]}" title="${escapeHtml(title)}"></span>`;
-// Escape first, then wrap each escaped occurrence of the matched name or alias.
 const markMatch = (text, matched) => escapeHtml(text).split(escapeHtml(matched)).join(`<mark>${escapeHtml(matched)}</mark>`);
 
 function evidenceHtml(ev, model, on, href) {
@@ -29,7 +20,6 @@ function evidenceHtml(ev, model, on, href) {
     let html = '';
     if (on.fleet) {
         for (const [speaker, text, audio, partners, need] of fleet) {
-            // A fleet line plays because of who is in the fleet; its text rarely names them.
             const trigger = fleetTrigger(partners.map((i) => model.nodes[i].name), need);
             html += `<div class="relmap-quote">⚓ <b>${name(speaker)}</b> — ${escapeHtml(trigger)} 출격하면:<br>“${escapeHtml(text)}”${play(audio)}</div>`;
         }
@@ -66,11 +56,6 @@ function row(o, body, badges, score) {
         + `${score != null ? `<span class="relmap-row-score">${score.toFixed(1)}</span>` : ''}</div>${body}</div></div>`;
 }
 
-/**
- * Panel markup for the selected node. `links` are her visible links, strongest
- * first; `evidence` is relmap_evidence.json or null while `evidenceState` is
- * 'idle' | 'loading' | 'error'. `href` resolves a site-relative path.
- */
 export function panelHtml({ node, model, links, evidence, evidenceState, on, showClasses, href }) {
     const nation = model.nations.find((n) => n.nat === node.nat)?.name ?? '';
     const classText = node.classes.map((ci) => {

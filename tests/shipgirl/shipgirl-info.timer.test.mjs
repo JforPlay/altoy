@@ -17,14 +17,14 @@ const ship = (gid, name, timer, pools = {}) => ({
 });
 
 const A = ship(1, 'A', '04:10:00', { heavy: true });
-const B = ship(2, 'B', '04:10:00', { limited: true });          // META-style entry, kept
+const B = ship(2, 'B', '04:10:00', { limited: true });
 const C = ship(3, 'C', '04:11:40', { limited: true });
 const D = ship(4, 'D', '04:15:00', { heavy: true, special: true });
 const E = ship(5, 'E', '04:16:30', { limited: true });
 const F = ship(6, 'F', '04:05:00', { heavy: true });
 const G = ship(7, 'G', '00:28:00', { light: true });
-const H = ship(8, 'H', '00:28:00');                              // no pool → skipped
-const I = ship(9, 'I', null, { light: true });                  // no timer → skipped
+const H = ship(8, 'H', '00:28:00');
+const I = ship(9, 'I', null, { light: true });
 const J = ship(10, 'J', '06:30:00', { heavy: true });
 const ALL = [A, B, C, D, E, F, G, H, I, J];
 
@@ -63,7 +63,7 @@ test('timerBucket and bucketCounts use 30-minute buckets', () => {
     assert.equal(timerBucket('04:10:00'), 8);
     assert.equal(timerBucket('06:30:00'), 13);
     const inc = timerShips(ALL);
-    const buckets = bucketCounts(inc, 14);                       // G→0; F,A,B,C,D,E→8; J→13
+    const buckets = bucketCounts(inc, 14);
     assert.equal(buckets.length, 14);
     assert.deepEqual([buckets[0], buckets[8], buckets[13]], [1, 6, 1]);
     assert.equal(buckets.reduce((a, b) => a + b, 0), inc.length);

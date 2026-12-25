@@ -1,9 +1,4 @@
-/**
- * groups.test.mjs
- * Pure grouping/date helpers for /event-timeline (public/js/event-timeline.groups.js).
- * Grouping truth is the explicit 원본ID field — never fuzzy (see gid-linking lesson).
- * Fixture mirrors the real 홍염의 방문자 triple (IDs 20/70/82).
- */
+/** Fixture mirrors the real 홍염의 방문자 triple (IDs 20/70/82). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseEventDate, daysBetween, buildGroups, gapLabel } from '../../public/js/event-timeline.groups.js';

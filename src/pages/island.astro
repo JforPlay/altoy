@@ -1,8 +1,4 @@
 ---
-/**
- * Island Management Page
- * Multi-tab hub for characters, technology, quests, resources, restaurant, season calc, achievements.
- */
 import Layout from '../layouts/Layout.astro';
 
 import '../styles/island/island.style.css';
@@ -163,12 +159,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </section>
 
             <section class="tab-content" id="tab-resources">
-                {/* data-links is a stored user preference (inline | pinned) applied by
-                    island.resource.engine.js; the CSS default is inline. */}
                 <div class="resource-layout" data-links="inline">
-                    {/* `display: contents` — renderCategoryFilter's two children land
-                        directly in the grid, so the category picker inherits the
-                        sidebar column's width at every breakpoint. */}
                     <div class="resource-filter" id="resource-category-filter"></div>
 
                     <aside class="recipe-list scroll-styled" id="recipe-list">

@@ -1,11 +1,3 @@
-/* =============================================================================
-   shipgirl-build-sim.probability.css
-   Part of the shipgirl-build-sim style split (formerly shipgirl-build-sim.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-
-/* ===== Probability Chart ===== */
-
 .probability-chart-compact {
     margin-bottom: 2rem;
 }
@@ -59,7 +51,6 @@
     text-shadow: 0 1px 2px var(--overlay-strong);
 }
 
-/* Hide labels on very small segments */
 .stacked-segment[style*="width: 0%"] {
     display: none;
 }
@@ -101,8 +92,6 @@
 .legend-percent {
     color: var(--text-secondary);
 }
-
-/* ===== Ship Probability Calculator ===== */
 
 .probability-calculator {
     background: var(--section-bg);
@@ -147,8 +136,6 @@
     font-size: 1.1rem;
     color: var(--text-primary);
 }
-
-/* ===== Probability Graph ===== */
 
 .probability-graph-container {
     margin-top: 2rem;
@@ -195,8 +182,6 @@
     border-radius: 50%;
     background: var(--accent-blue);
 }
-
-/* ===== Graph Tooltip ===== */
 
 .graph-tooltip {
     position: fixed;

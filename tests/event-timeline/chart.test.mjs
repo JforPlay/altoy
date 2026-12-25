@@ -1,9 +1,4 @@
-/**
- * chart.test.mjs
- * Pure chart-model helpers for the 무딱 차트 view (public/js/event-timeline.chart.js).
- * Fixture runs through the real buildGroups() so the model contract can't drift
- * from the grouping module.
- */
+/** The fixture runs through the real buildGroups() so the model contract can't drift from the grouping module. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildGroups } from '../../public/js/event-timeline.groups.js';
@@ -43,7 +38,7 @@ test('selection: any-run O includes the group; non-O and dateless-only drop', ()
 test('rows sorted by first run month asc; start snaps to January', () => {
     const c = chart();
     assert.deepEqual(c.rows.map(r => r.key), ['1', '8', '6', '5']);
-    assert.equal(c.start, 2020 * 12); // Jan 2020
+    assert.equal(c.start, 2020 * 12);
     assert.equal(c.end, 24318);
 });
 
@@ -73,7 +68,7 @@ test('tail months clamp at 0 for a future-dated run', () => {
 
 test('relative: multi-run only, rebased to 0, first-run date order kept, tails dropped', () => {
     const rel = toRelativeRows(chart().rows);
-    assert.deepEqual(rel.rows.map(r => r.key), ['1', '6']); // 신규 2020 before 2023
+    assert.deepEqual(rel.rows.map(r => r.key), ['1', '6']);
     const r1 = rel.rows[0];
     assert.deepEqual(r1.runs.map(r => r.mi), [0, 22, 41]);
     assert.deepEqual(r1.spans.map(s => [s.from, s.to]), [[0, 22], [22, 41]]);

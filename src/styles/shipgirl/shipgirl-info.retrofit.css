@@ -1,12 +1,9 @@
-/* shipgirl-info.retrofit.css — retrofit node-map section */
-
 .retrofit-map {
     position: relative;
     max-width: 300px;
     margin: 12px auto;
 }
 
-/* SVG connector overlay sits behind the node grid. */
 .retrofit-connectors {
     position: absolute;
     inset: 0;
@@ -60,7 +57,6 @@
 .retrofit-node__mark { font-size: 0.65rem; line-height: 1; }
 .retrofit-node__lv { font-weight: 600; }
 
-/* Selected-node detail (left) + total materials (right), side by side. */
 .retrofit-mats {
     display: flex;
     gap: 12px;
@@ -90,7 +86,6 @@
     gap: 8px;
 }
 
-/* Mobile: stack the two panels — selected-node detail stays on top. */
 @media (max-width: 768px) {
     .retrofit-mats { flex-direction: column; }
 }

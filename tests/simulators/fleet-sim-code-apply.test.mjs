@@ -1,8 +1,3 @@
-/**
- * fleet-sim-code-apply.test.mjs
- * Pure import-plan policy (public/js/simulators/fleet-sim.code-apply.js):
- * decoded code + injected predicates → apply/skip plan. Spec §2.5.
- */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planImport } from '../../public/js/simulators/fleet-sim.code-apply.js';

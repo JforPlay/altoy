@@ -1,26 +1,7 @@
 /**
- * sync-skin-labels.mjs
- * 스킨 특성 DB pipeline — three one-way channels joined by 클뜯 id:
- *
- *   1. Machine-fed: skin_labels_attributes.csv is written by dev/label-skins.mjs
- *      (kept out of the repo on purpose) and read here as the BASE label layer.
- *      This script never writes it.
- *   2. WHEN SHEET_ID IS SET: fetch the sheet's 라벨 tab as CSV — human
- *      corrections — and layer it on top.
- *   3. ALWAYS: write public/data/skin/skin_label_worklist.csv — the pre-joined
- *      feed (id, reason, name, image, current best values) that the sheet's
- *      bound Apps Script (scripts/skin-label-sheet.gs) appends rows from after
- *      push. All join logic lives HERE, node-tested; the sheet script only
- *      appends ids it does not have yet.
- *
- * The sheet's rows arrive pre-filled with the model's values, so a curator
- * only retypes cells that are WRONG; a blank cell still means "no opinion"
- * and falls through to the model layer, never erasing it. The 라벨 tab is the
- * ONLY human-edited surface, and nothing but this script writes
- * skin_labels.json.
- *
+ * Never writes skin_labels_attributes.csv: that is the model's BASE label layer, and the sheet's 라벨 tab goes
+ * on top.
  * Run: `npm run data:skin-labels` [--allow-unknown]
- * Spec: dev/archive/skin-attribute-db/2026-07-26-skin-attribute-db-design.md
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -31,31 +12,19 @@ import {
     ATTRIBUTES, ID_HEADER, CHECKED_HEADER, CHARACTER_TRAIT_KEYS, parseAttributeCell,
 } from './skin-attributes.mjs';
 
-// Curator config: fill in after creating the sheet (File → Share → anyone with
-// link = viewer). LABEL_GID = the gid= URL param of the 라벨 tab. While these are
-// empty the script still regenerates the catalog CSV and skips the sheet fetch.
 const SHEET_ID = '1lMrOgkusw3PucN5Wk1IKGPYslrG9_eXgYN-xhvasWho';
 const LABEL_GID = '933499057';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SCRIPT_DIR, '..');
-const SKINS_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_voiceline_data.json'); // the committed skin master
+const SKINS_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_voiceline_data.json');
 const AUTO_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_labels_attributes.csv');
 const WORKLIST_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_label_worklist.csv');
 const OUT_PATH = join(ROOT, 'public', 'data', 'skin', 'skin_labels.json');
 
-// ===== Channel 2: 라벨 tab → skin_labels.json =====
-
 /**
- * Map raw CSV rows to row objects BY HEADER NAME, not position — so curators may
- * add, reorder and remove display columns (아이콘, 이름, 메모 …) freely without
- * breaking the sync. Values are returned raw; parsing happens in validateRows.
- *
- * Rows carrying no information (no id, or no attribute values and not checked)
- * are dropped. That is what makes the 라벨 tab a sparse override sheet: a row
- * left untouched contributes nothing and the model's value survives underneath.
- * @param {string[][]} rows - parseCsv output including the header row
- * @returns {Array<{skinId: string, raw: Record<string,string>, checked: boolean}>}
+ * Mapped BY HEADER NAME, so curators may add or reorder display columns. Rows with no id, or with no values
+ * and not checked, are dropped: an untouched row must leave the model's value underneath.
  */
 export function mapRows(rows) {
     if (!rows.length) throw new Error('라벨 CSV is empty (no header row)');
@@ -89,16 +58,8 @@ export function mapRows(rows) {
 }
 
 /**
- * Validate mapped rows against the vocabulary and the catalog id set, producing
- * the entries map. Hard-fail philosophy: a typo must not silently drop a label,
- * so every problem is collected and reported rather than skipped.
- *
- * `allowUnknown` keeps rows whose skin vanished from the catalog — the data is
- * preserved, the site simply won't render an entry it cannot join.
- * @param {ReturnType<typeof mapRows>} rows
- * @param {Set<string>} validIds - String(클뜯 id) set from skin_voiceline_data.json
- * @param {{allowUnknown?: boolean}} [opts]
- * @returns {{errors: string[], entries: Record<string, object>}}
+ * Hard-fail on purpose: a typo must not silently drop a label. `allowUnknown` keeps rows whose skin vanished
+ * from the catalog.
  */
 export function validateRows(rows, validIds, { allowUnknown = false } = {}) {
     const errors = [];
@@ -134,19 +95,9 @@ export function validateRows(rows, validIds, { allowUnknown = false } = {}) {
     return { errors, entries };
 }
 
-// ===== Channel 1 → the base layer =====
-
 /**
- * Parse the labeler's CSV into the base entries map.
- *
- * Deliberately reuses the 라벨 tab's own mapper and validator: the auto CSV
- * carries the same Korean headers and the same vocabulary, so a value the model
- * emitted that the sheet would reject must fail here too rather than slip onto
- * the site through the back door. `allowUnknown` because a stale auto row for a
- * skin the game later removed is not worth failing a sync over — mergeLayers
- * drops it.
- * @param {string} text - skin_labels_attributes.csv contents
- * @param {Set<string>} validIds
+ * Reuses the 라벨 tab's mapper and validator, so a value the sheet would reject fails here too. `allowUnknown`:
+ * a stale row for a removed skin must not fail the sync; mergeLayers drops it.
  */
 export function parseAutoCsv(text, validIds) {
     if (!text.trim()) return { errors: [], entries: {} };
@@ -154,18 +105,9 @@ export function parseAutoCsv(text, validIds) {
 }
 
 /**
- * Layer the label sources into one entries map, most-trusted last: model CSV →
- * human override → 검수 flag. A human cell counts as an override ONLY when it
- * holds a value; blank means "no opinion", which is what lets the sheet stay
- * sparse and what makes a re-labelled column flow through untouched rows.
- *
- * Ids outside the catalog are dropped rather than errored — validateRows has
- * already reported any human row pointing at a skin that no longer exists.
- * Output is key-sorted numerically so the committed JSON diffs stay readable.
- * @param {Record<string, object>} autoEntries
- * @param {Record<string, object>} humanEntries
- * @param {Set<string>} validIds
- * @returns {Record<string, object>}
+ * Most trusted last: model CSV → human override → 검수 flag. A blank human cell means "no opinion", never an
+ * erase.
+ * Key-sorted numerically so the committed JSON diffs stay readable.
  */
 export function mergeLayers(autoEntries, humanEntries, validIds) {
     const ids = [...new Set([...Object.keys(autoEntries), ...Object.keys(humanEntries)])]
@@ -185,14 +127,8 @@ export function mergeLayers(autoEntries, humanEntries, validIds) {
 }
 
 /**
- * Fill still-null CHARACTER traits from the skin's siblings, in place.
- *
- * A new skin of an existing shipgirl shares her hair and eyes, so hand-labelling
- * it should not mean re-typing three values the dataset already holds. Gated on
- * the siblings agreeing UNANIMOUSLY, which is also what keeps genuinely per-skin
- * values (a dyed-hair skin) from spreading: one dissenting sibling
- * and the trait is left null for a human, and siblingConflicts reports it.
- * @param {Record<string, object>} entries @returns {number} traits filled
+ * Only when the siblings agree UNANIMOUSLY: one dissenter (a dyed-hair skin) leaves the trait null for a
+ * human.
  */
 export function inheritSiblingTraits(entries) {
     const groups = new Map();
@@ -223,14 +159,7 @@ export function inheritSiblingTraits(entries) {
     return filled;
 }
 
-/**
- * Map validated entries into the skin_labels.json shape.
- * `_meta` deliberately carries NO model name: this script never runs the model
- * and so cannot know it. Which model produced a given label is recoverable from
- * skin_labels_attributes.csv's git history.
- * @param {Record<string, object>} entries
- * @param {string} syncedDate - YYYY-MM-DD
- */
+/** `_meta` carries NO model name on purpose: this script never runs the model and cannot know it. */
 export function buildLabelsJson(entries, syncedDate) {
     const ids = Object.keys(entries);
     return {
@@ -243,10 +172,6 @@ export function buildLabelsJson(entries, syncedDate) {
     };
 }
 
-/**
- * Per-skin change counts between two entries maps, for the sync run report.
- * @returns {{added: number, removed: number, changed: number}}
- */
 export function diffSummary(prevEntries, nextEntries) {
     let added = 0, removed = 0, changed = 0;
     for (const id of Object.keys(nextEntries)) {
@@ -258,16 +183,8 @@ export function diffSummary(prevEntries, nextEntries) {
 }
 
 /**
- * Free QC with no extra model calls: hairColor / hairMultiTone / eyeColor
- * describe the CHARACTER, so every skin of one shipgirl should agree. Group by gid (floor(clientId / 10) — the repo-wide skin id convention)
- * and report each trait whose value differs across a group.
- *
- * This turns "review 2,406 rows" into "review the few dozen that contradict
- * themselves". Genuine per-skin hair-colour changes DO exist, so a conflict is a
- * WARNING to look at, never an automatic correction. Nulls are skipped — an
- * unlabelled sibling is missing data, not disagreement.
- * @param {Record<string, object>} entries
- * @returns {Array<{gid: number, key: string, byValue: Record<string, string[]>}>}
+ * Genuine per-skin hair-colour changes exist, so a conflict is a WARNING to look at, never an automatic
+ * correction.
  */
 export function siblingConflicts(entries) {
     const groups = new Map();
@@ -293,9 +210,6 @@ export function siblingConflicts(entries) {
     return conflicts;
 }
 
-// ===== CLI =====
-
-/** Fetch the 라벨 tab as CSV. Returns [] rows when the sheet is not configured yet. */
 async function fetchLabelTab() {
     if (!SHEET_ID) return null;
     const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${LABEL_GID}`;
@@ -308,13 +222,6 @@ async function fetchLabelTab() {
     return mapRows(parseCsv(text));
 }
 
-/**
- * Ids worth a human's time, most urgent first: no labels at all → the model left
- * a blank → the model contradicted itself across one shipgirl. A 검수-ticked
- * entry leaves the queues even when a blank or conflict remains — a human
- * already looked, and that is the whole meaning of the flag.
- * @returns {{unlabelled: string[], incomplete: string[], conflicted: string[], all: string[]}}
- */
 export function buildWorklist(entries, validIds, conflicts) {
     const num = (a, b) => Number(a) - Number(b);
     const unchecked = (id) => !entries[id]?.checked;
@@ -331,19 +238,9 @@ export function buildWorklist(entries, validIds, conflicts) {
 export const WORKLIST_FEED_HEADER = ['id', 'reason', 'name', 'image_url', ...ATTRIBUTES.map((a) => a.header)];
 
 /**
- * Build skin_label_worklist.csv — the ONE file the sheet's Apps Script reads.
- * Pre-joined here so the sheet script stays a dumb appender: per worklist id,
- * why it needs a human (신규/공란/충돌, ·-joined when several), the skin name,
- * a wsrv-wrapped painting URL sized for IMAGE(), and the current best value of
- * every attribute (model + sibling inheritance) so the row lands pre-filled
- * and a curator only retypes what is wrong.
- *
- * Changing the columns means updating skin-label-sheet.gs too and re-pasting
- * it into the sheet — its refresh() aborts on a header mismatch by design.
- * @param {ReturnType<typeof buildWorklist>} work
- * @param {Record<string, object>} entries - merged, post-inheritance
- * @param {Record<string, object>|object[]} skins - skin master rows
- * @returns {string}
+ * The sheet script stays a dumb appender, so everything is joined here. Changing the columns means updating
+ * skin-label-sheet.gs too and re-pasting it into the sheet: its refresh() aborts on a header mismatch by
+ * design.
  */
 export function buildWorklistCsv(work, entries, skins) {
     const byId = new Map(Object.values(skins).map((s) => [String(s['클뜯 id']), s]));
@@ -355,9 +252,8 @@ export function buildWorklistCsv(work, entries, skins) {
     const lines = work.all.map((id) => {
         const skin = byId.get(id) ?? {};
         const reason = queues.filter(([, ids]) => ids.has(id)).map(([label]) => label).join('·');
-        // The full painting — what the labeler actually saw. The shipyard crop
-        // hides the lower body, which makes correct 자세/방향 labels look wrong
-        // during review. wsrv flattens the alpha IMAGE() would render black.
+        // The full painting: the shipyard crop hides the lower body, which makes correct 자세/방향 labels look
+        // wrong. wsrv flattens the alpha IMAGE() would render black.
         const painting = skin['전체 일러'] || skin['깔끔한 일러'] || '';
         const image = painting
             ? `https://wsrv.nl/?w=400&output=jpg&bg=white&url=${encodeURIComponent(painting)}`
@@ -420,8 +316,6 @@ async function main() {
     console.log(`  ${work.conflicted.length} 충돌 (sibling disagreement, ${conflicts.length} conflicts)`);
     console.log('  after push, pull them into the sheet: ALtoy 메뉴 → 새로고침');
 
-    // Conflicts are WARNINGS — a skin genuinely may change hair colour — so show
-    // a sample for a feel and leave the rest to the sheet's 사유 column.
     for (const c of conflicts.slice(0, 10)) {
         const detail = Object.entries(c.byValue)
             .map(([v, ids]) => `${v} (${ids.join(', ')})`).join('  vs  ');
@@ -429,9 +323,6 @@ async function main() {
     }
     if (conflicts.length > 10) console.log(`  … ${conflicts.length - 10} more — eyeball, never bulk-fix`);
 
-    // skin_labels.json is runtime data (스킨 모음집's 외형 특성 filters, via fetchJSONWithCache), so a
-    // changed value reaches cached visitors only with a DATA_VERSION bump. The CSV and worklist
-    // stay BUILD_ONLY_DATA (astro.config.mjs): only the sheet reads them, from GitHub main.
     console.log('\nValues changed? Ride or make a DATA_VERSION bump (스킨 모음집 caches skin_labels.json).'
         + ' Commit + push, then 새로고침.');
 }

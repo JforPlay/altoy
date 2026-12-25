@@ -1,9 +1,3 @@
-/**
- * Shared UI helpers for the simulator pages.
- * Keeps playback controls, entity registration, weapon-card rendering, and
- * selector population consistent across the weapon and aircraft simulators.
- */
-
 import { debounce, setupFpsDisplay } from '../utils.js';
 import { computeBarrageStats, weaponCooldownSeconds } from './sim.weapon.stats.js';
 
@@ -77,8 +71,6 @@ function registerDefaultBattleEntities(simEngine, elements, options = {}) {
 function setupSpeedControls(simEngine, buttons = document.querySelectorAll('.speed-btn')) {
     const speedButtons = Array.from(buttons);
 
-    // Segmented .btn-group active member: toggle the canonical .is-active
-    // (not the shared setPressed's .active, which the deferred filter bar still uses).
     function setSpeedActive(button, isActive) {
         button.classList.toggle('is-active', isActive);
         button.setAttribute('aria-pressed', String(isActive));
@@ -102,7 +94,6 @@ function setupSpeedControls(simEngine, buttons = document.querySelectorAll('.spe
     }
 }
 
-// Reads the active speed at click time, so callers don't need to plumb it through.
 function setupPauseButton(simEngine, pauseButton) {
     let isPaused = false;
     const icon = pauseButton?.querySelector('.material-symbols-outlined');
@@ -152,7 +143,6 @@ function renderLevelToggle(container, label, isActive, onClick) {
         return null;
     }
 
-    // Canonical .btn-secondary toggle; .is-active renders the filled (max-level) state.
     const button = createElement('button', `btn btn-secondary${isActive ? ' is-active' : ''}`, label);
     button.id = 'level-toggle';
     button.type = 'button';
@@ -162,7 +152,6 @@ function renderLevelToggle(container, label, isActive, onClick) {
     return button;
 }
 
-// Make a non-button element behave like one (Enter/Space activate, screen-reader role).
 function makeClickableCard(element, { onActivate, ariaLabel }) {
     element.setAttribute('role', 'button');
     element.setAttribute('tabindex', '0');
@@ -175,7 +164,6 @@ function makeClickableCard(element, { onActivate, ariaLabel }) {
     };
 }
 
-// Used for both the skill-meta and aircraft-meta label/value rows.
 function createMetaRow(label, value) {
     const row = createElement('div', 'skill-meta-row');
     row.append(
@@ -185,11 +173,6 @@ function createMetaRow(label, value) {
     return row;
 }
 
-/**
- * Populate a <select> with grouped choices, preferring the global Choices.js
- * widget (loaded via CDN) and falling back to native <optgroup>s when it's
- * unavailable. Returns the Choices instance (or null in the fallback path).
- */
 function populateChoicesOrSelect(selectEl, choiceGroups, options = {}) {
     const { choicesConfig = {}, firstValue = null, destroyExisting = null } = options;
     if (destroyExisting) destroyExisting.destroy();
@@ -210,7 +193,6 @@ function populateChoicesOrSelect(selectEl, choiceGroups, options = {}) {
         }
     } else {
         instance = new Choices(selectEl, { choices: choiceGroups, ...choicesConfig });
-        // Apply the shared scrollbar utility to the library-generated dropdown list.
         instance.dropdown.element.classList.add('scroll-styled');
     }
 
@@ -241,8 +223,6 @@ function buildArmorRow(damageType) {
     return row;
 }
 
-// Inline barrage breakdown (replaces the old <details> collapsible). Rows follow
-// the game's firing model via computeBarrageStats; zero-valued rows are omitted.
 function buildBarrageRows(weapon, weaponInfo, barrageData) {
     const stats = computeBarrageStats(weapon, { barrageData });
     if (!stats) return null;
@@ -268,18 +248,14 @@ function buildBarrageRows(weapon, weaponInfo, barrageData) {
 function buildWeaponCard(weapon, weaponInfo, index, showNumber, dataStores) {
     const firstBulletId = weapon.bullet_ID?.[0];
     const bulletInfo = firstBulletId ? dataStores.bulletData[firstBulletId] : null;
-    // Ammo 10 (없음) is the canonical fallback for unknown/missing ammo — keeps
-    // badge name and color in sync.
     const rawAmmoType = Number(bulletInfo?.ammo_type || 0);
     const ammoType = AMMO_TYPE_NAMES[rawAmmoType] ? rawAmmoType : 10;
     const ammoName = AMMO_TYPE_NAMES[ammoType];
     const bulletType = bulletInfo?.type || 0;
     const bulletTypeName = BULLET_TYPE_NAMES[bulletType] || '일반';
 
-    // Reload time (장전), NOT the skill firing cadence: skill-fired weapons fire
-    // once per skill trigger (BattleSkillFire bypasses reload), so this reload_max-
-    // derived value is the weapon's intrinsic reload, not how often the skill fires.
-    // The skill's real trigger cooldown is shown on the skill-info card instead.
+    // The weapon's own reload, not how often the skill fires: skill-fired weapons bypass reload
+    // (BattleSkillFire). The skill's trigger cooldown is on the skill-info card.
     const reloadSeconds = weaponCooldownSeconds(weapon.reload_max);
     const range = weapon.range || bulletInfo?.range || '-';
     const damage = weapon.damage || '-';
@@ -294,7 +270,6 @@ function buildWeaponCard(weapon, weaponInfo, index, showNumber, dataStores) {
     title.append(document.createTextNode(' '), ammoBadge);
     header.append(title, createElement('span', 'weapon-card-id', weaponInfo.weaponId));
 
-    // 장전 cell: computed reload time primary + muted raw reload_max secondary.
     let reloadValue = '-';
     if (reloadSeconds != null) {
         reloadValue = createElement('span');
@@ -324,7 +299,6 @@ function buildWeaponCard(weapon, weaponInfo, index, showNumber, dataStores) {
     return card;
 }
 
-/** The stage elements every simulator page has. */
 function stageElements() {
     const byId = (id) => document.getElementById(id);
     return {
@@ -335,7 +309,6 @@ function stageElements() {
     };
 }
 
-/** Once the data is in: size the stage, keep it sized, and wire FPS / speed / pause / enemy. */
 function startStage(simEngine) {
     const playerArea = document.getElementById('player-area');
     const layout = () => simEngine.updateLayoutAndScale(playerArea);

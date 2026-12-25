@@ -1,15 +1,8 @@
-/**
- * island.quest.engine.js
- * Quest sub-engine for the island module. Loads task data, groups quests by type,
- * and provides a filterable list with a detail panel. Registers as window.QuestModule.
- */
-
 import { fetchJSON, renderStatus } from '../utils.js';
 import { formatUnlockTime } from './island.season-map.js';
 
 'use strict';
 
-// ===== State =====
 const state = {
     allQuests: [],
     groupedQuests: {},
@@ -17,7 +10,6 @@ const state = {
     searchQuery: ''
 };
 
-// Quest type mapping (Korean) - UPDATED
 const QUEST_TYPES = {
     'all': '전체 퀘스트',
     '1': '메인 퀘스트',
@@ -31,7 +23,6 @@ const QUEST_TYPES = {
     '9': '히든 퀘스트'
 };
 
-// Quest type icons
 const QUEST_TYPE_ICONS = {
     '1': 'campaign',
     '2': 'task',
@@ -44,7 +35,6 @@ const QUEST_TYPE_ICONS = {
     '9': 'mystery'
 };
 
-// Quest type colors (for badges)
 const QUEST_TYPE_COLORS = {
     '1': '#FF6B6B', // Red - Main
     '2': '#4ECDC4', // Teal - Sub
@@ -70,11 +60,6 @@ Object.assign(QUEST_TYPES, {
     9: '히든 퀘스트'
 });
 
-// ===== Initialization =====
-
-/**
- * Initialize quest module
- */
 async function init() {
     await loadQuestData();
     groupQuestsByType();
@@ -83,23 +68,18 @@ async function init() {
     setupEventListeners();
 }
 
-/**
- * Load quest data from JSON
- */
 async function loadQuestData() {
     const tasksData = await fetchJSON('data/island/tasks.json');
 
-    // Convert tasks object to array with IDs
     state.allQuests = Object.entries(tasksData).map(([id, quest]) => ({
         id,
-        type: quest.type ? String(quest.type) : '1', // Default to main quest
+        type: quest.type ? String(quest.type) : '1',
         series: quest.series || '',
         series_name: quest.series_name || '',
         name: quest.name || `퀘스트 ${id}`,
         task_desc: quest.task_desc || '',
         unlock_condition: quest.unlock_condition || [],
         unlock_time: quest.unlock_time || 'always',
-        // Parse target_id as an object
         target: quest.target_id ? {
             id: quest.target_id.id || '',
             name: quest.target_id.name || '',
@@ -111,9 +91,6 @@ async function loadQuestData() {
     }));
 }
 
-/**
- * Group quests by type
- */
 function groupQuestsByType() {
     state.groupedQuests = {};
 
@@ -126,10 +103,7 @@ function groupQuestsByType() {
     });
 }
 
-// ===== Event Listeners =====
-
 function setupEventListeners() {
-    // Search functionality
     const searchInput = document.getElementById('quest-search');
     if (searchInput) {
         let searchTimeout;
@@ -142,11 +116,9 @@ function setupEventListeners() {
         });
     }
 
-    // Event delegation for quest filter and dropdown
     const filterContainer = document.getElementById('quest-type-filter');
     if (filterContainer) {
         filterContainer.addEventListener('click', (e) => {
-            // Handle dropdown toggle
             if (e.target.closest('#quest-type-dropdown')) {
                 e.stopPropagation();
                 const dropdownMenu = document.getElementById('quest-type-menu');
@@ -158,7 +130,6 @@ function setupEventListeners() {
                 return;
             }
 
-            // Handle quest type option selection
             const option = e.target.closest('.quest-type-option');
             if (option) {
                 e.stopPropagation();
@@ -168,7 +139,6 @@ function setupEventListeners() {
         });
     }
 
-    // Event delegation for quest card clicks
     const questList = document.getElementById('quest-list');
     if (questList) {
         questList.addEventListener('click', (e) => {
@@ -180,7 +150,6 @@ function setupEventListeners() {
         });
     }
 
-    // Close dropdown when clicking outside
     document.addEventListener('click', (e) => {
         const dropdownMenu = document.getElementById('quest-type-menu');
         const dropdown = document.getElementById('quest-type-dropdown');
@@ -195,20 +164,13 @@ function setupEventListeners() {
     });
 }
 
-// ===== Filtering =====
-
-/**
- * Filter quests by type and search query
- */
 function filterAndRenderQuests() {
     let filtered = state.allQuests;
 
-    // Filter by type
     if (state.activeFilter !== 'all') {
         filtered = filtered.filter(q => q.type === state.activeFilter);
     }
 
-    // Filter by search query
     if (state.searchQuery) {
         filtered = filtered.filter(q => {
             const searchText = `${q.name} ${q.task_desc} ${q.series_name}`.toLowerCase();
@@ -219,13 +181,9 @@ function filterAndRenderQuests() {
     renderQuestList(filtered);
 }
 
-/**
- * Set active filter
- */
 function setFilter(type) {
     state.activeFilter = type;
 
-    // Update dropdown display
     const dropdown = document.getElementById('quest-type-dropdown');
     if (dropdown) {
         const displayText = dropdown.querySelector('.dropdown-text');
@@ -235,12 +193,10 @@ function setFilter(type) {
         icon.textContent = QUEST_TYPE_ICONS[type] || 'filter_list';
     }
 
-    // Update menu item states
     document.querySelectorAll('.quest-type-option').forEach(option => {
         option.classList.toggle('active', option.dataset.type === type);
     });
 
-    // Close dropdown
     const dropdownMenu = document.getElementById('quest-type-menu');
     if (dropdownMenu) {
         dropdownMenu.classList.remove('visible');
@@ -250,11 +206,6 @@ function setFilter(type) {
     filterAndRenderQuests();
 }
 
-// ===== Rendering =====
-
-/**
- * Render quest filter dropdown
- */
 function renderQuestFilter() {
     const container = document.getElementById('quest-type-filter');
     if (!container) return;
@@ -283,13 +234,8 @@ function renderQuestFilter() {
             }).join('')}
         </div>
     `;
-
-    // Event delegation handles clicks - no listeners needed here
 }
 
-/**
- * Render quest list
- */
 function renderQuestList(quests) {
     const container = document.getElementById('quest-list');
     if (!container) return;
@@ -321,15 +267,9 @@ function renderQuestList(quests) {
     }).join('');
 
     container.innerHTML = html;
-
-    // Event delegation handles clicks - no listeners needed here
 }
 
-/**
- * Select and display quest details
- */
 function selectQuest(questId) {
-    // Convert to string to match quest IDs (which are strings from Object.entries)
     const questIdStr = String(questId);
     const quest = state.allQuests.find(q => q.id === questIdStr);
     if (!quest) {
@@ -337,7 +277,6 @@ function selectQuest(questId) {
         return;
     }
 
-    // Update active state in list
     document.querySelectorAll('.quest-card').forEach(card => {
         card.classList.toggle('active', card.dataset.questId === questIdStr);
     });
@@ -345,18 +284,12 @@ function selectQuest(questId) {
     renderQuestDetail(quest);
 }
 
-/**
- * Get quest name by ID
- */
 function getQuestName(questId) {
     const questIdStr = String(questId);
     const quest = state.allQuests.find(q => q.id === questIdStr);
     return quest ? quest.name : null;
 }
 
-/**
- * Render quest detail panel
- */
 function renderQuestDetail(quest) {
     const container = document.getElementById('quest-detail');
     if (!container) return;
@@ -389,9 +322,6 @@ function renderQuestDetail(quest) {
     container.innerHTML = html;
 }
 
-/**
- * Render unlock conditions section
- */
 function renderUnlockConditions(quest) {
     if (!quest.unlock_condition || quest.unlock_condition.length === 0) {
         return '';
@@ -415,9 +345,6 @@ function renderUnlockConditions(quest) {
     `;
 }
 
-/**
- * Render target/objectives section
- */
 function renderTarget(quest) {
     if (!quest.target) {
         return '';
@@ -452,9 +379,6 @@ function renderTarget(quest) {
     `;
 }
 
-/**
- * Render metadata section
- */
 function renderMetadata(quest) {
     return `
         <div class="detail-section">
@@ -483,9 +407,6 @@ function renderMetadata(quest) {
         </div>
     `;
 }
-
-
-// ===== Public API =====
 
 window.QuestModule = {
     init,

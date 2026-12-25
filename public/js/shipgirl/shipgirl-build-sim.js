@@ -1,25 +1,17 @@
-/**
- * shipgirl-build-sim.js
- * Construction gacha simulator: standard pools (light/medium/heavy), limited pickup banners,
- * and despair pools (custom 2-ship selections). Draws a canvas probability curve per ship.
- * Build stats (total pulls, rarity counts, resources spent) are persisted to localStorage.
- */
-
 import { fetchJSON, fetchJSONWithCache, resolveUrl, getStorageItem, setStorageItem, createImgElement, createMaterialIcon, debounce, showToast, openModal, closeModal, DATA_FOR_TOY_BASE, RARITY_ORDER, RARITY_TIERS_DESC, sanitizeClassToken, onThemeChange, renderStatus } from '../utils.js';
 import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeChance, formatPercent } from './build-sim.probability.js';
 (function () {
     'use strict';
 
-    // ===== State =====
     const state = {
         currentPool: 'pickup',
         poolData: {},
-        originalPoolData: {}, // Store original for reset
-        pickupData: null, // Loaded pickup pools
-        shipDatabase: null, // Lazy loaded
-        customShips: {}, // Added ships per pool: { '1': [{ship, pickupRate}], ... }
-        selectedShip: null, // Currently selected ship in dropdown
-        despairSelections: {}, // Selected ships for despair pools: { 'despair-1': [ship1, ship2], ... }
+        originalPoolData: {},
+        pickupData: null,
+        shipDatabase: null,
+        customShips: {},
+        selectedShip: null,
+        despairSelections: {},
         modalState: {
             basePool: null,
             selectedShips: [],
@@ -41,9 +33,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         }
     };
 
-    // ===== Constants =====
-
-    // Despair Pool Pickup Rates
     const DESPAIR_PICKUP_RATES = {
         UR: 2.0,
         SSR: 2.0,
@@ -52,18 +41,16 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
 
     const DEFAULT_SHIP_ICON = resolveUrl('assets/img/default-ship.webp');
 
-    // Build Costs (per build)
     const BUILD_COSTS = {
         '1': { cubes: 1, money: 600 },           // Light
         '2': { cubes: 2, money: 1500 },          // Medium
         '3': { cubes: 2, money: 1500 },          // Heavy
-        'pickup': { cubes: 2, money: 1500 },     // UR Limited
-        'despair-1': { cubes: 1, money: 600 },   // Despair Light
-        'despair-2': { cubes: 2, money: 1500 },  // Despair Medium
-        'despair-3': { cubes: 2, money: 1500 }   // Despair Heavy
+        'pickup': { cubes: 2, money: 1500 },
+        'despair-1': { cubes: 1, money: 600 },
+        'despair-2': { cubes: 2, money: 1500 },
+        'despair-3': { cubes: 2, money: 1500 }
     };
 
-    // Pool Probabilities (N is calculated as leftover)
     const POOL_PROBABILITIES_BASE = {
         '1': { // Light
             UR: 0,
@@ -83,13 +70,13 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             SR: 12,
             R: 51
         },
-        'pickup': { // UR Limited Banner (will be calculated dynamically)
+        'pickup': {
             UR: 1.2,
             SSR: 7,
             SR: 12,
             R: 51
         },
-        'despair-1': { // Despair pools use same as their base
+        'despair-1': {
             UR: 0,
             SSR: 7,
             SR: 12,
@@ -109,22 +96,13 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         }
     };
 
-    // N probability is derived as the remainder so all rarities always sum to 100%.
     const POOL_PROBABILITIES = buildPoolProbabilities(POOL_PROBABILITIES_BASE);
 
-    // ===== Pool Probability & Cost Helpers =====
-
-    /**
-     * Return the probability table for a pool ID.
-     * For named pickup pools (e.g. 'pickup-4'), falls back to the base pool's table.
-     */
     function getPoolProbability(poolId) {
-        // Check if already calculated
         if (POOL_PROBABILITIES[poolId]) {
             return POOL_PROBABILITIES[poolId];
         }
 
-        // For pickup pools, get base pool probabilities
         if (poolId?.startsWith('pickup-')) {
             const pickupConfig = state.pickupData?.[poolId];
             if (pickupConfig) {
@@ -133,18 +111,14 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             }
         }
 
-        // Default fallback
         return POOL_PROBABILITIES['3'];
     }
 
-    // Get build cost dynamically (supports pickup pools)
     function getBuildCost(poolId) {
-        // Check if already defined
         if (BUILD_COSTS[poolId]) {
             return BUILD_COSTS[poolId];
         }
 
-        // For pickup pools, get base pool costs
         if (poolId?.startsWith('pickup-')) {
             const pickupConfig = state.pickupData?.[poolId];
             if (pickupConfig) {
@@ -153,7 +127,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             }
         }
 
-        // Default fallback to heavy
         return BUILD_COSTS['3'];
     }
 
@@ -164,17 +137,12 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         status.hidden = false;
     }
 
-    // Render a canonical status into a CSS-grid container, spanning all columns
-    // so it stays centered (the grid otherwise places it in the first track).
     function renderGridStatus(container, message, type = 'empty') {
         const status = renderStatus(container, message, type, { compact: true });
         if (status) status.style.gridColumn = '1 / -1';
         return status;
     }
 
-    // ===== Initialization =====
-
-    // Cached DOM references for frequently-accessed elements
     let shipSelectEl = null;
     let probabilityGraphEl = null;
 
@@ -187,38 +155,30 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             return;
         }
 
-        renderPoolButtons(); // Render dynamic pool buttons after data is loaded
+        renderPoolButtons();
 
-        // Cache frequently-accessed DOM elements
         shipSelectEl = document.getElementById('ship-select');
         probabilityGraphEl = document.getElementById('probability-graph');
 
         setupEventListeners();
 
-        // Default to the first pickup pool, or the light pool between banners.
         selectPool(Object.keys(state.pickupData)[0] || '1');
         loadSavedStats();
     }
 
-    // ===== Data Loading =====
-
     async function loadData() {
-        // Load base pools
         const data = await fetchJSON('data/shipgirl/ship_build_sim_data.json');
         state.poolData = JSON.parse(JSON.stringify(data));
         state.originalPoolData = JSON.parse(JSON.stringify(data));
 
-        // Load limited build shipgirls data
         const limitedBuildData = await fetchJSON('data/shipgirl/limited_build_shipgirls.json');
         state.pickupData = parsePickupDataFromLimitedBuilds(limitedBuildData);
 
-        // Initialize custom ships for all pools including pickup and despair pools.
         state.customShips = { '1': [], '2': [], '3': [], 'despair-1': [], 'despair-2': [], 'despair-3': [] };
         Object.keys(state.pickupData).forEach(poolId => {
             state.customShips[poolId] = [];
         });
 
-        // Initialize despair pools (empty until user selects ships)
         state.poolData['despair-1'] = {};
         state.poolData['despair-2'] = {};
         state.poolData['despair-3'] = {};
@@ -226,16 +186,9 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         state.originalPoolData['despair-2'] = {};
         state.originalPoolData['despair-3'] = {};
 
-        // Build all pickup pools
         buildAllPickupPools();
     }
 
-    // ===== Pool Construction =====
-
-    /**
-     * Convert the raw limited_build_shipgirls.json banner list into the internal pickupData map.
-     * Each banner becomes a 'pickup-{buildId}' pool entry with per-ship pickup rates.
-     */
     function parsePickupDataFromLimitedBuilds(limitedBuildData) {
         const pickupData = {};
 
@@ -246,14 +199,10 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             const bannerType = banner.banner_type;
             const shipgirls = banner.shipgirls;
 
-            // Use banner_type directly as the base pool
             const basePool = String(bannerType);
 
-            // Parse shipgirls and extract pickup rates from rate_tip if needed
             const ships = {};
             Object.entries(shipgirls).forEach(([shipId, shipData]) => {
-                // For now, use standard pickup rates based on rarity
-                // UR: 1.2%, SSR: 2.0%, SR: 2.5%
                 let pickupRate;
                 if (shipData.rarity === 'UR') {
                     pickupRate = 1.2;
@@ -262,7 +211,7 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
                 } else if (shipData.rarity === 'SR') {
                     pickupRate = 2.5;
                 } else {
-                    pickupRate = 2.0; // default
+                    pickupRate = 2.0;
                 }
 
                 ships[shipData.name] = {
@@ -287,7 +236,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         return pickupData;
     }
 
-    // Build all pickup pools from parsed data
     function buildAllPickupPools() {
         if (!state.pickupData) return;
 
@@ -296,17 +244,11 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         });
     }
 
-    /**
-     * Merge a base pool with pickup ships:
-     * URs replace all base URs; SSR/SR pickups mark existing ships or add them fresh.
-     */
     function buildPickupPool(pickupPoolId, basePoolId, pickupShips) {
         if (!state.originalPoolData[basePoolId]) return;
 
-        // Start with base pool
         state.poolData[pickupPoolId] = JSON.parse(JSON.stringify(state.originalPoolData[basePoolId]));
 
-        // Group pickup ships by rarity
         const pickupByRarity = {};
         Object.values(pickupShips).forEach(ship => {
             if (!pickupByRarity[ship.rarity]) {
@@ -315,25 +257,20 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             pickupByRarity[ship.rarity].push(ship);
         });
 
-        // Calculate probabilities
         Object.keys(pickupByRarity).forEach(rarity => {
             const rarityPickupShips = pickupByRarity[rarity];
 
             if (rarity === 'UR') {
-                // UR: Pickup UR gets all the UR chance, remove all other URs
                 const existingURs = Object.keys(state.poolData[pickupPoolId]).filter(id => {
                     const ship = state.poolData[pickupPoolId][id];
                     return ship.rarity === 'UR';
                 });
 
-                // Remove all existing URs from pool
                 existingURs.forEach(id => {
                     delete state.poolData[pickupPoolId][id];
                 });
 
-                // Add pickup UR with full UR probability
                 rarityPickupShips.forEach(ship => {
-                    // Use shipId from the data if available, otherwise find by name
                     const shipId = ship.shipId || ship.name;
                     
                     state.poolData[pickupPoolId][shipId] = {
@@ -345,21 +282,16 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
                     };
                 });
             } else {
-                // SSR/SR: Add pickup ships with exact probability or mark existing as pickup
                 rarityPickupShips.forEach(ship => {
-                    // Try to find existing ship by name first
                     const foundShip = findShipInPoolByName(basePoolId, ship.name);
                     
                     if (foundShip) {
-                        // Mark existing ship as pickup
                         state.poolData[pickupPoolId][foundShip.id].isPickup = true;
                         state.poolData[pickupPoolId][foundShip.id].pickupRate = ship.pickupRate;
-                        // Update icon if provided in pickup data
                         if (ship.icon) {
                             state.poolData[pickupPoolId][foundShip.id].icon = ship.icon;
                         }
                     } else {
-                        // Add new ship with provided data
                         const shipId = ship.shipId || ship.name;
                         state.poolData[pickupPoolId][shipId] = {
                             name: ship.name,
@@ -375,13 +307,11 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         snapshotPool(pickupPoolId);
     }
 
-    /** Keep the finished pool, pickups marked, as what 풀 초기화 and added ships start from. */
     function snapshotPool(poolId) {
         state.originalPoolData[poolId] = JSON.parse(JSON.stringify(state.poolData[poolId]));
         state.customShips[poolId] = [];
     }
 
-    // Find ship in pool data by name
     function findShipInPoolByName(poolId, shipName) {
         if (!state.originalPoolData[poolId]) return null;
         
@@ -393,20 +323,16 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         return null;
     }
 
-    // Render pool buttons dynamically
     function renderPoolButtons() {
         const poolSelector = document.querySelector('.pool-selector');
         poolSelector.replaceChildren();
 
-        // Row 1: limited pickup banners first, then the standard pools.
         const primaryGroup = document.createElement('div');
         primaryGroup.className = 'pool-group card-grid';
 
-        // Row 2: despair pools, kept on their own separate row.
         const despairGroup = document.createElement('div');
         despairGroup.className = 'pool-group card-grid';
 
-        // Pickup pool buttons (dynamically from data) — shown first
         if (state.pickupData) {
             Object.entries(state.pickupData).forEach(([pickupPoolId, poolConfig]) => {
                 const poolIdNumber = poolConfig.poolId;
@@ -415,7 +341,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             });
         }
 
-        // Static pool buttons (standard) — after the pickup banners
         const staticPools = [
             { pool: '1', icon: '💧', name: '소형함 건조' },
             { pool: '2', icon: '⚓', name: '중형함 건조' },
@@ -427,7 +352,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             primaryGroup.appendChild(btn);
         });
 
-        // Despair pool buttons
         const despairPools = [
             { pool: 'despair-1', basePool: '1', icon: '⚡', name: '절망 건조 - 소형함' },
             { pool: 'despair-2', basePool: '2', icon: '⚡', name: '절망 건조 - 중형함' },
@@ -439,12 +363,10 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             despairGroup.appendChild(btn);
         });
 
-        // Append groups: primary row (limited + standard), then despair row
         poolSelector.appendChild(primaryGroup);
         poolSelector.appendChild(despairGroup);
     }
 
-    // Create a pool button element
     function createPoolButton(pool, icon, name, isPickup = false, basePool = null) {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -468,24 +390,19 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         return btn;
     }
 
-    // ===== Despair Pool =====
-
     function openDespairModal(basePool, despairPoolId) {
         state.modalState.basePool = basePool;
         state.modalState.selectedShips = [...(state.despairSelections[despairPoolId] || [])];
         state.modalState.currentRarityTab = 'UR';
 
-        // Show modal (openModal handles display + reference-counted body lock)
         openModal('despair-modal');
 
-        // Reset rarity tabs
         document.querySelectorAll('.rarity-tab').forEach(tab => {
             const isActive = tab.dataset.rarity === 'UR';
             tab.classList.toggle('active', isActive);
             tab.setAttribute('aria-pressed', String(isActive));
         });
 
-        // Render ship grid
         renderModalShipGrid();
         updateModalSelectionStatus();
     }
@@ -509,7 +426,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             return;
         }
 
-        // Get ships of current rarity from base pool
         const ships = Object.entries(state.originalPoolData[basePool])
             .filter(([id, ship]) => ship.rarity === currentRarity)
             .map(([id, ship]) => ({ id, ...ship }));
@@ -569,26 +485,21 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         const index = selectedShips.findIndex(s => s.id === ship.id);
 
         if (index !== -1) {
-            // Deselect
             selectedShips.splice(index, 1);
         } else {
-            // Check constraints
             const urCount = selectedShips.filter(s => s.rarity === 'UR').length;
             const totalCount = selectedShips.length;
 
-            // Max 2 ships total
             if (totalCount >= 2) {
                 showToast('최대 2척까지만 선택할 수 있습니다.', 'info');
                 return;
             }
 
-            // Max 1 UR
             if (ship.rarity === 'UR' && urCount >= 1) {
                 showToast('UR은 최대 1척까지만 선택할 수 있습니다.', 'info');
                 return;
             }
 
-            // Add ship
             selectedShips.push(ship);
         }
 
@@ -604,7 +515,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         document.getElementById('selected-count').textContent = totalCount;
         document.getElementById('selected-ur-count').textContent = urCount;
 
-        // Enable confirm button only if exactly 2 ships selected
         const confirmBtn = document.getElementById('modal-confirm');
         confirmBtn.disabled = totalCount !== 2;
     }
@@ -615,17 +525,13 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
 
         const despairPoolId = `despair-${state.modalState.basePool}`;
 
-        // Save selection
         state.despairSelections[despairPoolId] = [...selectedShips];
 
-        // Build despair pool
         buildDespairPool(despairPoolId, state.modalState.basePool, selectedShips);
 
-        // Close modal and switch to despair pool
         closeDespairModal();
         state.currentPool = despairPoolId;
 
-        // Update UI
         document.querySelectorAll('.pool-btn').forEach(btn => {
             btn.classList.toggle('is-active', btn.dataset.pool === despairPoolId);
             btn.setAttribute('aria-pressed', String(btn.dataset.pool === despairPoolId));
@@ -641,10 +547,8 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
     function buildDespairPool(despairPoolId, basePoolId, selectedShips) {
         if (!state.originalPoolData[basePoolId]) return;
 
-        // Start with base pool
         state.poolData[despairPoolId] = JSON.parse(JSON.stringify(state.originalPoolData[basePoolId]));
 
-        // Mark selected ships as pickup
         const hasUR = selectedShips.some(s => s.rarity === 'UR');
 
         selectedShips.forEach(ship => {
@@ -656,7 +560,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             }
         });
 
-        // If UR is selected, remove all other URs
         if (hasUR) {
             const selectedURId = selectedShips.find(s => s.rarity === 'UR').id;
             Object.keys(state.poolData[despairPoolId]).forEach(id => {
@@ -669,23 +572,17 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         snapshotPool(despairPoolId);
     }
 
-    // ===== Event Listeners =====
-
     function setupEventListeners() {
-        // Pool selection
         document.querySelectorAll('.pool-btn').forEach(btn => {
             btn.addEventListener('click', () => selectPool(btn.dataset.pool));
         });
 
-        // Build buttons
         document.getElementById('build-one').addEventListener('click', () => performBuild(1));
         document.getElementById('build-ten').addEventListener('click', () => performBuild(10));
         document.getElementById('reset-stats').addEventListener('click', resetStats);
 
-        // Ship select for probability
         shipSelectEl.addEventListener('change', updateShipProbability);
 
-        // Filters
         document.querySelectorAll('.rarity-filter').forEach(btn => {
             btn.addEventListener('click', () => {
                 state.filters.rarity = btn.dataset.rarity;
@@ -704,7 +601,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             renderShipGrid();
         }, 150));
 
-        // Ship adder controls
         const searchInput = document.getElementById('ship-search-input');
         const dropdown = document.getElementById('ship-dropdown');
         const addBtn = document.getElementById('add-ship-btn');
@@ -721,14 +617,12 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         });
 
         searchInput.addEventListener('blur', () => {
-            // Delay to allow click on dropdown
             setTimeout(() => dropdown.style.display = 'none', 200);
         });
 
         addBtn.addEventListener('click', addCustomShip);
         resetBtn.addEventListener('click', resetPool);
 
-        // Pool section collapse
         const poolCollapseBtn = document.getElementById('pool-collapse-btn');
         const poolContent = document.getElementById('pool-content');
         const poolSectionHeader = document.getElementById('pool-section-header');
@@ -740,14 +634,12 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             poolCollapseBtn.setAttribute('aria-label', isCollapsed ? '건조 목록 펼치기' : '건조 목록 접기');
         });
 
-        // Close dropdown when clicking outside
         document.addEventListener('click', (e) => {
             if (!searchInput.contains(e.target) && !dropdown.contains(e.target)) {
                 dropdown.style.display = 'none';
             }
         });
 
-        // Redraw graph on window resize
         let resizeTimeout;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimeout);
@@ -758,14 +650,12 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             }, 250);
         });
 
-        // Graph colors are baked in at draw time — redraw on theme flip
         onThemeChange(() => {
             if (probabilityGraphEl && probabilityGraphEl.dataset.shipName) {
                 renderGraph(probabilityGraphEl, null);
             }
         });
 
-        // Despair Pool Modal
         const modal = document.getElementById('despair-modal');
         const modalClose = document.getElementById('modal-close');
         const modalCancel = document.getElementById('modal-cancel');
@@ -775,7 +665,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         modalCancel.addEventListener('click', closeDespairModal);
         modalConfirm.addEventListener('click', confirmDespairSelection);
 
-        // Rarity tabs in modal
         document.querySelectorAll('.rarity-tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 state.modalState.currentRarityTab = tab.dataset.rarity;
@@ -789,7 +678,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             });
         });
 
-        // Close modal when clicking overlay
         modal.addEventListener('click', (e) => {
             if (e.target === modal) {
                 closeDespairModal();
@@ -803,14 +691,10 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         });
     }
 
-    // ===== Pool Selection & Probability Display =====
-
     function selectPool(poolId) {
-        // A despair pool asks for its two ships first; clicking it again changes them.
         if (poolId.startsWith('despair-')) {
             if (!state.despairSelections[poolId] || poolId === state.currentPool) {
-                // Open modal for ship selection
-                const basePool = poolId.split('-')[1]; // Extract '1', '2', or '3'
+                const basePool = poolId.split('-')[1];
                 openDespairModal(basePool, poolId);
                 return;
             }
@@ -818,7 +702,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
 
         state.currentPool = poolId;
 
-        // Update button states
         document.querySelectorAll('.pool-btn').forEach(btn => {
             btn.classList.toggle('is-active', btn.dataset.pool === poolId);
             btn.setAttribute('aria-pressed', String(btn.dataset.pool === poolId));
@@ -831,11 +714,9 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         renderAddedShips();
     }
 
-    // Get effective probabilities for current pool (considering despair pool pickups)
     function getEffectiveProbabilities(poolId) {
         const baseProbs = getPoolProbability(poolId);
 
-        // For despair pools, a hand-picked UR rises to the pickup rate (N absorbs the diff).
         if (poolId.startsWith('despair-') && state.despairSelections[poolId]) {
             const hasUR = state.despairSelections[poolId].some(s => s.rarity === 'UR');
             return applyDespairUrPickup(baseProbs, DESPAIR_PICKUP_RATES, hasUR);
@@ -844,24 +725,20 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         return baseProbs;
     }
 
-    // Update Probability Chart
     function updateProbabilityChart() {
         const probs = getEffectiveProbabilities(state.currentPool);
         const stackedBar = document.getElementById('stacked-probability-bar');
         const legend = document.getElementById('probability-legend');
 
-        // Clear existing content
         stackedBar.replaceChildren();
         legend.replaceChildren();
 
-        // Render stacked bar segments
         RARITY_TIERS_DESC.forEach(rarity => {
             const percentage = probs[rarity];
 
             if (percentage > 0) {
                 const display = `${formatPercent(percentage)}%`;
 
-                // Create segment — keep raw width for sub-pixel accuracy across segments
                 const segment = document.createElement('div');
                 segment.className = `stacked-segment ${rarity.toLowerCase()}`;
                 segment.style.width = `${percentage}%`;
@@ -876,7 +753,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
                 segment.append(segmentLabel, segmentValue);
                 stackedBar.appendChild(segment);
 
-                // Create legend item
                 const legendItem = document.createElement('div');
                 legendItem.className = 'legend-item-compact';
                 const color = document.createElement('div');
@@ -896,7 +772,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         });
     }
 
-    // Update Ship Select Dropdown
     function updateShipSelect() {
         const select = shipSelectEl;
         const ships = state.poolData[state.currentPool] || {};
@@ -906,7 +781,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         placeholder.textContent = '함순이를 선택하세요';
         select.replaceChildren(placeholder);
 
-        // Group ships by rarity
         const groupedShips = {};
         Object.entries(ships).forEach(([id, ship]) => {
             if (!groupedShips[ship.rarity]) {
@@ -915,23 +789,19 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             groupedShips[ship.rarity].push({ id, ...ship });
         });
 
-        // Add options by rarity order
         RARITY_TIERS_DESC.forEach(rarity => {
             if (groupedShips[rarity]) {
                 const optgroup = document.createElement('optgroup');
                 optgroup.label = rarity;
 
-                // Sort: pickup/custom ships first, then by name
                 groupedShips[rarity]
                     .sort((a, b) => {
                         const aIsPickup = a.isPickup || a.isCustom;
                         const bIsPickup = b.isPickup || b.isCustom;
 
-                        // Pickup ships first
                         if (aIsPickup && !bIsPickup) return -1;
                         if (!aIsPickup && bIsPickup) return 1;
 
-                        // Then alphabetically
                         return a.name.localeCompare(b.name);
                     })
                     .forEach(ship => {
@@ -947,7 +817,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         });
     }
 
-    // Update Ship Probability
     function updateShipProbability() {
         const select = shipSelectEl;
         const shipId = select.value;
@@ -970,7 +839,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         const shares = rarityShares(sameRarity, getEffectiveProbabilities(state.currentPool)[ship.rarity]);
         const singleProb = shares[sameRarity.indexOf(ship)];
 
-        // Probability of getting at least 1 in n tries: 1 - (1-p)^n
         const tenProb = cumulativeChance(singleProb, 10);
         const hundredProb = cumulativeChance(singleProb, 100);
 
@@ -978,22 +846,14 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         document.getElementById('ten-prob').textContent = `${tenProb.toFixed(2)}%`;
         document.getElementById('hundred-prob').textContent = `${hundredProb.toFixed(2)}%`;
 
-        // Show and draw graph
         document.getElementById('graph-container').style.display = 'block';
         drawProbabilityGraph(singleProb / 100, ship.name);
     }
 
-    // ===== Probability Graph =====
-
-    /**
-     * Set up cumulative probability data for the canvas chart (0–400 builds).
-     * Stores metadata as data-* attributes so renderGraph() can be called on resize/theme change.
-     */
     function drawProbabilityGraph(probability, shipName) {
         const canvas = probabilityGraphEl;
         const ctx = canvas.getContext('2d');
 
-        // Set canvas size for high DPI
         const rect = canvas.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
         canvas.width = rect.width * dpr;
@@ -1003,10 +863,8 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         const width = rect.width;
         const height = rect.height;
 
-        // Define chart area
         const padding = { top: 40, right: 40, bottom: 60, left: 60 };
 
-        // Calculate data points (0 to 400 builds)
         const maxBuilds = 400;
         const dataPoints = [];
         for (let n = 0; n <= maxBuilds; n++) {
@@ -1014,7 +872,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             dataPoints.push({ x: n, y: cumulativeProb });
         }
 
-        // Store data for interaction
         canvas.dataset.probability = probability;
         canvas.dataset.shipName = shipName;
         canvas.dataset.dataPoints = JSON.stringify(dataPoints);
@@ -1023,44 +880,35 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         canvas.dataset.width = width;
         canvas.dataset.height = height;
 
-        // Draw the graph
         renderGraph(canvas, null);
 
-        // Setup interaction handlers
         setupGraphInteraction(canvas);
     }
 
-    // Render the graph (can be called with optional highlight point)
     function renderGraph(canvas, highlightPoint) {
         if (!canvas?.dataset?.dataPoints) return;
 
         const ctx = canvas.getContext('2d');
 
-        // Get stored data
         const dataPoints = JSON.parse(canvas.dataset.dataPoints);
         const maxBuilds = parseInt(canvas.dataset.maxBuilds);
         const padding = JSON.parse(canvas.dataset.padding);
         const shipName = canvas.dataset.shipName;
 
-        // Ensure canvas bitmap size matches stored dimensions
         const rect = canvas.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
         canvas.width = rect.width * dpr;
         canvas.height = rect.height * dpr;
         ctx.scale(dpr, dpr);
 
-        // Use current rect dimensions for rendering
         const currentWidth = rect.width;
         const currentHeight = rect.height;
 
         const chartWidth = currentWidth - padding.left - padding.right;
         const chartHeight = currentHeight - padding.top - padding.bottom;
 
-        // Clear canvas
         ctx.clearRect(0, 0, currentWidth, currentHeight);
 
-        // Pull the palette from theme.css (resolved via getComputedStyle) so the
-        // canvas tracks light/dark and the global tokens like the rest of the page.
         const isDark = document.body.classList.contains('dark-mode');
         const css = getComputedStyle(document.body);
         const readVar = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
@@ -1072,11 +920,10 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         const lineColor = readVar('--accent-blue', '#0071eb');
         const highlightColor = readVar('--rarity-ur', '#e91e8c');
 
-        // Draw minor grid lines (every 10%)
         ctx.strokeStyle = gridColorLight;
         ctx.lineWidth = 0.5;
         for (let i = 1; i < 10; i++) {
-            if (i % 2 === 0) continue; // Skip major grid lines
+            if (i % 2 === 0) continue;
             const y = padding.top + chartHeight - (i * chartHeight / 10);
             ctx.beginPath();
             ctx.moveTo(padding.left, y);
@@ -1084,9 +931,8 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             ctx.stroke();
         }
 
-        // Draw minor grid lines (every 25 builds)
         for (let i = 1; i < 16; i++) {
-            if (i % 2 === 0) continue; // Skip major grid lines
+            if (i % 2 === 0) continue;
             const x = padding.left + (i * chartWidth / 16);
             ctx.beginPath();
             ctx.moveTo(x, padding.top);
@@ -1094,44 +940,36 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             ctx.stroke();
         }
 
-        // Draw major grid and axes
         ctx.strokeStyle = gridColor;
         ctx.lineWidth = 1;
         ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
         ctx.fillStyle = textColor;
 
-        // Y-axis grid lines (0% to 100%, every 20%)
         for (let i = 0; i <= 5; i++) {
             const y = padding.top + chartHeight - (i * chartHeight / 5);
 
-            // Grid line
             ctx.beginPath();
             ctx.moveTo(padding.left, y);
             ctx.lineTo(padding.left + chartWidth, y);
             ctx.stroke();
 
-            // Label
             const label = `${i * 20}%`;
             ctx.fillText(label, padding.left - 40, y + 4);
         }
 
-        // X-axis grid lines (every 50 builds)
         for (let i = 0; i <= 8; i++) {
             const x = padding.left + (i * chartWidth / 8);
 
-            // Grid line
             ctx.beginPath();
             ctx.moveTo(x, padding.top);
             ctx.lineTo(x, padding.top + chartHeight);
             ctx.stroke();
 
-            // Label
             const label = `${i * 50}`;
             const textWidth = ctx.measureText(label).width;
             ctx.fillText(label, x - textWidth / 2, padding.top + chartHeight + 20);
         }
 
-        // Draw axes
         ctx.strokeStyle = textColor;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1140,16 +978,13 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
         ctx.stroke();
 
-        // Axis labels
         ctx.fillStyle = textColor;
         ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
-        // X-axis label
         const xLabel = '건조 횟수';
         const xLabelWidth = ctx.measureText(xLabel).width;
         ctx.fillText(xLabel, padding.left + chartWidth / 2 - xLabelWidth / 2, currentHeight - 20);
 
-        // Y-axis label
         ctx.save();
         ctx.translate(20, padding.top + chartHeight / 2);
         ctx.rotate(-Math.PI / 2);
@@ -1158,7 +993,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         ctx.fillText(yLabel, -yLabelWidth / 2, 0);
         ctx.restore();
 
-        // Draw probability curve
         ctx.strokeStyle = lineColor;
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -1176,7 +1010,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
 
         ctx.stroke();
 
-        // Add gradient fill under the curve
         ctx.lineTo(padding.left + chartWidth, padding.top + chartHeight);
         ctx.lineTo(padding.left, padding.top + chartHeight);
         ctx.closePath();
@@ -1187,43 +1020,36 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         ctx.fillStyle = gradient;
         ctx.fill();
 
-        // Draw notable points (50%, 75%, 90%)
         const notableProbs = [50, 75, 90];
         ctx.fillStyle = lineColor;
         ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
         notableProbs.forEach(targetProb => {
-            // Find the build count for this probability
             const point = dataPoints.find(p => p.y >= targetProb);
             if (point) {
                 const x = padding.left + (point.x / maxBuilds) * chartWidth;
                 const y = padding.top + chartHeight - (point.y / 100) * chartHeight;
 
-                // Draw point
                 ctx.beginPath();
                 ctx.arc(x, y, 5, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Draw label
                 ctx.fillStyle = textColor;
                 ctx.fillText(`${targetProb}% (${point.x}회)`, x + 10, y - 5);
                 ctx.fillStyle = lineColor;
             }
         });
 
-        // Title
         ctx.fillStyle = textColor;
         ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
         const title = `${shipName} 획득 확률`;
         const titleWidth = ctx.measureText(title).width;
         ctx.fillText(title, padding.left + chartWidth / 2 - titleWidth / 2, 25);
 
-        // Draw highlight if provided
         if (highlightPoint) {
             const x = padding.left + (highlightPoint.x / maxBuilds) * chartWidth;
             const y = padding.top + chartHeight - (highlightPoint.y / 100) * chartHeight;
 
-            // Draw crosshair lines
             ctx.strokeStyle = highlightColor;
             ctx.lineWidth = 1;
             ctx.setLineDash([5, 5]);
@@ -1240,7 +1066,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
 
             ctx.setLineDash([]);
 
-            // Draw highlight point
             ctx.fillStyle = highlightColor;
             ctx.beginPath();
             ctx.arc(x, y, 6, 0, Math.PI * 2);
@@ -1254,17 +1079,14 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         }
     }
 
-    // Setup Graph Interaction (Tooltip on hover/touch)
     function setupGraphInteraction(canvas) {
         if (!canvas?.parentNode) return;
 
-        // Remove existing listeners by cloning
         const newCanvas = canvas.cloneNode(true);
         canvas.parentNode.replaceChild(newCanvas, canvas);
         canvas = newCanvas;
         probabilityGraphEl = newCanvas;
 
-        // Create tooltip element if it doesn't exist
         let tooltip = document.getElementById('graph-tooltip');
         if (!tooltip) {
             tooltip = document.createElement('div');
@@ -1278,7 +1100,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             const x = e.clientX - rect.left;
             const y = e.clientY - rect.top;
 
-            // Get stored data
             const dataPoints = JSON.parse(canvas.dataset.dataPoints);
             const maxBuilds = parseInt(canvas.dataset.maxBuilds);
             const padding = JSON.parse(canvas.dataset.padding);
@@ -1289,7 +1110,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             const chartWidth = width - padding.left - padding.right;
             const chartHeight = height - padding.top - padding.bottom;
 
-            // Check if mouse is within chart area
             if (x < padding.left || x > padding.left + chartWidth ||
                 y < padding.top || y > padding.top + chartHeight) {
                 tooltip.style.display = 'none';
@@ -1297,12 +1117,10 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
                 return;
             }
 
-            // Calculate build number from x position
             const buildNumber = Math.round(((x - padding.left) / chartWidth) * maxBuilds);
             const dataPoint = dataPoints[buildNumber];
 
             if (dataPoint) {
-                // Show tooltip
                 tooltip.style.display = 'block';
                 tooltip.replaceChildren(
                     createTooltipLine('tooltip-ship', shipName),
@@ -1310,12 +1128,10 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
                     createTooltipLine('tooltip-prob', '획득 확률: ', `${dataPoint.y.toFixed(2)}%`)
                 );
 
-                // Position tooltip
                 const tooltipRect = tooltip.getBoundingClientRect();
                 let tooltipX = e.clientX + 15;
                 let tooltipY = e.clientY - tooltipRect.height / 2;
 
-                // Keep tooltip in viewport
                 if (tooltipX + tooltipRect.width > window.innerWidth) {
                     tooltipX = e.clientX - tooltipRect.width - 15;
                 }
@@ -1329,7 +1145,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
                 tooltip.style.left = `${tooltipX}px`;
                 tooltip.style.top = `${tooltipY}px`;
 
-                // Redraw canvas with highlight
                 renderGraph(canvas, dataPoint);
             }
         };
@@ -1339,11 +1154,9 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             renderGraph(canvas, null);
         };
 
-        // Mouse events
         canvas.addEventListener('mousemove', showTooltip);
         canvas.addEventListener('mouseleave', hideTooltip);
 
-        // Touch events
         canvas.addEventListener('touchstart', (e) => {
             e.preventDefault();
             showTooltip(e.touches[0]);
@@ -1357,10 +1170,8 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             hideTooltip();
         });
 
-        // Set cursor
         canvas.style.cursor = 'crosshair';
 
-        // Render the graph initially (after canvas was cloned)
         renderGraph(canvas, null);
     }
 
@@ -1379,8 +1190,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         line.appendChild(strong);
         return line;
     }
-
-    // ===== Ship Database & Custom Pool =====
 
     async function loadShipDatabase() {
         if (state.shipDatabase) return;
@@ -1411,7 +1220,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         }
     }
 
-    // Filter and show dropdown
     function filterShipDropdown(query) {
         const dropdown = document.getElementById('ship-dropdown');
 
@@ -1423,7 +1231,7 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         const normalizedQuery = query.toLowerCase().trim();
         const filtered = state.shipDatabase
             .filter(ship => ship.name.toLowerCase().includes(normalizedQuery))
-            .slice(0, 50); // Limit to 50 results
+            .slice(0, 50);
 
         if (filtered.length === 0) {
             const empty = document.createElement('div');
@@ -1473,7 +1281,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         dropdown.style.display = 'block';
     }
 
-    // Select ship from dropdown
     function selectShipFromDropdown(ship) {
         if (!ship) return;
 
@@ -1484,7 +1291,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         document.getElementById('add-ship-btn').disabled = false;
     }
 
-    // Add custom ship to current pool
     function addCustomShip() {
         if (!state.selectedShip) return;
 
@@ -1500,7 +1306,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             state.customShips[poolId] = [];
         }
 
-        // Check if ship already exists in pool
         const existsInOriginal = state.originalPoolData[poolId]?.[ship.sid];
         const existsInCustom = state.customShips[poolId].find(s => s.ship.sid === ship.sid);
 
@@ -1509,40 +1314,32 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             return;
         }
 
-        // Add to custom ships
         state.customShips[poolId].push({
             ship: ship,
             pickupRate: pickupRate
         });
 
-        // Recalculate pool with pickup rates
         recalculatePoolProbabilities();
 
-        // Update UI
         renderAddedShips();
         updateProbabilityChart();
         updateShipSelect();
         updateShipProbability();
         renderShipGrid();
 
-        // Reset search
         document.getElementById('ship-search-input').value = '';
         document.getElementById('add-ship-btn').disabled = true;
         state.selectedShip = null;
     }
 
-    // Recalculate pool probabilities with pickup rates
     function recalculatePoolProbabilities() {
         const poolId = state.currentPool;
 
-        // Start with original pool
         state.poolData[poolId] = JSON.parse(JSON.stringify(state.originalPoolData[poolId] || {}));
 
-        // Get custom ships for this pool
         const customShips = state.customShips[poolId] || [];
         if (customShips.length === 0) return;
 
-        // Group custom ships by rarity
         const customByRarity = {};
         customShips.forEach(({ ship, pickupRate }) => {
             if (!customByRarity[ship.rarity]) {
@@ -1551,19 +1348,16 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             customByRarity[ship.rarity].push({ ship, pickupRate });
         });
 
-        // For each rarity with custom ships
         Object.keys(customByRarity).forEach(rarity => {
             const rarityCustomShips = customByRarity[rarity];
             const totalPickupRate = rarityCustomShips.reduce((sum, s) => sum + s.pickupRate, 0);
 
-            // Get base rarity probability
             const baseRarityProb = getPoolProbability(poolId)[rarity];
 
             if (totalPickupRate >= baseRarityProb) {
                 showToast(`${rarity} 등급의 픽업 확률 합계(${totalPickupRate}%)가 해당 등급 전체 확률(${baseRarityProb}%)을 초과합니다. 다른 함순이의 확률이 0이 됩니다.`, 'error', 5000);
             }
 
-            // Add custom ships to pool
             rarityCustomShips.forEach(({ ship, pickupRate }) => {
                 state.poolData[poolId][ship.sid] = {
                     name: ship.name,
@@ -1576,7 +1370,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         });
     }
 
-    // Render added ships tags
     function renderAddedShips() {
         const container = document.getElementById('added-ships-list');
         const customShips = state.customShips[state.currentPool] || [];
@@ -1625,7 +1418,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         container.replaceChildren(fragment);
     }
 
-    // Remove custom ship
     function removeCustomShip(index) {
         if (!state.customShips[state.currentPool]) return;
         state.customShips[state.currentPool].splice(index, 1);
@@ -1637,7 +1429,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         renderShipGrid();
     }
 
-    // Reset pool to original
     function resetPool() {
         if (!confirm('현재 풀을 초기 상태로 되돌리시겠습니까? 추가한 모든 픽업 함순이가 제거됩니다.')) {
             return;
@@ -1653,23 +1444,18 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         updateProbabilityChart();
     }
 
-    // ===== Build Simulation =====
-
     let cardTimers = [];
 
     function performBuild(count) {
         const resultsContainer = document.getElementById('build-results');
 
-        // Remove placeholder
         const placeholder = resultsContainer.querySelector('.placeholder');
         if (placeholder) {
             placeholder.remove();
         }
 
-        // Clear previous results
         resultsContainer.replaceChildren();
 
-        // Calculate resource costs
         const cost = getBuildCost(state.currentPool);
         const totalCubes = cost.cubes * count;
         const totalMoney = cost.money * count;
@@ -1688,16 +1474,10 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         saveStats();
     }
 
-    /**
-     * Roll one ship result from the current pool.
-     * First determines rarity from cumulative probabilities, then a ship within it by the
-     * same shares updateShipProbability shows.
-     */
     function rollShip() {
         const probs = getEffectiveProbabilities(state.currentPool);
         const ships = state.poolData[state.currentPool];
 
-        // Determine rarity
         const rand = Math.random() * 100;
         let cumulative = 0;
         let selectedRarity = 'N';
@@ -1710,7 +1490,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             }
         }
 
-        // Get all ships of selected rarity
         const rarityShips = Object.entries(ships).filter(([id, ship]) => ship.rarity === selectedRarity);
         if (rarityShips.length === 0) {
             const fallback = Object.entries(ships)[0];
@@ -1729,7 +1508,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         return { id, ...ship };
     }
 
-    // Render Ship Card
     function renderShipCard(ship, container) {
         const card = document.createElement('div');
         const isPickupOrCustom = ship.isPickup || ship.isCustom;
@@ -1771,7 +1549,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         document.getElementById('stat-money').textContent = state.buildStats.money.toLocaleString();
     }
 
-    // Reset Statistics
     function resetStats() {
         if (!confirm('건조 통계를 초기화하시겠습니까?')) {
             return;
@@ -1800,8 +1577,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         saveStats();
     }
 
-    // ===== Ship Grid & Stats Display =====
-
     function renderShipGrid() {
         const grid = document.getElementById('ship-grid');
         const ships = state.poolData[state.currentPool] || {};
@@ -1810,26 +1585,22 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
 
         let filteredShips = Object.entries(ships);
 
-        // Apply rarity filter
         if (state.filters.rarity !== 'all') {
             filteredShips = filteredShips.filter(([id, ship]) => ship.rarity === state.filters.rarity);
         }
 
-        // Apply search filter
         if (state.filters.search) {
             filteredShips = filteredShips.filter(([id, ship]) =>
                 ship.name.toLowerCase().includes(state.filters.search)
             );
         }
 
-        // Sort by rarity then name
         filteredShips.sort((a, b) => {
             const rarityDiff = RARITY_ORDER[a[1].rarity] - RARITY_ORDER[b[1].rarity];
             if (rarityDiff !== 0) return rarityDiff;
             return a[1].name.localeCompare(b[1].name);
         });
 
-        // Render ships
         if (filteredShips.length === 0) {
             renderGridStatus(grid, '조건에 맞는 함순이가 없습니다.');
         } else {
@@ -1838,11 +1609,9 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
             });
         }
 
-        // Update count
         document.getElementById('ship-count').textContent = filteredShips.length;
     }
 
-    // Save Statistics to LocalStorage
     function saveStats() {
         try {
             setStorageItem('buildSimulatorStats', JSON.stringify(state.buildStats));
@@ -1851,14 +1620,12 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         }
     }
 
-    // Load Statistics from LocalStorage
     function loadSavedStats() {
         try {
             const saved = getStorageItem('buildSimulatorStats', null);
             if (saved) {
                 const savedStats = JSON.parse(saved);
 
-                // Merge with defaults to handle new fields
                 state.buildStats = {
                     total: 0,
                     UR: 0,
@@ -1878,7 +1645,6 @@ import { buildPoolProbabilities, applyDespairUrPickup, rarityShares, cumulativeC
         }
     }
 
-    // Initialize on DOM ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
     } else {

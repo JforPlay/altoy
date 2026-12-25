@@ -1,18 +1,3 @@
-/* Tokens come from theme.css, imported by global.base.css just above this file. */
-
-/* ==========================================================================
-   GLOBAL SEARCH (Command Palette)
-   ==========================================================================
-   Triggered by Ctrl+K or search button in navbar.
-   Two result categories: Pages and Shipgirls.
-   ========================================================================== */
-
-/* --- Overlay (native <dialog>, opened via showModal) --- */
-/* showModal() renders on the top layer (no z-index races), moves focus into the
-   dialog, wires native Esc-to-close, and inerts the background — all for free.
-   The dim + blur live on ::backdrop; the dialog itself is a transparent
-   full-screen flex box so the panel sits near the top and clicks outside it
-   (which land on the dialog) close the modal. */
 .global-search-overlay {
   position: fixed;
   inset: 0;
@@ -27,21 +12,17 @@
   justify-content: center;
   align-items: flex-start;
   opacity: 0;
-  /* allow-discrete animates display/overlay so the fade also plays on close */
   transition:
     opacity var(--transition-base),
     overlay var(--transition-base) allow-discrete,
     display var(--transition-base) allow-discrete;
 }
 
-/* The UA stylesheet hides a closed dialog (display:none); show as flex while open. */
 .global-search-overlay[open] {
   display: flex;
   opacity: 1;
 }
 
-/* Animation origin: the dialog enters from display:none, so a @starting-style is
-   required for the open transition to have a "from" state to animate out of. */
 @starting-style {
   .global-search-overlay[open] {
     opacity: 0;
@@ -57,7 +38,6 @@
   backdrop-filter: blur(4px);
 }
 
-/* --- Container --- */
 .global-search-container {
   width: 100%;
   max-width: 600px;
@@ -74,7 +54,6 @@
   transform: scale(1) translateY(0);
 }
 
-/* --- Header (search input row) --- */
 .global-search-header {
   display: flex;
   align-items: center;
@@ -115,7 +94,6 @@
   flex-shrink: 0;
 }
 
-/* Close button - hidden on desktop, shown on mobile */
 .global-search-close {
   display: none;
   background: none;
@@ -139,14 +117,12 @@
   font-size: 1.25rem;
 }
 
-/* --- Results area --- */
 .global-search-results {
   max-height: 420px;
   overflow-y: auto;
   padding: 0.5rem;
 }
 
-/* Section labels */
 .global-search-section {
   padding: 0.375rem 0.5rem;
   font-size: 0.7rem;
@@ -156,11 +132,6 @@
   color: var(--text-secondary);
 }
 
-/* Empty/loading/no-results states render the canonical .page-status component
-   (components/status.css) — both the static Layout.astro placeholder and the
-   JS-rendered results. */
-
-/* --- Result item (page) --- */
 .global-search-item {
   display: flex;
   align-items: center;
@@ -218,16 +189,12 @@
   text-overflow: ellipsis;
 }
 
-/* Page-category tag migrated to the canonical .badge component
-   (components/badge.css) — emitted as `badge badge--neutral` by global-search.js.
-   The flex-shrink + uppercase/letter-spacing flourish is preserved here. */
 .global-search-item-badge {
   flex-shrink: 0;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
-/* --- Ship result item --- */
 .global-search-ship {
   display: flex;
   align-items: center;
@@ -270,7 +237,6 @@
   color: var(--text-primary);
 }
 
-/* Rarity badge */
 .global-search-rarity {
   font-size: 0.65rem;
   font-weight: 700;
@@ -280,17 +246,14 @@
   vertical-align: middle;
 }
 
-/* Tinted treatment (faded fill + foreground rarity colour), sourced from the
-   theme.css tokens. global-search loads on every page via global.base.css, so
-   it references the tokens directly rather than the opt-in rarity.css component
-   (which mirrors this same pattern as `.rarity-tint`). */
+/* Loaded on every page, so it reads the --rarity-* tokens instead of the per-page rarity.css; same look as
+   `.rarity-tint`. */
 .global-search-rarity.rarity-UR  { background: color-mix(in srgb, var(--rarity-ur)  20%, transparent); color: var(--rarity-ur-fg); }
 .global-search-rarity.rarity-SSR { background: color-mix(in srgb, var(--rarity-ssr) 20%, transparent); color: var(--rarity-ssr-fg); }
 .global-search-rarity.rarity-SR  { background: color-mix(in srgb, var(--rarity-sr)  20%, transparent); color: var(--rarity-sr-fg); }
 .global-search-rarity.rarity-R   { background: color-mix(in srgb, var(--rarity-r)   20%, transparent); color: var(--rarity-r-fg); }
 .global-search-rarity.rarity-N   { background: color-mix(in srgb, var(--rarity-n)   20%, transparent); color: var(--rarity-n-fg); }
 
-/* Ship sub-links */
 .global-search-ship-links {
   display: flex;
   gap: 0.375rem;
@@ -319,7 +282,6 @@
   font-size: 1rem;
 }
 
-/* --- Footer (keyboard hints) --- */
 .global-search-footer {
   display: flex;
   gap: 1.25rem;
@@ -340,7 +302,6 @@
   margin: 0 2px;
 }
 
-/* --- Navbar search trigger button --- */
 .global-search-trigger {
   background: var(--highlight-subtle);
   border: 1px solid var(--highlight-soft);
@@ -375,7 +336,6 @@
   color: var(--highlight-60);
 }
 
-/* Light mode navbar trigger */
 .navbar.navbar-light .global-search-trigger {
   background: var(--overlay-lightest);
   border-color: var(--overlay-lighter);
@@ -391,10 +351,6 @@
   border-color: var(--overlay-light);
   color: var(--overlay-heavy);
 }
-
-/* ==========================================================================
-   DARK MODE OVERRIDES
-   ========================================================================== */
 
 body.dark-mode .global-search-overlay::backdrop {
   background: var(--overlay-intense);
@@ -505,10 +461,6 @@ body.dark-mode .global-search-footer kbd {
   color: #8e9297;
 }
 
-/* ==========================================================================
-   MOBILE RESPONSIVE
-   ========================================================================== */
-
 @media (max-width: 768px) {
   .global-search-overlay {
     padding-top: 0;
@@ -544,7 +496,6 @@ body.dark-mode .global-search-footer kbd {
     display: flex;
   }
 
-  /* Move search trigger order for mobile layout */
   .global-search-trigger {
     order: 2;
     padding: 0.5rem;
@@ -552,7 +503,6 @@ body.dark-mode .global-search-footer kbd {
     justify-content: center;
   }
 
-  /* Adjust theme toggle order to make room */
   .theme-toggle {
     order: 2;
   }

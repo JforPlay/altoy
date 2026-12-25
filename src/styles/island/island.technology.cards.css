@@ -1,12 +1,3 @@
-/* =============================================================================
-   island.technology.cards.css
-   Part of the island.technology style split (formerly island.technology.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   5. CATEGORY GROUPED VIEW
-   ========================================================================== */
-
 .tech-category-group {
     margin-bottom: 3rem;
     width: 100%;
@@ -48,10 +39,6 @@
     border-radius: 12px;
     margin-left: auto;
 }
-
-/* ==========================================================================
-   6. TECH CARD (Grid View)
-   ========================================================================== */
 
 .tech-grid {
     --grid-min: 280px;

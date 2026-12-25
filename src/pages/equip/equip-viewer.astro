@@ -1,8 +1,4 @@
 ---
-/**
- * Equipment Viewer
- * Browse, search, filter, and compare Azur Lane equipment data
- */
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/equip/equip.style.css';
 import '../../styles/equip/equip.detail.css';
@@ -13,7 +9,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 <Layout title="장비 DB" {base}>
     <div id="app">
-        <!-- ===== List View ===== -->
         <div id="mainView" class="view">
             <header class="equip-header">
                 <div class="header-top">
@@ -106,7 +101,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                     <div class="label-chips-container" id="labelChips"></div>
                 </div>
             </header>
-            <!-- 청문회 mode guidance — shown only while 자세히 is active (toggled in equip.viewer.js) -->
             <div id="hearingNote" class="hearing-note" role="note">
                 <span class="material-symbols-outlined hearing-note-icon">tips_and_updates</span>
                 <div class="hearing-note-text">
@@ -120,7 +114,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
         <div id="loading"></div>
 
-        <!-- ===== Detail Side Panel ===== -->
         <div id="detailBackdrop" class="equip-panel-backdrop drawer-backdrop"></div>
         <aside id="detailPanel" class="equip-detail-panel drawer">
             <div class="equip-detail-panel-header">
@@ -142,7 +135,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </div>
         </aside>
 
-        <!-- ===== Compare Mode Floating Bar ===== -->
         <div id="compareModeBar" class="compare-mode-bar" style="display:none;">
             <div class="compare-mode-info">
                 <span class="material-symbols-outlined">compare_arrows</span>
@@ -157,7 +149,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </div>
         </div>
 
-        <!-- ===== Compare Modal ===== -->
         <div id="compareModal" class="equip-compare-modal" style="display:none;">
             <div class="equip-compare-modal-content">
                 <div class="compare-modal-header">

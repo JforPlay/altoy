@@ -1,8 +1,3 @@
-/**
- * R12 loading boundary: the default ship dashboard must not request skin data
- * or the skin-only treemap controller. First skin-tab activation loads both;
- * successful data is reused, and failed dependencies remain retryable.
- */
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
 
@@ -24,11 +19,8 @@ const SKIN_DATA_PATHS = [
 ];
 const TREEMAP_DEPENDENCY = 'chartjs-chart-treemap@3';
 
-// Only the treemap is intercepted. Chart.js itself is deliberately left on its
-// real CDN URL: stubbing it away leaves no canvas to lay out, which would make
-// the viewport-containment assertions below pass vacuously. Route with a URL
-// predicate, not a glob — a glob `*` does not cross `/`, so `**/chart.js@4*`
-// silently misses `.../chart.js@4/dist/chart.umd.min.js`.
+// Chart.js stays on its real CDN URL: stubbing it leaves no canvas to lay out, and the viewport-containment
+// assertions below pass vacuously.
 const isTreemapRequest = (url) => url.href.includes(TREEMAP_DEPENDENCY);
 
 function dependencyForUrl(url) {

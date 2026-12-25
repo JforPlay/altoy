@@ -1,17 +1,10 @@
-/**
- * event-story.js
- * Page entry for the 이벤트 스토리 archive. Configures the shared StoryViewer
- * engine with event-archive data sources and supplies a year-sectioned,
- * chip-filtered index renderer via the engine's config.renderEventGrid hook.
- */
 import { resolveUrl, renderStatus } from '../utils.js';
 import { groupAndFilterEvents } from './event-story.filter.js';
 import { setupFactionFilter } from './faction-filter.js';
 
 // The game's own subtype labels (gametip memory_actiivty_ex / _sp / _daily).
 const SUBTYPE_LABEL = { 1: 'E.X.', 2: 'S.P.', 3: '데일리' };
-// Chibi covers for events without banner art. Every E.X. event has real art,
-// so only S.P./데일리 need one (unknown subtypes default to the S.P. cover).
+// No E.X. entry: every E.X. event has real banner art. Unknown subtypes use the S.P. cover.
 const PLACEHOLDER_COVER = {
     2: 'assets/img/story_cover_placeholder1.webp', // S.P.
     3: 'assets/img/story_cover_placeholder2.webp', // 데일리
@@ -25,7 +18,6 @@ function subtitleFor(ev) {
     return ev.dateRange || ev.description || '';
 }
 
-/** Render the year-sectioned, filtered event index into #event-grid. */
 function renderEventGrid(viewer, searchTerm) {
     const grid = viewer.elements.eventGrid;
     grid.textContent = '';
@@ -94,7 +86,6 @@ function renderEventGrid(viewer, searchTerm) {
     ensureFactionFilter(records);
 }
 
-/** One-time wiring of the shared 진영 필터 dropdown from the loaded records. */
 let factionFilterReady = false;
 function ensureFactionFilter(records) {
     if (factionFilterReady) return;
@@ -146,7 +137,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.StoryViewer.init(config);
 
-    // Filter chips + 진영 필터 re-render through the same engine entry point.
     document.querySelectorAll('[data-subtype-chip]').forEach((chip) => {
         chip.addEventListener('click', () => {
             const st = Number(chip.dataset.subtypeChip);

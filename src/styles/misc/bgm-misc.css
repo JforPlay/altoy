@@ -1,9 +1,3 @@
-/**
- * bgm-misc.css
- * Minimal list page for orphan BGM stems. No carousel, no covers.
- * Themed via theme.css tokens — auto-adapts to dark mode.
- * Play button + row hover style mirror skin.detail.viewer.content.css.
- */
 body {
     color: var(--text-primary);
 }
@@ -233,7 +227,6 @@ body {
     color: var(--text-secondary);
 }
 
-/* --- Play button: mirrors .play-voice-btn from skin.detail.viewer.content.css --- */
 .bgm-misc-play {
     background: linear-gradient(135deg, var(--primary-color), var(--accent-blue));
     color: white;
@@ -316,7 +309,6 @@ body {
     list-style: none;
 }
 
-/* ===== Player bar (sticky bottom) ===== */
 .bgm-misc-page {
     padding-bottom: 6rem;  /* clears the player bar */
 }
@@ -339,10 +331,8 @@ body {
     display: none;
 }
 
-/* Lift the global scroll-to-top above the player bar while it is visible.
-   Falls back to the default 2rem (1rem on mobile) when the bar is [hidden].
-   Anchored on body because .bgm-misc-player-bar is a sibling of .bgm-misc-page,
-   not a descendant. */
+/* Keeps the global scroll-to-top above the visible player bar. Anchored on body because .bgm-misc-player-bar
+   is a sibling of .bgm-misc-page, not a descendant. */
 body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     bottom: 5.5rem;
 }
@@ -360,11 +350,8 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     flex-shrink: 0;
 }
 
-/* Player controls = canonical `.btn .btn-icon` (square via aspect-ratio + neutral
-   color from button.css). Local rule keeps only the borderless/transparent
-   toolbar look + a slightly roomier tap target than the default icon padding. */
 .bgm-misc-pbtn {
-    --btn-pad-y: 0.5625rem; /* ~2.25rem footprint, matches the player-bar rhythm */
+    --btn-pad-y: 0.5625rem;
     background: transparent;
     border-color: transparent;
     color: var(--text-primary);
@@ -401,8 +388,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     transform: scale(0.92);
 }
 
-/* Main play/pause = brand FAB: keep the blurple→accent gradient + larger size
-   (a deliberate emphasis flourish). Shape/disabled still come from `.btn`. */
 .bgm-misc-pbtn-main {
     background: linear-gradient(135deg, var(--primary-color), var(--accent-blue));
     color: white;
@@ -417,8 +402,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     box-shadow: var(--shadow-md);
 }
 
-/* Toggle on-state = subtle non-fill accent (allowed: --primary-color on a
-   non-filled control). Independent toggles, so not a segmented .btn-group. */
 .bgm-misc-toggle {
     color: var(--text-secondary);
     position: relative;
@@ -456,7 +439,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     text-overflow: ellipsis;
 }
 
-/* ===== Queue drawer ===== */
 .bgm-misc-queue-drawer {
     position: fixed;
     bottom: 4.25rem;  /* sits above the bar */
@@ -492,8 +474,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     top: 0;
     background: var(--bg-secondary);
 }
-
-/* 지우기 = canonical `.btn .btn-danger .btn-sm` (filled red destructive). */
 
 .bgm-misc-queue-list {
     list-style: none;
@@ -549,7 +529,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     color: var(--text-primary);
 }
 
-/* ===== ♥ favorite button on rows ===== */
 .bgm-misc-fav {
     background: transparent;
     border: none;
@@ -575,13 +554,10 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     color: #e74c3c;  /* heart red — kept as literal because there is no "heart" token in theme.css */
 }
 
-/* ===== Pause-color fix on row ▶ ===== */
-/* Override: .playing should be visually distinct from idle play. Warm gradient. */
 .bgm-misc-play.playing {
     background: linear-gradient(135deg, #f59e0b, #ef4444);
 }
 
-/* ===== Player bar layout (seek above, body row below) ===== */
 .bgm-misc-player-body {
     display: flex;
     align-items: center;
@@ -589,7 +565,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     padding: 0.5rem 1rem;
 }
 
-/* ===== Seek bar (top edge) ===== */
 .bgm-misc-seek {
     appearance: none;
     -webkit-appearance: none;
@@ -656,7 +631,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     cursor: not-allowed;
 }
 
-/* ===== Time label (under now-playing) ===== */
 .bgm-misc-time-label {
     display: block;
     color: var(--text-secondary);
@@ -665,7 +639,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     margin-top: 0.125rem;
 }
 
-/* ===== Volume ===== */
 .bgm-misc-volume {
     display: flex;
     align-items: center;
@@ -716,7 +689,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     border: none;
 }
 
-/* ===== Repeat icon swap (off/all use plain loop; single uses loop-with-1) ===== */
 .bgm-misc-icon-repeat-one {
     display: none;
 }
@@ -729,7 +701,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     display: inline-block;
 }
 
-/* ===== Drawer toggle icon swap (list/closed → x/open) ===== */
 .bgm-misc-drawer-btn .bgm-misc-icon-close {
     display: none;
 }
@@ -742,7 +713,6 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     display: inline-block;
 }
 
-/* ===== Mode-change toast ===== */
 .bgm-misc-toast {
     position: fixed;
     left: 50%;
@@ -766,13 +736,12 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
     transform: translateX(-50%) translateY(0);
 }
 
-/* ===== Mobile ===== */
 @media (max-width: 640px) {
     .bgm-misc-visualizer {
         width: 60px;
     }
     .bgm-misc-volume-slider {
-        display: none;  /* mobile: just the mute toggle, no slider */
+        display: none;
     }
     .bgm-misc-queue-drawer {
         max-height: 70vh;

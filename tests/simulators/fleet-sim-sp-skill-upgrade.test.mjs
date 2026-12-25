@@ -1,6 +1,3 @@
-// A maxed 전용 장비 REPLACES one of its ship's skills with an upgraded rung. The
-// sim equips the dedicated weapon at max by default, so without this every such
-// ship was simulated one rung low.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -26,11 +23,6 @@ test('swaps a live id for its upgraded rung', () => {
     assert.deepEqual(out, ['1019300', '11000']);
 });
 
-// THE POINT OF THE PER-TABLE RULE. 17 of the 230 pairs upgrade into a skill that
-// has no record in the table being remapped — 드레이크's 1018300 단죄의 불꽃·改+
-// is a flat internal cast with no weapon, so the barrage walk emits nothing for it.
-// Swapping regardless would DELETE a modelled barrage; keeping the base rung lets
-// the 미구현 note carry it instead.
 test('keeps the base rung when the successor has no record in THIS table', () => {
     assert.deepEqual(applySPSkillUpgrade(['19300'], [[19300, 1018300]], () => false), ['19300']);
     const hasRecord = (id) => id === '1019300';
@@ -50,10 +42,6 @@ test('no pairs returns the input array untouched', () => {
     assert.equal(applySPSkillUpgrade(ids, null, () => true), ids);
 });
 
-// The whole remap rests on the shipped pairs naming a REAL source. The base record
-// states the same upgrade with its source zeroed, so a pipeline regression that
-// reverts to reading `base.skill_upgrade` shows up here rather than as ~38 ships
-// silently losing their upgraded barrage.
 test('every shipped skill_upgrade pair names a source', async () => {
     const url = new URL('../../public/data/sim/spweapon_data.json', import.meta.url);
     const { weapons } = JSON.parse(await readFile(url, 'utf8'));

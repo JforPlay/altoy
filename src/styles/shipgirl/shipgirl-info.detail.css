@@ -1,5 +1,3 @@
-/* ===== Detail View Header / Navigation ===== */
-
 .detail-view-header {
   max-width: 1000px;
   margin: 0 auto 1.25rem auto;
@@ -14,7 +12,6 @@
   margin: 0 auto;
 }
 
-/* Spacer pushes nav buttons to the right */
 .detail-nav-spacer {
   flex: 1;
 }
@@ -26,7 +23,6 @@
   align-self: center;
 }
 
-/* Back button and navigation buttons */
 .back-button {
   background: var(--surface-elevated);
   color: var(--text-primary);
@@ -114,7 +110,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   flex-wrap: wrap;
 }
 
-/* ===== Header top row — title/badges on the left, 스킨/대사 on the right ===== */
 .detail-header-top {
   display: flex;
   align-items: center;
@@ -123,10 +118,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   flex-wrap: wrap;
 }
 
-/* ===== Info tiles — a clean 2-up grid of icon + label/value rows. No
-   surrounding box: rows sit directly on the card and are set off by a single
-   hairline (mirrors the minimal main-page header). Shared by the header and the
-   특수 장비 section so both read the same. */
 .info-tiles {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -134,8 +125,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   margin: 0;
 }
 
-/* Header context: the title row gets the same underline as other container
-   headers (.section-title → 2px var(--primary-color)). */
 .detail-basic-info .info-tiles {
   margin-top: 0.9rem;
   padding-top: 0.9rem;
@@ -149,7 +138,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   min-width: 0;
 }
 
-/* Span the full row — used by the 특수 장비 이름 field. */
 .info-tile--wide {
   grid-column: 1 / -1;
 }
@@ -195,14 +183,12 @@ body.dark-mode .back-button:hover:not(:disabled) {
   text-overflow: ellipsis;
 }
 
-/* Narrow phones: one tile per row so long 진영 names don't get clipped. */
 @media (max-width: 30rem) {
   .info-tiles {
     grid-template-columns: 1fr;
   }
 }
 
-/* ===== 획득 정보 (인게임 툴팁) line ===== */
 .detail-drop-info {
   margin: 0.9rem 0 0;
   padding-top: 0.9rem;
@@ -218,7 +204,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   color: var(--text-secondary);
 }
 
-/* ===== 실제 드랍 정보 — route label column, value column ===== */
 .acquisition-list {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -249,8 +234,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   color: var(--text-secondary);
 }
 
-/* ===== Unified Section Style ===== */
-
 .acquisition-section,
 .fleet-tech-section,
 .gift-section,
@@ -266,8 +249,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   transition: background 0.3s, box-shadow 0.3s;
 }
 
-/* ===== 실제 드랍 정보 + 함대 기술 side by side. auto-fit stacks them once the
-   row can't hold two 22rem cards, and a lone 드랍 card (no 함대 기술) spans it. */
 .detail-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
@@ -280,7 +261,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   margin-bottom: 0;
 }
 
-/* ===== 함대 기술 ===== */
 .ft-head {
   display: flex;
   align-items: center;
@@ -313,7 +293,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   background: var(--item-bg);
 }
 
-/* One segmented strip, label and value inline — a row, not a block of boxes. */
 .ft-points {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -399,8 +378,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   width: auto;
 }
 
-/* ===== Gift Section ===== */
-
 .gift-container {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -457,7 +434,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   box-shadow: 0 4px 12px var(--shadow-hover);
 }
 
-/* ===== Equipment Slot Efficiency ===== */
 .equip-slot-section {
   background: var(--card-bg);
   padding: 1.125rem;
@@ -474,7 +450,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   margin-top: 0.75rem;
 }
 
-/* Mobile: stack one slot per row. */
 @media (max-width: 768px) {
   .equip-slot-grid {
     grid-template-columns: 1fr;
@@ -519,7 +494,6 @@ body.dark-mode .back-button:hover:not(:disabled) {
   font-size: 0.85em;
 }
 
-/* 한계돌파 rungs: slot cards holding a list. */
 .lb-effects {
   margin: 0;
   padding-left: 1.1em;

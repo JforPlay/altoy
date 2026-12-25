@@ -1,10 +1,6 @@
 /**
- * story.readlog.js
- * Which stories a reader has finished: { [scope]: { [eventId]: [memoryId] } }.
- * Scope = the page's config.viewerType (main / event / world / secretary / hof /
- * lora / navi / tb) because memory ids are not unique across story sources;
- * keyed by event so an event card's "3 / 8" needs no chapter fetch. Synced
- * across tabs (syncedStorage) and devices (Drive: utils.js SYNCED_KEYS).
+ * { [scope]: { [eventId]: [memoryId] } }: scoped because memory ids are not unique across story sources,
+ * keyed by event so an event card's "3 / 8" needs no chapter fetch.
  */
 import { syncedStorage } from '../utils.js';
 
@@ -41,10 +37,6 @@ export function countRead(log, scope, eventId) {
     return log[scope]?.[String(eventId)]?.length || 0;
 }
 
-/**
- * Storage-backed read log. `onRemoteChange()` fires when another tab writes.
- * @returns {{isRead:Function, setRead:Function, toggleRead:Function, countRead:Function}}
- */
 export function createReadLogStore({ onRemoteChange } = {}) {
     let log = {};
     const store = syncedStorage(READLOG_KEY, {

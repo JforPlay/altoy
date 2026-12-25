@@ -32,10 +32,10 @@ test('a cannon bullet flies straight and is culled when it passes its range', ()
     type: 1, velocity: 50, yAngle: 0, range: 25, rangeOffset: 0,
     spawnX: 0, spawnY: 0,
   });
-  world.step();                         // x=10
-  world.step();                         // x=20, sqrDist 400 < 625
+  world.step();
+  world.step();
   assert.equal(world.bullets.length, 1, 'still in flight');
-  world.step();                         // x=30, sqrDist 900 > 625 -> expire
+  world.step();
   assert.equal(b.reachDestFlag, true);
   assert.equal(world.bullets.length, 0, 'expired bullet is culled');
 });
@@ -50,8 +50,6 @@ test('spawnBullet rejects a non-finite spawn coordinate', () => {
 });
 
 test('spawnBullet rejects a non-finite velocity', () => {
-  // A NaN velocity yields NaN speed -> NaN position -> the squared-distance
-  // range check never trips, so the bullet would leak forever. Reject it.
   const world = new World();
   const b = world.spawnBullet({
     type: 1, velocity: NaN, yAngle: 0, range: 10, spawnX: 0, spawnY: 0,
@@ -61,33 +59,29 @@ test('spawnBullet rejects a non-finite velocity', () => {
 });
 
 test('a type-8 STRAY bullet flies straight and is culled at its range', () => {
-  // STRAY (8) shares CannonBulletUnit with CANNON (1). This pins type 8
-  // explicitly rather than relying on transitivity through the shared class.
+  // STRAY (8) shares CannonBulletUnit with CANNON (1); this pins type 8 explicitly.
   const world = new World();
-  // velocity 50 -> speed 10/tick; range 25 -> sqrRange 625.
   world.spawnBullet({
     type: 8, velocity: 50, yAngle: 0, range: 25, rangeOffset: 0,
     spawnX: 0, spawnY: 0,
   });
-  world.step();                         // x=10, sqrDist 100
-  world.step();                         // x=20, sqrDist 400 < 625
+  world.step();
+  world.step();
   assert.equal(world.bullets.length, 1, 'still in flight');
-  world.step();                         // x=30, sqrDist 900 > 625 -> expire
+  world.step();
   assert.equal(world.bullets.length, 0, 'STRAY culled at range');
 });
 
 test('a type-3 torpedo flies straight and is culled at its range', () => {
-  // Torpedo (3) uses TorpedoBulletUnit — plain straight-line movement.
   const world = new World();
-  // velocity 50 -> speed 10/tick; range 25 -> sqrRange 625.
   world.spawnBullet({
     type: 3, velocity: 50, yAngle: 0, range: 25, rangeOffset: 0,
     spawnX: 0, spawnY: 0,
   });
-  world.step();                         // x=10, sqrDist 100
-  world.step();                         // x=20, sqrDist 400 < 625
+  world.step();
+  world.step();
   assert.equal(world.bullets.length, 1, 'still in flight');
-  world.step();                         // x=30, sqrDist 900 > 625 -> expire
+  world.step();
   assert.equal(world.bullets.length, 0, 'torpedo culled at range');
 });
 
@@ -107,8 +101,6 @@ test('spawnBomb resolves airdrop geometry, vertical speed, and aim', () => {
 
 test('a spawned bomb falls under gravity and is culled when it detonates', () => {
   const world = new World();
-  // Overhead bomb: flightTime ~1.2 ticks; it descends past the detonation
-  // height within two ticks.
   world.spawnBomb({
     type: 2, velocity: 5, gravity: -0.25, offsetY: 8, dropOffset: false,
     range: 50, rangeOffset: 0, explodePos: { x: 20, y: 0 }, direction: 1,
@@ -128,8 +120,6 @@ test('spawnBomb rejects a non-finite explode point', () => {
 
 test('a velocity-0 bomb free-falls under gravity and detonates', () => {
   const world = new World();
-  // verticalSpeed 0 at spawn; doNothing accrues gravity -0.5/tick, so altitude
-  // drops by 0.5, 1.0, 1.5, 2.0, 2.5 -> 7.5, 6.5, 5.0, 3.0, 0.5; detonates <= 1.2.
   world.spawnBomb({
     type: 2, velocity: 0, gravity: -0.5, offsetY: 8, dropOffset: false,
     range: 50, rangeOffset: 0, explodePos: { x: 20, y: 0 }, direction: 1,
@@ -141,10 +131,7 @@ test('a velocity-0 bomb free-falls under gravity and detonates', () => {
 });
 
 test('a serpentine accelerating bullet weaves off its firing axis and back', () => {
-  // Type-1 cannon fired along +x with an oscillating cross-acceleration — the
-  // shape of Alsace's bullets 160907/160908. v=+0.27 for the first 0.5 s curves
-  // it +y; v=-0.27 then curves it back. (Reachability audit: doAccelerate is
-  // exercised in-page by 514 reached bullets.)
+  // The shape of Alsace's bullets 160907/160908: v=+0.27 for the first 0.5 s, then v=-0.27.
   const world = new World();
   world.spawnBullet({
     type: 1, velocity: 8, yAngle: 0, range: 500, rangeOffset: 0,
@@ -153,16 +140,15 @@ test('a serpentine accelerating bullet weaves off its firing axis and back', () 
   });
   const bullet = world.bullets[0];
 
-  for (let i = 0; i < 14; i++) world.step();      // v=+0.27 phase
+  for (let i = 0; i < 14; i++) world.step();
   assert.ok(bullet.position.y > 0, 'weaved off the +x axis');
   assert.ok(bullet.speed.y > 0, 'still curving up at the end of the + phase');
 
-  for (let i = 0; i < 20; i++) world.step();      // into the v=-0.27 phase
+  for (let i = 0; i < 20; i++) world.step();
   assert.ok(bullet.speed.y < 0, 'the - phase has fully reversed the weave');
 });
 
 test('a homing tracker bullet curves toward its target', () => {
-  // Type-1 cannon fired along +x at a target up and to the right.
   const world = new World();
   world.spawnBullet({
     type: 1, velocity: 10, yAngle: 0, range: 300, rangeOffset: 0,
@@ -178,7 +164,6 @@ test('a homing tracker bullet curves toward its target', () => {
 });
 
 test('a plain cannon is unaffected by the curving machinery', () => {
-  // Regression: no acceleration data -> doNothing -> dead-straight, as Phase 2.
   const world = new World();
   world.spawnBullet({
     type: 1, velocity: 50, yAngle: 0, range: 100, rangeOffset: 0,
@@ -196,7 +181,6 @@ test('world.step drains drainEmits() into onEmit, after all Updates', () => {
   const events = [];
   world.onEmit = (spec) => events.push(spec);
 
-  // Hand-rolled fake unit — emits two specs every tick.
   const fake = {
     timeElapsed: 0,
     reachDestFlag: false,
@@ -225,7 +209,7 @@ test('world.step does NOT step a child spawned mid-tick (length-cached loop)', (
     timeElapsed: 0,
     reachDestFlag: false,
     Update() {},
-    drainEmits() { return [{}]; },           // one emit -> spawns child
+    drainEmits() { return [{}]; },
   };
   world.bullets.push(parent);
   world.step();
@@ -235,7 +219,7 @@ test('world.step does NOT step a child spawned mid-tick (length-cached loop)', (
 
 test('world.step still culls reachDestFlag units when onEmit is set', () => {
   const world = new World();
-  world.onEmit = () => {};                   // no-op, just exercise the path
+  world.onEmit = () => {};
   const dead = {
     timeElapsed: 0,
     reachDestFlag: false,
@@ -262,13 +246,11 @@ test('world.step handles a reentrant onEmit that calls spawnBullet', () => {
   };
   world.bullets.push(parent);
   world.step();
-  // parent stayed alive (no reachDestFlag); spawned child also alive.
   assert.equal(world.bullets.length, 2);
 });
 
 test('spawnBomb non-airdrop validates spawnX/spawnY/yAngle/velocity', () => {
   const world = new World();
-  // NaN spawnX -> reject.
   const a = world.spawnBomb({
     type: 2, airdrop: false, velocity: 5, yAngle: 0,
     spawnX: NaN, spawnY: 0, range: 50, rangeOffset: 0,
@@ -276,7 +258,6 @@ test('spawnBomb non-airdrop validates spawnX/spawnY/yAngle/velocity', () => {
   assert.equal(a, null);
   assert.equal(world.bullets.length, 0);
 
-  // NaN velocity -> reject.
   const b = world.spawnBomb({
     type: 2, airdrop: false, velocity: NaN, yAngle: 0,
     spawnX: 0, spawnY: 0, range: 50, rangeOffset: 0,
@@ -322,7 +303,6 @@ test('spawnWeapon adds a live weapon, DoAttack runs, and step() ticks + culls it
   assert.equal(world.weapons.length, 1);
   assert.equal(w.getBeams().length, 1, 'first_delay==0 beam created at DoAttack');
 
-  // delay 0.05 -> active tick 1 (0.033) then inactive on tick 2 (0.067) -> finished + culled.
   world.step();
   assert.equal(world.weapons.length, 1, 'still attacking after one tick');
   world.step();
@@ -373,13 +353,11 @@ test('spawnWeapon drives a space-laser (type 28) through alert->attack handoff t
   assert.equal(world.weapons.length, 1);
   assert.equal(w.getColumns()[0].stage, 'alert', 'starts aiming');
 
-  // aim_time 0.07: alert survives ticks 1,2 then hands off to attack on tick 3.
   world.step(); world.step();
   assert.equal(w.getColumns()[0].stage, 'alert', 'still aiming through the alert window');
   world.step();
   assert.equal(w.getColumns()[0].stage, 'attack', 'handed off to the attack column');
 
-  // attack_time 0.07: a few more ticks, then EnterCoolDown -> finished -> culled.
   let guard = 0;
   while (world.weapons.length > 0 && guard < 50) { world.step(); guard++; }
   assert.equal(world.weapons.length, 0, 'space-laser culled after its attack window');

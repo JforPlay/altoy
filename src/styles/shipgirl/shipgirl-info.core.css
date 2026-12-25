@@ -4,7 +4,6 @@
   box-sizing: border-box;
 }
 
-/* Base Styles */
 body {
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   color: var(--text-primary);
@@ -28,9 +27,6 @@ header {
   transition: background 0.3s ease, box-shadow 0.3s ease;
 }
 
-/* Main-view header is a boxless toolbar title row that scrolls away; the sticky
-   surface is the .filter-rail below it. Scoped to #mainView so the detail-view
-   header keeps its card box (above). */
 #mainView > header {
   background: transparent;
   padding: 0;
@@ -40,7 +36,6 @@ header {
   margin-bottom: 0;
 }
 
-/* Header Top - Title and Stats on same line */
 .header-top {
   display: flex;
   justify-content: space-between;
@@ -63,20 +58,13 @@ header h1 {
   transition: color 0.3s ease;
 }
 
-/* Info button styling - extends global.components.css .info-button */
 .header-title-container .info-button {
   font-size: 1.5em;
   margin-left: 0.5rem;
 }
 
-/* ===== Filter rail — sticky toolbar ==========================================
-   The rail pins just below the global navbar as the roster scrolls. At rest it's
-   a boxless minimal row under the title; once it sticks (.stuck, toggled in JS)
-   a frosted backdrop + hairline fade in so it reads as a floating glass toolbar
-   over the cards (never orphaned once the title scrolls away). It lives as a
-   SIBLING of #shipgirls (not inside <header>) so the sticky holds across the
-   whole gallery. --rail-top is set to the live navbar height in JS; the 64px
-   fallback matches the project's sticky-subheader convention. */
+/* The rail must stay a SIBLING of #shipgirls, not inside <header>, so the sticky holds across the whole
+   gallery. --rail-top is set in JS. */
 .filter-rail {
   position: sticky;
   top: var(--rail-top, var(--navbar-height, 64px));
@@ -91,13 +79,9 @@ header h1 {
   background: transparent;
   transition: background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
-/* Stuck: frosted bar spanning exactly the content column — its edges line up with
-   the card grid (no negative-margin overhang). Opacity is higher than the cards'
-   chips so controls/text stay clearly legible over scrolling art. */
 .filter-rail.stuck {
   border-top-color: transparent;
-  /* Spill the frosted bar slightly past the card grid so its sides don't slice
-     across the cards (which read as "cut off"). The negative margin + equal
+  /* Spills past the card grid so its sides don't slice across the cards. The negative margin and equal
      padding cancel, so the controls don't shift. */
   margin-left: -1rem;
   margin-right: -1rem;
@@ -109,9 +93,6 @@ header h1 {
   backdrop-filter: blur(18px) saturate(1.5);
   box-shadow: 0 6px 18px var(--shadow-color), inset 0 -1px 0 var(--border-color);
 }
-/* Promote control text to full strength once frosted (it's intentionally faint
-   at rest as part of the minimal look). Skip the active toggle/view buttons —
-   they carry #fff on an accent-blue fill. */
 .filter-rail.stuck #rarityFilter,
 .filter-rail.stuck #shipTypeFilter,
 .filter-rail.stuck #nationalityFilter,
@@ -120,20 +101,14 @@ header h1 {
 .filter-rail.stuck .view-toggle-btn:not(.is-active) {
   color: var(--text-primary);
 }
-/* dark page → add a top rim-light so the glass edge reads as defined
-   (mirrors the cards' dark-mode inset hairline) */
 body.dark-mode .filter-rail.stuck {
   box-shadow: 0 6px 18px var(--shadow-color), inset 0 -1px 0 var(--border-color),
               inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
-/* no backdrop-filter support → fall back to a near-opaque surface so the
-   controls stay legible over scrolling cards */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .filter-rail.stuck { background: color-mix(in srgb, var(--card-bg) 96%, transparent); }
 }
 
-/* Two rail lines: find + view (search, counter, view toggle), then narrow down
-   (selects | flag toggles). */
 .rail-line,
 .rail-selects,
 .rail-toggles {
@@ -149,7 +124,6 @@ body.dark-mode .filter-rail.stuck {
   background: var(--border-color);
 }
 
-/* Search as a leading-magnifier pill — minimal underline, accent on focus */
 .search-pill {
   display: flex;
   align-items: center;
@@ -182,8 +156,6 @@ body.dark-mode .filter-rail.stuck {
 #searchInput::placeholder {
   color: var(--text-muted);
 }
-/* Backstop: if the browser still autofills, don't let it paint a solid box over
-   the transparent pill (autocomplete is also turned off on the input markup). */
 #searchInput:-webkit-autofill,
 #searchInput:-webkit-autofill:hover,
 #searchInput:-webkit-autofill:focus {
@@ -192,15 +164,11 @@ body.dark-mode .filter-rail.stuck {
   caret-color: var(--text-primary);
 }
 
-/* .control-group select lives in the detail-view stat controls (controls.css);
-   keep a focus ring here for parity with the rail selects. */
 .control-group select:focus {
   outline: none;
   border-color: var(--accent-blue);
 }
 
-/* Rail filter selects — borderless until hover, custom chevron, so the native
-   OS dropdown chrome doesn't clash with the minimal/frosted toolbar. */
 #rarityFilter,
 #shipTypeFilter,
 #nationalityFilter,
@@ -250,8 +218,6 @@ body.dark-mode .filter-rail.stuck {
   color: var(--text-primary);
 }
 
-/* Retrofit filter — single boolean toggle, sized to match neighboring selects.
-   `aria-pressed` carries on/off state so the button itself is the source of truth. */
 .filter-toggle-btn {
   display: inline-flex;
   align-items: center;
@@ -282,9 +248,6 @@ body.dark-mode .filter-rail.stuck {
   box-shadow: var(--focus-ring);
 }
 
-/* `--primary-color` is too low-contrast in dark mode (#c0c0c0 light gray);
-   `--accent-blue` reads as "active" cleanly in both light (#0071eb) and dark
-   (#7289da) themes. */
 .filter-toggle-btn[aria-pressed="true"] {
   background-color: var(--accent-blue);
   border-color: var(--accent-blue);
@@ -301,11 +264,6 @@ body.dark-mode .filter-rail.stuck {
   cursor: progress;
 }
 
-/* View Toggle — folded onto .btn-group + .btn-outline + .is-active (button.css). */
-
-/* ===== Construction-specific Styles ===== */
-
-/* Stats Container */
 .header-stats-row {
   display: flex;
   gap: 1rem;

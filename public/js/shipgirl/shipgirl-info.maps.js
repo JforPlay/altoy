@@ -1,24 +1,13 @@
-/**
- * shipgirl-info.maps.js
- * Two map-related modals for the shipgirl info page:
- * 1. Maps modal: shows which stages a specific ship drops from.
- * 2. Map browser modal: reverse lookup — pick a stage, see which ships drop there.
- * Part of the shipgirl-info module group (info + data + detail + maps).
- * State is shared via a ref passed to setup() from shipgirl-info.js.
- */
-
 import { showToast, openModal, closeModal, setupModal, IMG_FALLBACKS, RARITY_ORDER, renderStatus } from '../utils.js';
 
 'use strict';
 
-// ===== State Reference =====
 let state;
 
 export function setup(stateRef) {
     state = stateRef;
 }
 
-// ===== Map Browser State =====
 let mapBrowserData = null;
 let mapBrowserFilters = createDefaultMapBrowserFilters();
 
@@ -58,9 +47,6 @@ function syncMapBrowserControls() {
     if (searchInput) searchInput.value = mapBrowserFilters.search;
 }
 
-// ===== Maps Modal (Ship → Stages) =====
-
-/** Open the maps modal for a ship. The boot catalog already carries every drop. */
 export function showMapsModal(shipName) {
     const ship = state.shipgirlData.find(s => s.name === shipName);
     if (!ship?.maps?.length) {
@@ -72,24 +58,20 @@ export function showMapsModal(shipName) {
 
     modalTitle.textContent = `${ship.name} - 드랍 지역`;
 
-    // Render maps
     renderMaps(ship.maps);
 
-    // Show modal
     openModal('mapsModal');
 }
 
 function renderMaps(mapsData, searchTerm = '') {
     const mapsContent = document.getElementById('mapsContent');
 
-    // Filter and organize map data
     const mapsByArea = [];
     mapsData.forEach((areaData, areaIndex) => {
         if (areaData && areaData.length > 0) {
             const areaNumber = areaIndex + 1;
             const areaName = `${areaNumber}지`;
 
-            // Filter by search term if provided
             if (searchTerm) {
                 const searchLower = searchTerm.toLowerCase();
                 const areaMatches = areaName.includes(searchLower) ||
@@ -112,7 +94,6 @@ function renderMaps(mapsData, searchTerm = '') {
         return;
     }
 
-    // Render maps grouped by area
     mapsContent.innerHTML = mapsByArea.map(({ area, areaName, maps }) => `
         <div class="map-area-group">
             <div class="map-area-header">
@@ -161,13 +142,11 @@ export function setupMapsModalListeners() {
         }
     });
 
-    // Search functionality
     if (searchInput) {
         searchInput.addEventListener('input', (e) => {
             const searchTerm = e.target.value;
             clearSearchBtn.style.display = searchTerm ? 'block' : 'none';
 
-            // Get current ship's maps data
             const modalTitle = document.getElementById('mapsModalTitle').textContent;
             const shipName = modalTitle.replace(' - 드랍 지역', '');
             const ship = state.shipgirlData.find(s => s.name === shipName);
@@ -178,13 +157,11 @@ export function setupMapsModalListeners() {
         });
     }
 
-    // Clear search button
     if (clearSearchBtn) {
         clearSearchBtn.addEventListener('click', () => {
             searchInput.value = '';
             clearSearchBtn.style.display = 'none';
 
-            // Re-render without filter
             const modalTitle = document.getElementById('mapsModalTitle').textContent;
             const shipName = modalTitle.replace(' - 드랍 지역', '');
             const ship = state.shipgirlData.find(s => s.name === shipName);
@@ -196,33 +173,19 @@ export function setupMapsModalListeners() {
     }
 }
 
-// ===== Map Browser Modal (Stage → Ships) =====
-
-/**
- * Open the map browser modal for the reverse lookup.
- * Builds the mapBrowserData index once on first open, then populates filters and renders.
- */
 function openMapBrowserModal() {
-    // Build map browser data structure
     if (!mapBrowserData) {
         mapBrowserData = buildMapBrowserData();
     }
 
-    // Populate filter dropdowns
     populateMapBrowserFilters();
     syncMapBrowserControls();
 
-    // Render content
     renderMapBrowserContent();
 
-    // Show modal
     openModal('mapBrowserModal');
 }
 
-/**
- * Build the area→map→ships index from the catalog's `maps`.
- * The result is cached in mapBrowserData and reused on subsequent openings.
- */
 function buildMapBrowserData() {
     const mapData = {};
 
@@ -252,14 +215,12 @@ function buildMapBrowserData() {
                         mapNumber: mapInfo.map,
                         mapId: mapId,
                         mapName: mapId,
-                        // Drop type (일반/보스) is per-ship, NOT per-map: a single stage can
-                        // drop some ships on normal clears and others only on the boss. Each
-                        // ship carries its own `dropType` below — see renderMapBrowserContent.
+                        // 일반/보스 is per ship, not per map: one stage can drop some ships on normal clears and
+                        // others only on the boss.
                         ships: []
                     };
                 }
 
-                // Add ship to this map
                 mapData[areaKey].maps[mapKey].ships.push({
                     ...ship,
                     dropType: mapInfo.type
@@ -278,12 +239,10 @@ function populateMapBrowserFilters() {
     const shipTypeFilter = document.getElementById('mapBrowserShipTypeFilter');
     const nationalityFilter = document.getElementById('mapBrowserNationalityFilter');
 
-    // Populate area filter
     const areas = Object.values(mapBrowserData).sort((a, b) => a.area - b.area);
     areaFilter.innerHTML = '<option value="all">모든 지역</option>' +
         areas.map(area => `<option value="${area.area}">${area.areaName}</option>`).join('');
 
-    // Populate ship type filter (use existing shipTypeData)
     const uniqueShipTypes = [...new Set(state.shipgirlData.map(ship => String(ship.type)))].sort((a, b) => parseInt(a) - parseInt(b));
     shipTypeFilter.innerHTML = '<option value="all">모든 함종</option>' +
         uniqueShipTypes.map(type => {
@@ -291,7 +250,6 @@ function populateMapBrowserFilters() {
             return `<option value="${type}">${shipType ? shipType.type_name : `함종 ${type}`}</option>`;
         }).join('');
 
-    // Populate nationality filter (use existing nationalityData)
     const uniqueNationalities = [...new Set(state.shipgirlData.map(ship => String(ship.nationality)))].sort((a, b) => parseInt(a) - parseInt(b));
     nationalityFilter.innerHTML = '<option value="all">모든 진영</option>' +
         uniqueNationalities.map(nationality => {
@@ -320,7 +278,6 @@ function updateMapFilter() {
         mapFilter.disabled = false;
     }
 
-    // Reset map filter selection
     mapBrowserFilters.map = 'all';
 }
 
@@ -337,16 +294,11 @@ function renderMapBrowserContent() {
     const filteredData = [];
 
     Object.values(mapBrowserData).forEach(areaData => {
-        // Filter by area
         if (area !== 'all' && String(areaData.area) !== area) return;
 
         Object.values(areaData.maps).forEach(mapData => {
-            // Filter by map
             if (map !== 'all' && String(mapData.mapNumber) !== map) return;
 
-            // Filter ships. Drop type (일반/보스) is filtered per-ship here — a stage can
-            // drop some ships on normal clears and others only on the boss, so a per-map
-            // type check would hide the 보스 drops on any mixed stage (the old bug).
             const filteredShips = mapData.ships.filter(ship => {
                 if (type !== 'all' && String(ship.dropType) !== type) return false;
                 if (rarity !== 'all' && ship.rarity !== rarity) return false;
@@ -357,7 +309,6 @@ function renderMapBrowserContent() {
             });
 
             if (filteredShips.length > 0) {
-                // Distinct drop types among the shown ships → one badge each (mixed stages show both).
                 const dropTypes = [...new Set(filteredShips.map(ship => ship.dropType))].sort((a, b) => a - b);
                 filteredData.push({
                     area: areaData.area,
@@ -377,18 +328,15 @@ function renderMapBrowserContent() {
         return;
     }
 
-    // Sort by area and map
     filteredData.sort((a, b) => {
         if (a.area !== b.area) return a.area - b.area;
         return a.mapNumber - b.mapNumber;
     });
 
-    // Sort ships within each map by rarity (high to low)
     filteredData.forEach(data => {
         data.ships.sort((a, b) => (RARITY_ORDER[a.rarity] ?? 5) - (RARITY_ORDER[b.rarity] ?? 5));
     });
 
-    // Render
     content.innerHTML = filteredData.map(data => `
         <div class="map-browser-section">
             <div class="map-browser-header">
@@ -402,7 +350,6 @@ function renderMapBrowserContent() {
         </div>
     `).join('');
 
-    // Defer click-handler setup so the newly inserted cards are in the DOM
     setTimeout(() => {
         document.querySelectorAll('.map-browser-ship-card').forEach(card => {
             card.addEventListener('click', () => {
@@ -455,7 +402,6 @@ export function setupMapBrowserListeners() {
         onClose: resetMapBrowserFilters
     });
 
-    // Filter change handlers
     const areaFilter = document.getElementById('mapBrowserAreaFilter');
     const mapFilter = document.getElementById('mapBrowserMapFilter');
     const typeFilter = document.getElementById('mapBrowserTypeFilter');

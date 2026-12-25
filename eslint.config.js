@@ -1,9 +1,8 @@
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 
-// `npm run lint` is `eslint .`, so this list is the pilot's entire scope.
-// Keep it here: a path added to the npm script alone matches no config object
-// and is silently skipped with exit 0.
+// `npm run lint` is `eslint .`: a path added to the npm script alone matches no config object here and is
+// silently skipped with exit 0.
 const INFRASTRUCTURE_PILOT_FILES = [
     'scripts/check-structure.mjs',
     'scripts/report-route-boot.mjs',
@@ -32,8 +31,6 @@ export default defineConfig([
         },
     },
     {
-        // Browser modules ship unbundled, so a misspelt or un-imported name only
-        // fails when that line runs.
         name: 'altoy/browser-modules',
         files: ['public/js/**/*.js'],
         languageOptions: {

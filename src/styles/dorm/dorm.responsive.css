@@ -1,6 +1,3 @@
-/* src/styles/dorm/dorm.responsive.css */
-/* Dorm viewer — mobile layout */
-
 @media (max-width: 768px) {
     .dorm-app {
         flex-direction: column;
@@ -57,9 +54,6 @@
         font-size: 0.8rem;
     }
 
-    /* Mobile FAB. Uses --accent-blue (stable hue) + #fff — NOT --primary-color,
-       which is grayscale/silver in dark mode and would be unreadable under white.
-       Rectangular --radius-md per the no-pill rule for command buttons. */
     .mobile-panel-toggle {
         display: flex;
         position: fixed;

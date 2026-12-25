@@ -1,11 +1,3 @@
-/**
- * equip.upgrade.js
- * Renders the equipment research tree page (gear lab upgrade paths).
- * Standalone page script — not part of the equip viewer module group.
- * Uses equip.data.js for icon/rarity URL helpers but manages its own data and state.
- * Covers: category tabs, tree SVG rendering, node selection, equip info panel, material modal.
- */
-
 import {
     fetchJSONWithCache, debounce, getUrlParam, setUrlParams,
     getStorageItem, setStorageItem, setupScrollToTop,
@@ -14,20 +6,17 @@ import {
 } from '../utils.js';
 import { getEquipIconUrl, getRarityBgUrl } from './equip.data.js';
 
-// ===== Data =====
 let templateData = {};
 let upgradeData = {};
 let liteMap = {};
 let itemData = {};
 
-// ===== State =====
 let currentCat1 = null;
 let currentCat2 = null;
 let currentTemplate = null;
 let selectedEquipId = null;
 let matIndex = null;
 
-// ===== Category Structure =====
 let categories = {};
 
 const DATA_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
@@ -47,12 +36,6 @@ function isActivationKey(event) {
     return event.key === 'Enter' || event.key === ' ';
 }
 
-// ===== Init =====
-
-/**
- * Load all required data in parallel, then restore state from URL or localStorage.
- * item_data_lite is optional — falls back to prop ID numbers as names if missing.
- */
 async function init() {
     const loadingEl = document.getElementById('loading');
 
@@ -64,7 +47,6 @@ async function init() {
             fetchJSONWithCache('data/equip/item_data_lite.json', { maxAge: DATA_CACHE_MAX_AGE }).catch(() => ({}))
         ]);
 
-        // item_data_lite is optional — page works without it (names fallback to IDs)
         templateData = templates;
         upgradeData = upgrades;
         itemData = items || {};
@@ -80,7 +62,6 @@ async function init() {
 
     if (loadingEl) loadingEl.style.display = 'none';
 
-    // Handle URL params or restore saved state
     const equipParam = getUrlParam('equip');
     if (equipParam) {
         navigateToEquip(parseInt(equipParam));
@@ -93,8 +74,6 @@ async function init() {
 
     setupScrollToTop('scroll-to-top');
 }
-
-// ===== Build Categories =====
 
 function buildRequiredEquipIds(templates, upgrades) {
     const ids = new Set();
@@ -136,10 +115,6 @@ function buildLiteMap(liteData, requiredEquipIds) {
     return map;
 }
 
-/**
- * Index all templates into a two-level category structure (cat1=nationality, cat2=equip type).
- * Sorts cat2 entries by ID within each cat1.
- */
 function buildCategories() {
     categories = {};
     matIndex = null;
@@ -168,9 +143,6 @@ function buildCategories() {
     renderCat1Tabs();
 }
 
-// ===== Tab Rendering =====
-
-// Cat1 = nationality tabs (top row), Cat2 = equip type tabs (second row)
 function renderCat1Tabs() {
     const container = document.getElementById('cat1Tabs');
     const sorted = Object.keys(categories).map(Number).sort((a, b) => a - b);
@@ -189,9 +161,6 @@ function renderCat2Tabs(cat1) {
     ).join('');
 }
 
-// ===== Tab Selection =====
-
-/** Select a cat1 tab, save to localStorage, re-render cat2 tabs, and auto-select first cat2. */
 function selectCategory1(cat1, autoSelectCat2 = true) {
     currentCat1 = cat1;
     setStorageItem('upgrade-cat1', cat1);
@@ -230,8 +199,6 @@ function selectCategory2(cat2) {
     document.getElementById('upgradeInfo').innerHTML = '';
 }
 
-// ===== Tree Rendering =====
-
 function getTreeLinkMarkup(template) {
     let svgContent = '';
     for (const points of template.links) {
@@ -246,24 +213,18 @@ function getTreeLinkMarkup(template) {
     return svgContent;
 }
 
-/**
- * Render the research tree into #treeContainer at a responsive scale.
- * SVG polylines with arrowhead polygons show upgrade connections.
- * Nodes are absolutely positioned divs scaled to fit the viewport width.
- */
 function renderTree(template) {
     const viewport = document.getElementById('treeViewport');
     const container = document.getElementById('treeContainer');
     const [canvasW, canvasH] = template.canvasSize;
 
-    const containerW = Math.max(viewport.clientWidth - 32, 320); // account for padding
+    const containerW = Math.max(viewport.clientWidth - 32, 320);
     const scale = Math.min(containerW / canvasW, 1);
     const scaledH = canvasH * scale;
     const nodeIconSize = Math.max(Math.round(48 * (containerW / 1000)), 36);
 
     const svgContent = getTreeLinkMarkup(template);
 
-    // Equipment nodes
     let nodesHtml = '';
     for (const equip of template.equipments) {
         const [x, y, equipId] = equip;
@@ -299,7 +260,6 @@ function renderTree(template) {
     container.style.height = `${scaledH}px`;
 }
 
-/** Render an SVG arrowhead polygon at the endpoint of a link, pointing toward `to`. */
 function renderArrow(from, to) {
     const dx = to[0] - from[0];
     const dy = to[1] - from[1];
@@ -317,9 +277,6 @@ function renderArrow(from, to) {
     return `<polygon points="${tip.join(',')},${left.join(',')},${right.join(',')}" class="tree-arrow"/>`;
 }
 
-// ===== Node Selection =====
-
-/** Mark the clicked node as selected, update the URL, and render the info panel. */
 function selectNode(equipId) {
     selectedEquipId = equipId;
 
@@ -333,20 +290,10 @@ function selectNode(equipId) {
     renderEquipInfo(equipId);
 }
 
-// ===== Item Helpers =====
-
-// Prop name/icon lookups — item_data_lite is optional; IDs are shown as fallback
 function getItemName(propId) {
     return itemData[String(propId)]?.name || `아이템 #${propId}`;
 }
 
-// ===== Equip Info Panel =====
-
-/**
- * Render the info panel for a selected tree node.
- * Shows icon, name, type, rarity, a link to the equip DB, and upgrade cost details.
- * If no upgrade record exists (base equip), shows an explanatory fallback message.
- */
 function renderEquipInfo(equipId) {
     const panel = document.getElementById('upgradeInfo');
     const equip = liteMap[equipId];
@@ -434,12 +381,6 @@ function renderEquipInfo(equipId) {
     panel.innerHTML = html;
 }
 
-// ===== Navigate to Equip =====
-
-/**
- * Find which template contains equipId, switch to that nationality/type tab, and select the node.
- * Falls back to clearing the URL param and loading the default tab if not found.
- */
 function navigateToEquip(equipId) {
     for (const tmpl of Object.values(templateData)) {
         if (tmpl.category1 == null || tmpl.category2 == null) continue;
@@ -452,28 +393,19 @@ function navigateToEquip(equipId) {
         }
     }
 
-    // Equip not found — clear stale URL param and load default
     setUrlParams({ equip: null }, { replace: true });
     const sortedCat1s = Object.keys(categories).map(Number).sort((a, b) => a - b);
     if (sortedCat1s.length > 0) selectCategory1(sortedCat1s[0]);
 }
 
-// ===== Material Modal =====
-
-/**
- * Build (and cache) a reverse index: propId → list of equips that need it.
- * Skips equipment not in liteMap (e.g., filtered-out entries without names).
- * Sorts each list by rarity desc, then name, for consistent display order.
- */
 function getMaterialIndex() {
     if (matIndex) return matIndex;
 
-    // Build reverse index: materialId -> [{equipId, qty, equipName, ...}]
     matIndex = {};
     for (const [equipId, info] of Object.entries(upgradeData)) {
         if (!info || !info.material_consume) continue;
         const equip = liteMap[parseInt(equipId)];
-        if (!equip) continue; // Skip filtered-out equipment (no name/icon)
+        if (!equip) continue;
         for (const [propId, qty] of info.material_consume) {
             if (!matIndex[propId]) matIndex[propId] = [];
             matIndex[propId].push({
@@ -488,7 +420,6 @@ function getMaterialIndex() {
         }
     }
 
-    // Sort each list by rarity desc, then name
     for (const list of Object.values(matIndex)) {
         list.sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name));
     }
@@ -516,7 +447,6 @@ function renderMatBrowseList() {
         headerIcon.textContent = 'inventory_2';
         headerIcon.style.display = '';
     }
-    // Remove any header icon img if present
     const existingImg = document.querySelector('#matModalHeader > .mat-modal-header-icon');
     if (existingImg) existingImg.remove();
 
@@ -562,7 +492,6 @@ function renderMatEquipList(propId) {
     title.textContent = name;
     subtitle.textContent = '이 재료가 필요한 장비 목록';
 
-    // Replace header icon with material image
     if (headerIcon) headerIcon.style.display = 'none';
     let headerImg = document.querySelector('#matModalHeader > .mat-modal-header-icon');
     if (!headerImg) {
@@ -579,14 +508,12 @@ function renderMatEquipList(propId) {
 
     const fragment = document.createDocumentFragment();
 
-    // Back button
     const backBtn = document.createElement('button');
     backBtn.className = 'mat-modal-back btn btn-ghost btn-sm';
     backBtn.innerHTML = `<span class="material-symbols-outlined">arrow_back</span> 재료 목록으로`;
     backBtn.addEventListener('click', renderMatBrowseList);
     fragment.appendChild(backBtn);
 
-    // Equipment grid
     const grid = document.createElement('div');
     grid.className = 'card-grid mat-equip-grid';
 
@@ -624,26 +551,17 @@ function renderMatEquipList(propId) {
     body.appendChild(fragment);
 }
 
-// ===== Event Listeners =====
-
-/**
- * Wire all event listeners using event delegation where possible.
- * Resize re-renders the current tree and re-applies the selected node highlight.
- */
 function setupListeners() {
-    // Cat1 tab clicks (event delegation)
     document.getElementById('cat1Tabs').addEventListener('click', (e) => {
         const btn = e.target.closest('.cat1-tab');
         if (btn) selectCategory1(Number(btn.dataset.cat1));
     });
 
-    // Cat2 tab clicks (event delegation)
     document.getElementById('cat2Tabs').addEventListener('click', (e) => {
         const btn = e.target.closest('.cat2-tab');
         if (btn) selectCategory2(Number(btn.dataset.cat2));
     });
 
-    // Tree node clicks (event delegation)
     document.getElementById('treeContainer').addEventListener('click', (e) => {
         const node = e.target.closest('.tree-node');
         if (node) selectNode(parseInt(node.dataset.equipId));
@@ -657,7 +575,6 @@ function setupListeners() {
         selectNode(parseInt(node.dataset.equipId));
     });
 
-    // From-equip clicks in info panel (navigate within tree or to DB)
     document.getElementById('upgradeInfo').addEventListener('click', (e) => {
         const fromEquip = e.target.closest('.info-from-equip');
         if (fromEquip) {
@@ -671,17 +588,14 @@ function setupListeners() {
             return;
         }
 
-        // Material chip clicks → open modal with that material's equip list
         const matChip = e.target.closest('.info-material');
         if (matChip) {
             openMatEquipFilter(parseInt(matChip.dataset.propId));
         }
     });
 
-    // Material browse button
     document.getElementById('matBrowseBtn').addEventListener('click', openMatBrowse);
 
-    // Setup modal close handlers (close button, backdrop, ESC)
     setupModal('matModal', {
         closeButtonSelector: '#matModalClose',
         closeOnBackdrop: true,
@@ -689,7 +603,6 @@ function setupListeners() {
         restoreFocus: true
     });
 
-    // Material browse/equip card clicks (event delegation on modal body)
     document.getElementById('matModalBody').addEventListener('click', (e) => {
         const browseItem = e.target.closest('.mat-browse-item');
         if (browseItem) {
@@ -724,10 +637,8 @@ function setupListeners() {
         }
     });
 
-    // Resize handler
     window.addEventListener('resize', debounce(() => {
         if (currentTemplate) renderTree(currentTemplate);
-        // Re-select node after re-render
         if (selectedEquipId) {
             document.querySelectorAll('.tree-node').forEach(node => {
                 const isSelected = parseInt(node.dataset.equipId) === selectedEquipId;
@@ -738,5 +649,4 @@ function setupListeners() {
     }, 250));
 }
 
-// ===== Start =====
 init();

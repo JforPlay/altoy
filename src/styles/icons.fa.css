@@ -1,7 +1,5 @@
-/* Font Awesome Free 6.0.0-beta3, cut down to the glyphs this site uses (10 KB instead of a
-   245 KB CDN download). Icons: CC BY 4.0, fonts: SIL OFL 1.1, https://fontawesome.com/license/free
-   The set is frozen: new icons use Material Symbols (npm run data:icons).
-   tests/infra/icons.test.mjs fails on a glyph that is not listed here. */
+/* Font Awesome Free 6.0.0-beta3, cut down to the glyphs in use. Icons: CC BY 4.0, fonts: SIL OFL 1.1,
+   https://fontawesome.com/license/free */
 @font-face {
   font-family: 'FA Subset';
   font-weight: 900;

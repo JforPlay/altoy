@@ -1,16 +1,4 @@
-/* =============================================================================
-   island.technology.layout.css
-   Part of the island.technology style split (formerly island.technology.css, one monolith).
-   The page imports each sibling in source order — keep rules in original order.
-============================================================================= */
-/* ==========================================================================
-   ISLAND TECHNOLOGY TAB STYLES
-   Modern skill-tree visualization and technology detail panel
-   ========================================================================== */
-
-/* ==========================================================================
-   1. CATEGORY FILTER
-   ========================================================================== */
+/* The page imports the island.technology siblings in source order: keep rules in their original order. */
 
 .tech-category-filter {
     display: flex;
@@ -63,10 +51,6 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--category-color, var(--island-accent)) 13%, transparent);
 }
 
-/* ==========================================================================
-   2. TECH LAYOUT (Single Column + Floating Detail)
-   ========================================================================== */
-
 .tech-layout {
     display: flex;
     flex-direction: column;
@@ -99,7 +83,6 @@
     box-sizing: border-box;
 }
 
-/* Floating Technology Detail Panel */
 .tech-detail {
     position: fixed;
     top: 50%;
@@ -124,7 +107,6 @@
     pointer-events: auto;
 }
 
-/* Close button for detail panel */
 .tech-detail-close {
     position: absolute;
     top: 1rem;
@@ -157,10 +139,6 @@
     color: #ffffff;
 }
 
-/* ==========================================================================
-   3. SKILL TREE GRID
-   ========================================================================== */
-
 .skill-tree-grid {
     display: grid;
     grid-template-columns: repeat(var(--max-x, 10), 18.75rem);
@@ -171,7 +149,6 @@
     min-height: 25rem;
 }
 
-/* SVG Connections */
 .skill-tree-connections {
     position: absolute;
     top: 0;

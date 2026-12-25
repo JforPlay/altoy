@@ -1,7 +1,3 @@
-/**
- * Post-build script: minify the JavaScript in dist/js and the JSON in dist/data.
- * Run after `astro build`.
- */
 import { readdir, readFile, writeFile } from 'fs/promises';
 import { join, basename } from 'path';
 import { minify } from 'terser';
@@ -9,7 +5,6 @@ import { minify } from 'terser';
 const DIST_SCRIPTS = './dist/js';
 const DIST_DATA = './dist/data';
 
-// Terser options for optimal minification
 const terserOptions = {
     compress: {
         drop_console: false, // Keep console.log for debugging
@@ -42,9 +37,8 @@ async function minifyFile(filePath) {
         const code = await readFile(filePath, 'utf-8');
         const originalSize = Buffer.byteLength(code, 'utf-8');
 
-        // Keyed input + sourceMap options give prod stack traces a readable
-        // source: a self-contained <name>.js.map (includeSources embeds the
-        // original) deployed next to each file — only fetched when DevTools opens.
+        // Keyed input + includeSources give each file a self-contained <name>.js.map for readable prod stack
+        // traces; it is only fetched when DevTools opens.
         const name = basename(filePath);
         const result = await minify({ [name]: code }, {
             ...terserOptions,
@@ -65,7 +59,6 @@ async function minifyFile(filePath) {
     return { original: 0, minified: 0 };
 }
 
-/** Drop the pretty-printing from every JSON file. A file that does not parse stops the build. */
 async function minifyJson() {
     let before = 0;
     let after = 0;

@@ -1,8 +1,3 @@
-/**
- * R13 loading boundary: the skin-detail search shell must not request
- * expression metadata. The first selected skin (including a deep link) loads
- * it once, and a failed optional load is retried by a later selection.
- */
 import { existsSync, readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
@@ -76,10 +71,8 @@ function waitForExpressionManifest(page) {
 }
 
 /**
- * The console's skin picker is a rail of buttons, not a combobox. Match on the
- * row's own name node with `exact`, because skin names carry quotes and share
- * prefixes with one another, so neither an attribute selector nor a substring
- * filter is safe here.
+ * Match the row's own name node with `exact`: skin names carry quotes and share prefixes, so neither an
+ * attribute selector nor a substring filter is safe.
  */
 function skinRow(page, skinName) {
     return page.locator('#skin-rail button.sdv-skin-row').filter({
@@ -91,12 +84,9 @@ async function waitForSearchShell(page) {
     const input = page.locator('#character-search-input');
     await expect(input).toBeEnabled();
 
-    // `charInput` is enabled in the markup and only ever disabled on load
-    // failure, so being enabled proves nothing about initialization: the focus
-    // handler is attached after initSkinData() resolves, and a focus that lands
-    // before that populates nothing and is never retried by the page. setupDropdown
-    // re-renders from its current items on focus, so one blur/focus pair per poll
-    // picks the options up as soon as the wiring lands.
+    // `charInput` is enabled in the markup, so being enabled proves nothing: a focus that lands before the
+    // handler is attached populates nothing and is never retried. One blur/focus pair per poll picks the
+    // options up once the wiring lands.
     const options = page.locator('#character-dropdown-content [role="option"]');
     await expect.poll(async () => {
         await input.blur();
@@ -111,9 +101,7 @@ async function chooseCharacter(page) {
     const input = page.locator('#character-search-input');
     const options = page.locator('#character-dropdown-content [role="option"]');
     await input.focus();
-    // setupDropdown renders at most 50 of the ~880 names, so the fixture is only
-    // reachable by typing. Assert the set actually narrowed before picking, or the
-    // click could be satisfied by the unfiltered list.
+    // setupDropdown renders at most 50 of the ~880 names, so the fixture is only reachable by typing.
     const unfiltered = await options.count();
     await input.fill(skinFixture.character);
     await expect(options).not.toHaveCount(unfiltered);

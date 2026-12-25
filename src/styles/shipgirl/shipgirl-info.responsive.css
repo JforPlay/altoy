@@ -1,21 +1,15 @@
-/* Responsive */
 @media (max-width: 768px) {
 
   .shipgirl-grid {
-    /* portrait gallery cards: ~2 columns on small phones, ~3 on larger */
     --grid-min: 7.5rem;
   }
 
-  /* Declutter small gallery cards. The stacked 함종·진영 / 건조 / 드랍 rows
-     pushed the name up off the bottom scrim and onto bright art, where the white
-     text turned unreadable. On phones the gallery shows identity only — name +
-     rarity chip + build chips — and the name sits cleanly in the scrim. Full
-     detail is one tap away (or switch to ☰ list view, which keeps every row). */
+  /* Phones show identity only: stacked detail rows push the name off the scrim onto bright art, where it is
+     unreadable. List view keeps every row. */
   .shipgirl-grid:not(.list-view) .shipgirl-card .detail {
     display: none;
   }
 
-  /* With the detail gone, give the name a touch more room to breathe. */
   .shipgirl-grid:not(.list-view) .shipgirl-card .meta {
     padding-bottom: 0.85rem;
   }
@@ -26,13 +20,13 @@
   }
 
   .shipgirl-grid.list-view .lname-block {
-    min-width: 0; /* allow the name block to shrink so the right cluster fits */
+    min-width: 0;
   }
 
   .shipgirl-grid.list-view .lname {
     white-space: normal;
-    word-break: keep-all; /* Prevent breaking Korean text and Roman numerals */
-    overflow-wrap: break-word; /* Only break if absolutely necessary */
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 
   .detail-header {
@@ -40,9 +34,8 @@
     flex-wrap: nowrap;
   }
 
-  /* Center a size-capped portrait. Full-width made the img's aspect-ratio
-     height (≈4/3 × width) overflow its flex item and collide with the info
-     block below — the classic aspect-ratio-in-a-flex-column overflow. */
+  /* Size-capped: at full width the img's aspect-ratio height overflows its flex item and collides with the
+     info block below. */
   .detail-image {
     width: 100%;
     display: flex;
@@ -68,11 +61,10 @@
   }
 
   .stats-grid {
-    grid-template-columns: repeat(2, 1fr); /* Enforce 2 columns on mobile */
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-/* Mobile responsive */
 @media (max-width: 768px) {
   .header-top {
     flex-direction: column;
@@ -87,10 +79,6 @@
     font-size: 2em;
   }
 
-  /* Header buttons / counter share ONE row on phones (was stacked).
-     Buttons flex to fill with the icon above the label, so three of them fit
-     beside the counter; the counter stacks its two lines so it stays a narrow
-     block on the right. */
   .header-stats-row {
     width: 100%;
     flex-direction: row;
@@ -116,7 +104,6 @@
     font-size: 0.78rem;
   }
 
-  /* The counter lives in the header row on phones, in the rail on desktop. */
   .stats-container.stats-header {
     display: flex;
   }
@@ -126,8 +113,6 @@
     display: none;
   }
 
-  /* Wider counter; tighter internals so the 2-line block (and, via stretch, the
-     buttons beside it) sits lower in height. */
   .stats-container {
     flex: 0 0 8.5rem;
     width: auto;
@@ -150,8 +135,6 @@
     font-size: 0.92em;
   }
 
-  /* Rail: search + view, the four selects as a 2×2 grid with their full text,
-     then the three flag toggles tightened onto one line. */
   .search-pill {
     min-width: 0;
   }

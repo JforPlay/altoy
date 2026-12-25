@@ -1,21 +1,10 @@
-/**
- * sim.engine.bullet.js
- * Low-level bullet engine: coordinate transforms, bullet DOM creation,
- * per-frame physics dispatch, and rendering for all bullet types.
- * Part of the simulators shared engine (common → bullet + aircraft + oceanbg).
- *
- * The physics core (physics/) is the sole bullet pipeline; BattleConfig game
- * constants (bullet-speed convert, bomb-detonate height, …) live in
- * physics/constants.js.
- */
-
 import { World } from './physics/world.js';
 import { drainAccumulator } from './physics/accumulator.js';
 import { launchGeometry } from './physics/launch.js';
 import { BULLET_HEIGHT } from './physics/constants.js';
 import { airdropExplodeBase } from './sim.weapon.stats.js';
 
-// Bullet type → CSS placeholder class. Keys are game BattleConst.BulletType.
+// Keys are game BattleConst.BulletType.
 const BULLET_TYPE_CLASSES = {
     2: 'bomb-bullet',        // BOMB
     3: 'torpedo-bullet',     // TORPEDO
@@ -31,44 +20,33 @@ export class BulletEngine {
         this.container = options.container;
         this.gameCoords = options.gameCoords;
         this.targetFps = options.targetFps || 30;
-        // Pure playback-speed multiplier: 1.0 = real game time. Only use is
-        // scaling real elapsed ms in the world-loop accumulator. Use ?? so
-        // an explicit 0 (pause) is preserved rather than coerced to the default.
+        // `??`, not `||`: an explicit 0 means paused.
         this.gSpeed = options.gSpeed ?? 1.0;
 
         this.allBarrages = {};
         this.allBullets = {};
 
-        // --- Physics core (the sole bullet pipeline as of Phase 5b) ---
-        // The pure fixed-timestep core (physics/) runs EVERY bullet through one
-        // shared 30 fps loop (world.step). The legacy per-bullet rAF path was
-        // deleted in Phase 5b. See dev/archive/weapon-simulator/2026-05-17-weapon-physics-rework.md.
         this.world = new World();
         this.world.onEmit = (spec) => this.launchShell(spec);
         // The game's margins around the field (battledataproxy.lua).
         const { minX, maxX, minY, maxY } = this.gameCoords.totalArea;
         this.world.bounds = { l: minX - 10, r: maxX + 10, u: maxY + 3, uv: maxY + 30, d: minY - 10 };
         this._worldViews = new Map();   // BulletUnit -> { element, bulletInfo, baseWidth, baseHeight }
-        // Weapon-driver (beam type 24 / space-laser type 28) DOM views:
-        // unit -> { beamEls: Map<i, el>, columnEls: Map<i, el> }.
+        // unit -> { beamEls: Map<i, el>, columnEls: Map<i, el> }
         this._worldWeaponViews = new Map();
-        this._worldLoopId = null;       // rAF id of the shared loop, null when idle
-        this._worldAccumulatorMs = 0;   // unspent real time carried between frames
-        this._worldLastTime = 0;        // performance.now() of the previous loop frame
+        this._worldLoopId = null;
+        this._worldAccumulatorMs = 0;
+        this._worldLastTime = 0;
 
         this.updateScale();
         this._resizeHandler = () => this.updateScale();
         window.addEventListener('resize', this._resizeHandler);
     }
 
-    // ===== Data =====
-
     setData(allBarrages, allBullets) {
         this.allBarrages = allBarrages;
         this.allBullets = allBullets;
     }
-
-    // ===== Coordinate Transforms =====
 
     updateScale() {
         const gameWidth = this.gameCoords.totalArea.maxX - this.gameCoords.totalArea.minX;
@@ -89,25 +67,15 @@ export class BulletEngine {
         return { x: gameX, y: gameY };
     }
 
-    // ===== Bullet Creation & Animation =====
-
-    /** Run `fn` after `delay` game seconds (follows the speed buttons and the pause). */
     schedule(delay, fn) {
         this.world.schedule(delay, fn);
         this._ensureWorldLoop();
     }
 
     /**
-     * Launch one shell of a barrage, from a ship, a plane or a splitting shell. Positions
-     * are game coords.
-     *
-     * @param {object} s
-     * @param {{x,y}} s.from  @param {number} s.altitude  where it leaves
-     * @param {{x,y}} s.offset  @param {boolean} s.offsetPriority  @param {number} s.barrageAngle  the pattern's share
-     * @param {{x,y}|null} s.target   aim here, or fire along s.baseAngle
-     * @param {{x,y}|null} s.explodeAt  where a bomb or a lobbed shell comes down
-     * @param {{x,y}|null} s.homing   what a tracking shell looks for
-     * @param {{host: {x,y}, range: number}} s.source  the ship and its weapon range
+     * Positions are game coords. `altitude`: where it leaves; `target` null: fire along baseAngle;
+     * `explodeAt`: where a bomb or a lobbed shell comes down; `homing`: what a tracking shell looks for;
+     * `source`: the ship and its weapon range.
      */
     launchShell(s) {
         const ep = s.bulletInfo.extra_param || {};
@@ -135,9 +103,8 @@ export class BulletEngine {
     }
 
     /**
-     * A bomb's landing spot: the enemy, a fixed point, or the ship's weapon range straight
-     * ahead, then its scatter (battlebombbulletunit.lua SetTemplateData / SetExplodePosition).
-     * `accuracy` narrows the scatter with a buff the sim does not have.
+     * battlebombbulletunit.lua SetTemplateData / SetExplodePosition. `accuracy` narrows the scatter with a
+     * buff the sim does not have.
      */
     _bombTarget({ explodeAt, source }, ep) {
         const spot = airdropExplodeBase({
@@ -152,9 +119,8 @@ export class BulletEngine {
     }
 
     /**
-     * Put one shell into the physics core and build its DOM element. startX / startY are
-     * SCREEN coords, every other position game coords. Without an explodePos a bomb lands on
-     * enemyTarget. Returns the element, or undefined when the input is not finite.
+     * startX / startY are SCREEN coords, every other position game coords. Without an explodePos a bomb lands
+     * on enemyTarget.
      */
     createBullet(options) {
         const { startX, startY, angle, bulletInfo } = options;
@@ -196,7 +162,6 @@ export class BulletEngine {
             })
             : this.world.spawnBullet({
                 ...spec,
-                // `acceleration` picks how it steers, `target` is what it homes on or circles.
                 acceleration: bulletInfo.acceleration,
                 target: options.enemyTarget,
                 extraParam: ep,
@@ -224,13 +189,6 @@ export class BulletEngine {
         return element;
     }
 
-    // ===== Physics-Core Render Path =====
-
-    /**
-     * Build the DOM element for a physics-core bullet: the base `bullet`
-     * class, the skin modle_ID class, and the bullet-type class so a bullet
-     * keeps its type styling. Size and position are set by the caller.
-     */
     _createBulletElement(bulletInfo) {
         const element = document.createElement('div');
         element.className = 'bullet';
@@ -240,15 +198,6 @@ export class BulletEngine {
         return element;
     }
 
-    /**
-     * Spawn a weapon-driver (beam type 24 / space-laser type 28) into the physics
-     * core and start the shared world loop so it ticks. Registers a view entry so
-     * _renderWeaponDrivers draws the driver's geometry each frame (beam lines /
-     * space-laser columns). Both types are 0-reached in current data, so this
-     * renders nothing in normal use — it completes the deferred Phase 4b renderer.
-     * Returns the unit, or null if the core rejected it (unresolved type /
-     * non-finite host).
-     */
     spawnWeaponDriver(opts) {
         const unit = this.world.spawnWeapon(opts);
         if (!unit) return null;
@@ -257,18 +206,11 @@ export class BulletEngine {
         return unit;
     }
 
-    /**
-     * Render every live weapon-driver (beam type 24 / space-laser type 28) from
-     * its geometry getters, and cull drivers that have left world.weapons (i.e.
-     * finished). Beams: one rotated line per getBeams() entry. Space-laser:
-     * one column per getColumns() entry, styled by stage (alert/attack).
-     */
     _renderWeaponDrivers() {
         const world = this.world;
         if (!world) return;
         const live = new Set(world.weapons);
 
-        // Cull drivers no longer live.
         for (const [unit, view] of this._worldWeaponViews) {
             if (!live.has(unit)) {
                 for (const el of view.beamEls.values()) el.remove();
@@ -289,7 +231,6 @@ export class BulletEngine {
         }
     }
 
-    /** Draw/refresh one line per live beam; remove stale ones. */
     _renderBeams(unit, view) {
         const beams = unit.getBeams();
         const seen = new Set();
@@ -310,7 +251,6 @@ export class BulletEngine {
         for (const [i, el] of view.beamEls) { if (!seen.has(i)) { el.remove(); view.beamEls.delete(i); } }
     }
 
-    /** Draw/refresh one column per live space-laser column; remove stale ones. */
     _renderColumns(unit, view) {
         const cols = unit.getColumns();
         const seen = new Set();
@@ -331,19 +271,12 @@ export class BulletEngine {
         for (const [i, el] of view.columnEls) { if (!seen.has(i)) { el.remove(); view.columnEls.delete(i); } }
     }
 
-    /**
-     * Draw one physics unit to its DOM element. The transform faces the
-     * velocity vector unless extra_param.dontRotate. A unit with altitude
-     * (a bomb) is lifted up the screen and casts a ground shadow — both
-     * inert for a straight bullet, whose altitude never leaves 0.
-     */
     _renderWorldBullet(unit) {
         const view = this._worldViews.get(unit);
         if (!view) return;
 
         const screenPos = this.gameToScreen(unit.position.x, unit.position.y);
 
-        // An open vortex is drawn by the pulse helper, which sets size and position itself.
         if (view.bulletInfo.type === 11 && unit.openedAt !== null) {
             this._renderGravitationPulse(unit, view, screenPos);
             return;
@@ -356,13 +289,11 @@ export class BulletEngine {
         view.element.style.top = `${screenPos.y - h / 2 - altitudeOffset}px`;
 
         if (view.bulletInfo.extra_param?.dontRotate !== true) {
-            // Game y points up, screen y points down (gameToScreen), so the angle flips too.
             // Rising and falling moves a shell on screen as well.
             const visualAngle = -Math.atan2(unit.speed.y + unit.verticalSpeed, unit.speed.x) * 180 / Math.PI;
             view.element.style.transform = `rotate(${visualAngle}deg)`;
         }
 
-        // Ground shadow while a bomb is airborne.
         if (altitudeOffset > 1) {
             if (!view.shadowEl) {
                 view.shadowEl = document.createElement('div');
@@ -380,10 +311,6 @@ export class BulletEngine {
         }
     }
 
-    /**
-     * Draw an open vortex (type 11): a short alert ring drawing inward, then the whirlpool,
-     * pulsing once per damage interval. hit_type.range is its full width in the game.
-     */
     _renderGravitationPulse(unit, view, screenPos) {
         const { bulletInfo } = view;
         const alertDuration = bulletInfo.extra_param?.alert_duration ?? 0.1;
@@ -398,7 +325,6 @@ export class BulletEngine {
 
         const baseSize = (bulletInfo.hit_type?.range ?? 12) * this.scale;
         const pulsePhase = (elapsed % hitInterval) / hitInterval;
-        // The alert ring draws inward, as the whirlpool pulls things to its centre.
         const pulseScale = inAlert
             ? 1.0 - (elapsed / alertDuration) * 0.4
             : 0.8 + pulsePhase * 0.2;
@@ -413,10 +339,6 @@ export class BulletEngine {
         });
     }
 
-    /**
-     * Render every live physics unit and reap finished ones. A unit the core
-     * has culled (reachDestFlag) has its element removed.
-     */
     _renderWorld() {
         for (const [unit, view] of this._worldViews) {
             if (unit.reachDestFlag) {
@@ -430,12 +352,6 @@ export class BulletEngine {
         this._renderWeaponDrivers();
     }
 
-    /**
-     * Start the shared world loop if it is not already running. One rAF loop
-     * drives every live bullet: it converts elapsed real time (scaled by
-     * gSpeed playback speed) into whole 1/30 s ticks, steps the core, renders,
-     * and stops itself when no live bullets remain (no rAF runs while idle).
-     */
     _ensureWorldLoop() {
         if (this._worldLoopId !== null) return;
         this._worldLastTime = performance.now();
@@ -453,14 +369,10 @@ export class BulletEngine {
 
             this._renderWorld();
 
-            // Invariant: _renderWorld (just above) drains every culled unit
-            // from _worldViews each frame, so when world.bullets is empty the
-            // view map is empty too — the loop can safely stop.
-            // A weapon-driver (no view) ticks via world.step() with no bullets
-            // present, so keep the loop alive while either list is non-empty, or while
-            // a shot is still waiting for its moment.
+            // A weapon driver or a waiting shot ticks with no bullets present, so the loop runs until all
+            // three lists are empty.
             if (this.world.bullets.length === 0 && this.world.weapons.length === 0 && this.world.pending.length === 0) {
-                this._worldLoopId = null;   // idle — stop until the next spawn
+                this._worldLoopId = null;
                 return;
             }
             this._worldLoopId = requestAnimationFrame(loop);
@@ -468,10 +380,7 @@ export class BulletEngine {
         this._worldLoopId = requestAnimationFrame(loop);
     }
 
-    // ===== Cleanup =====
-
     clearAllBullets() {
-        // Drop every unit, remove its element + shadow, stop the loop.
         this.world.clear();
         for (const view of this._worldViews.values()) {
             view.element.remove();

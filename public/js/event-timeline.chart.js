@@ -1,16 +1,8 @@
-/**
- * event-timeline.chart.js
- * Pure chart-model helpers for the 무딱 차트 swimlane view. No DOM, no module
- * side effects — node-testable (tests/event-timeline/chart.test.mjs).
- * Positions are month units (year*12 + month); rendering multiplies by px.
- */
+/** Positions are month units (year*12 + month); rendering multiplies by px. */
 
 const STATUSES = new Set(['신규', '복각', '상시편입']);
-// Latest-run status → trailing indicator. 상시편입 = solid "playable" bar;
-// 신규/복각 = dashed still-waiting line. One-offs (any other value) get none.
 const TAIL_KINDS = { '상시편입': 'permanent', '신규': 'wait-rerun', '복각': 'wait-permanent' };
 
-/** Absolute month index: year*12 + month (0-based). */
 export function monthIndex(date) {
     return date.getFullYear() * 12 + date.getMonth();
 }
@@ -19,13 +11,7 @@ export function isMudak(event) {
     return event?.['무딱 이벤?'] === 'O';
 }
 
-/**
- * Build swimlane row models from buildGroups() groups (any iterable).
- * A group is charted when ANY run is 무딱 O; charted rows keep ALL dated runs
- * (full lifecycle context) and drop dateless ones. No dated runs → no row.
- * Returns { start, end, rows }: start = January of the earliest charted run's
- * year (equals end when there are no rows), end = monthIndex(now).
- */
+/** Charted rows keep ALL dated runs, not only the 무딱 ones, to show the full lifecycle. */
 export function buildMudakChart(groups, { now }) {
     const end = monthIndex(now);
     const rows = [];
@@ -65,12 +51,7 @@ export function buildMudakChart(groups, { now }) {
     return { start, end, rows };
 }
 
-/**
- * 복각주기 보기 mode: multi-run rows only, rebased so each row's first run
- * is month 0. Input order is preserved — buildMudakChart already sorts by
- * first-run date ascending (oldest 신규 first). Tails are dropped — an ongoing
- * wait has no meaning on a relative axis. Returns { rows, maxMi }.
- */
+/** Tails are dropped: an ongoing wait has no meaning on a relative axis. */
 export function toRelativeRows(rows) {
     const rel = rows
         .filter(r => r.runs.length > 1)

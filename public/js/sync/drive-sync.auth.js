@@ -1,18 +1,10 @@
-/**
- * drive-sync.auth.js
- * Google Identity Services (GIS) token acquisition for Drive sync.
- * Access token is cached in sessionStorage for the tab's lifetime so
- * page navigations don't trigger the Google account chooser popup every
- * time. Tokens expire naturally after ~1 hour; sessionStorage evaporates
- * on tab close.
- */
+/** The token lives in sessionStorage so page navigations do not trigger Google's account chooser every time. */
 
 import { OAUTH_CLIENT_ID, OAUTH_SCOPE, STORAGE_KEYS } from './drive-sync.config.js';
 
-// Separate sessionStorage keys (not in STORAGE_KEYS which is localStorage)
 const SESSION_TOKEN_KEY = 'altoy:sync:token';
 const SESSION_EXPIRY_KEY = 'altoy:sync:tokenExpiry';
-const EXPIRY_SAFETY_MS = 60_000;  // Treat tokens as expired 1 min early
+const EXPIRY_SAFETY_MS = 60_000;
 
 let tokenExpiry = 0;
 let accessToken = loadTokenFromSession();
@@ -26,7 +18,6 @@ function loadTokenFromSession() {
             tokenExpiry = expiry;
             return stored;
         }
-        // Expired or missing — clean up if needed
         if (stored) {
             sessionStorage.removeItem(SESSION_TOKEN_KEY);
             sessionStorage.removeItem(SESSION_EXPIRY_KEY);
@@ -49,10 +40,6 @@ function clearPersistedToken() {
     } catch { /* ignore */ }
 }
 
-// GIS is ~30KB and only needed when the user actually signs in. Layout.astro no
-// longer ships it eagerly — we load it on demand here so other pages don't pay
-// the cost. The promise is cached so repeat calls during a session share one load;
-// a failed load is forgotten, so the next click tries again.
 let gisLoadPromise = null;
 
 function loadGisIfNeeded() {
@@ -89,7 +76,6 @@ function initTokenClient() {
     return tokenClient;
 }
 
-/** False once the ~1 h token runs out, so a tab left open asks for a new one. */
 export function hasToken() {
     return accessToken !== null && Date.now() < tokenExpiry - EXPIRY_SAFETY_MS;
 }

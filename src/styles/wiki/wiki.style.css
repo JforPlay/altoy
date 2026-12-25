@@ -1,8 +1,3 @@
-/**
- * /wiki — on-site usage guide.
- * Index: nav-structure card grid. Article: markdown typography.
- */
-
 body {
     transition: background 0.3s ease;
 }
@@ -12,8 +7,6 @@ body {
     margin: 0 auto;
     padding: 24px 16px 64px;
 }
-
-/* ===== Index ===== */
 
 .wiki-home-header {
     text-align: center;
@@ -90,8 +83,6 @@ body {
     margin-bottom: 28px;
 }
 
-/* ===== Article ===== */
-
 .wiki-breadcrumb {
     display: flex;
     justify-content: space-between;
@@ -166,7 +157,6 @@ body {
     border-radius: 8px;
 }
 
-/* Caption: the italic line directly under each screenshot */
 .wiki-article img + em,
 .wiki-article p > em:only-child {
     display: block;
@@ -189,7 +179,6 @@ body {
     font-size: 0.85em;
 }
 
-/* Prev/next footer nav */
 .wiki-pager {
     display: flex;
     justify-content: space-between;

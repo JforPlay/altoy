@@ -1,9 +1,3 @@
-/**
- * dorm.viewer.js
- * Entry point for the dorm furniture simulator.
- * Creates the shared state object and passes it to dorm.data, dorm.panel,
- * and dorm.grid via their setup() calls, then wires toolbar button listeners.
- */
 import { showToast, hideElement, loadPageData } from '../utils.js';
 import { setup as setupData, loadData } from './dorm.data.js';
 import { setup as setupPanel, init as initPanel, clearPlacementHighlight } from './dorm.panel.js';
@@ -13,7 +7,6 @@ import {
     rotateSelected, deleteSelected, clearAll, createEmptyGrid
 } from './dorm.grid.js';
 
-// ===== Shared State =====
 const state = {
     furniture: {},
     themes: {},
@@ -23,11 +16,10 @@ const state = {
         placed: [],
     },
     selected: null,
-    selectedFurnitureId: null, // For click-to-place from panel
+    selectedFurnitureId: null,
     comfort: 0,
     elements: {},
 
-    // Callbacks from panel → grid
     onDragStart: (furnitureId) => startDrag(furnitureId),
     onDragEnd: () => cancelDrag(),
     onPlacementSelect: (furnitureId) => startPlacementMode(furnitureId),
@@ -38,10 +30,7 @@ const state = {
     },
 };
 
-// ===== Initialization =====
-
 async function init() {
-    // Measure actual navbar height so CSS can compute the remaining canvas height correctly.
     const navbar = document.querySelector('.navbar');
     if (navbar) {
         document.documentElement.style.setProperty('--dorm-nav-height', navbar.offsetHeight + 'px');

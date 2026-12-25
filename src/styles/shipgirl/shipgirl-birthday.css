@@ -1,22 +1,3 @@
-/* ==========================================================================
-   Shipgirl Birthday Calendar Styles
-   --------------------------------------------------------------------------
-   This stylesheet defines the layout and appearance of the calendar page. It
-   was designed to complement the existing global styles while providing a
-   modern, responsive and accessible interface. Colors leverage CSS variables
-   that change with the site's light/dark theme, ensuring visual harmony.
-   ========================================================================== */
-
-
-/* Calendar palette — aliased onto the shared theme.css tokens so the page tracks
-   the global light/dark scheme (matching 함순이 DB) instead of a bespoke
-   blue/purple set. Declared on `body` (NOT :root) on purpose: theme.css puts its
-   dark overrides on `body.dark-mode`, so a var() indirection must resolve on the
-   body element to see them — aliasing on :root (the <html> parent) would always
-   read the light values and leave the calendar white in dark mode. The neutrals
-   flip automatically, so no separate dark block is needed here. Primary + accent
-   collapse to the single --accent-blue (a stable hue that stays legible under the
-   #fff fills, per the project's primary-fill contrast rule). */
 body {
   --calendar-bg: var(--card-bg);
   --calendar-alt-bg: var(--section-bg);
@@ -30,8 +11,6 @@ body {
   --calendar-shadow: var(--shadow-color);
 }
 
-/* Page background — global gradient (every page paints its own; global styles
-   paint none, else the page renders white in dark mode). */
 body.calendar-page {
   background: linear-gradient(
     135deg,
@@ -41,7 +20,6 @@ body.calendar-page {
   min-height: 100vh;
 }
 
-/* Main layout */
 .birthday-container {
   max-width: 1800px;
   margin: 0 auto;
@@ -52,7 +30,6 @@ body.calendar-page {
   color: var(--calendar-text);
 }
 
-/* Controls for switching views */
 .calendar-controls {
   display: flex;
   align-items: center;
@@ -60,7 +37,7 @@ body.calendar-page {
   flex-wrap: wrap;
   padding: 1rem;
   position: sticky;
-  top: 64px; /* sticky beneath navbar */
+  top: 64px;
   z-index: 10;
   background: var(--calendar-bg);
   border-radius: 12px;
@@ -69,11 +46,6 @@ body.calendar-page {
   border: 1px solid var(--calendar-border);
 }
 
-/* View toggles (연간/월간/주간/일간) + 오늘 = `.btn .btn-secondary` (오늘) and
-   `.btn .btn-secondary` view toggles with `.is-active` on the current view
-   (accent-blue fill) — all from components/button.css. They stay gapped flex
-   children of the controls bar (intentionally not a joined .btn-group), so only
-   the larger calendar sizing is local. */
 .calendar-controls .view-toggle,
 .calendar-controls .today-btn {
   --btn-pad-y: 0.7rem;
@@ -99,7 +71,6 @@ body.calendar-page {
   color: var(--calendar-primary);
 }
 
-/* Search dropdown styles */
 .dropdown-content {
   position: absolute;
   top: 100%;
@@ -160,7 +131,6 @@ body.calendar-page {
   color: var(--calendar-muted);
 }
 
-/* Wrapper for calendar view only */
 .calendar-wrapper {
   display: flex;
   flex-direction: column;
@@ -185,7 +155,6 @@ body.calendar-page {
     }
 }
 
-/* Sidebar toggle button */
 .sidebar-toggle {
   position: fixed;
   right: 1.5rem;
@@ -223,14 +192,12 @@ body.calendar-page {
   transform: rotate(180deg);
 }
 
-/* Upcoming birthdays sidebar — canonical .drawer owns the shell; this keeps the
-   calendar palette, below-navbar placement, and inner padding/scroll via hooks. */
 .upcoming-panel {
-  --drawer-width: 26.25rem;                                   /* 420px */
+  --drawer-width: 26.25rem;
   --drawer-bg: var(--calendar-bg);
   --drawer-border: var(--calendar-border);
   --drawer-shadow: -4px 0 24px var(--calendar-shadow);
-  --drawer-top: var(--navbar-height, 64px);                   /* sit below the navbar */
+  --drawer-top: var(--navbar-height, 64px);
   --drawer-height: calc(100vh - var(--navbar-height, 64px));
   padding: 2rem;
   overflow-y: auto;
@@ -252,8 +219,6 @@ body.calendar-page {
   color: var(--calendar-primary);
 }
 
-/* Sidebar close = `.btn .btn-close` (components/button.css); only the larger
-   glyph + the playful rotate-on-hover stay local. */
 .sidebar-close {
   font-size: 1.5rem;
 }
@@ -262,8 +227,6 @@ body.calendar-page {
   color: var(--calendar-primary);
   transform: rotate(90deg);
 }
-
-/* Sidebar backdrop — canonical .drawer-backdrop (drawer.css) owns the shell */
 
 .upcoming-list {
   display: flex;
@@ -319,7 +282,6 @@ body.calendar-page {
   font-weight: 600;
 }
 
-/* Year view styling */
 .year-view-header {
   display: flex;
   justify-content: space-between;
@@ -331,8 +293,6 @@ body.calendar-page {
   border-radius: 8px;
 }
 
-/* Nav chevrons = `.btn .btn-ghost` (components/button.css); only the accent
-   chevron color + compact sizing stay local. */
 .year-view-header .nav-btn {
   color: var(--calendar-primary);
   --btn-pad-y: 0.25rem;
@@ -507,7 +467,6 @@ body.calendar-page {
   display: none;
 }
 
-/* Month view styling */
 .month-view {
   background: var(--calendar-bg);
   border: 1px solid var(--calendar-border);
@@ -563,7 +522,6 @@ body.calendar-page {
   margin-top: 24px;
 }
 
-/* Week view styling */
 .week-view {
   background: var(--calendar-bg);
   border: 1px solid var(--calendar-border);
@@ -608,16 +566,9 @@ body.calendar-page {
   margin-top: 32px;
 }
 
-/* Today button = `.btn .btn-secondary` (sized with the view toggles above). */
-
-/* Slightly larger chips/avatars (if present) */
 .event-icon { border: 1px solid var(--calendar-event-border); border-radius: 4px; }
-.events { will-change: contents; } /* small perf hint */
+.events { will-change: contents; }
 
-/* Badges for metadata (used in Day view). Shape comes from the shared `.badge`
-   base (components/badge.css); type/faction use `.badge--neutral`. The rarity
-   badge keeps its own outlined-by-rarity look (a separate rarity component) —
-   scoped to `.rarity-badge` so it no longer redefines the global `.badge`. */
 .badges { display: flex; flex-wrap: wrap; gap: .35rem; }
 .rarity-badge {
   border: 1px solid var(--calendar-border);
@@ -629,7 +580,6 @@ body.calendar-page {
 .rarity-badge[data-rarity="R"]   { color: var(--rarity-r);      border-color: var(--rarity-r); }
 .rarity-badge[data-rarity="N"]   { color: var(--rarity-n-fg);   border-color: var(--rarity-n); }
 
-/* Day view layout */
 .day-view { display: grid; grid-template-columns: 1fr minmax(260px, 320px); gap: 1rem; }
 .day-panel {
   border: 1px solid var(--calendar-border); background: var(--calendar-bg);
@@ -654,7 +604,6 @@ body.calendar-page {
 .event-card .title { font-weight: 700; }
 .event-card .meta { color: var(--calendar-muted); font-size: .9rem; }
 
-/* Mini month for Day view */
 .day-mini {
   border: 1px solid var(--calendar-border); background: var(--calendar-bg);
   border-radius: 12px; padding: .75rem; height: fit-content;
@@ -672,15 +621,11 @@ body.calendar-page {
   outline-offset: 2px;
 }
 
-/* Responsive for day view */
 @media (max-width: 980px) {
   .day-view { grid-template-columns: 1fr; }
 }
 
-
-/* Responsive behaviour */
 @media (max-width: 768px) {
-  /* Birthday panel keeps 90% / 420px cap on mobile; overrides canonical's width:100% */
   .upcoming-panel.drawer {
     width: 90%;
     max-width: 420px;
@@ -712,7 +657,6 @@ body.calendar-page {
   }
 }
 
-/* Reduced motion support for accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -731,7 +675,6 @@ body.calendar-page {
   }
 }
 
-/* Rarity color schemes */
 .rarity-n .event-icon {
   border-color: #9e9e9e;
   box-shadow: 0 0 12px rgba(158, 158, 158, 0.5);

@@ -1,8 +1,3 @@
-/**
- * Layout and state guard for /shipgirl/shipgirl-tracker/: no horizontal overflow,
- * every action reachable at 320px, only nearby cards drawn, the detail panel, the
- * 스작/호감작 menu, the 풀돌 rule and the facet filters.
- */
 import { test, expect } from '@playwright/test';
 import { PAGE_CATALOG } from '../../public/js/pages.catalog.js';
 

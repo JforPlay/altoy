@@ -1,12 +1,9 @@
-/* ===== CSS Variables ===== */
-
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-/* Page-specific variable extensions */
 :root {
   --stats-text: #3a3a3a;
 }
@@ -14,8 +11,6 @@
 body.dark-mode {
   --stats-text: #d0d0d0;
 }
-
-/* ===== Base / Layout ===== */
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic",
@@ -31,17 +26,11 @@ body {
   margin-top: 1.875rem;
 }
 
-/* Page header hooks — boxed chrome comes from .page-header--boxed (global).
-   1.875rem pad ≠ default var(--spacing-md) var(--spacing-lg); custom shadow +
-   margin-bottom preserved via hooks so per-page values win regardless of bundle order. */
 .page-header {
   --page-header-pad: 1.875rem;
   --page-header-shadow: 0 0.625rem 1.875rem var(--shadow-color);
   --page-header-mb: 1.875rem;
 }
-
-
-/* ===== Header / Search / Filters ===== */
 
 .search-container {
   position: relative;
@@ -149,8 +138,6 @@ select:focus {
   flex-wrap: wrap;
 }
 
-/* ===== Event Cards ===== */
-
 .event-list {
   display: grid;
   gap: 1.25rem;
@@ -205,11 +192,6 @@ select:focus {
   flex-wrap: wrap;
 }
 
-/* Event-type badges use the canonical .badge base (components/badge.css, loaded
-   globally) for the RECTANGULAR shape (was an oval 1.25rem radius — fixed).
-   These are brand-gradient EXCEPTIONS: they keep only their gradient fill +
-   white text; shape/size/weight all come from .badge. Emitted as
-   `badge badge-category` etc. by event-timeline.js createBadge(). */
 .badge-category {
   background: linear-gradient(
     135deg,
@@ -264,8 +246,6 @@ select:focus {
   transition: color 0.3s ease;
 }
 
-/* ===== Shipgirl Icons ===== */
-
 .shipgirl-icons {
   margin-top: 0.9375rem;
   padding-top: 0.9375rem;
@@ -306,7 +286,6 @@ select:focus {
   display: block;
 }
 
-/* Placeholder for missing shipgirl icons */
 .shipgirl-icon-placeholder {
   width: 4.375rem;
   height: 4.375rem;
@@ -334,8 +313,6 @@ select:focus {
   text-shadow: 0 1px 2px var(--overlay-heavy);
   pointer-events: none;
 }
-
-/* ===== Rarity Color Schemes ===== */
 
 .rarity-n img {
   border-color: #9e9e9e;
@@ -419,11 +396,6 @@ select:focus {
   opacity: 1;
 }
 
-/* Loading / empty / error states use the canonical .page-status component
-   (src/styles/components/status.css, loaded globally) — emitted by the page JS
-   or written as static markup, never re-styled here. */
-
-/* Detail link: canonical .btn .btn-outline .btn-sm; only card spacing kept. */
 .event-link-btn {
   margin-left: 0.5rem;
 }
@@ -438,17 +410,11 @@ select:focus {
   box-shadow: 0 4px 8px var(--overlay-medium);
 }
 
-/* ===== Page Title ===== */
-
-/* Flex centering + alignment come from .page-header--center .page-header-title (global).
-   gap 0.625rem ≠ default 0.75rem → set via hook. margin-bottom for spacing below title row. */
 .page-title {
   --page-header-gap: 0.625rem;
   margin-bottom: 1.25rem;
 }
 
-/* Per-page title font-size + color; centering comes from --center text-align.
-   text-shadow and transition are page-specific visual details. */
 .page-title h1 {
   margin: 0;
   font-size: 2.5em;
@@ -457,14 +423,10 @@ select:focus {
   transition: color 0.3s ease;
 }
 
-/* Info button styling - extends global.components.css .info-button */
 .page-title .info-button {
   font-size: 1.5rem;
   margin-left: 0.5rem;
 }
-
-
-/* ===== Timeline view: year dividers + gap badges ===== */
 
 .year-divider {
   display: flex;
@@ -482,14 +444,11 @@ select:focus {
   flex: 1;
 }
 
-/* Computed-gap badge (신규 후 +408일) — neutral, non-brand */
 .badge-gap {
   background: var(--surface-elevated);
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
 }
-
-/* ===== Responsive / Media Queries ===== */
 
 @media (max-width: 768px) {
   body {
@@ -529,7 +488,6 @@ select:focus {
     flex-direction: column;
   }
 
-  /* Improve shipgirl icon wrapping on mobile */
   .icons-container {
     gap: 0.5rem;
   }
@@ -541,13 +499,10 @@ select:focus {
   }
 }
 
-/* ===== Group selection: dim + rail + jumps ===== */
-
 .event-list {
   position: relative;
 }
 
-/* Selection active: make room for the rail, fade non-siblings */
 .event-list.group-dimmed {
   padding-left: 1.75rem;
 }
@@ -592,8 +547,6 @@ select:focus {
   margin-top: 0.75rem;
 }
 
-/* ===== 이벤트별 view: run history strip + elapsed counter ===== */
-
 .run-strip {
   display: flex;
   align-items: center;
@@ -612,7 +565,6 @@ select:focus {
   color: var(--text-primary);
 }
 
-/* Status accents mirror the badge gradient hues (left edge only, both themes) */
 .run-strip-stop--new { border-left: 3px solid #43e97b; }
 .run-strip-stop--rerun { border-left: 3px solid #4facfe; }
 .run-strip-stop--permanent { border-left: 3px solid #fa709a; }
@@ -628,15 +580,10 @@ select:focus {
   margin-bottom: 0.9375rem;
 }
 
-/* ===== 무딱 차트 view ===== */
-/* JS toggles this on main.container while the 차트 view is active — the chart
-   wants the whole viewport, other views keep the 1000px reading column. */
 .container--wide {
   max-width: calc(100% - 2.5rem);
 }
 
-/* Light-mode phase colors are darker for contrast; body.dark-mode brightens
-   them back to the page's badge palette (신규 green / 복각 blue / 상시 pink). */
 .mudak-chart {
   --mudak-new: #2cb865;
   --mudak-rerun: #2b8ede;
@@ -645,10 +592,6 @@ select:focus {
   border-radius: 0.9375rem;
   box-shadow: 0 0.3125rem 1.25rem var(--shadow-color);
   padding: 1rem 0 1rem 1rem;
-  /* #eventList is a grid; grid items default to min-width:auto, which grows
-     to the item's min-content (the wide .mudak-inner track) instead of
-     shrinking to the grid track. min-width:0 lets .mudak-scroll's own
-     overflow-x:auto own the horizontal scroll instead of the whole page. */
   min-width: 0;
 }
 
