@@ -697,7 +697,8 @@ const TEXT_CORRECTIONS = {
 };
 
 /**
- * COVERAGE RATCHET — committed baselines, asserted EXACTLY, in both corpora.
+ * COVERAGE RATCHET — committed baselines in both corpora: the two zero-row buckets are
+ * asserted EXACTLY, `checked` may only grow.
  *
  * The agreement percentage cannot see coverage loss. A skill that stops producing rows
  * leaves `checked` AND `disagree` at the same moment, so the ratio is computed over the
@@ -710,13 +711,13 @@ const TEXT_CORRECTIONS = {
  *
  * So the three population counts are pinned instead: `checked` (skills whose text
  * scores something), `disclosed` (zero rows, and the sim said it cannot model them) and
- * `silent` (zero rows and no note). Exact equality is deliberate — the sim is
- * deterministic over committed data, so there is nothing for a tolerance to absorb, and
- * a band would just be a smaller version of the floor this replaces. A DROP in
- * `checked`, or a RISE in either zero-row bucket, is coverage the simulator used to have
- * and lost: that is the failure this exists to catch. A move the other way is a win and
- * still fails — update the number here in the same commit that earned it, and say in the
- * message which one moved and why.
+ * `silent` (zero rows and no note). A DROP in `checked`, or a RISE in either zero-row
+ * bucket, is coverage the simulator used to have and lost: that is the failure this
+ * exists to catch. The zero-row buckets stay exact in both directions, because a root
+ * that stops firing always lands in one of them. `checked` passes when it grows, since
+ * new ships raise it on nearly every data update. Verified 2026-12-25: removing each of
+ * 15 `RAISED` triggers in turn moved a zero-row bucket every time. When a zero-row number
+ * moves, refresh `checked` too and say in the message which one moved and why.
  *
  * VERIFIED to fail, one deletion at a time, on 2026-08-30. Each of the eight weapon
  * triggers is caught by `checked` in both corpora (the six-at-once experiment above now
@@ -847,7 +848,7 @@ const BASELINE = {
 function assertCoverage(which, got) {
   const want = BASELINE[which];
   for (const k of ['checked', 'disclosed', 'silent']) {
-    if (got[k] === want[k]) continue;
+    if (got[k] === want[k] || (k === 'checked' && got[k] > want[k])) continue;
     // Fewer `checked`, or more of either zero-row bucket, is coverage lost.
     const lost = k === 'checked' ? got[k] < want[k] : got[k] > want[k];
     assert.fail(`${which} ${k} = ${got[k]}, baseline ${want[k]}. `
@@ -855,7 +856,7 @@ function assertCoverage(which, got) {
         ? 'That is COVERAGE LOST — a barrage the simulator used to model and no longer does. '
           + 'The agreement percentage cannot see it, because a skill that stops producing rows '
           + 'leaves `checked` and `disagree` at the same moment.'
-        : 'The scored population grew.')
+        : 'A zero-row bucket shrank.')
       + ' Update BASELINE in this same commit, and only for a move you meant to make.');
   }
 }

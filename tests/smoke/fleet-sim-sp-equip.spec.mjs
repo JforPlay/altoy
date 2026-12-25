@@ -138,3 +138,16 @@ test('the equip picker restores its title after an SP picker open', async ({ pag
     await page.locator('.ship-card[data-slot="0"] .equip-slot[data-equip-index="3"]').click();
     await expect(title).toHaveText('장비 선택');
 });
+
+test('a short result set keeps its card height in the full-screen mobile picker', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(PAGE);
+    await addNamedShip(page, 0, BACKLINE_SP.name);
+
+    // The SP picker filtered to one weapon is a single row in a full-height grid.
+    await page.locator('.ship-card[data-slot="0"] .equip-slot.sp-slot').click();
+    await page.locator('#equip-picker-search').fill(BACKLINE_SP.weapon);
+    const own = page.locator('#equip-picker-grid .picker-item', { hasText: BACKLINE_SP.weapon });
+    await expect(own).toBeVisible();
+    await expect.poll(async () => (await own.boundingBox()).height).toBeLessThan(150);
+});

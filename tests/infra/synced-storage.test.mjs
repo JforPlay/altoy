@@ -14,9 +14,12 @@ function stubBrowser(t) {
         getItem: (k) => (store.has(k) ? store.get(k) : null),
         setItem: (k, v) => store.set(k, String(v)),
     };
-    const captured = { handler: null, removed: false };
+    const captured = { handler: null, removed: false, pagehide: null };
     globalThis.window = {
-        addEventListener: (type, fn) => { if (type === 'storage') captured.handler = fn; },
+        addEventListener: (type, fn) => {
+            if (type === 'storage') captured.handler = fn;
+            if (type === 'pagehide') captured.pagehide = fn;
+        },
         removeEventListener: (type, fn) => { if (type === 'storage' && fn === captured.handler) captured.removed = true; },
     };
     t.after(() => { delete globalThis.localStorage; delete globalThis.window; });
@@ -97,6 +100,24 @@ test('debounce coalesces rapid saves into the last write', (t) => {
     assert.equal(store.has('k'), false);
     t.mock.timers.tick(200);
     assert.equal(store.get('k'), '{"n":2}');
+});
+
+test('pagehide writes a pending debounced save once, and nothing when idle', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { store, captured } = stubBrowser(t);
+    const s = syncedStorage('k', { parse: passthroughParse, debounce: 200 });
+    captured.pagehide();
+    assert.equal(store.has('k'), false, 'nothing pending, nothing written');
+
+    s.save({ n: 1 });
+    captured.pagehide();
+    assert.equal(store.get('k'), '{"n":1}');
+
+    // A page restored from bfcache still has the old timer: it must not write over
+    // what another tab stored in the meantime.
+    store.set('k', '{"n":"other tab"}');
+    t.mock.timers.tick(200);
+    assert.equal(store.get('k'), '{"n":"other tab"}');
 });
 
 test('onRemoteChange fires for this key only, with the parsed remote state', (t) => {

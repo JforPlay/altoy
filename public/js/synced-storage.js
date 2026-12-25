@@ -35,6 +35,7 @@ import { getStorageItem, setStorageItem, debounce } from './utils.js';
  * @param {(newState: any) => void} [options.onRemoteChange] - Called when another tab writes
  *   this key. Receives the post-parse state. Not called for writes from the current tab.
  * @param {number} [options.debounce] - If > 0, coalesce save() calls within this many ms.
+ *   A save still pending when the page goes away is written on `pagehide`.
  * @param {number} [options.version] - If set, wrap writes in {v, d} envelope. Lets future
  *   schema changes detect old payloads via `migrate`.
  * @param {(oldVersion: number, oldData: any) => any} [options.migrate] - Run on read when
@@ -105,7 +106,21 @@ export function syncedStorage(key, options) {
         }
     }
 
-    const save = debounceMs > 0 ? debounce(writeNow, debounceMs) : writeNow;
+    let pending = null;   // { state } while a debounced save waits
+
+    function flush() {
+        if (!pending) return;
+        const { state } = pending;
+        pending = null;
+        writeNow(state);
+    }
+
+    const flushSoon = debounceMs > 0 ? debounce(flush, debounceMs) : flush;
+
+    function save(state) {
+        pending = { state };
+        flushSoon();
+    }
 
     function onStorage(e) {
         if (e.key !== key || typeof onRemoteChange !== 'function') return;
@@ -119,14 +134,17 @@ export function syncedStorage(key, options) {
 
     if (typeof window !== 'undefined') {
         window.addEventListener('storage', onStorage);
+        if (debounceMs > 0) window.addEventListener('pagehide', flush);
     }
 
     return {
         load,
         save,
         close() {
+            flush();
             if (typeof window !== 'undefined') {
                 window.removeEventListener('storage', onStorage);
+                window.removeEventListener('pagehide', flush);
             }
         },
     };

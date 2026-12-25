@@ -23,6 +23,8 @@ export default defineConfig({
     // a page that genuinely fails to boot still blocks the deploy.
     retries: process.env.CI ? 1 : 0,
     reporter: process.env.CI ? 'github' : 'list',
+    // The 5 s default is shorter than a cold boot on a loaded machine.
+    expect: { timeout: 15_000 },
     use: {
         baseURL: BASE_URL,
         // Full Chromium in new-headless mode — the default headless shell has
@@ -31,7 +33,9 @@ export default defineConfig({
         // The SW (sw.js) would stale-while-revalidate-cache responses across
         // tests and mask 404s — smoke must always hit the real dist/ files.
         serviceWorkers: 'block',
-        trace: 'retain-on-failure',
+        // Tracing snapshots the whole DOM on every action, which about doubles the
+        // time of a big page. Debug one local failure with `--trace on`.
+        trace: 'on-first-retry',
         // Headless Chromium has no GPU; allow software (SwiftShader) WebGL so
         // pixi.js pages (skin-sd-viewer) boot like they do in real browsers.
         launchOptions: { args: ['--enable-unsafe-swiftshader'] },

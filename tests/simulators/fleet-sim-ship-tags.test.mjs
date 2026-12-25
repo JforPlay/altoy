@@ -32,7 +32,8 @@ const stampedTags = new Set(
 );
 
 test('the pipeline still emits tag_list, and it covers the roster', () => {
-    assert.equal(ships.length, 907);   // 886 + 아마츠카제 (2026-09-10) + 새러토가·META (2026-09-17)
+    // A floor: new ships need no edit here.
+    assert.ok(ships.length >= 907, `roster shrank to ${ships.length}`);   // 886 + 아마츠카제 (2026-09-10) + 새러토가·META (2026-09-17)
     // + 호스타일/헤이스티/타이거/아즈치/이14/빅토리어스·META (2026-09-24), all with a tag_list
     // + 소브라지텔니·META (2026-09-30), with a tag_list
     // + 메르쿠리/예른바르덴/셀리미예/오름린 랑기/리얄라 베이 (2026-11-05); 셀리미예's
