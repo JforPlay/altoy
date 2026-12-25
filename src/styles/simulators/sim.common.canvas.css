@@ -220,16 +220,6 @@
 }
 @keyframes laserPrecast { 0%,100% { opacity: 0.3; } 50% { opacity: 0.7; } }
 
-/* Sprite bullet: a modle_ID sprite drawn via inline background-image.
-   Neutralises the base .bullet gradient/glow so the sprite shows cleanly. */
-.bullet.sprite-bullet {
-  background-color: transparent;
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  box-shadow: none;
-  border-radius: 0;
-}
 
 /* Effect bullet (type 9): placeholder until a sprite is available. */
 .bullet.effect-bullet {

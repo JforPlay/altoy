@@ -13,7 +13,7 @@ import {
     getFiringPattern, formatLevel, getVisibleLevelCount, AIRCRAFT_TYPES,
     getMergedAircraftTemplate, getMergedWeaponProperties, getPrimaryWeaponProperty,
     getHearingEntry, getTheoreticalSurfaceDps, ensureDetailData, reloadMaxToSeconds,
-    getSPWeaponRawData, getSPWeaponIconUrl, loadSkillData,
+    getSPWeaponRawData, getSPWeaponIconUrl, loadWeaponData,
     SP_RARITY_NAMES, SP_RARITY_TO_EQUIP, SP_ATTR_NAMES
 } from './equip.data.js';
 import { formatDps } from './equip.compare.logic.js';
@@ -117,7 +117,7 @@ export async function showSPWeaponDetail(spId) {
     const panelContent = document.getElementById('detailPanelContent');
     if (!spWeapon || !panelContent) return false;
 
-    await loadSkillData();
+    await loadWeaponData();
 
     const iconUrl = getSPWeaponIconUrl(spWeapon.icon);
     const maxLvl = spWeapon.levels ? spWeapon.levels[spWeapon.levels.length - 1] : null;
@@ -224,7 +224,6 @@ function renderDetail(equip) {
     if (!panelContent) return;
 
     const level = equip.levels[state.currentLevel] || equip.levels[0];
-    const iconUrl = getEquipIconUrl(equip.icon);
     const maxLevel = getVisibleLevelCount(equip);
     const hearingEntry = getHearingEntry(equip.id);
 

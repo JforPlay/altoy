@@ -33,12 +33,11 @@ export function setup(stateRef) {
  */
 export async function loadAllData() {
     // Phase 1: Core data + mappings (parallel)
-    const [shipData, equipLiteData, shipTypeData, nationalityData, attrTypeData, equipTypeData] = await Promise.all([
+    const [shipData, equipLiteData, shipTypeData, nationalityData, equipTypeData] = await Promise.all([
         fetchJSONWithCache('data/ship_info_data.json', { maxAge: 86400000 }),
         fetchJSON('data/equip/equip_data_lite.json'),
         fetchJSON('data/mapping/ship_type_mapping.json'),
         fetchJSON('data/mapping/nationality_mapping.json'),
-        fetchJSON('data/mapping/attr_type_mapping.json'),
         fetchJSON('data/mapping/equip_data_by_type.json'),
     ]);
 
@@ -46,7 +45,6 @@ export async function loadAllData() {
     state.equipLiteData = equipLiteData;
     state.shipTypeData = shipTypeData;
     state.nationalityData = nationalityData;
-    state.attrTypeData = attrTypeData;
     state.equipTypeData = equipTypeData;
 
     // Build lookup indexes
@@ -54,18 +52,15 @@ export async function loadAllData() {
     _buildEquipIndex(equipLiteData);
 
     // Phase 2: Extended data (parallel, all cached — non-fatal failures)
-    const [equipFullData, weaponPropertyData, passiveSkillData, fleetTechData, shipGroupData, spWeaponData,
-           barrageData, bulletData, aircraftData, metaBossData, presetData,
-           dotData, battleGraph] = await Promise.all([
+    const [equipFullData, weaponTables, passiveSkillData, fleetTechData, shipGroupData, spWeaponData,
+           metaBossData, presetData, dotData, battleGraph] = await Promise.all([
         _loadCached('data/equip/equip_data_full.json'),
-        _loadCached('data/sim/weapon_property.json'),
+        // The rows a fleet can reach: { weapons, barrages, bullets, aircraft } (scripts/split_simulator_data.mjs)
+        _loadCached('data/sim/weapon_chunks/fleet_sim.json'),
         _loadCached('data/sim/fleet_sim_passive_skills.json'),
         _loadCached('data/shipgirl/fleet_tech_template.json'),
         _loadCached('data/ship_group_data.json'),
         _loadCached('data/sim/spweapon_data.json'),
-        _loadCached('data/sim/barrage_template.json'),
-        _loadCached('data/sim/bullet_template.json'),
-        _loadCached('data/sim/aircraft_template.json'),
         _loadCached('data/meta_bosses.json'),
         _loadCached('data/fleet_sim_presets.json'),
         _loadCached('data/sim/fleet_sim_dots.json'),
@@ -73,14 +68,14 @@ export async function loadAllData() {
     ]);
 
     state.equipFullData = equipFullData;
-    state.weaponPropertyData = weaponPropertyData;
+    state.weaponPropertyData = weaponTables?.weapons;
     state.passiveSkillData = passiveSkillData;
     state.fleetTechData = fleetTechData;
     state.shipGroupData = shipGroupData;
     state.spWeaponData = spWeaponData;
-    state.barrageData = barrageData;
-    state.bulletData = bulletData;
-    state.aircraftData = aircraftData;
+    state.barrageData = weaponTables?.barrages;
+    state.bulletData = weaponTables?.bullets;
+    state.aircraftData = weaponTables?.aircraft;
     state.metaBossData = metaBossData;
     state.dotData = dotData;
     state.battleGraph = battleGraph;
@@ -188,6 +183,29 @@ export function getWeaponProperty(weaponId) {
     return state.weaponPropertyData[String(weaponId)] || null;
 }
 
+/**
+ * Resolve a (possibly sparse) weapon entry to a full one by following its
+ * `base` chain. Leveled entries carry only {base, damage, id, reload_max,
+ * [corrected]}; the base template holds attack_attribute, attack_attribute_ratio,
+ * barrage_ID, bullet_ID, etc. Leaf fields win, so per-level damage / reload_max /
+ * corrected override the template. Recursive — some bases are themselves sparse
+ * (1,428 such chains in the data) — and depth-guarded against cycles.
+ *
+ * EVERY equip-resolved weapon in the data is sparse (0 of 664 are full), so this
+ * merge is mandatory for the surface path, not just aircraft.
+ * @param {object} weapon weapon_property entry (sparse or full)
+ * @param {(id:(number|string))=>(object|null)} getWeapon base-id lookup
+ * @param {number} [depth] recursion guard
+ * @returns {object|null} merged full weapon (or the input if unresolvable)
+ */
+export function mergeWeaponWithBase(weapon, getWeapon, depth = 0) {
+    if (!weapon || weapon.base == null || depth > 10) return weapon;
+    const base = getWeapon(weapon.base);
+    if (!base) return weapon;
+    const resolvedBase = mergeWeaponWithBase(base, getWeapon, depth + 1);
+    return { ...resolvedBase, ...weapon };   // leaf fields override the base
+}
+
 /** Get barrage template by ID (keyed by string ID). */
 export function getBarrage(barrageId) {
     if (!state.barrageData) return null;
@@ -216,12 +234,6 @@ export function getMetaBoss(bossId) {
 export function getAllMetaBosses() {
     if (!state.metaBossData) return [];
     return Object.values(state.metaBossData);
-}
-
-/** Get passive skill by skill ID */
-export function getPassiveSkill(skillId) {
-    if (!state.passiveSkillData) return null;
-    return state.passiveSkillData[String(skillId)] || null;
 }
 
 /**

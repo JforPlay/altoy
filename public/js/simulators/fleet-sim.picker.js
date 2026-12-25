@@ -18,8 +18,8 @@ import {
     getMaxEnhanceLevel,
     getSlotAllowedTypes,
     getEffectiveShipType,
+    getAllMetaBosses,
 } from './fleet-sim.data.js';
-import { getAllMetaBosses } from './fleet-sim.data.js';
 import { SLOT_COUNT, ROW, slotRow } from './fleet-sim.saves.js';
 import { ARMOR_PRESETS } from '../engine/damage/index.js';
 
@@ -63,15 +63,6 @@ let equipSearchInput = null;
 let equipRarityChips = null;
 let equipGrid = null;
 
-// ===== Constants =====
-const RARITY_DISPLAY = {
-    UR: 'UR',
-    SSR: 'SSR',
-    SR: 'SR',
-    R: 'R',
-    N: 'N',
-};
-
 // ===== Setup =====
 
 /**
@@ -104,6 +95,13 @@ const ROW_POSITION = {
 /** 지원함대 항모 row: 경항모 / 항모 only. */
 const SUPPORT_CARRIER_TYPES = new Set([6, 7]);
 
+/** Every 함순이 the given card slot accepts. */
+export function shipsForSlot(slotIndex) {
+    const row = slotRow(slotIndex);
+    const ships = getShipsByPosition(ROW_POSITION[row]);
+    return row === ROW.SUPPORT_CARRIER ? ships.filter((s) => SUPPORT_CARRIER_TYPES.has(s.type)) : ships;
+}
+
 /**
  * Open the ship picker for a given card slot (layout: fleet-sim.saves.js slotRef).
  * @param {number} slotIndex - card slot index (0-14)
@@ -112,9 +110,7 @@ export function openShipPicker(slotIndex) {
     activeSlotIndex = slotIndex;
 
     // Get filtered ship list for this slot's row
-    const row = slotRow(slotIndex);
-    currentShipList = getShipsByPosition(ROW_POSITION[row]);
-    if (row === ROW.SUPPORT_CARRIER) currentShipList = currentShipList.filter((s) => SUPPORT_CARRIER_TYPES.has(s.type));
+    currentShipList = shipsForSlot(slotIndex);
 
     // Create search index
     shipSearchIndex = currentShipList.length > 0
@@ -125,9 +121,9 @@ export function openShipPicker(slotIndex) {
     shipFilters = { type: null, rarity: null, nation: null, query: '' };
 
     // Populate filter chips
-    _populateShipTypeChips(currentShipList);
-    _populateShipRarityChips(currentShipList);
-    _populateShipNationChips(currentShipList);
+    _fillChips(shipTypeChips, 'type', _idChips(currentShipList, 'type', _getShipTypeName));
+    _fillChips(shipRarityChips, 'rarity', _rarityChips(currentShipList, 'rarity'));
+    _fillChips(shipNationChips, 'nation', _idChips(currentShipList, 'nationality', _getNationalityName));
 
     // Clear search input
     if (shipSearchInput) shipSearchInput.value = '';
@@ -223,7 +219,13 @@ export function openEquipPicker(slotIndex, equipIndex) {
     // Index with whatever is on hand now; 별명 fold in when the lazy fetch lands,
     // so a slow network delays nickname matching but never the picker itself.
     _buildEquipSearchIndex();
-    if (!equipAliases) _ensureEquipAliases().then(_buildEquipSearchIndex);
+    if (!equipAliases) {
+        _ensureEquipAliases().then(() => {
+            _buildEquipSearchIndex();
+            // A query typed before the 별명 landed was matched on names only.
+            if (equipFilters.query) _renderEquipGrid();
+        });
+    }
 
     // Reset filters
     equipFilters = { rarity: null, query: '' };
@@ -235,7 +237,7 @@ export function openEquipPicker(slotIndex, equipIndex) {
     if (header) header.textContent = '장비 선택';
 
     // Populate rarity chips
-    _populateEquipRarityChips(currentEquipList);
+    _fillChips(equipRarityChips, 'rarity', _rarityChips(currentEquipList, 'rarity_name'));
 
     // Clear search input
     if (equipSearchInput) equipSearchInput.value = '';
@@ -290,7 +292,7 @@ export function openSPWeaponPicker(slotIndex) {
     _buildEquipSearchIndex();
 
     equipFilters = { rarity: null, query: '' };
-    _populateEquipRarityChips(currentEquipList);
+    _fillChips(equipRarityChips, 'rarity', _rarityChips(currentEquipList, 'rarity_name'));
 
     if (equipSearchInput) equipSearchInput.value = '';
 
@@ -327,7 +329,8 @@ export function openBossPicker() {
     bossFilters = { category: null, query: '' };
     if (bossSearchInput) bossSearchInput.value = '';
 
-    _populateBossCategoryChips();
+    _fillChips(bossCategoryChips, 'category', [['preset', '일반 프리셋'], ['meta', 'META 보스']]
+        .filter(([kind]) => currentBossList.some((x) => x._kind === kind)));
     _renderBossGrid();
     openModal('bossPickerModal');
     if (bossSearchInput) requestAnimationFrame(() => bossSearchInput.focus());
@@ -376,41 +379,15 @@ function _setupModals() {
 // ===== Internal: Event Listeners =====
 
 function _setupEventListeners() {
-    // Ship search input (debounced)
-    if (shipSearchInput) {
-        shipSearchInput.addEventListener('input', debounce(() => {
-            shipFilters.query = shipSearchInput.value.trim();
-            _renderShipGrid();
-        }, 200));
-    }
+    _wireSearch(shipSearchInput, () => shipFilters, _renderShipGrid);
+    _wireSearch(equipSearchInput, () => equipFilters, _renderEquipGrid);
+    _wireSearch(bossSearchInput, () => bossFilters, _renderBossGrid);
 
-    // Equip search input (debounced)
-    if (equipSearchInput) {
-        equipSearchInput.addEventListener('input', debounce(() => {
-            equipFilters.query = equipSearchInput.value.trim();
-            _renderEquipGrid();
-        }, 200));
-    }
-
-    // Boss search (debounced)
-    if (bossSearchInput) {
-        bossSearchInput.addEventListener('input', debounce(() => {
-            bossFilters.query = bossSearchInput.value.trim();
-            _renderBossGrid();
-        }, 200));
-    }
-
-    // Boss category chips (일반 / META)
-    if (bossCategoryChips) {
-        bossCategoryChips.addEventListener('click', (e) => {
-            const chip = e.target.closest('.chip');
-            if (!chip) return;
-            const val = chip.dataset.category;
-            bossFilters.category = bossFilters.category === val ? null : val;
-            _updateChipStates(bossCategoryChips, bossFilters.category, 'category');
-            _renderBossGrid();
-        });
-    }
+    _wireChips(shipTypeChips, 'type', () => shipFilters, _renderShipGrid);
+    _wireChips(shipRarityChips, 'rarity', () => shipFilters, _renderShipGrid);
+    _wireChips(shipNationChips, 'nation', () => shipFilters, _renderShipGrid);
+    _wireChips(equipRarityChips, 'rarity', () => equipFilters, _renderEquipGrid);
+    _wireChips(bossCategoryChips, 'category', () => bossFilters, _renderBossGrid);
 
     // Boss grid click → onTargetSelected
     if (bossGrid) {
@@ -429,83 +406,6 @@ function _setupEventListeners() {
         });
     }
 
-    // Ship type chip clicks (event delegation)
-    if (shipTypeChips) {
-        shipTypeChips.addEventListener('click', (e) => {
-            const chip = e.target.closest('.chip');
-            if (!chip) return;
-
-            const typeValue = chip.dataset.type;
-
-            // Toggle: click same chip to deselect
-            if (shipFilters.type === typeValue) {
-                shipFilters.type = null;
-            } else {
-                shipFilters.type = typeValue;
-            }
-
-            _updateChipStates(shipTypeChips, shipFilters.type, 'type');
-            _renderShipGrid();
-        });
-    }
-
-    // Ship rarity chip clicks (event delegation)
-    if (shipRarityChips) {
-        shipRarityChips.addEventListener('click', (e) => {
-            const chip = e.target.closest('.chip');
-            if (!chip) return;
-
-            const rarityValue = chip.dataset.rarity;
-
-            if (shipFilters.rarity === rarityValue) {
-                shipFilters.rarity = null;
-            } else {
-                shipFilters.rarity = rarityValue;
-            }
-
-            _updateChipStates(shipRarityChips, shipFilters.rarity, 'rarity');
-            _renderShipGrid();
-        });
-    }
-
-    // Ship nationality chip clicks (event delegation)
-    if (shipNationChips) {
-        shipNationChips.addEventListener('click', (e) => {
-            const chip = e.target.closest('.chip');
-            if (!chip) return;
-
-            const nationValue = chip.dataset.nation;
-
-            if (shipFilters.nation === nationValue) {
-                shipFilters.nation = null;
-            } else {
-                shipFilters.nation = nationValue;
-            }
-
-            _updateChipStates(shipNationChips, shipFilters.nation, 'nation');
-            _renderShipGrid();
-        });
-    }
-
-    // Equip rarity chip clicks (event delegation)
-    if (equipRarityChips) {
-        equipRarityChips.addEventListener('click', (e) => {
-            const chip = e.target.closest('.chip');
-            if (!chip) return;
-
-            const rarityValue = chip.dataset.rarity;
-
-            if (equipFilters.rarity === rarityValue) {
-                equipFilters.rarity = null;
-            } else {
-                equipFilters.rarity = rarityValue;
-            }
-
-            _updateChipStates(equipRarityChips, equipFilters.rarity, 'rarity');
-            _renderEquipGrid();
-        });
-    }
-
     // Ship grid item click (event delegation)
     if (shipGrid) {
         shipGrid.addEventListener('click', (e) => {
@@ -515,10 +415,7 @@ function _setupEventListeners() {
             const gid = Number(item.dataset.gid);
             if (isNaN(gid)) return;
 
-            if (callbacks && callbacks.onShipSelected) {
-                callbacks.onShipSelected(activeSlotIndex, gid);
-            }
-
+            callbacks?.onShipSelected?.(activeSlotIndex, gid);
             closeModal('shipPickerModal');
         });
     }
@@ -529,201 +426,66 @@ function _setupEventListeners() {
             const item = e.target.closest('.picker-item');
             if (!item) return;
 
-            // Unequip action
-            if (item.dataset.unequip === '1') {
-                if (activeEquipIndex === -1) {
-                    // SP weapon unequip
-                    if (callbacks && callbacks.onSPWeaponSelected) {
-                        callbacks.onSPWeaponSelected(activeSlotIndex, null, 0);
-                    }
-                } else {
-                    if (callbacks && callbacks.onEquipSelected) {
-                        callbacks.onEquipSelected(activeSlotIndex, activeEquipIndex, null, 0);
-                    }
-                }
-                closeModal('equipPickerModal');
-                const header = document.getElementById('equipPickerModal-title');
-                if (header) header.textContent = '장비 선택';
-                return;
-            }
+            // An empty id is the 해제 row; activeEquipIndex -1 is the 특수 장비 slot.
+            const unequip = item.dataset.unequip === '1';
+            const equipId = unequip ? null : Number(item.dataset.equipId);
+            if (Number.isNaN(equipId)) return;
+            const level = unequip ? 0 : Number(item.dataset.maxLevel) || 0;
 
-            const equipId = Number(item.dataset.equipId);
-            if (isNaN(equipId)) return;
-
-            const maxLevel = Number(item.dataset.maxLevel) || 0;
-
-            // SP weapon selection
-            if (item.dataset.spWeapon === '1') {
-                if (callbacks && callbacks.onSPWeaponSelected) {
-                    callbacks.onSPWeaponSelected(activeSlotIndex, equipId, maxLevel);
-                }
-            } else {
-                if (callbacks && callbacks.onEquipSelected) {
-                    callbacks.onEquipSelected(activeSlotIndex, activeEquipIndex, equipId, maxLevel);
-                }
-            }
-
+            if (activeEquipIndex === -1) callbacks?.onSPWeaponSelected?.(activeSlotIndex, equipId, level);
+            else callbacks?.onEquipSelected?.(activeSlotIndex, activeEquipIndex, equipId, level);
             closeModal('equipPickerModal');
-
-            // Restore modal title
-            const header = document.getElementById('equipPickerModal-title');
-            if (header) header.textContent = '장비 선택';
         });
     }
 }
 
-// ===== Internal: Filter Chip Population =====
+// ===== Internal: Search + Filter Chips =====
 
-/**
- * Populate ship type filter chips based on unique types in the filtered list.
- */
-function _populateShipTypeChips(ships) {
-    if (!shipTypeChips) return;
-
-    // Collect unique ship types present in the list
-    const typeSet = new Set();
-    for (const ship of ships) {
-        if (ship.type != null) typeSet.add(ship.type);
-    }
-
-    // Build chips sorted by type ID
-    const sortedTypes = [...typeSet].sort((a, b) => a - b);
-    const frag = document.createDocumentFragment();
-
-    for (const typeId of sortedTypes) {
-        const typeName = _getShipTypeName(typeId);
-        if (!typeName) continue;
-
-        const btn = document.createElement('button');
-        btn.className = 'chip';
-        btn.type = 'button';
-        btn.setAttribute('aria-pressed', 'false');
-        btn.dataset.type = String(typeId);
-        btn.textContent = typeName;
-        frag.appendChild(btn);
-    }
-
-    shipTypeChips.innerHTML = '';
-    shipTypeChips.appendChild(frag);
+function _wireSearch(input, filters, render) {
+    input?.addEventListener('input', debounce(() => {
+        filters().query = input.value.trim();
+        render();
+    }, 200));
 }
 
-/**
- * Populate ship rarity filter chips based on unique rarities in the list.
- */
-function _populateShipRarityChips(ships) {
-    if (!shipRarityChips) return;
-
-    // Collect unique rarities present
-    const raritySet = new Set();
-    for (const ship of ships) {
-        if (ship.rarity) raritySet.add(ship.rarity.toUpperCase());
-    }
-
-    const frag = document.createDocumentFragment();
-
-    for (const rarity of RARITY_ORDER) {
-        if (!raritySet.has(rarity)) continue;
-
+/** Fill a filter row with one toggle chip per [value, label, class?]. */
+function _fillChips(container, attr, chips) {
+    container?.replaceChildren(...chips.map(([value, label, cls]) => {
         const btn = document.createElement('button');
-        btn.className = `chip chip--rarity rarity-${rarity}`;
+        btn.className = cls ? `chip ${cls}` : 'chip';
         btn.type = 'button';
         btn.setAttribute('aria-pressed', 'false');
-        // .chip--rarity + the rarity.css palette class drive the active fill;
-        // dataset.rarity stays lowercase because the filter logic reads it.
-        btn.dataset.rarity = rarity.toLowerCase();
-        btn.textContent = RARITY_DISPLAY[rarity] || rarity;
-        frag.appendChild(btn);
-    }
-
-    shipRarityChips.innerHTML = '';
-    shipRarityChips.appendChild(frag);
+        btn.dataset[attr] = value;
+        btn.textContent = label;
+        return btn;
+    }));
 }
 
-/**
- * Populate ship nationality filter chips based on unique nationalities in the list.
- */
-function _populateShipNationChips(ships) {
-    if (!shipNationChips) return;
-
-    // Collect unique nationality IDs
-    const nationSet = new Set();
-    for (const ship of ships) {
-        if (ship.nationality != null) nationSet.add(ship.nationality);
-    }
-
-    // Build chips sorted by nationality ID, using nationalityData for display names
-    const sortedNations = [...nationSet].sort((a, b) => a - b);
-    const frag = document.createDocumentFragment();
-
-    for (const natId of sortedNations) {
-        const natName = _getNationalityName(natId);
-        if (!natName) continue;
-
-        const btn = document.createElement('button');
-        btn.className = 'chip';
-        btn.type = 'button';
-        btn.setAttribute('aria-pressed', 'false');
-        btn.dataset.nation = String(natId);
-        btn.textContent = natName;
-        frag.appendChild(btn);
-    }
-
-    shipNationChips.innerHTML = '';
-    shipNationChips.appendChild(frag);
-}
-
-/**
- * Populate equip rarity filter chips based on unique rarities in the list.
- */
-function _populateEquipRarityChips(equips) {
-    if (!equipRarityChips) return;
-
-    const raritySet = new Set();
-    for (const equip of equips) {
-        if (equip.rarity_name) raritySet.add(equip.rarity_name.toUpperCase());
-    }
-
-    const frag = document.createDocumentFragment();
-
-    for (const rarity of RARITY_ORDER) {
-        if (!raritySet.has(rarity)) continue;
-
-        const btn = document.createElement('button');
-        btn.className = `chip chip--rarity rarity-${rarity}`;
-        btn.type = 'button';
-        btn.setAttribute('aria-pressed', 'false');
-        // .chip--rarity + the rarity.css palette class drive the active fill;
-        // dataset.rarity stays lowercase because the filter logic reads it.
-        btn.dataset.rarity = rarity.toLowerCase();
-        btn.textContent = RARITY_DISPLAY[rarity] || rarity;
-        frag.appendChild(btn);
-    }
-
-    equipRarityChips.innerHTML = '';
-    equipRarityChips.appendChild(frag);
-}
-
-// ===== Internal: Chip State Update =====
-
-/**
- * Update active state on filter chips in a container.
- * @param {HTMLElement} container - Chip container
- * @param {string|null} activeValue - Currently active value (null = none)
- * @param {string} dataAttr - The data attribute name to match (e.g. 'type', 'rarity', 'nation')
- */
-function _updateChipStates(container, activeValue, dataAttr) {
-    if (!container) return;
-
-    const chips = container.querySelectorAll('.chip');
-    for (const chip of chips) {
-        if (activeValue != null && chip.dataset[dataAttr] === activeValue) {
-            chip.classList.add('active');
-            chip.setAttribute('aria-pressed', 'true');
-        } else {
-            chip.classList.remove('active');
-            chip.setAttribute('aria-pressed', 'false');
+/** A chip sets `filters()[attr]` to its value; clicking the active one clears it. */
+function _wireChips(container, attr, filters, render) {
+    container?.addEventListener('click', (e) => {
+        const chip = e.target.closest('.chip');
+        if (!chip) return;
+        const on = filters()[attr] !== chip.dataset[attr];
+        filters()[attr] = on ? chip.dataset[attr] : null;
+        for (const c of container.querySelectorAll('.chip')) {
+            c.classList.toggle('active', on && c === chip);
+            c.setAttribute('aria-pressed', String(on && c === chip));
         }
-    }
+        render();
+    });
+}
+
+/** Chips for the ids present under `key`, in id order; an id without a name gets none. */
+function _idChips(list, key, nameOf) {
+    const ids = [...new Set(list.map((x) => x[key]).filter((id) => id != null))].sort((a, b) => a - b);
+    return ids.map((id) => [String(id), nameOf(id)]).filter(([, name]) => name);
+}
+
+/** Chips for the rarities present, rarest first. rarity.css colors the active one; the filters compare lowercase. */
+function _rarityChips(list, key) {
+    const present = new Set(list.map((x) => String(x[key] || '').toUpperCase()));
+    return RARITY_ORDER.filter((r) => present.has(r)).map((r) => [r.toLowerCase(), r, `chip--rarity rarity-${r}`]);
 }
 
 // ===== Internal: Ship Grid Rendering =====
@@ -870,7 +632,6 @@ function _renderEquipGrid() {
         div.type = 'button';
         div.dataset.equipId = equip.id;
         div.dataset.rarity = rarityLower;
-        if (equip._isSPWeapon) div.dataset.spWeapon = '1';
 
         // Equips cap by rarity (ENHANCE_CAP); SP weapons do NOT — they run to
         // levels.length - 1, i.e. +10 for all but 슈퍼 레인보우 망치 1호, which has
@@ -900,26 +661,6 @@ function _renderEquipGrid() {
 }
 
 // ===== Internal: Boss/Target Grid Rendering =====
-
-/** Populate the boss category chips (only categories present in the list). */
-function _populateBossCategoryChips() {
-    if (!bossCategoryChips) return;
-    const cats = [];
-    if (currentBossList.some((x) => x._kind === 'preset')) cats.push(['preset', '일반 프리셋']);
-    if (currentBossList.some((x) => x._kind === 'meta')) cats.push(['meta', 'META 보스']);
-    const frag = document.createDocumentFragment();
-    for (const [val, label] of cats) {
-        const btn = document.createElement('button');
-        btn.className = 'chip';
-        btn.type = 'button';
-        btn.setAttribute('aria-pressed', 'false');
-        btn.dataset.category = val;
-        btn.textContent = label;
-        frag.appendChild(btn);
-    }
-    bossCategoryChips.innerHTML = '';
-    bossCategoryChips.appendChild(frag);
-}
 
 /** Render the boss/preset picker grid with active search + category filters. */
 function _renderBossGrid() {

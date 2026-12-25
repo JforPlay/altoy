@@ -1,7 +1,7 @@
 /**
  * equip-code.js — game-compatible 장비 코드 codec (pure, node-tested).
  *
- * Format (cracked 2026-07-01 — dev/active/2026-06-30-fleet-sim-enhancements-design.md
+ * Format (cracked 2026-07-01 — dev/archive/fleet-sim/2026-06-30-fleet-sim-enhancements-design.md
  * F3-UPDATE):
  *   payload   = b32(t1)/b32(t2)/b32(t3)/b32(t4)/b32(t5) + '\' + b32(sp)
  *   code      = base64(UPPERCASE(payload))

@@ -23,11 +23,6 @@
 }
 
 @media (max-width: 768px) {
-  .sim-page .page-title {
-    font-size: 1.2rem;
-    padding: var(--spacing-md) var(--spacing-sm) var(--spacing-sm);
-  }
-
   .playback-bar {
     gap: var(--spacing-xs);
     padding: var(--spacing-xs) var(--spacing-sm);

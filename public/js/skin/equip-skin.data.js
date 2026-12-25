@@ -14,7 +14,6 @@ const EQUIP_TYPE_NAMES = {
 };
 
 /** Rarity display */
-const RARITY_STARS = { 2: '★★', 3: '★★★', 4: '★★★★', 5: '★★★★★', 6: '★★★★★★' };
 
 /** External asset base URLs */
 const EQUIP_ICON_BASE = `${DATA_FOR_TOY_BASE}/equips/`;
@@ -80,14 +79,12 @@ class EquipSkinData {
         if (this.simDataLoaded) return;
         if (this._simDataPromise) return this._simDataPromise;
 
-        this._simDataPromise = Promise.all([
-            fetchJSONWithCache(resolveUrl('data/sim/weapon_property.json'), { maxAge: 86400000 }),
-            fetchJSONWithCache(resolveUrl('data/sim/barrage_template.json'), { maxAge: 86400000 }),
-            fetchJSONWithCache(resolveUrl('data/sim/bullet_template.json'), { maxAge: 86400000 }),
-        ]).then(([weaponData, barrageData, bulletData]) => {
-            this.weaponData = weaponData;
-            this.barrageData = barrageData;
-            this.bulletData = bulletData;
+        this._simDataPromise = fetchJSONWithCache(
+            resolveUrl('data/sim/weapon_chunks/equip_skins.json'), { maxAge: 86400000 }
+        ).then(({ weapons, barrages, bullets }) => {
+            this.weaponData = weapons;
+            this.barrageData = barrages;
+            this.bulletData = bullets;
             this.simDataLoaded = true;
         }).catch(error => {
             this._simDataPromise = null;
@@ -115,10 +112,6 @@ class EquipSkinData {
 
     getEquipTypeName(typeCode) {
         return EQUIP_TYPE_NAMES[typeCode] || `타입${typeCode}`;
-    }
-
-    getRarityStars(rarity) {
-        return RARITY_STARS[rarity] || '';
     }
 
     getEquipIconUrl(iconId) {

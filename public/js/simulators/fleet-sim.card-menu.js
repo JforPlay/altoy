@@ -9,7 +9,7 @@
 
 import { escapeHtml } from '../utils.js';
 import { getShipForSlot } from './fleet-sim.data.js';
-import { hasFateSimulation } from './fleet-sim.damage.js';
+import { hasFateSimulation } from './fleet-sim.skills.js';
 
 /** Affinity option labels (value → Korean display) */
 const AFFINITY_OPTIONS = [

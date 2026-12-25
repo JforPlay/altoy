@@ -4,6 +4,7 @@
  * selector population consistent across the weapon and aircraft simulators.
  */
 
+import { debounce, setupFpsDisplay } from '../utils.js';
 import { computeBarrageStats, weaponCooldownSeconds } from './sim.weapon.stats.js';
 
 export const SIM_GAME_COORDS = {
@@ -88,7 +89,8 @@ function setupSpeedControls(simEngine, buttons = document.querySelectorAll('.spe
         for (const speedButton of speedButtons) {
             setSpeedActive(speedButton, speedButton === button);
         }
-        if (Number.isFinite(speed)) {
+        // Paused (0) stays paused; the pause button reads the new speed when it resumes.
+        if (Number.isFinite(speed) && simEngine.bulletEngine.gSpeed !== 0) {
             simEngine.bulletEngine.gSpeed = speed;
         }
     }
@@ -322,6 +324,29 @@ function buildWeaponCard(weapon, weaponInfo, index, showNumber, dataStores) {
     return card;
 }
 
+/** The stage elements every simulator page has. */
+function stageElements() {
+    const byId = (id) => document.getElementById(id);
+    return {
+        container: byId('simulation-container'),
+        entities: { vanguard: byId('vanguard'), mainfleet: byId('mainfleet'), enemy: byId('enemy') },
+        visualLog: byId('visual-log'),
+        fireButton: byId('fire-button'),
+    };
+}
+
+/** Once the data is in: size the stage, keep it sized, and wire FPS / speed / pause / enemy. */
+function startStage(simEngine) {
+    const playerArea = document.getElementById('player-area');
+    const layout = () => simEngine.updateLayoutAndScale(playerArea);
+    layout();
+    window.addEventListener('resize', debounce(layout, 150));
+    setupFpsDisplay(document.getElementById('fps-display'));
+    setupSpeedControls(simEngine);
+    setupPauseButton(simEngine, document.getElementById('pause-button'));
+    setupEnemyToggle(simEngine, document.getElementById('enemy-toggle'), playerArea);
+}
+
 export {
     buildWeaponCard,
     createMetaRow,
@@ -331,7 +356,6 @@ export {
     renderPlaceholder,
     registerDefaultBattleEntities,
     setPressed,
-    setupEnemyToggle,
-    setupPauseButton,
-    setupSpeedControls
+    stageElements,
+    startStage
 };

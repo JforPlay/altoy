@@ -16,7 +16,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hasFateSimulation } from '../../public/js/simulators/fleet-sim.damage.js';
+import { hasFateSimulation } from '../../public/js/simulators/fleet-sim.skills.js';
 
 const SHIPS = JSON.parse(
     readFileSync(new URL('../../public/data/ship_info_data.json', import.meta.url), 'utf8'));

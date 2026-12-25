@@ -6,7 +6,7 @@
  * Part of the simulators module group; mirrors sim.aircraft.main.js structure.
  */
 
-import { debounce, fetchJSON, getUrlParam, resolveUrl, setUrlParams, showElement, hideElement, setupModal, openModal, closeModal, createImgElement, setupFpsDisplay } from '../utils.js';
+import { debounce, fetchJSON, getUrlParam, shipgirlInfoUrl, setUrlParams, showElement, hideElement, setupModal, openModal, closeModal, createImgElement, shipIconUrl } from '../utils.js';
 import { createWeaponSim } from './sim.weapon.controller.js';
 import {
     buildWeaponCard,
@@ -15,24 +15,15 @@ import {
     populateChoicesOrSelect,
     renderLevelToggle,
     renderPlaceholder,
-    setupEnemyToggle,
-    setupPauseButton,
-    setupSpeedControls
+    stageElements,
+    startStage
 } from './sim.ui.js';
 import { formatSkillDesc } from './sim.weapon.stats.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
     // --- DOM Elements ---
-    const simContainer = document.getElementById('simulation-container');
-    const vanguard = document.getElementById('vanguard');
-    const mainfleet = document.getElementById('mainfleet');
-    const enemy = document.getElementById('enemy');
-    const playerAreaDiv = document.getElementById('player-area');
-    const fireButton = document.getElementById('fire-button');
-    const enemyToggle = document.getElementById('enemy-toggle');
-    const pauseButton = document.getElementById('pause-button');
+    const { fireButton, ...stage } = stageElements();
     const skillSelect = document.getElementById('skill-select');
-    const visualLog = document.getElementById('visual-log');
     const weaponCardsContainer = document.getElementById('weapon-cards-container');
     const shipgirlCard = document.getElementById('shipgirl-card');
     const skillInfoCard = document.getElementById('skill-info-card');
@@ -45,11 +36,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let displayToken = 0;
 
     // --- Engine Initialization (shared controller) ---
-    const sim = createWeaponSim({
-        container: simContainer,
-        entities: { vanguard, mainfleet, enemy },
-        visualLog,
-    });
+    const sim = createWeaponSim(stage);
     const simEngine = sim.simEngine;
     const weaponSimData = sim.data;
 
@@ -64,29 +51,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         shipBrowseBtn.disabled = true;
         return;
     }
-    simEngine.updateLayoutAndScale(playerAreaDiv);
+    startStage(simEngine);
     populateSkillSelector();
-    setupFpsDisplay(document.getElementById('fps-display'));
-    setupSpeedControls(simEngine);
-    setupPauseButton(simEngine, pauseButton);
-    setupEnemyToggle(simEngine, enemyToggle, playerAreaDiv);
     initShipBrowseModal();
     setupModal('class-group-modal', { closeOnEscape: true, closeOnBackdrop: true, restoreFocus: true });
 
-    const skillIdFromUrl = getUrlParam('skill_id');
-    if (skillIdFromUrl) {
-        if (choicesInstance) choicesInstance.setChoiceByValue(skillIdFromUrl);
-        await updateSkillDisplay(skillIdFromUrl);
-    } else {
-        const selectedSkillId = choicesInstance?.getValue(true);
-        if (selectedSkillId && selectedSkillId !== 'none') await updateSkillDisplay(selectedSkillId);
-    }
-
     // --- Event Listeners ---
-    window.addEventListener('resize', debounce(() => {
-        simEngine.updateLayoutAndScale(playerAreaDiv);
-    }, 150));
-
     if (skillSelect) {
         skillSelect.addEventListener('change', async (e) => {
             currentSkillLevel = '1';
@@ -100,6 +70,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (selectedSkillId && selectedSkillId !== 'none') await sim.fireSkill(selectedSkillId, currentSkillLevel);
         else simEngine.logToScreen("No skill selected to fire.", "error");
     });
+
+    const skillIdFromUrl = getUrlParam('skill_id');
+    if (skillIdFromUrl) {
+        if (choicesInstance) choicesInstance.setChoiceByValue(skillIdFromUrl);
+        await updateSkillDisplay(skillIdFromUrl);
+    } else {
+        const selectedSkillId = choicesInstance?.getValue(true);
+        if (selectedSkillId && selectedSkillId !== 'none') await updateSkillDisplay(selectedSkillId);
+    }
 
     // ===== Ship Browse Modal =====
 
@@ -134,7 +113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         for (const skillId in allSkills) {
             const s = allSkills[skillId];
             if (s?.name === shipName && s.shipyard) {
-                return s.shipyard.replace('shipyard.png', 'icon.png');
+                return shipIconUrl(s.shipyard);
             }
         }
         return '';
@@ -206,7 +185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!groups[shipName]) {
                 groups[shipName] = [];
                 if (skillData?.shipyard) {
-                    groupIcons[shipName] = skillData.shipyard.replace('shipyard.png', 'icon.png');
+                    groupIcons[shipName] = shipIconUrl(skillData.shipyard);
                 }
             }
             const skillName = weaponSimData.getSkillName(skillId);
@@ -265,7 +244,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         const skill = weaponSimData.getSkillById(skillId);
         if (!skill) return;
 
-        await weaponSimData.ensureSkillWeaponsLoaded(skillId, currentSkillLevel);
+        try {
+            await weaponSimData.ensureSkillWeaponsLoaded(skillId, currentSkillLevel);
+        } catch (error) {
+            console.error('Weapon data load failed', error);
+            if (token === displayToken) renderPlaceholder(weaponCardsContainer, '무기 데이터를 불러올 수 없습니다. 스킬을 다시 선택하세요.', 'error');
+            return;
+        }
         if (token !== displayToken) return;
         setUrlParams({ skill_id: skillId }, { replace: true });
 
@@ -310,7 +295,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         makeClickableCard(shipgirlCard, {
             onActivate: className
                 ? () => openClassGroupModal(className, shipName)
-                : () => { window.location.href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(shipName)}`); },
+                : () => { window.location.href = shipgirlInfoUrl(shipName); },
             ariaLabel: `${shipName} 정보 보기`,
         });
         showElement(shipgirlCard);
@@ -328,7 +313,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const groups = await loadClassGroups();
         const ships = groups?.[className];
         if (!ships || ships.length === 0) {
-            window.location.href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(currentShipName)}`);
+            window.location.href = shipgirlInfoUrl(currentShipName);
             return;
         }
 
@@ -336,9 +321,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const container = document.getElementById('class-group-list');
         const fragment = document.createDocumentFragment();
         for (const s of ships) {
-            const iconUrl = s.shipyard ? s.shipyard.replace('shipyard.png', 'icon.png') : '';
+            const iconUrl = shipIconUrl(s.shipyard);
             const link = document.createElement('a');
-            link.href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(s.name)}`);
+            link.href = shipgirlInfoUrl(s.name);
             link.className = `ship-grid-item${s.name === currentShipName ? ' class-group-current' : ''}`;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';

@@ -16,6 +16,7 @@ import {
     calculateShipStats,
     calculateFleetTechBonuses,
     resolvePassiveBuffs,
+    livePassiveIds,
     computeHighlights,
     SHIPTYPE_TECH_KEY,
     spRandomRolls,
@@ -40,6 +41,7 @@ const statsCollapsed = new Set(Array.from({ length: SLOT_COUNT }, (_, i) => i));
 
 /** Last successfully computed damage result — used for per-weapon card breakdown */
 let _lastDamageResult = null;
+let _damageKey = null;   // fleet + target + 함대 기술 behind the last render started; null = none or failed
 
 // ===== Constants =====
 
@@ -82,6 +84,7 @@ export function setup(stateRef) {
  */
 export function clearDamageCache() {
     _lastDamageResult = null;
+    _damageKey = null;
     _renderToken++;
 }
 
@@ -136,7 +139,12 @@ export function renderFleet() {
     const hasAnyShip = fleetShips.some(s => s !== null);
     if (damageResultsEl) {
         if (hasAnyShip) {
+            // 잠수함대 / 지원함대 edits land here too and change none of this.
+            const key = JSON.stringify([state.ships, state.damageTarget, techBonuses]);
+            if (key === _damageKey) return;
+            _damageKey = key;
             renderDamagePanel(damageResultsEl).catch((err) => {
+                _damageKey = null;
                 console.warn('[fleet-sim] damage panel error:', err);
             });
         } else {
@@ -625,16 +633,13 @@ function _renderPassiveSkills(fleetShips) {
     const seenSkillIds = new Set();
     const skillEntries = [];
 
-    for (const ship of fleetShips) {
-        if (!ship || !ship.skill) continue;
+    for (const [slot, ship] of fleetShips.entries()) {
+        if (!ship || !ship.skill || !state.passiveSkillData) continue;
 
-        for (const skillId of Object.keys(ship.skill)) {
+        for (const skillId of livePassiveIds(ship, state.ships[slot])) {
             if (seenSkillIds.has(skillId)) continue;
 
-            // Check if this skill has passive data
-            const passiveData = state.passiveSkillData
-                ? state.passiveSkillData[String(skillId)]
-                : null;
+            const passiveData = state.passiveSkillData[String(skillId)];
             if (!passiveData) continue;
 
             seenSkillIds.add(skillId);
@@ -812,12 +817,12 @@ function _buildWeaponBreakdownHTML(shipResult) {
 
 /**
  * Async render of the damage results section.
- * Runs three async calls (active target + L/M/H compare) and updates the DOM.
+ * Runs the active target plus the L/M/H compare strip and updates the DOM.
  * Mount point: #damage-results.
  */
 let _renderToken = 0;   // serializes async damage renders — only the latest call writes the DOM
 
-export async function renderDamagePanel(container) {
+async function renderDamagePanel(container) {
     if (!state.damageTarget) return;
     const hasAnyShip = (state.ships || []).some(Boolean);
     if (!hasAnyShip) { _renderEmptyResult(); return; }
@@ -833,21 +838,23 @@ export async function renderDamagePanel(container) {
     // Resolve active preset result + L/M/H compare strip in parallel
     let result, compareResults;
     try {
+        const preset = (presetKey) => simulateFleetDamage(state.ships, {
+            presetKey,
+            overrides: { ...tgt.overrides, adapt: tgt.adapt, difficulty: tgt.difficulty },
+            window: tgt.window,
+        });
+        const isPreset = tgt.kind !== 'meta';
+        const active = isPreset ? preset(tgt.presetKey) : simulateFleetDamage(state.ships,
+            { kind: 'meta', bossId: tgt.bossId, tier: tgt.tier, overrides: tgt.overrides, window: tgt.window });
         [result, ...compareResults] = await Promise.all([
-            simulateFleetDamage(state.ships, tgt.kind === 'meta'
-                ? { kind: 'meta', bossId: tgt.bossId, tier: tgt.tier, overrides: tgt.overrides, window: tgt.window }
-                : { presetKey: tgt.presetKey, overrides: { ...tgt.overrides, adapt: tgt.adapt, difficulty: tgt.difficulty }, window: tgt.window }),
+            active,
             ...['light', 'medium', 'heavy'].map((k) =>
-                simulateFleetDamage(state.ships, {
-                    presetKey: k,
-                    overrides: { ...tgt.overrides, adapt: tgt.adapt, difficulty: tgt.difficulty },
-                    window: tgt.window,
-                }).catch(() => null)
-            ),
+                (isPreset && k === tgt.presetKey ? active : preset(k)).catch(() => null)),
         ]);
     } catch (err) {
         console.warn('[fleet-sim] damage panel calc failed:', err);
         if (myToken !== _renderToken) return;
+        _damageKey = null;
         container.removeAttribute('aria-busy');
         renderStatus(container, '피해를 계산하지 못했습니다.', 'error', { compact: true });
         return;

@@ -41,7 +41,7 @@ import {
 } from './fleet-sim.data.js';
 
 import { setup as setupCalc, getShipTypeTechCaps } from './fleet-sim.calc.js';
-import { hasFateSimulation } from './fleet-sim.damage.js';
+import { hasFateSimulation } from './fleet-sim.skills.js';
 import { TECH_OVERRIDE_VERSION, parseTechOverride, shipTypeTechFromProgress } from './fleet-sim.tech.js';
 import { setupTechUI, openTechModal } from './fleet-sim.tech-ui.js';
 import { setup as setupUI, renderFleet, toggleStats, clearDamageCache } from './fleet-sim.ui.js';
@@ -115,7 +115,6 @@ const state = {
     equipFullData: null,
     weaponPropertyData: null,
     passiveSkillData: null,
-    fleetTechTemplateData: null,
     shipGroupData: null,
     // Curated boss presets (src/data/fleet_sim_presets.json) — [] when absent
     presets: [],
@@ -126,7 +125,6 @@ const state = {
     // Mappings
     shipTypeData: {},
     nationalityData: {},
-    attrTypeData: {},
     equipTypeData: {},
 
     // Damage target selection (UI pref; persisted — see _loadDamageTarget)
@@ -865,18 +863,19 @@ function _inlineEditLevel(el, slotIndex) {
     input.min = 1;
     input.max = 125;
 
-    const commit = () => {
+    let done = false; // re-rendering drops the focused input, which fires blur again
+    const finish = (save) => {
+        if (done) return;
+        done = true;
         const parsed = parseInt(input.value, 10);
-        if (!isNaN(parsed) && parsed >= 1 && parsed <= 125) {
-            slotConfig.level = parsed;
-        }
+        if (save && parsed >= 1 && parsed <= 125) slotConfig.level = parsed;
         renderFleet();
     };
 
-    input.addEventListener('blur', commit);
+    input.addEventListener('blur', () => finish(true));
     input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); commit(); }
-        if (e.key === 'Escape') renderFleet();
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        if (e.key === 'Escape') finish(false);
     });
 
     el.replaceWith(input);

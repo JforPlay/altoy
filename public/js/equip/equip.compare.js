@@ -288,10 +288,11 @@ function getReloadValue(equip, level) {
     return reloadMaxToSeconds(getPrimaryWeaponProperty(equip, level)?.reload_max);
 }
 
-/** First merged weapon property for a level — the one 데미지 수정배율 / 대갑 / 패턴 / DPS
- *  all read (aircraft-safe via getMergedWeaponProperties), or null. */
+/** The merged weapon the 수정배율 and 패턴 rows describe, or null. An aircraft lists its
+ *  strafing gun (type 4) first, so take its first ordnance; an AA mount has only guns. */
 function getPrimaryMergedWeapon(equip, level) {
-    return getMergedWeaponProperties(equip, level)[0] || null;
+    const weapons = getMergedWeaponProperties(equip, level);
+    return weapons.find((w) => w.type !== 4) || weapons[0] || null;
 }
 
 /** Get the firing-pattern string from a slot's primary weapon, or null. */

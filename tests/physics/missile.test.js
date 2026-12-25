@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MissileBulletUnit } from '../../public/js/simulators/physics/bullets/missile.js';
-import { TICK_SECONDS, BOMB_DETONATE_HEIGHT, GRAVITY, BULLET_SPEED_CONVERT } from '../../public/js/simulators/physics/constants.js';
+import { TICK_SECONDS, BOMB_DETONATE_HEIGHT, BULLET_SPEED_CONVERT } from '../../public/js/simulators/physics/constants.js';
 
 test('MissileBulletUnit: LAUNCH state at spawn, verticalSpeed = launchVrtSpeed, gravity set', () => {
   const m = new MissileBulletUnit({

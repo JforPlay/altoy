@@ -16,11 +16,11 @@ import {
     getEffectiveShipType,
     getEquipsByAllowedTypes,
     getSPWeaponById,
-    getShipsByPosition,
     getGenericSPWeapons,
 } from './fleet-sim.data.js';
 import { encodeEquipCode, decodeEquipCode } from '../equip/equip-code.js';
 import { planImport } from './fleet-sim.code-apply.js';
+import { shipsForSlot } from './fleet-sim.picker.js';
 
 let state = null;
 let callbacks = null;
@@ -191,8 +191,7 @@ function _handleApplyClick() {
         }
         showElement('equip-code-gid-actions');
         // hide the switch option when the ship is unknown or on the wrong row
-        const row = activeSlot < 3 ? '후열' : '전열';
-        const canSwitch = !!other && getShipsByPosition(row).some(s => s.gid === decoded.gid);
+        const canSwitch = !!other && shipsForSlot(activeSlot).some(s => s.gid === decoded.gid);
         toggleElement('equip-code-apply-switch', canSwitch);
         return;
     }

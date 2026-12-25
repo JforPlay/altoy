@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { spSkillUpgradePairs, applySPSkillUpgrade } from '../../public/js/simulators/fleet-sim.damage.js';
+import { spSkillUpgradePairs, applySPSkillUpgrade } from '../../public/js/simulators/fleet-sim.skills.js';
 
 const WEAPON = { id: 12345, levels: new Array(11).fill({ v1: 1, v2: 1 }), skill_upgrade: [[19300, 1019300]] };
 const getById = (id) => (Number(id) === 12345 ? WEAPON : null);

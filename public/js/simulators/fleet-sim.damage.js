@@ -12,14 +12,8 @@
  * overrides damage + reload_max; base supplies everything else.
  * Each aircraft_template id = one plane instance; bulletsPerSalvo for each
  * sub-weapon is multiplied by the number of planes (templates) in the slot.
- *
- * NODE / TESTABILITY NOTE: fleet-sim.data.js and fleet-sim.calc.js transitively
- * import utils.js which registers DOM listeners at module load. The stateful
- * resolution functions in this file access those modules lazily (after being
- * called in a browser context). The pure helpers below are safe to import in
- * Node unit tests because they only depend on engine/damage/constants.js.
  */
-import { ATTR_TO_KEY, PERCENT, BASE_ARP, HULL_LOCKED_WEAPONS } from '../engine/damage/constants.js';
+import { ATTR_TO_KEY, PERCENT, BASE_ARP } from '../engine/damage/constants.js';
 import { weaponSalvoDuration } from '../engine/damage/salvo-timing.js';
 import { barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
 import { runBattleSim } from '../engine/damage/battle-sim.js';
@@ -28,6 +22,20 @@ import { defaultWindow } from './fleet-sim.saves.js';
 import { weaponCycleInterval } from '../engine/damage/reload.js';
 import { unitTags } from '../engine/damage/targets.js';
 import { evalGate } from '../engine/damage/battle-sim.gates.js';
+import {
+    BATTLE_START_DELAY, calculateAirAssistReloadMax, calculateReloadTime, computeAccuracy,
+    computeClearCheck, makeMetaTarget, makeTarget, simulateFleet,
+} from '../engine/damage/index.js';
+import {
+    getAircraftTemplate, getBarrage, getBullet, getDedicatedSPWeapon, getDot, getEffectiveShipType,
+    getEquipById, getGraph, getMetaBoss, getSPWeaponById, getShipForSlot, getWeaponProperty,
+    mergeWeaponWithBase,
+} from './fleet-sim.data.js';
+import {
+    calculateFleetTechBonuses, calculateShipStats, equipDamageBuffs, getShipBaseList,
+    resolvePassiveBuffs, slotLaunchers, sumDamageBuffs, sumWeaponModifiers,
+} from './fleet-sim.calc.js';
+import { applySPSkillUpgrade, liveSkillIds, spSkillUpgradePairs } from './fleet-sim.skills.js';
 
 // ===== Pure helpers (unit-testable, take data/lookups as params) =====
 
@@ -174,29 +182,6 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
         preloadShare,
         label: deps.label || '무기',
     } }));
-}
-
-/**
- * Resolve a (possibly sparse) weapon entry to a full one by following its
- * `base` chain. Leveled entries carry only {base, damage, id, reload_max,
- * [corrected]}; the base template holds attack_attribute, attack_attribute_ratio,
- * barrage_ID, bullet_ID, etc. Leaf fields win, so per-level damage / reload_max /
- * corrected override the template. Recursive — some bases are themselves sparse
- * (1,428 such chains in the data) — and depth-guarded against cycles.
- *
- * EVERY equip-resolved weapon in the data is sparse (0 of 664 are full), so this
- * merge is mandatory for the surface path, not just aircraft.
- * @param {object} weapon weapon_property entry (sparse or full)
- * @param {(id:(number|string))=>(object|null)} getWeapon base-id lookup
- * @param {number} [depth] recursion guard
- * @returns {object|null} merged full weapon (or the input if unresolvable)
- */
-export function mergeWeaponWithBase(weapon, getWeapon, depth = 0) {
-    if (!weapon || weapon.base == null || depth > 10) return weapon;
-    const base = getWeapon(weapon.base);
-    if (!base) return weapon;
-    const resolvedBase = mergeWeaponWithBase(base, getWeapon, depth + 1);
-    return { ...resolvedBase, ...weapon };   // leaf fields override the base
 }
 
 /**
@@ -624,33 +609,7 @@ export function resolveBarrageDot(built, name, deps) {
     };
 }
 
-// ===== Stateful resolution (wired to fleet-sim modules — browser only) =====
-//
-// These functions import fleet-sim.data.js / fleet-sim.calc.js lazily via
-// module-level variables populated on first call. This keeps the pure helpers
-// above testable in Node (no DOM) while still allowing the stateful bridge to
-// work normally in the browser.
-//
-// Lazy import handles (populated by _ensureImports() on first stateful call):
-
-let _data = null;     // fleet-sim.data.js module
-let _calc = null;     // fleet-sim.calc.js module
-let _engine = null;   // engine/damage/index.js module
-
-/** Populate module handles on first stateful call. Returns false if unavailable. */
-async function _ensureImports() {
-    if (_data && _calc && _engine) return true;
-    try {
-        [_data, _calc, _engine] = await Promise.all([
-            import('./fleet-sim.data.js'),
-            import('./fleet-sim.calc.js'),
-            import('../engine/damage/index.js'),
-        ]);
-        return true;
-    } catch {
-        return false;
-    }
-}
+// ===== Stateful resolution (reads the page data through fleet-sim.data.js) =====
 
 /**
  * weapon_property.type for an aircraft launcher whose planes feed the ship's
@@ -745,34 +704,6 @@ const SECONDARY_REACH_SKILLS = new Set(['12120', '19740', '106320', '151610', '1
 const MAIN_SLOTS = 3;
 
 /**
- * Merged launcher weapon_property entries for an equip at an enhance level, in
- * weapon_id order. An equip can carry several — a fighter ships a STRIKE and an
- * INTERCEPT variant of itself — and every entry is sparse, hence the base merge.
- */
-function _launchersForEquip(equipId, enhanceLevel) {
-    const full = _data.getEquipFullById(equipId);
-    if (!full || !full.levels) return [];
-    const idx = Math.min(Math.max(0, enhanceLevel || 0), full.levels.length - 1);
-    const wid = full.levels[idx]?.weapon_id;
-    const ids = Array.isArray(wid) ? wid : (wid != null ? [wid] : []);
-    const out = [];
-    for (const id of ids) {
-        const raw = _data.getWeaponProperty(id);
-        if (raw) out.push(mergeWeaponWithBase(raw, _data.getWeaponProperty));
-    }
-    return out;
-}
-
-/** The single launcher an empty slot's default equipment arms, if the data has one. */
-function _defaultLauncher(defaultId) {
-    if (!defaultId) return [];
-    const raw = _data.getWeaponProperty(defaultId);
-    if (!raw) return [];
-    const merged = mergeWeaponWithBase(raw, _data.getWeaponProperty);
-    return merged ? [merged] : [];
-}
-
-/**
  * Ordnance descriptors for one strike launcher's planes.
  *
  * The launcher id IS the aircraft_template id (battlehiveunit.lua SpwanAircraft
@@ -862,30 +793,23 @@ function _hiveOrdnance(launcher, stats, deps) {
  *   derived from the hives themselves rather than from a produced descriptor
  *   (an ASW plane is a real hive whose ordnance is anti-sub, so it yields none).
  */
-function _resolveEquippedWeapons(slotConfig, shipType, stats, baseList, prof, preload, defaults, dropSecondary) {
+function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary) {
     const labels = SLOT_LABELS[shipType] || ['슬롯1', '슬롯2', '슬롯3'];
     const equips = slotConfig.equips || [];
     const deps = {
-        getBarrage: _data.getBarrage,
-        getBullet: _data.getBullet,
-        getWeapon: _data.getWeaponProperty,
-        getAircraft: _data.getAircraftTemplate,
+        getBarrage,
+        getBullet,
+        getWeapon: getWeaponProperty,
+        getAircraft: getAircraftTemplate,
     };
     const surface = [];
     const air = [];
     const hiveReloads = [];       // one entry per hive unit — the ×base_list weighting
 
     for (let i = 0; i < 3; i++) {
-        const ec = equips[i];
         const mountCount = baseList[i] ?? 1;   // 포좌/함재기 수: mounts or planes per wave
         const potential = prof[i] ?? 1;        // equipment_proficiency for this slot
-        // An empty slot still fires: setWeapon's else-branch arms
-        // default_equip_list[slot] (a WEAPON id on that path, so it resolves
-        // straight through weapon_property). Absent field ⇒ slot stays idle.
-        const launchers = (ec && ec.id)
-            ? _launchersForEquip(ec.id, ec.level)
-                .filter((w) => (HULL_LOCKED_WEAPONS[w.type] ?? shipType) === shipType)
-            : _defaultLauncher(defaults[i]);
+        const launchers = slotLaunchers(ship, equips[i], i, shipType);
         if (!launchers.length) continue;
         const hives = launchers.filter((w) => w.type === STRIKE_AIRCRAFT_TYPE);
 
@@ -922,7 +846,7 @@ function _resolveEquippedWeapons(slotConfig, shipType, stats, baseList, prof, pr
         }
     }
 
-    const airReloadMax = _engine.calculateAirAssistReloadMax(hiveReloads);
+    const airReloadMax = calculateAirAssistReloadMax(hiveReloads);
     for (const d of air) d.reloadMax = airReloadMax;
     return { weapons: surface.concat(air), airReloadMax };
 }
@@ -994,8 +918,7 @@ export function _applyWeaponModifiers(weapons, mods, equipLabels = [], unit = nu
 /**
  * Resolve all in-scope weapons for one ship slot config, PLUS the ship's active
  * barrage skills (each expanded into its own WeaponDescriptor with a pre-resolved
- * `activations` count) and any 지속 피해 those barrages attach. Must be called from
- * an async context after _ensureImports().
+ * `activations` count) and any 지속 피해 those barrages attach.
  * @param {object} slotConfig  { gid, level, retrofit, equips: [{id, level}, ...] }
  * @param {object} ship        Ship data object (from getShipForSlot)
  * @param {object} stats       Buffed ship stats { firepower, torpedo, aviation, ... }
@@ -1016,16 +939,14 @@ export function _applyWeaponModifiers(weapons, mods, equipLabels = [], unit = nu
  *   each burn keeps up, keyed by buff id for the caller to land on the target.
  */
 export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageBuffs = null, fleetSlot = MAIN_SLOTS, hitRate = 1, battle = {}) {
-    if (!_data) return { weapons: [], unmodeled: 0, inactive: 0, unmodeledDots: 0, dotInjure: {} };   // needs _ensureImports() first — route external callers through simulateFleetDamage
     const useRetrofit = slotConfig.retrofit !== false && !!ship.retrofit;
-    const shipType = _data.getEffectiveShipType(ship, useRetrofit);
-    const baseList = (_calc.getShipBaseList(ship, useRetrofit)) || [];   // [s1,s2,s3] mount/plane count; ×1 fallback
+    const shipType = getEffectiveShipType(ship, useRetrofit);
+    const baseList = (getShipBaseList(ship, useRetrofit)) || [];   // [s1,s2,s3] mount/plane count; ×1 fallback
     const prof = effectiveProficiency(ship, useRetrofit);               // max-LB efficiency + retrofit-toggle deltas
     const preload = ship.preload_count || [];                          // [s1,s2,s3] mounts ready at t=0
-    const defaults = ship.default_equip_list || [];                    // empty-slot fallback; absent on older data
     const dropSecondary = fleetSlot < MAIN_SLOTS && !hasSecondaryReach(ship, useRetrofit, slotConfig.fate !== false);
-    const { weapons, airReloadMax } = _resolveEquippedWeapons(slotConfig, shipType, stats, baseList, prof, preload, defaults, dropSecondary);
-    const equipRecords = (slotConfig.equips || []).map((e) => _data.getEquipById(e?.id));
+    const { weapons, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary);
+    const equipRecords = (slotConfig.equips || []).map((e) => getEquipById(e?.id));
     // The gate's own field: GetEquipmentList reads equip_data_statistics[id].label,
     // which equip_data_lite mirrors on 890/890 records. Labels are level-invariant, so
     // the base record is the right read even though the slot holds a tier id. Read by
@@ -1034,7 +955,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     // The 전용 장비 half is needed by the 숙련도 gates below as well as by the barrage
     // block, so it is resolved before either — granted by the DEDICATED weapon only, so
     // a generic SP weapon in that slot, or an emptied slot, grants nothing.
-    const dedicated = _data.getDedicatedSPWeapon(ship.gid);
+    const dedicated = getDedicatedSPWeapon(ship.gid);
     const spEquipped = !!dedicated && Number(slotConfig.spWeapon?.id) === Number(dedicated.id);
     // ONE unit ctx for both gate readers: the 숙련도 install gates here and the barrage
     // sim's own check_* gates below.
@@ -1064,7 +985,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
 
     // Barrage skills the ship actually has active. Two filters, and BOTH matter.
     // Plus the ones its 전용 장비 attaches.
-    const graph = _data.getGraph();
+    const graph = getGraph();
     // The remap guard is now "does the simulator know this rung", i.e. does the graph
     // carry the buff the engine's InitUnitSkill would install for it.
     const inGraph = (id) => !!graph?.b?.[String(id)];
@@ -1072,18 +993,18 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     // the swap happens before supersession is expanded — 드레이크 fires 1019300
     // 단죄의 불꽃·改, not the 19300 her card lists.
     const liveBarrageIds = activeBarrageSkillIds(ship, useRetrofit, slotConfig.fate !== false,
-        spSkillUpgradePairs(slotConfig.spWeapon, _data.getSPWeaponById), graph);
+        spSkillUpgradePairs(slotConfig.spWeapon, getSPWeaponById), graph);
     const ownIds = expandBarrageSkillIds(ship, liveBarrageIds, inGraph);
     const skillIds = ownIds.concat(spEquipped ? attachedSPBarrageIds(ship, ownIds, graph) : []);
     const airInterval = airReloadMax > 0
-        ? _engine.calculateReloadTime(airReloadMax, stats.reload) : 0;
+        ? calculateReloadTime(airReloadMax, stats.reload) : 0;
     const { descriptors, unmodeled, inactive, unmodeledDots, dotInjure } = resolveBarrageDescriptors(skillIds, {
         graph,
-        getWeapon: _data.getWeaponProperty,
-        getBarrage: _data.getBarrage,
-        getBullet: _data.getBullet,
-        getAircraft: _data.getAircraftTemplate,
-        getDot: _data.getDot,
+        getWeapon: getWeaponProperty,
+        getBarrage,
+        getBullet,
+        getAircraft: getAircraftTemplate,
+        getDot,
         // The KR skill name is display text only — the sim needs none of it. It rides
         // the graph's own root buff nodes (`n`, set by the pipeline off
         // skill_data_template.json — never fetched here, 1.9 MB, pipeline-only), so a
@@ -1140,93 +1061,6 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         }
     }
     return { weapons: all, unmodeled, inactive, unmodeledDots, dotInjure };
-}
-
-/**
- * The barrage skills a built ship actually fires.
- *
- * SUPERSEDED SKILLS ARE THE TRAP. A ship lists every rung of an upgrade chain,
- * not just the live one: 듀이 carries BOTH 20011 (Limit Break 1, upgrade→20012)
- * and 20012 (Limit Break 3, downgrade→20011). At max limit break only 20012
- * fires. 564 of the roster's barrage skills have this shape, so iterating
- * ship.skill naively counts most destroyers' and cruisers' barrage TWICE and
- * roughly doubles their contribution — a wrong headline number that looks
- * entirely plausible.
- *
- * `requirement` is the raw game string ("Default", "Limit Break 1/2/3",
- * "Retrofit", "Devs 10", "Fate Simulation 5", …). The sim assumes max limit
- * break / max development; 개장 and 운명 시뮬레이션 are the two live gates.
- *
- * A skill is superseded only when its successor is ITSELF live under the
- * current gates — not merely present in the list. 엘드릿지's 29022 (no gate)
- * upgrades into 29023 (Retrofit-gated): with the retrofit toggle off, 29023
- * fails its own gate, so 29022 must survive as the live rung. Checking
- * "does the target exist" instead of "is the target eligible" silently drops
- * BOTH ends of the chain whenever it crosses a gate boundary this way — 15
- * ships have this shape, 11 of them losing real modelled damage.
- */
-export function liveSkillIds(ship, useRetrofit, useFate = true) {
-    const skills = ship?.skill || {};
-    const eligible = (sk) => (sk.requirement === 'Retrofit' ? !!useRetrofit
-        : isFateGated(sk) ? useFate !== false : true);
-    return Object.keys(skills).filter((sid) => {
-        const sk = skills[sid];
-        if (!sk || !eligible(sk)) return false;
-        const target = sk.upgrade != null ? skills[String(sk.upgrade)] : null;
-        return !(target && eligible(target));   // superseded only if the successor is itself live
-    });
-}
-
-/**
- * The `[[from, to]]` skill upgrades a ship's EQUIPPED 전용 장비 grants, or `[]`.
- *
- * The upgrade fires at MAX enhancement only, so an under-levelled weapon grants
- * nothing. `level` is a 0-based index into `levels` (the same convention
- * `_getSPWeaponStatBonuses` clamps against), so max is `levels.length - 1`.
- *
- * Only dedicated weapons carry pairs (228 of 228; 0 generics), so reading them off
- * whatever is equipped needs no "is this the dedicated one" test of its own.
- * @param {object} spConfig slotConfig.spWeapon — { id, level } | null
- * @param {(id:(number|string))=>(object|null)} getSPWeaponById
- */
-export function spSkillUpgradePairs(spConfig, getSPWeaponById) {
-    if (!spConfig || !spConfig.id) return [];
-    const w = getSPWeaponById(spConfig.id);
-    const pairs = w?.skill_upgrade;
-    if (!Array.isArray(pairs) || !pairs.length) return [];
-    const maxLevel = Math.max(0, (w.levels?.length || 0) - 1);
-    return (spConfig.level || 0) >= maxLevel ? pairs : [];
-}
-
-/**
- * Swap live skill ids for the rungs a maxed 전용 장비 upgrades them into.
- *
- * THE SWAP IS PER-TABLE, never a blind id swap. 17 of the 230 pairs upgrade into a
- * skill that has no record in the table being remapped — 드레이크's `1018300`
- * 단죄의 불꽃·改+ and three other barrages are flat internal casts in `skill.json`
- * with no level ladder and no weapon, so the barrage walk emits nothing for them by
- * design. Swapping regardless would DELETE a modelled component; keeping the base
- * rung lets the 「발동 조건이 아직 구현되지 않은 탄막 N개」 note carry it instead
- * (D3: disclose, never silently under-report).
- *
- * Sources are read from the pair, never computed: `to - 1000000` covers only 111 of
- * the 229 explicit pairs and the rest use other conventions (핫스 108090 → 108240,
- * 2B 117010 → 117030, 건스웨이 150580 → 10150580). WSL `spweapon_data_process.py`
- * takes the pair off the max-enhancement record, because the base record states the
- * same upgrade with its SOURCE ZEROED — a zeroed source is skipped here too.
- * @param {string[]} ids live skill ids
- * @param {Array<Array<number|string>>} pairs from spSkillUpgradePairs
- * @param {(id:string)=>boolean} hasRecord does the CONSUMING table know this id?
- */
-export function applySPSkillUpgrade(ids, pairs, hasRecord) {
-    if (!pairs || !pairs.length) return ids;
-    const up = new Map();
-    for (const pair of pairs) {
-        const from = String(pair?.[0] ?? '');
-        const to = String(pair?.[1] ?? '');
-        if (from && from !== '0' && to && hasRecord(to)) up.set(from, to);
-    }
-    return up.size ? ids.map((id) => up.get(id) || id) : ids;
 }
 
 /**
@@ -1345,36 +1179,25 @@ export function expandBarrageSkillIds(ship, liveIds, hasRecord) {
     return [...new Set(out)];
 }
 
-/** `requirement` is "Fate Simulation 3"/"…5" — the step, which none-vs-max ignores. */
-const isFateGated = (sk) => typeof sk?.requirement === 'string' && sk.requirement.startsWith('Fate Simulation');
-
-/**
- * True when anything the ship has is gated behind 운명 시뮬레이션, which is what
- * decides whether the card shows the toggle at all (33 research ships).
- */
-export function hasFateSimulation(ship) {
-    return Object.values(ship?.skill || {}).some(isFateGated);
-}
-
 /**
  * Build the engine TargetProfile from targetOpts. META kind resolves the boss
  * record from loaded data and defers to makeMetaTarget; anything else (or a
  * missing boss) falls back to the generic armor preset, flagged `bossMissing`
  * so the panel can say so instead of silently showing a different target's
- * name with the tier controls hidden. Must run after _ensureImports().
+ * name with the tier controls hidden.
  */
 function _buildTarget(targetOpts) {
     if (targetOpts.kind === 'meta' && targetOpts.bossId != null) {
-        const boss = _data.getMetaBoss(targetOpts.bossId);
-        if (boss) return _engine.makeMetaTarget(boss, targetOpts.tier ?? null, targetOpts.overrides || {});
+        const boss = getMetaBoss(targetOpts.bossId);
+        if (boss) return makeMetaTarget(boss, targetOpts.tier ?? null, targetOpts.overrides || {});
         // Boss data absent (e.g. a share link from an older roster). Fall back to a
         // preset, but flag it so the panel can say so instead of silently showing
         // a different target's name with the tier controls hidden.
-        const missing = _engine.makeTarget(targetOpts.presetKey || 'heavy', targetOpts.overrides || {});
+        const missing = makeTarget(targetOpts.presetKey || 'heavy', targetOpts.overrides || {});
         missing.bossMissing = true;
         return missing;
     }
-    return _engine.makeTarget(targetOpts.presetKey || 'heavy', targetOpts.overrides || {});
+    return makeTarget(targetOpts.presetKey || 'heavy', targetOpts.overrides || {});
 }
 
 /**
@@ -1391,16 +1214,14 @@ function _buildTarget(targetOpts) {
  * @returns {Promise<object>} { perShip, total, dps, target, clearCheck }
  */
 export async function simulateFleetDamage(ships, targetOpts) {
-    if (!await _ensureImports()) throw new Error('fleet-sim.damage: failed to load dependencies');
-
     const target = _buildTarget(targetOpts);
-    const techBonuses = _calc.calculateFleetTechBonuses();
+    const techBonuses = calculateFleetTechBonuses();
     const slots = ships || [];
-    const fleetShips = slots.map((s, i) => (s && s.gid ? _data.getShipForSlot(s.gid, i) : null));
+    const fleetShips = slots.map((s, i) => (s && s.gid ? getShipForSlot(s.gid, i) : null));
     // The user's 제한 시간 is the fight clock; the fleet cannot fire for all of it
     // (approach + intro), so the sim window is that much shorter.
     const limit = targetOpts.window ?? defaultWindow(targetOpts.kind);
-    const window = Math.max(1, limit - _engine.BATTLE_START_DELAY);
+    const window = Math.max(1, limit - BATTLE_START_DELAY);
 
     const engineShips = [];
     const barrageGapsByRef = new Map();
@@ -1419,7 +1240,7 @@ export async function simulateFleetDamage(ships, targetOpts) {
         };
         // The hit rate is a property of the (ship, target) pair, not of a weapon, so
         // it resolves here and the DOT lane sizes its attach chance with it.
-        const { hitRate } = _engine.computeAccuracy(profile, target);
+        const { hitRate } = computeAccuracy(profile, target);
         const { weapons, unmodeled, inactive, unmodeledDots, dotInjure: injure } =
             resolveShipWeapons(slot, ship, stats, window, damageBuffs, i, hitRate,
                 { formation: formationTrigger(fleetShips, i), targetArmor: target.armorType });
@@ -1442,12 +1263,12 @@ export async function simulateFleetDamage(ships, targetOpts) {
         target.injureRatio = (target.injureRatio || 0) + injureFromDots;
     }
 
-    const full = _engine.simulateFleet(engineShips, target, { window });
-    const clearCheck = _engine.computeClearCheck({
+    const full = simulateFleet(engineShips, target, { window });
+    const clearCheck = computeClearCheck({
         damageAt: full.damageAt,
         bossHp: target.hp,
         timeLimit: limit,
-        startDelay: _engine.BATTLE_START_DELAY,
+        startDelay: BATTLE_START_DELAY,
     });
 
     // The fight ends when the boss dies, so every figure is rolled up to THAT
@@ -1455,9 +1276,9 @@ export async function simulateFleetDamage(ships, targetOpts) {
     // if it were sustained damage, and its average hides the opening burst.
     // The re-roll is arithmetic over descriptors that are already resolved.
     const killAt = clearCheck.clears
-        ? Math.max(1, clearCheck.ttkSeconds - _engine.BATTLE_START_DELAY)
+        ? Math.max(1, clearCheck.ttkSeconds - BATTLE_START_DELAY)
         : window;
-    const sim = killAt < window ? _engine.simulateFleet(engineShips, target, { window: killAt }) : full;
+    const sim = killAt < window ? simulateFleet(engineShips, target, { window: killAt }) : full;
 
     for (const s of sim.perShip) {
         const gaps = barrageGapsByRef.get(s.ref) || {};
@@ -1478,9 +1299,9 @@ function _computeStatsForSlot(slot, slotIndex, fleetShips, techBonuses, slots) {
     const ship = fleetShips[slotIndex];
     if (!ship) return null;
 
-    const passiveBuffs = _calc.resolvePassiveBuffs(ship, fleetShips, slotIndex, slots);
+    const passiveBuffs = resolvePassiveBuffs(ship, fleetShips, slotIndex, slots);
 
-    const res = _calc.calculateShipStats(slot, techBonuses, passiveBuffs, ship);
+    const res = calculateShipStats(slot, techBonuses, passiveBuffs, ship);
     if (!res) return null;
     // The same resolved list carries both kinds; calculateShipStats keeps the stat
     // clauses and ignores the rest, sumDamageBuffs takes the damage multipliers.
@@ -1489,8 +1310,8 @@ function _computeStatsForSlot(slot, slotIndex, fleetShips, techBonuses, slots) {
         ship,
         stats: res.stats,
         damageBuffs: {
-            ..._calc.sumDamageBuffs([...passiveBuffs, ..._calc.equipDamageBuffs(slot)]),
-            weaponMods: _calc.sumWeaponModifiers(passiveBuffs),
+            ...sumDamageBuffs([...passiveBuffs, ...equipDamageBuffs(slot)]),
+            weaponMods: sumWeaponModifiers(passiveBuffs),
         },
     };
 }

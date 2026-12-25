@@ -345,7 +345,7 @@ function checkAgainstText(claims, corrections) {
     if (!(anyCorroborated || numeric.length)) { skipped += 1; continue; }
     checked += 1;
     let ok = false; let byNumber = false; let sawNumber = false;
-    for (const { alts, d } of group) {
+    for (const { alts } of group) {
       for (const got of alts) {
         const corroborated = cadences.has(`${got.k}|${ANY}`);
         // `fire` and `timer` are both "every N seconds" in prose; accept either. The

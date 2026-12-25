@@ -14,7 +14,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mergeWeaponWithBase, barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, resolveBarrageDot } from '../../public/js/simulators/fleet-sim.damage.js';
+import { mergeWeaponWithBase } from '../../public/js/simulators/fleet-sim.data.js';
+import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, resolveBarrageDot } from '../../public/js/simulators/fleet-sim.damage.js';
 import { calculateAirAssistReloadMax, calculateReloadTime } from '../../public/js/engine/damage/reload.js';
 import { statTableKey } from '../../public/js/ship-stat-table.js';
 

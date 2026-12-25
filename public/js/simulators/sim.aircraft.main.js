@@ -6,7 +6,7 @@
  * Part of the simulators module group; mirrors sim.weapon.main.js structure.
  */
 
-import { debounce, getUrlParam, setUrlParams, resolveUrl, showElement, hideElement, createImgElement, setupFpsDisplay, DATA_FOR_TOY_BASE } from '../utils.js';
+import { getUrlParam, setUrlParams, resolveUrl, showElement, hideElement, createImgElement, DATA_FOR_TOY_BASE } from '../utils.js';
 import { SimulationEngine } from './sim.engine.common.js';
 import { AircraftSimData } from './sim.aircraft.data.js';
 import { launchPlanes } from './sim.weapon.fire.js';
@@ -21,9 +21,8 @@ import {
     renderLevelToggle,
     renderPlaceholder,
     setPressed,
-    setupEnemyToggle,
-    setupPauseButton,
-    setupSpeedControls
+    stageElements,
+    startStage
 } from './sim.ui.js';
 
 const EQUIP_ICON_BASE = `${DATA_FOR_TOY_BASE}/equips`;
@@ -35,16 +34,8 @@ const RARITY_COLORS = {
 
 document.addEventListener('DOMContentLoaded', async () => {
     // --- DOM Elements ---
-    const simContainer = document.getElementById('simulation-container');
-    const vanguard = document.getElementById('vanguard');
-    const mainfleet = document.getElementById('mainfleet');
-    const enemy = document.getElementById('enemy');
-    const playerAreaDiv = document.getElementById('player-area');
-    const fireButton = document.getElementById('fire-button');
-    const enemyToggle = document.getElementById('enemy-toggle');
-    const pauseButton = document.getElementById('pause-button');
+    const { container, entities, visualLog, fireButton } = stageElements();
     const aircraftSelect = document.getElementById('aircraft-select');
-    const visualLog = document.getElementById('visual-log');
     const weaponCardsContainer = document.getElementById('weapon-cards-container');
     const aircraftInfoCard = document.getElementById('aircraft-info-card');
     const levelToggleContainer = document.getElementById('level-toggle-container');
@@ -54,20 +45,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentEquipId = null;
     let activeAircraft = [];
     let displayToken = 0;
+    let fireToken = 0;
     const typeFilterButtons = [];
 
     // --- Engine Initialization ---
     const simEngine = new SimulationEngine({
-        container: simContainer,
+        container,
         gameCoords: SIM_GAME_COORDS,
         targetFps: SIM_TARGET_FPS,
         gSpeed: SIM_DEFAULT_SPEED,
-        visualLog: visualLog
+        visualLog
     });
 
     const aircraftSimData = new AircraftSimData(simEngine);
 
-    registerDefaultBattleEntities(simEngine, { vanguard, mainfleet, enemy });
+    registerDefaultBattleEntities(simEngine, entities);
 
     let choicesInstance;
     let allDeduped = [];
@@ -80,29 +72,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         fireButton.disabled = true;
         return;
     }
-    simEngine.updateLayoutAndScale(playerAreaDiv);
+    startStage(simEngine);
     allDeduped = aircraftSimData.getDeduplicatedList();
     populateAircraftSelector();
     initTypeFilter();
-    setupFpsDisplay(document.getElementById('fps-display'));
-    setupSpeedControls(simEngine);
-    setupPauseButton(simEngine, pauseButton);
-    setupEnemyToggle(simEngine, enemyToggle, playerAreaDiv);
-
-    const equipIdFromUrl = getUrlParam('equip');
-    if (equipIdFromUrl) {
-        if (choicesInstance) choicesInstance.setChoiceByValue(equipIdFromUrl);
-        await updateAircraftDisplay(equipIdFromUrl);
-    } else {
-        const selectedId = choicesInstance?.getValue(true);
-        if (selectedId && selectedId !== 'none') await updateAircraftDisplay(selectedId);
-    }
 
     // --- Event Listeners ---
-    window.addEventListener('resize', debounce(() => {
-        simEngine.updateLayoutAndScale(playerAreaDiv);
-    }, 150));
-
     if (aircraftSelect) {
         aircraftSelect.addEventListener('change', async (e) => {
             currentLevelIndex = 0;
@@ -117,6 +92,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (currentEquipId) await fireAircraft(currentEquipId);
         else simEngine.logToScreen('No aircraft selected.', 'error');
     });
+
+    const equipIdFromUrl = getUrlParam('equip');
+    if (equipIdFromUrl) {
+        if (choicesInstance) choicesInstance.setChoiceByValue(equipIdFromUrl);
+        await updateAircraftDisplay(equipIdFromUrl);
+    } else {
+        const selectedId = choicesInstance?.getValue(true);
+        if (selectedId && selectedId !== 'none') await updateAircraftDisplay(selectedId);
+    }
 
     // ===== Aircraft Selector =====
 
@@ -217,7 +201,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Find lite data for this equip
         const equipLite = aircraftSimData.equipList.find(e => String(e.id) === String(equipId));
 
-        await aircraftSimData.ensureAircraftWeaponsLoaded(equipId, currentLevelIndex);
+        try {
+            await aircraftSimData.ensureAircraftWeaponsLoaded(equipId, currentLevelIndex);
+        } catch (error) {
+            console.error('Weapon data load failed', error);
+            if (token === displayToken) renderPlaceholder(weaponCardsContainer, '무기 데이터를 불러올 수 없습니다. 함재기를 다시 선택하세요.', 'error');
+            return;
+        }
         if (token !== displayToken) return;
 
         updateAircraftInfoCard(equipId, equipLite);
@@ -360,7 +350,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        const token = ++fireToken;
         await aircraftSimData.ensureAircraftWeaponsLoaded(equipId, currentLevelIndex);
+        if (token !== fireToken) return; // fired again while the data loaded
 
         const equipLite = aircraftSimData.equipList.find(e => String(e.id) === String(equipId));
         simEngine.logToScreen(`Launching: ${equipLite?.name || equipId} (+${currentLevelIndex})`);

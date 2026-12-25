@@ -208,8 +208,8 @@ test('a shell flying up in game space is drawn pointing up on screen', () => {
     const unit = { position: { x: 0, y: 0 }, speed: { x: 1, y: 1 }, verticalSpeed: 0, altitude: 1 };
     const view = { bulletInfo: { type: 1 }, baseWidth: 10, baseHeight: 2, element: { style: {} } };
     BulletEngine.prototype._renderWorldBullet.call({
-        _worldViews: new Map([[unit, view]]), scale: 1, perspective: { enabled: false },
-        gameToScreen: (x, y) => ({ x, y: -y, scale: 1 }),
+        _worldViews: new Map([[unit, view]]), scale: 1,
+        gameToScreen: (x, y) => ({ x, y: -y }),
     }, unit);
     // CSS rotates clockwise, so pointing up is a negative angle.
     assert.match(view.element.style.transform, /^rotate\(-45deg\)/);

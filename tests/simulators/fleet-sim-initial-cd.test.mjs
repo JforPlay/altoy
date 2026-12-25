@@ -11,7 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { countSalvos, countSalvosWithPreload } from '../../public/js/engine/damage/timeline.js';
-import { mergeWeaponWithBase } from '../../public/js/simulators/fleet-sim.damage.js';
+import { mergeWeaponWithBase } from '../../public/js/simulators/fleet-sim.data.js';
 
 const read = (p) => JSON.parse(readFileSync(new URL(`../../public/data/${p}`, import.meta.url), 'utf8'));
 const WEAPONS = read('sim/weapon_property.json');

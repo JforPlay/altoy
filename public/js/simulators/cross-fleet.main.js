@@ -4,8 +4,8 @@
  * and renders the selected barrage in an embedded canvas via the shared
  * sim.weapon.controller. Buff rows link to shipgirl-info (no render).
  */
-import { fetchJSONWithCache, resolveUrl, createImgElement, setupFpsDisplay } from '../utils.js';
-import { setupSpeedControls, setupPauseButton, setupEnemyToggle } from './sim.ui.js';
+import { fetchJSONWithCache, shipgirlInfoUrl, createImgElement } from '../utils.js';
+import { stageElements, startStage } from './sim.ui.js';
 import { createWeaponSim } from './sim.weapon.controller.js';
 import { formatSkillDesc } from './sim.weapon.stats.js';
 
@@ -13,19 +13,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const tbody = document.getElementById('cf-tbody');
     const factionFilter = document.getElementById('cf-faction-filter');
     const typeFilter = document.getElementById('cf-type-filter');
-    const fireButton = document.getElementById('fire-button');
+    const { fireButton, ...stage } = stageElements();
     const nowFiring = document.getElementById('cf-now-firing');
-    const playerAreaDiv = document.getElementById('player-area');
 
-    const sim = createWeaponSim({
-        container: document.getElementById('simulation-container'),
-        entities: {
-            vanguard: document.getElementById('vanguard'),
-            mainfleet: document.getElementById('mainfleet'),
-            enemy: document.getElementById('enemy'),
-        },
-        visualLog: document.getElementById('visual-log'),
-    });
+    const sim = createWeaponSim(stage);
 
     let rows = [];
     let sort = { key: 'faction', dir: 1 };
@@ -39,12 +30,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         tbody.replaceChildren(rowMessage('데이터를 불러올 수 없습니다.'));
         return;
     }
-    sim.updateLayoutAndScale(playerAreaDiv);
-    setupFpsDisplay(document.getElementById('fps-display'));
-    setupSpeedControls(sim.simEngine);
-    setupPauseButton(sim.simEngine, document.getElementById('pause-button'));
-    setupEnemyToggle(sim.simEngine, document.getElementById('enemy-toggle'), playerAreaDiv);
-    window.addEventListener('resize', () => sim.updateLayoutAndScale(playerAreaDiv));
+    startStage(sim.simEngine);
 
     buildFilterChips();
     bindSortHeaders();
@@ -55,7 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         sim.clearActiveFire();
         nowFiring.textContent = `${selected.ship_name} — ${selected.skill_name}`;
         // a barrage row may map to multiple FS waves (e.g. 알자스); fire each
-        for (const fsId of selected.fs_skill_id) await sim.fireSkill(String(fsId), '1');
+        await Promise.all(selected.fs_skill_id.map((fsId) => sim.fireSkill(String(fsId), '1')));
     });
 
     // ---------- table ----------
@@ -84,7 +70,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         shipTd.className = 'cf-ship';
         if (r.ship_icon) shipTd.appendChild(createImgElement(r.ship_icon, '', { className: 'cf-ship-icon' }));
         const shipName = document.createElement('a');
-        shipName.href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(r.ship_name)}${r.ship_gid != null ? `&gid=${encodeURIComponent(r.ship_gid)}` : ''}`);
+        shipName.href = shipgirlInfoUrl(r.ship_name, r.ship_gid);
         shipName.textContent = r.ship_name;
         shipTd.appendChild(shipName);
 
@@ -123,7 +109,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             actTd.appendChild(btn);
         } else {
             const link = document.createElement('a');
-            link.href = resolveUrl(`shipgirl/shipgirl-info/?ship=${encodeURIComponent(r.ship_name)}${r.ship_gid != null ? `&gid=${encodeURIComponent(r.ship_gid)}` : ''}`);
+            link.href = shipgirlInfoUrl(r.ship_name, r.ship_gid);
             link.className = 'cf-info-link';
             link.textContent = '정보 →';
             actTd.appendChild(link);

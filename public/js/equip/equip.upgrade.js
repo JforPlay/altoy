@@ -31,9 +31,6 @@ let matIndex = null;
 let categories = {};
 
 const DATA_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
-const TREE_RENDER_CACHE_LIMIT = 24;
-const treeLinkMarkupCache = new Map();
-const treeRenderCache = new Map();
 
 const CAT1_NAMES = {
     1: '이글 유니온', 2: '로열 네이비', 3: '사쿠라 엠파이어',
@@ -146,8 +143,6 @@ function buildLiteMap(liteData, requiredEquipIds) {
 function buildCategories() {
     categories = {};
     matIndex = null;
-    treeLinkMarkupCache.clear();
-    treeRenderCache.clear();
 
     for (const [id, tmpl] of Object.entries(templateData)) {
         if (tmpl.category1 == null || tmpl.category2 == null) continue;
@@ -214,15 +209,16 @@ function selectCategory1(cat1, autoSelectCat2 = true) {
 }
 
 function selectCategory2(cat2) {
+    // Before the early return: re-clicking a nation rebuilds these tabs.
+    document.querySelectorAll('.cat2-tab').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.cat2) === cat2);
+    });
+
     if (currentCat2 === cat2 && currentTemplate?.category1 === currentCat1 && currentTemplate?.category2 === cat2) {
         return;
     }
 
     currentCat2 = cat2;
-
-    document.querySelectorAll('.cat2-tab').forEach(btn => {
-        btn.classList.toggle('active', Number(btn.dataset.cat2) === cat2);
-    });
 
     const cat2Entry = categories[currentCat1]?.cat2s.find(c => c.id === cat2);
     if (cat2Entry) {
@@ -237,10 +233,6 @@ function selectCategory2(cat2) {
 // ===== Tree Rendering =====
 
 function getTreeLinkMarkup(template) {
-    const cacheKey = template.id;
-    const cached = treeLinkMarkupCache.get(cacheKey);
-    if (cached) return cached;
-
     let svgContent = '';
     for (const points of template.links) {
         const pointsStr = points.map(p => p.join(',')).join(' ');
@@ -251,29 +243,7 @@ function getTreeLinkMarkup(template) {
         }
     }
 
-    treeLinkMarkupCache.set(cacheKey, svgContent);
     return svgContent;
-}
-
-function getTreeRenderCacheKey(template, containerW, nodeIconSize) {
-    return `${template.id}:${containerW}:${nodeIconSize}`;
-}
-
-function getTreeRenderCache(cacheKey) {
-    const cached = treeRenderCache.get(cacheKey);
-    if (!cached) return null;
-
-    treeRenderCache.delete(cacheKey);
-    treeRenderCache.set(cacheKey, cached);
-    return cached;
-}
-
-function setTreeRenderCache(cacheKey, markup) {
-    if (!treeRenderCache.has(cacheKey) && treeRenderCache.size >= TREE_RENDER_CACHE_LIMIT) {
-        const oldestKey = treeRenderCache.keys().next().value;
-        treeRenderCache.delete(oldestKey);
-    }
-    treeRenderCache.set(cacheKey, markup);
 }
 
 /**
@@ -290,13 +260,6 @@ function renderTree(template) {
     const scale = Math.min(containerW / canvasW, 1);
     const scaledH = canvasH * scale;
     const nodeIconSize = Math.max(Math.round(48 * (containerW / 1000)), 36);
-    const cacheKey = getTreeRenderCacheKey(template, containerW, nodeIconSize);
-    const cached = getTreeRenderCache(cacheKey);
-    if (cached) {
-        container.innerHTML = cached;
-        container.style.height = `${scaledH}px`;
-        return;
-    }
 
     const svgContent = getTreeLinkMarkup(template);
 
@@ -325,7 +288,7 @@ function renderTree(template) {
         `;
     }
 
-    const markup = `
+    container.innerHTML = `
         <svg class="tree-links-svg" width="${containerW}" height="${scaledH}"
              viewBox="0 0 ${canvasW} ${canvasH}" preserveAspectRatio="xMinYMin meet">
             ${svgContent}
@@ -333,9 +296,7 @@ function renderTree(template) {
         ${nodesHtml}
     `;
 
-    container.innerHTML = markup;
     container.style.height = `${scaledH}px`;
-    setTreeRenderCache(cacheKey, markup);
 }
 
 /** Render an SVG arrowhead polygon at the endpoint of a link, pointing toward `to`. */
@@ -480,7 +441,7 @@ function renderEquipInfo(equipId) {
  * Falls back to clearing the URL param and loading the default tab if not found.
  */
 function navigateToEquip(equipId) {
-    for (const [id, tmpl] of Object.entries(templateData)) {
+    for (const tmpl of Object.values(templateData)) {
         if (tmpl.category1 == null || tmpl.category2 == null) continue;
         const found = tmpl.equipments.some(e => e[2] === equipId);
         if (found) {

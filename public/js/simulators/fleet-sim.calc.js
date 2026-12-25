@@ -6,15 +6,15 @@
 
 import { getStorageItem } from '../utils.js';
 import { DEVICE_EQUIP_TYPES, statTableKey } from '../ship-stat-table.js';
-import { getShipByGid, getEquipFullById, getWeaponProperty, getSPWeaponById, getEffectiveShipType, getSlotName } from './fleet-sim.data.js';
+import {
+    getShipByGid, getEquipFullById, getWeaponProperty, getSPWeaponById, getEffectiveShipType, getSlotName,
+    mergeWeaponWithBase,
+} from './fleet-sim.data.js';
 import {
     TECH_STAT_BY_ATTR_ID, shipTypeTechCaps, shipTypeTechFromProgress, effectiveShipTypeTech,
 } from './fleet-sim.tech.js';
-// Pure helper; fleet-sim.damage.js reaches back here only through a dynamic import(),
-// so this static edge does not close a cycle.
-import {
-    mergeWeaponWithBase, liveSkillIds, spSkillUpgradePairs, applySPSkillUpgrade,
-} from './fleet-sim.damage.js';
+import { liveSkillIds, spSkillUpgradePairs, applySPSkillUpgrade } from './fleet-sim.skills.js';
+import { HULL_LOCKED_WEAPONS } from '../engine/damage/constants.js';
 
 // ===== State =====
 let state;
@@ -134,7 +134,7 @@ const BATTLE_ATTR_TO_STAT = {
 };
 
 /**
- * Map attrTypeData ID → ship stat key, for BOTH fleet-tech systems (the 진영
+ * Map attr_type_mapping ID → ship stat key, for BOTH fleet-tech systems (the 진영
  * `add` table and 함종 `add_*_attr` share one id space). Single source in
  * fleet-sim.tech.js — a second copy here drifted the two apart once already.
  */
@@ -527,6 +527,20 @@ function _modeCoversSlot(mode, slot, allFleetShips) {
 const POSITIONAL_MODES = new Set(['vanguard', 'main', 'flagship']);
 
 /**
+ * The passive skills a fleet member really has: superseded rungs dropped, and a maxed
+ * 전용 장비's upgraded rung swapped in. The swap is scoped to the passive table: a pair
+ * whose successor has no passive record keeps the base rung rather than losing the buff
+ * (see applySPSkillUpgrade), so 13 of the 57 passive upgrades stay on their base.
+ */
+export function livePassiveIds(ship, cfg) {
+    return applySPSkillUpgrade(
+        liveSkillIds(ship, cfg?.retrofit !== false, cfg?.fate !== false),
+        spSkillUpgradePairs(cfg?.spWeapon, getSPWeaponById),
+        (id) => !!state.passiveSkillData[String(id)],
+    );
+}
+
+/**
  * Resolve all passive skill buffs that apply to a target ship from all fleet members.
  *
  * `allFleetShips` MUST be positional — 6 entries, null for an empty slot — because
@@ -558,17 +572,7 @@ export function resolvePassiveBuffs(targetShip, allFleetShips, targetSlot = -1, 
         // caller that lost them would otherwise silently match the wrong ship.
         const isSelf = targetSlot >= 0 ? slot === targetSlot : memberShip.gid === targetShip.gid;
 
-        const cfg = slotConfigs?.[slot];
-        // A maxed 전용 장비 replaces one of the ship's skills with an upgraded rung.
-        // The swap is scoped to THIS table — a pair whose successor has no passive
-        // record keeps the base rung rather than losing the buff (see
-        // applySPSkillUpgrade), so 13 of the 57 passive upgrades stay on their base.
-        const liveIds = applySPSkillUpgrade(
-            liveSkillIds(memberShip, cfg?.retrofit !== false, cfg?.fate !== false),
-            spSkillUpgradePairs(cfg?.spWeapon, getSPWeaponById),
-            (id) => !!state.passiveSkillData[String(id)],
-        );
-        for (const skillId of liveIds) {
+        for (const skillId of livePassiveIds(memberShip, slotConfigs?.[slot])) {
             const passiveSkill = state.passiveSkillData[String(skillId)];
             if (!passiveSkill) continue;
 
@@ -1071,7 +1075,7 @@ function _calculateReloads(ship, slotConfig, reloadStat, weaponMods = null) {
     let airSlot = -1;
 
     for (let i = 0; i < 3; i++) {
-        const launchers = _slotLaunchers(ship, equips[i], i);
+        const launchers = slotLaunchers(ship, equips[i], i, shipType);
         if (!launchers.length) continue;
 
         const hives = launchers.filter((w) => w.type === STRIKE_AIRCRAFT_TYPE);
@@ -1128,8 +1132,11 @@ function _calculateReloads(ship, slotConfig, reloadStat, weaponMods = null) {
  * older `ship_info_data.json` builds — then an empty slot stays empty, i.e. the
  * previous behaviour, rather than guessing.
  */
-function _slotLaunchers(ship, equipConfig, slotIndex) {
-    if (equipConfig && equipConfig.id) return _slotWeapons(equipConfig.id, equipConfig.level);
+export function slotLaunchers(ship, equipConfig, slotIndex, shipType) {
+    if (equipConfig && equipConfig.id) {
+        return _slotWeapons(equipConfig.id, equipConfig.level)
+            .filter((w) => (HULL_LOCKED_WEAPONS[w.type] ?? shipType) === shipType);
+    }
 
     const defaultId = (ship.default_equip_list || [])[slotIndex];
     if (!defaultId) return [];

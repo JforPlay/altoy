@@ -36,8 +36,3 @@
   /* color now from .page-header-title .material-symbols-outlined via --page-header-accent */
 }
 
-.sim-page .page-title .material-symbols-outlined {
-  font-size: 1.8rem;
-  color: var(--primary-color);
-}
-

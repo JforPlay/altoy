@@ -42,9 +42,7 @@ const state = {
     fullEquipDataPromise: null,
     statisticsData: null,
     equipCodeData: null,
-    weaponPropertyData: null,
-    bulletTemplateData: null,
-    skillData: null,
+    weaponData: null,
     // Commentary (장비 청문회)
     hearing: {},
     // ?view= overrides this in handleRoute. The choice is intentionally NOT persisted
@@ -102,7 +100,6 @@ const creditsBubble = document.getElementById('creditsBubble');
 // Panel elements
 const detailPanel = document.getElementById('detailPanel');
 const detailBackdrop = document.getElementById('detailBackdrop');
-const detailPanelContent = document.getElementById('detailPanelContent');
 const detailPanelClose = document.getElementById('detailPanelClose');
 const detailDownloadBtn = document.getElementById('detailDownloadBtn');
 
@@ -621,24 +618,32 @@ async function openDetailPanel(equipId) {
         }
     }
 
-    detailPanel.classList.add('open');
-    detailBackdrop.classList.add('visible');
-    lockBodyScroll();
+    showElement(detailDownloadBtn);
+    showDetailPanel();
 }
 
 /** Open the detail panel for an SP (special) weapon; equip.detail.js renders it. */
 async function openSPWeaponDetail(spId) {
     if (!await showSPWeaponDetail(spId)) return;
 
+    // Neither footer action applies: no composited icon, no research tree.
+    hideElement(detailDownloadBtn);
+    const researchLink = document.getElementById('detailResearchLink');
+    if (researchLink) researchLink.style.display = 'none';
+    showDetailPanel();
+}
+
+/** The scroll lock is counted, so a second card click on an open panel must not lock again. */
+function showDetailPanel() {
+    if (!detailPanel.classList.contains('open')) lockBodyScroll();
     detailPanel.classList.add('open');
     detailBackdrop.classList.add('visible');
-    lockBodyScroll();
 }
 
 function closeDetailPanel() {
+    if (detailPanel.classList.contains('open')) unlockBodyScroll();
     detailPanel.classList.remove('open');
     detailBackdrop.classList.remove('visible');
-    unlockBodyScroll();
     setUrlParams({ equip: null }, { replace: true });
 }
 

@@ -42,7 +42,7 @@ export class BulletEngine {
         // --- Physics core (the sole bullet pipeline as of Phase 5b) ---
         // The pure fixed-timestep core (physics/) runs EVERY bullet through one
         // shared 30 fps loop (world.step). The legacy per-bullet rAF path was
-        // deleted in Phase 5b. See dev/active/2026-05-17-weapon-physics-rework.md.
+        // deleted in Phase 5b. See dev/archive/weapon-simulator/2026-05-17-weapon-physics-rework.md.
         this.world = new World();
         this.world.onEmit = (spec) => this.launchShell(spec);
         // The game's margins around the field (battledataproxy.lua).
@@ -55,13 +55,6 @@ export class BulletEngine {
         this._worldLoopId = null;       // rAF id of the shared loop, null when idle
         this._worldAccumulatorMs = 0;   // unspent real time carried between frames
         this._worldLastTime = 0;        // performance.now() of the previous loop frame
-
-        this.perspective = {
-            enabled: false,
-            minScale: 0.8,
-            maxScale: 1.1,
-            depthBlur: false
-        };
 
         this.updateScale();
         this._resizeHandler = () => this.updateScale();
@@ -83,31 +76,9 @@ export class BulletEngine {
     }
 
     gameToScreen(gameX, gameY) {
-        const screenX = (gameX - this.gameCoords.totalArea.minX) * this.scale;
-        const screenY = (this.gameCoords.totalArea.maxY - gameY) * this.scale;
-
-        let depthScale = 1.0;
-        let blur = 0;
-
-        if (this.perspective.enabled) {
-            const relativeY = gameY - this.gameCoords.totalArea.minY;
-            const maxDepth = this.gameCoords.totalArea.maxY - this.gameCoords.totalArea.minY;
-            const depthFactor = Math.max(0, Math.min(1, relativeY / maxDepth));
-
-            depthScale = this.perspective.minScale +
-                (this.perspective.maxScale - this.perspective.minScale) * depthFactor;
-
-            if (this.perspective.depthBlur) {
-                blur = (1 - depthFactor) * 1.5;
-            }
-        }
-
         return {
-            x: screenX,
-            y: screenY,
-            scale: depthScale,
-            depth: gameY,
-            blur: blur
+            x: (gameX - this.gameCoords.totalArea.minX) * this.scale,
+            y: (this.gameCoords.totalArea.maxY - gameY) * this.scale,
         };
     }
 
@@ -239,12 +210,11 @@ export class BulletEngine {
         const element = this._createBulletElement(bulletInfo);
         const baseWidth = bulletInfo.cld_box[0] * this.scale;
         const baseHeight = bulletInfo.cld_box[1] * this.scale;
-        const spawnScreen = this.gameToScreen(unit.position.x, unit.position.y);
         Object.assign(element.style, {
             width: `${baseWidth}px`,
             height: `${baseHeight}px`,
             opacity: 0.85,
-            zIndex: Math.floor(spawnScreen.depth * 0.1) + 5,
+            zIndex: Math.floor(unit.position.y * 0.1) + 5,
         });
         this.container.appendChild(element);
 
@@ -365,8 +335,7 @@ export class BulletEngine {
      * Draw one physics unit to its DOM element. The transform faces the
      * velocity vector unless extra_param.dontRotate. A unit with altitude
      * (a bomb) is lifted up the screen and casts a ground shadow — both
-     * inert for a straight bullet, whose altitude never leaves 0. zIndex is
-     * fixed at spawn and only refreshed here when perspective is on.
+     * inert for a straight bullet, whose altitude never leaves 0.
      */
     _renderWorldBullet(unit) {
         const view = this._worldViews.get(unit);
@@ -380,25 +349,17 @@ export class BulletEngine {
             return;
         }
 
-        const w = view.baseWidth * screenPos.scale;
-        const h = view.baseHeight * screenPos.scale;
+        const { baseWidth: w, baseHeight: h } = view;
         const altitudeOffset = Math.max(0, unit.altitude - BULLET_HEIGHT) * this.scale;   // sea level draws flat
 
         view.element.style.left = `${screenPos.x - w / 2}px`;
         view.element.style.top = `${screenPos.y - h / 2 - altitudeOffset}px`;
 
-        if (view.bulletInfo.extra_param?.dontRotate === true) {
-            view.element.style.transform = `scale(${screenPos.scale})`;
-        } else {
+        if (view.bulletInfo.extra_param?.dontRotate !== true) {
             // Game y points up, screen y points down (gameToScreen), so the angle flips too.
             // Rising and falling moves a shell on screen as well.
             const visualAngle = -Math.atan2(unit.speed.y + unit.verticalSpeed, unit.speed.x) * 180 / Math.PI;
-            view.element.style.transform = `rotate(${visualAngle}deg) scale(${screenPos.scale})`;
-        }
-
-        if (this.perspective.enabled) {
-            view.element.style.filter = screenPos.blur > 0 ? `blur(${screenPos.blur}px)` : 'none';
-            view.element.style.zIndex = Math.floor(screenPos.depth * 0.1) + 5;
+            view.element.style.transform = `rotate(${visualAngle}deg)`;
         }
 
         // Ground shadow while a bomb is airborne.

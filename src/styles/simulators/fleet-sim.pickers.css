@@ -272,11 +272,6 @@
   text-overflow: ellipsis;
 }
 
-.save-slot-date {
-  font-size: 0.7rem;
-  color: var(--text-muted);
-}
-
 /* Slot action buttons are emitted as canonical .btn .btn-sm .btn-primary (불러오기)
    / .btn-danger (삭제) by _createSaveActionButton — button.css owns their styling. */
 .save-slot-actions {

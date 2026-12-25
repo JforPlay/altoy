@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ScaleBulletUnit } from '../../public/js/simulators/physics/bullets/scale.js';
-import { TICK_SECONDS, BULLET_SPEED_CONVERT } from '../../public/js/simulators/physics/constants.js';
+import { TICK_SECONDS } from '../../public/js/simulators/physics/constants.js';
 
 test('ScaleBulletUnit: cldMax is read as a scalar (regression guard vs legacy cldMax[0]/cldMax[1] bug)', () => {
   // The legacy ScaleBehavior reads cldMax[0]/cldMax[1] — wrong; the data

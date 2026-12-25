@@ -25,7 +25,7 @@ export function setup(stateRef) {
 
 // Lite data is blocking at init. Detail/compare data is fetched lazily on demand.
 
-/** Load the lite equipment list (blocking at init). Populates state.equipData and state.filteredData. */
+/** Fetch `url` once into state[stateKey]; a failure clears the promise so the next call retries. */
 function loadJsonState(stateKey, promiseKey, url, warningMessage, onLoad = null) {
     if (state[stateKey]) return Promise.resolve(state[stateKey]);
     if (state[promiseKey]) return state[promiseKey];
@@ -45,6 +45,7 @@ function loadJsonState(stateKey, promiseKey, url, warningMessage, onLoad = null)
     return state[promiseKey];
 }
 
+/** Load the lite equipment list (blocking at init). Populates state.equipData and state.filteredData. */
 export async function loadLiteData() {
     state.equipData = await fetchJSONWithCache('data/equip/equip_data_lite.json', { maxAge: DATA_CACHE_MAX_AGE });
     state.filteredData = [...state.equipData];
@@ -103,30 +104,12 @@ export async function loadEquipCodeData() {
     return loadJsonState('equipCodeData', 'equipCodeDataPromise', 'data/mapping/equip_data_code.json', 'Failed to load equipment code data:');
 }
 
-export async function loadWeaponPropertyData() {
-    return loadJsonState(
-        'weaponPropertyData',
-        'weaponPropertyDataPromise',
-        'data/sim/weapon_property.json',
-        'Failed to load weapon property data:',
-        () => resolvedWeaponPropertyCache.clear()
-    );
-}
-
-export async function loadBulletTemplateData() {
-    return loadJsonState('bulletTemplateData', 'bulletTemplateDataPromise', 'data/sim/bullet_template.json', 'Failed to load bullet template data:');
-}
-
-export async function loadAircraftTemplateData() {
-    return loadJsonState('aircraftTemplateData', 'aircraftTemplateDataPromise', 'data/sim/aircraft_template.json', 'Failed to load aircraft template data:');
-}
-
-export async function loadBarrageTemplateData() {
-    return loadJsonState('barrageTemplateData', 'barrageTemplateDataPromise', 'data/sim/barrage_template.json', 'Failed to load barrage template data:');
-}
-
-export async function loadSkillData() {
-    return loadJsonState('skillData', 'skillDataPromise', 'data/sim/skill_data_template.json', 'Failed to load skill data:');
+/**
+ * Weapon, barrage, bullet, aircraft and skill rows the equipment pages can reach,
+ * cut from the full data/sim tables by scripts/split_simulator_data.mjs.
+ */
+export async function loadWeaponData() {
+    return loadJsonState('weaponData', 'weaponDataPromise', 'data/sim/weapon_chunks/equips.json', 'Failed to load weapon data:', clearResolvedWeapons);
 }
 
 let upgradeEquipIds = null;
@@ -168,19 +151,15 @@ export function isInUpgradeTree(equipId) {
 export async function ensureCompareData() {
     await Promise.all([
         loadFullData(),
-        loadWeaponPropertyData(),
         loadStatisticsData(),
         loadEquipCodeData(),
-        loadBulletTemplateData(),
-        loadAircraftTemplateData(),
-        loadBarrageTemplateData(),
+        loadWeaponData(),
     ]);
 }
 
 export async function ensureDetailData() {
     await Promise.all([
         ensureCompareData(),
-        loadSkillData(),
         loadWeaponNameData(),
         loadUpgradeTemplateData(),
     ]);
@@ -271,11 +250,15 @@ export function getLevelStatistics(levelId) {
 
 /** Get weapon property by weapon ID */
 export function getWeaponProperty(weaponId) {
-    if (!state.weaponPropertyData) return null;
+    if (!state.weaponData) return null;
     return resolveWeaponProperty(weaponId);
 }
 
 const resolvedWeaponPropertyCache = new Map();
+
+export function clearResolvedWeapons() {
+    resolvedWeaponPropertyCache.clear();
+}
 
 /**
  * Resolve a weapon_property row through its own base chain.
@@ -288,7 +271,7 @@ function resolveWeaponProperty(weaponId, seen = new Set()) {
         return resolvedWeaponPropertyCache.get(key);
     }
 
-    const entry = state.weaponPropertyData[key];
+    const entry = state.weaponData.weapons[key];
     if (!entry) return null;
 
     if (entry.base == null || seen.has(key)) {
@@ -313,20 +296,17 @@ function resolveWeaponProperty(weaponId, seen = new Set()) {
 
 /** Get bullet template by bullet ID */
 export function getBulletTemplate(bulletId) {
-    if (!state.bulletTemplateData) return null;
-    return state.bulletTemplateData[String(bulletId)] || null;
+    return state.weaponData?.bullets[String(bulletId)] || null;
 }
 
 /** Get aircraft template by aircraft ID */
 export function getAircraftTemplate(aircraftId) {
-    if (!state.aircraftTemplateData) return null;
-    return state.aircraftTemplateData[String(aircraftId)] || null;
+    return state.weaponData?.aircraft[String(aircraftId)] || null;
 }
 
 /** Get barrage template by barrage ID */
 export function getBarrageTemplate(barrageId) {
-    if (!state.barrageTemplateData) return null;
-    return state.barrageTemplateData[String(barrageId)] || null;
+    return state.weaponData?.barrages[String(barrageId)] || null;
 }
 
 /**
@@ -577,8 +557,7 @@ export function getWeaponName(weaponId) {
 
 /** Get skill data by skill ID */
 export function getSkillData(skillId) {
-    if (!state.skillData) return null;
-    return state.skillData[String(skillId)] || null;
+    return state.weaponData?.skills[String(skillId)] || null;
 }
 
 // ===== SP Weapon Data =====

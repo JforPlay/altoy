@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { calculateShipStats, setup as setupCalc } from '../../public/js/simulators/fleet-sim.calc.js';
 import { getShipForSlot, getShipsByPosition, loadAllData, setup as setupData } from '../../public/js/simulators/fleet-sim.data.js';
-import { liveSkillIds, simulateFleetDamage } from '../../public/js/simulators/fleet-sim.damage.js';
+import { liveSkillIds } from '../../public/js/simulators/fleet-sim.skills.js';
+import { simulateFleetDamage } from '../../public/js/simulators/fleet-sim.damage.js';
 
 globalThis.localStorage = { getItem: () => null };
 globalThis.window = { location: { pathname: '/' } };

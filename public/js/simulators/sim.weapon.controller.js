@@ -21,8 +21,10 @@ export function createWeaponSim({ container, entities, visualLog }) {
     registerDefaultBattleEntities(simEngine, entities);
 
     let activeAircraft = [];
+    let fireToken = 0; // bumped by every clear, so a salvo still loading its chunks is dropped
 
     function clearActiveFire() {
+        fireToken++;
         activeAircraft.forEach(a => a.destroy());
         activeAircraft = [];
         simEngine.clearBullets();
@@ -34,17 +36,11 @@ export function createWeaponSim({ container, entities, visualLog }) {
         const skill = data.getSkillById(skillId);
         if (!skill) { simEngine.logToScreen(`Skill ${skillId} not found`, 'error'); return; }
 
+        const token = fireToken;
         await data.ensureSkillWeaponsLoaded(skillId, level);
 
         const weaponInfoList = data.getWeaponIdsFromSkill(skillId, level);
-        const aircraftSubWeaponLoads = [];
-        for (const info of weaponInfoList) {
-            const aircraftData = simEngine.getAircraft(info.weaponId);
-            if (aircraftData?.weapon_ID) {
-                aircraftData.weapon_ID.forEach(subId => aircraftSubWeaponLoads.push(data.ensureWeaponLoaded(subId)));
-            }
-        }
-        if (aircraftSubWeaponLoads.length > 0) await Promise.all(aircraftSubWeaponLoads);
+        if (token !== fireToken) return;
 
         simEngine.logToScreen(`Firing: ${data.getSkillName(skillId)} (Lv.${level})`);
         weaponInfoList.forEach((weaponInfo) => fireWeapon(weaponInfo, skill.position));
@@ -99,9 +95,7 @@ export function createWeaponSim({ container, entities, visualLog }) {
 
     return {
         simEngine, data,
-        loadData: () => data.loadData(),
         fireSkill,                 // async (skillId, level)
         clearActiveFire,
-        updateLayoutAndScale: (el) => simEngine.updateLayoutAndScale(el),
     };
 }

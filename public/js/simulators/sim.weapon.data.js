@@ -2,11 +2,12 @@
  * sim.weapon.data.js
  * Data loader for the weapon simulator page (sim.weapon.main.js).
  * Loads skill and chunk-index data upfront; weapon/barrage/bullet data is loaded
- * on-demand per chunk when a skill is selected (~200–500 KB per chunk vs ~5 MB total).
+ * on-demand per chunk when a skill is selected (~100 KB per chunk).
  * Part of the simulators module group.
  */
 
 import { fetchJSONWithCache } from '../utils.js';
+import { WeaponChunkData } from './sim.weapon.chunks.js';
 
 /** A period this long is how often the skill comes round, not a pause inside one volley. */
 const CADENCE_SECONDS = 10;
@@ -25,49 +26,22 @@ function castDelays(effect, firstCast) {
     return Array.from({ length: effect.quota }, (_, i) => effect.time * (i + 1) - firstCast);
 }
 
-export class WeaponSimData {
+export class WeaponSimData extends WeaponChunkData {
     constructor(simEngine) {
-        this.simEngine = simEngine;
-        this.allWeaponData = {};
+        super(simEngine);
         this.allSkillData = {};
         this.skillTemplateData = {};
-        this.timeUnitIsFrames = false;
-
-        // Chunk loading state
-        this.chunkIndex = null;       // weaponId -> chunk number mapping
-        this.loadedChunks = new Set(); // track which chunks are already loaded
-        this._chunkLoadPromises = {};  // dedup concurrent loads of same chunk
     }
 
     async loadData() {
         try {
             this.simEngine.logToScreen('Loading skill data...');
-
-            // Load only skill data and chunk index upfront (much smaller than full data)
-            const [skillData, skillTemplateData, chunkIndex, aircraftData] = await Promise.all([
+            [this.allSkillData, this.skillTemplateData] = await Promise.all([
                 fetchJSONWithCache('data/sim/skill_weapon_data.json'),
                 fetchJSONWithCache('data/sim/skill_data_template.json'),
-                fetchJSONWithCache('data/sim/weapon_chunks/chunk_index.json'),
-                fetchJSONWithCache('data/sim/aircraft_template.json')
+                this.loadIndex()
             ]);
-
-            this.allSkillData = skillData;
-            this.skillTemplateData = skillTemplateData;
-            this.chunkIndex = chunkIndex;
-            this.simEngine.allAircraftData = aircraftData;
-
-            // Initialize empty barrage/bullet stores on the engine
-            this.simEngine.setData({}, {});
-
-            this.simEngine.logToScreen(`Skill data loaded (${Object.keys(skillData).length} skills, ${chunkIndex.totalWeapons} weapons in ${chunkIndex.chunkCount} chunks)`);
-
-            return {
-                weapons: this.allWeaponData,
-                barrages: {},
-                bullets: {},
-                skills: this.allSkillData,
-                skillTemplates: this.skillTemplateData
-            };
+            this.simEngine.logToScreen(`Skill data loaded (${Object.keys(this.allSkillData).length} skills, ${this.chunkIndex.totalWeapons} weapons in ${this.chunkIndex.chunkCount} chunks)`);
         } catch (error) {
             console.error('Error loading weapon simulation data:', error);
             this.simEngine.logToScreen(`Error: ${error.message}`, 'error');
@@ -75,94 +49,9 @@ export class WeaponSimData {
         }
     }
 
-    /**
-     * Load a weapon chunk by chunk number. Merges data into existing stores.
-     * Returns immediately if chunk is already loaded. Deduplicates concurrent loads.
-     */
-    async _loadChunk(chunkNum) {
-        if (this.loadedChunks.has(chunkNum)) return;
-
-        // Dedup: if already loading this chunk, wait for that promise
-        if (this._chunkLoadPromises[chunkNum]) {
-            return this._chunkLoadPromises[chunkNum];
-        }
-
-        const paddedNum = String(chunkNum).padStart(3, '0');
-        this._chunkLoadPromises[chunkNum] = (async () => {
-            try {
-                const chunk = await fetchJSONWithCache(`data/sim/weapon_chunks/chunk_${paddedNum}.json`);
-
-                // Merge weapon data
-                Object.assign(this.allWeaponData, chunk.weapons);
-
-                // Merge barrage and bullet data into the engine's stores
-                Object.assign(this.simEngine.allBarrageData, chunk.barrages);
-                Object.assign(this.simEngine.allBulletData, chunk.bullets);
-
-                // Also update bulletEngine's data references if they're separate objects
-                if (this.simEngine.bulletEngine) {
-                    Object.assign(this.simEngine.bulletEngine.allBarrageData || {}, chunk.barrages);
-                    Object.assign(this.simEngine.bulletEngine.allBulletData || {}, chunk.bullets);
-                }
-
-                this.loadedChunks.add(chunkNum);
-            } finally {
-                delete this._chunkLoadPromises[chunkNum];
-            }
-        })();
-
-        return this._chunkLoadPromises[chunkNum];
-    }
-
-    /**
-     * Ensure weapon data is available by loading its chunk if needed.
-     * Returns true if the weapon exists after loading.
-     */
-    async ensureWeaponLoaded(weaponId) {
-        const wId = String(weaponId);
-
-        // Already loaded?
-        if (this.allWeaponData[wId]) return true;
-
-        // Find which chunk contains this weapon
-        if (!this.chunkIndex) return false;
-        const chunkNum = this.chunkIndex.weaponToChunk[wId];
-        if (chunkNum === undefined) return false;
-
-        await this._loadChunk(chunkNum);
-        return !!this.allWeaponData[wId];
-    }
-
-    /**
-     * Load all weapon chunks referenced by a skill's weapon IDs.
-     * Call this before firing a skill to ensure all data is available.
-     */
+    /** Load everything a skill fires. Call this before firing it or drawing its weapon cards. */
     async ensureSkillWeaponsLoaded(skillId, level = '1') {
-        const weaponInfoList = this.getWeaponIdsFromSkill(skillId, level);
-        if (weaponInfoList.length === 0) return;
-
-        // Find unique chunks needed
-        const chunksNeeded = new Set();
-        const addChunk = (weaponId) => {
-            const chunkNum = this.chunkIndex?.weaponToChunk[String(weaponId)];
-            if (chunkNum !== undefined && !this.loadedChunks.has(chunkNum)) {
-                chunksNeeded.add(chunkNum);
-            }
-        };
-        weaponInfoList.forEach(info => {
-            addChunk(info.weaponId);
-            // An aircraft launcher (weapon_id is an aircraft_template) carries its real
-            // payload on sub-weapons; pull those chunks too so both the weapon cards and
-            // the spawnAircraft firing path can resolve the bomb/torpedo data.
-            const aircraftData = this.simEngine.getAircraft(info.weaponId);
-            if (aircraftData?.weapon_ID) aircraftData.weapon_ID.forEach(addChunk);
-        });
-
-        // Load all needed chunks in parallel
-        if (chunksNeeded.size > 0) {
-            this.simEngine.logToScreen(`Loading ${chunksNeeded.size} weapon chunk(s)...`);
-            await Promise.all([...chunksNeeded].map(c => this._loadChunk(c)));
-        }
+        await this.ensureWeapons(this.getWeaponIdsFromSkill(skillId, level).map((info) => info.weaponId));
     }
 
     /**
@@ -246,16 +135,8 @@ export class WeaponSimData {
         return skillData;
     }
 
-    getWeaponById(weaponId) {
-        return this.simEngine.resolveWeapon(weaponId, this.allWeaponData);
-    }
-
     getAllSkills() {
         return this.allSkillData;
-    }
-
-    getAllWeapons() {
-        return this.allWeaponData;
     }
 
     getSkillName(skillId) {
