@@ -94,7 +94,7 @@ export function buildFiles() {
     const equipWeapons = levelWeapons(equips);
     const equipSkills = equips.flatMap((e) => (e.levels || [])
         .flatMap((l) => [...(l.skill_id || []), ...(l.hidden_skill_id || [])].map((entry) => entry[0])));
-    const spSkills = Object.values(read('sim/spweapon_data.json')).flatMap((w) => (w.skill_upgrade || []).flat());
+    const spSkills = Object.values(read('sim/spweapon_data.json').weapons).flatMap((w) => (w.skill_upgrade || []).flat());
     files['equips.json'] = {
         ...closure(withPayload(equipWeapons)),
         aircraft: aircraftRows(equipWeapons),

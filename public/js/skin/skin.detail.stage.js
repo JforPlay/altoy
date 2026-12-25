@@ -10,7 +10,7 @@ import { buildOverlayContainer, composeOverlay, expUrl } from './skin.expression
 /**
  * `suffix`/`baseName` are set only on the two that carry expressions: hole-punched paintings keyed `<id>` /
  * `<id>_n` in the expression manifest, which must be composited. `field` is the record's plain URL, also the
- * fallback when there is no manifest entry.
+ * fallback when the manifest has no entry; with no manifest at all the two are left out, never shown with a hole.
  */
 const ASSET_DEFS = [
     { key: '전체', label: '전체', field: '전체 일러', suffix: '', baseName: 'painting' },
@@ -115,7 +115,7 @@ function renderStage(skin, manifest, skinName = '', hx = null) {
 
     state.skinName = skinName;
     state.skin = skin || {};
-    state.manifest = manifest || {};
+    state.manifest = manifest;
     state.hx = hx;
     state.assets = buildAssets(state.skin, state.manifest);
     state.active = -1;
@@ -163,6 +163,7 @@ function buildAssets(skin, manifest) {
     const out = [];
 
     for (const def of ASSET_DEFS) {
+        if (def.baseName && !manifest) continue;
         const key = `${skinId}${def.suffix}`;
         const base = (skinId && def.baseName) ? manifest[key] : null;
         const hasHx = Boolean(base?.faces?.length && state.hx?.[key]);

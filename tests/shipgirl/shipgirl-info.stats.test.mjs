@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { computeStats, resolveRetrofit } from '../../public/js/shipgirl/shipgirl-info.stats.js';
-import { computeShipStats } from '../../public/js/shipgirl/shipgirl-stats.data.js';
+import { classifyGimmick, computeShipStats } from '../../public/js/shipgirl/shipgirl-stats.data.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(`../../public/data/${p}`, import.meta.url), 'utf8'));
 const ships = load('ship_info_data.json');
@@ -76,4 +76,10 @@ test('agrees with 함순이 통계 at the max state, 개조 on and off', () => {
       }
     }
   }
+});
+
+test('특수 쁘띠모션 counts as 쁘띠모션, as in the game shop', () => {
+  assert.deepEqual([...classifyGimmick({ '스킨 태그': '입막음, 특수 쁘띠모션, 배경' })], ['쁘띠모션']);
+  assert.deepEqual([...classifyGimmick({ '스킨 태그': '쁘띠모션, 배경' })], ['쁘띠모션']);
+  assert.deepEqual([...classifyGimmick({ '스킨 태그': '배경' })], ['일반']);
 });

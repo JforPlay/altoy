@@ -23,7 +23,7 @@ async function init() {
     const params = new URLSearchParams(location.search);
     const year = pickYear(params.get('year'));
     const data = await loadPageData(() => fetchJSON(`data/recap/recap_${year}.json`), el.status, {
-        loadingMessage: `${year}년 결산을 불러오는 중...`, contextLabel: 'Recap',
+        loadingMessage: `${year}년 돌아보기를 불러오는 중...`, contextLabel: 'Recap',
     });
     if (data === null) return;
     const p = prepare(data);

@@ -90,7 +90,7 @@ export function initSeasonMap(seasonsData, opts = {}) {
     if (orphans.length > 0) {
         console.warn(
             `[island.season-map] ${orphans.length} item id(s) in 4xxx range are missing from THEME_ID_RANGES — ` +
-            `update the table per CLAUDE.md > Island Seasonal Items. Orphans: ${orphans.join(', ')}`
+            `update the table per .claude/rules/island.md. Orphans: ${orphans.join(', ')}`
         );
     }
 
@@ -104,15 +104,13 @@ export function getItemSeason(itemId) {
 
     const seasons = seasonsForTheme(theme);
     const isCurrent = seasons.includes(_state.currentSeasonId);
-    const started = seasons.filter((id) => {
-        const time = _state.seasonsData[String(id)]?.time;
-        return Array.isArray(time) && time.length > 0 && krWindowToMs(time[0]) <= _state.nowMs;
-    });
+    const dated = seasons.filter((id) => _state.seasonsData[String(id)]?.time?.length > 0);
+    const started = dated.filter((id) => krWindowToMs(_state.seasonsData[String(id)].time[0]) <= _state.nowMs);
     const seasonId = isCurrent
         ? _state.currentSeasonId
         : (started[started.length - 1] ?? seasons[0]);
     const label = _state.seasonsData[String(seasonId)]?.name_short || `시즌 ${seasonId}`;
-    return { theme, seasonId, seasons, label, isCurrent };
+    return { theme, seasonId, seasons, label, isCurrent, isUpcoming: dated.length > 0 && !started.length };
 }
 
 export function renderSeasonBadge(itemId) {
@@ -121,7 +119,7 @@ export function renderSeasonBadge(itemId) {
     const cls = season.isCurrent
         ? 'badge--success season-badge--current'
         : 'badge--neutral season-badge--past';
-    const status = season.isCurrent ? '진행중' : '종료';
+    const status = season.isCurrent ? '진행중' : season.isUpcoming ? '예정' : '종료';
     return `<span class="badge season-badge ${cls}"><span class="season-badge__dot"></span>${season.label} · ${status}</span>`;
 }
 

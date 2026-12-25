@@ -22,6 +22,20 @@ export const TYPE_LABELS = {
     21: '미구', 22: '범선', 23: '범선', 24: '범선', 25: '알 수 없음',
 };
 
+/**
+ * The boss_data.json key for a 해역 chapter. The chapter's icon can differ in letter case (z46 / Z46) or be a
+ * placeholder (nobody), so the boss that appears in the chapter (`app[].cid`) is the last resort.
+ */
+export function bossIconForChapter(index, chapterId, icon) {
+    if (!index) return null;
+    if (index[icon]) return icon;
+    const keys = Object.keys(index);
+    const lower = String(icon).toLowerCase();
+    return keys.find((k) => k.toLowerCase() === lower)
+        ?? keys.find((k) => index[k].app?.some((a) => String(a.cid) === String(chapterId)))
+        ?? null;
+}
+
 export function bossPortraitUrl(identity) {
     if (!identity) return '';
     return identity.sid

@@ -21,6 +21,14 @@ const SKILL_DATA_PATHS = [
     '/data/skill_to_icon_id.json',
 ];
 const OPTIONAL_DATA_PATHS = [FULL_DATA_PATH, ...SKILL_DATA_PATHS];
+// Loaded by a detail view, a filter or a modal: never by the boot.
+const BOOT_EXCLUDED_PATHS = [
+    ...OPTIONAL_DATA_PATHS,
+    '/data/sim/skill_tags.json',
+    '/data/shipgirl/archive_drop_index.json',
+    '/data/ship_group_data.json',
+    '/data/retrofit_map.json',
+];
 const liteShips = JSON.parse(readFileSync(
     new URL('../../public/data/ship_info_lite.json', import.meta.url),
     'utf8'
@@ -31,15 +39,11 @@ if (!detailFixture) {
     throw new Error('shipgirl-info-loading: no detail-link fixture is available');
 }
 
-function optionalDataPath(url) {
-    const pathname = new URL(url).pathname;
-    return OPTIONAL_DATA_PATHS.find((path) => pathname.endsWith(path)) ?? null;
-}
-
-function collectOptionalRequests(page) {
+function collectOptionalRequests(page, paths = OPTIONAL_DATA_PATHS) {
     const requested = [];
     page.on('request', (request) => {
-        const path = optionalDataPath(request.url());
+        const { pathname } = new URL(request.url());
+        const path = paths.find((p) => pathname.endsWith(p));
         if (path) requested.push(path);
     });
     return requested;
@@ -72,7 +76,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('R11: default catalog excludes optional data and exposes one page entry', async ({ page }) => {
-    const requested = collectOptionalRequests(page);
+    const requested = collectOptionalRequests(page, BOOT_EXCLUDED_PATHS);
 
     await page.goto(SHIPGIRL_INFO_PATH, { waitUntil: 'domcontentloaded' });
     await waitForCatalog(page);

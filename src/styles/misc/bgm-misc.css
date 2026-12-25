@@ -176,7 +176,7 @@ body {
 }
 
 .bgm-misc-usage-more {
-    color: var(--text-link);
+    color: var(--accent-blue-text);
     white-space: nowrap;
 }
 
@@ -228,7 +228,7 @@ body {
 }
 
 .bgm-misc-play {
-    background: linear-gradient(135deg, var(--primary-color), var(--accent-blue));
+    background: var(--accent-blue);
     color: white;
     border: none;
     border-radius: 50%;
@@ -389,7 +389,7 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
 }
 
 .bgm-misc-pbtn-main {
-    background: linear-gradient(135deg, var(--primary-color), var(--accent-blue));
+    background: var(--accent-blue);
     color: white;
     width: 2.75rem;
     height: 2.75rem;
@@ -397,7 +397,7 @@ body:has(.bgm-misc-player-bar:not([hidden])) .scroll-to-top {
 }
 
 .bgm-misc-pbtn-main:hover:not(:disabled) {
-    background: linear-gradient(135deg, var(--primary-color), var(--accent-blue));
+    background: var(--accent-blue);
     transform: scale(1.05);
     box-shadow: var(--shadow-md);
 }

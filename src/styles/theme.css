@@ -109,13 +109,6 @@
   --rarity-n:         #b0bec5;
   --rarity-n-text:    #37474f;
 
-  /* Rarity as text or accent on a card surface: the fills above are too pale for text (SSR/N). */
-  --rarity-ur-fg:     var(--rarity-ur);
-  --rarity-ssr-fg:    #e8a320;
-  --rarity-sr-fg:     var(--rarity-sr);
-  --rarity-r-fg:      var(--rarity-r);
-  --rarity-n-fg:      var(--text-muted);
-
   --primary-alpha-10: rgba(0, 113, 235, 0.1);
   --primary-alpha-15: rgba(0, 113, 235, 0.15);
   --primary-alpha-20: rgba(0, 113, 235, 0.2);
@@ -166,6 +159,13 @@ body {
 
   --bg-elevated: var(--card-bg);
   --bg-input: var(--input-bg);
+
+  /* Rarity as text or accent on a card surface: the --rarity-* fills are too pale for text (SSR/N). */
+  --rarity-ur-fg:     var(--rarity-ur);
+  --rarity-ssr-fg:    #e8a320;
+  --rarity-sr-fg:     var(--rarity-sr);
+  --rarity-r-fg:      var(--rarity-r);
+  --rarity-n-fg:      var(--text-muted);
 }
 
 body.dark-mode {

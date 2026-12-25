@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
     scanCssTokens, extractStyleImports, extractTokenDefinitions,
-    extractUnguardedTokenUses, extractRuntimeTokens,
+    extractUnguardedTokenUses, extractRuntimeTokens, withoutAccentRules,
 } from '../../scripts/check-css-tokens.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -43,6 +43,11 @@ test('definitions are found wherever they are declared', () => {
     assert.deepEqual(
         [...extractTokenDefinitions(':root{--a:1px}\nbody.dark-mode{--b:2px}')].sort(),
         ['--a', '--b']);
+});
+
+test('a token only the accent theme defines is unknown on a default-theme page', () => {
+    const css = ':root{--a:1px}\nbody[data-theme="accent"].dark-mode{--b:2px}\n@media (x){body[data-theme="accent"]{--c:3px}}';
+    assert.deepEqual([...extractTokenDefinitions(withoutAccentRules(css))], ['--a']);
 });
 
 test('runtime-supplied tokens are recognised from setProperty and inline style', () => {

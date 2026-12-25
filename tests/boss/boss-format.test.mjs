@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     bossPortraitUrl, bossPortraitFallbackUrl, bossPortraitFallbackAttr,
     appearanceArmor, sortAppearances, groupDetail, parseSkillText,
-    isStatsUsable, ARMOR_LABELS, SRC_LABELS, TYPE_LABELS,
+    isStatsUsable, bossIconForChapter, ARMOR_LABELS, SRC_LABELS, TYPE_LABELS,
 } from '../../public/js/boss-format.js';
 
 test('portrait uses skin_qicon when the identity resolved to a skin id', () => {
@@ -185,4 +186,14 @@ test('armor and ship-type label tables cover the values the data uses', () => {
     for (const t of [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 15, 17, 18, 23, 24]) {
         assert.ok(TYPE_LABELS[t], `missing label for enemy type ${t}`);
     }
+});
+
+test('a 해역 chapter finds its boss by icon, then by letter case, then by appearance', () => {
+    const index = JSON.parse(readFileSync(new URL('../../public/data/boss/boss_data.json', import.meta.url), 'utf8'));
+    assert.equal(bossIconForChapter(index, 1604, 'wuzang'), 'wuzang');
+    assert.equal(bossIconForChapter(index, 1670001, 'z46'), 'Z46');
+    assert.equal(bossIconForChapter(index, 1720004, 'shenyuanboss5_alter'), 'shenyuanboss4');
+    assert.equal(bossIconForChapter(index, 2100481, 'nobody'), 'sairenzhongxun_i');
+    assert.equal(bossIconForChapter(index, 1, 'nobody'), null);
+    assert.equal(bossIconForChapter(null, 1604, 'wuzang'), null);
 });

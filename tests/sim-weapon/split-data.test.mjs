@@ -93,3 +93,11 @@ test('the fleet simulator has every weapon an equip, an empty slot or a skill ca
     }
     assert.ok(checked > 8000, `${checked} weapons checked`);
 });
+
+test('the equip file names every skill a 특수장비 upgrades', () => {
+    const { skills } = files['equips.json'];
+    const ids = Object.values(read('sim/spweapon_data.json').weapons)
+        .flatMap((w) => (w.skill_upgrade || []).flat()).filter((id) => full.skills[id]);
+    assert.ok(ids.length > 400);
+    for (const id of ids) assert.deepEqual(skills[id], full.skills[id], `skill ${id}`);
+});

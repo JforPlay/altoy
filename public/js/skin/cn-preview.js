@@ -224,7 +224,7 @@ async function selectSkin(skinId, { scroll = false } = {}) {
     }
 
     // Loaded on first selection, never at boot (expression-manifest.js contract).
-    setManifest((await ensureExpressionManifest()) || {});
+    setManifest(await ensureExpressionManifest());
     if (state.selectedSkinId !== String(skinId)) return;
 
     els.skinTitle.textContent = `${skin.ship_name} — ${skin.name}`;

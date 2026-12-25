@@ -36,3 +36,10 @@ test('deleted duration columns stay deleted', () => {
             `row ${e.ID} still carries a deleted duration column`);
     }
 });
+
+test('every 상시편입 row names the event it made permanent', () => {
+    for (const e of events) {
+        if (e.복각여부 !== '상시편입') continue;
+        assert.ok(e.원본ID, `row ${e.ID} (${e.이벤트명}) has no 원본ID`);
+    }
+});

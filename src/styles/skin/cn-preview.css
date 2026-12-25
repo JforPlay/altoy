@@ -1,4 +1,11 @@
+/* The skin viewer sheets use tokens only the accent theme defines; this is a default-theme page. */
 .cn-preview-page {
+    --accent-color: var(--accent-blue);
+    --bg-primary: var(--section-bg);
+    --bg-tertiary: var(--section-bg);
+    --border-light: var(--border-color);
+    --primary-light: var(--accent-blue-text);
+    --text-dim: var(--text-muted);
     max-width: 1400px;
     margin: 0 auto;
     padding: 2rem 1rem 3rem;
@@ -139,8 +146,6 @@
 }
 .cn-skin-detail .text-content-area { margin-top: 0; }
 
-/* The viewer sheet paints this with --bg-tertiary / --border-light / --accent-color, which only the accent
-   theme defines; on this default-theme page they are invalid, i.e. transparent. */
 .cn-preview-page .volume-control-container { background: var(--card-bg); }
 /* id selector: must outrank the viewer's `body.dark-mode .volume-slider` */
 #cn-preview-page .volume-slider {

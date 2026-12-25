@@ -80,6 +80,10 @@ function runtimeTokens(root) {
     return defined;
 }
 
+/** The css a default-theme page gets: without the rules that only apply under `data-theme="accent"`. */
+export const withoutAccentRules = (css) =>
+    stripComments(css).replace(/[^{}]*\[data-theme="accent"\][^{}]*\{[^{}]*\}/g, '');
+
 export function scanCssTokens(root = ROOT) {
     const styleRoot = join(root, 'src', 'styles');
     const globalSheets = expand(
@@ -93,12 +97,15 @@ export function scanCssTokens(root = ROOT) {
 
     const findings = [];
     for (const page of walk(join(root, 'src', 'pages'), '.astro')) {
-        const pageSheets = expand(extractStyleImports(read(page), page));
+        const source = read(page);
+        const accent = /<Layout\b[^>]*\btheme=/.test(source);
+        const pageSheets = expand(extractStyleImports(source, page));
         const sheets = expand([...pageSheets, ...baseline]);
 
         const defined = new Set(runtime);
         for (const sheet of sheets) {
-            for (const token of extractTokenDefinitions(read(sheet))) defined.add(token);
+            const css = accent ? read(sheet) : withoutAccentRules(read(sheet));
+            for (const token of extractTokenDefinitions(css)) defined.add(token);
         }
 
         for (const sheet of pageSheets) {

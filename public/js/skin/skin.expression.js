@@ -59,8 +59,9 @@ function init() {
     });
 }
 
+/** Null = the manifest could not be loaded, so which paintings have a face hole is unknown. */
 function setManifest(manifest) {
-    state.expressionManifest = manifest || {};
+    state.expressionManifest = manifest;
 }
 
 function openLightbox(images, startIndex = 0) {
@@ -158,9 +159,7 @@ function renderImageGallery(skin, container, skinName = '') {
 
     if (skinId) {
         baseDir = `${DATA_FOR_TOY_BASE}/output_expressions/${skinId}`;
-        if (state.expressionManifest[skinId]) {
-            manifestData = state.expressionManifest[skinId];
-        }
+        manifestData = state.expressionManifest?.[skinId] || null;
     }
 
     const mainDefaultFace = manifestData ? (pickFaceCandidates(manifestData, null)[0] || null) : null;
@@ -179,7 +178,7 @@ function renderImageGallery(skin, container, skinName = '') {
         topNodes.push(buildExpressionSelector(manifestData.faces, mainDefaultFace, baseDir));
         topNodes.push(overlayNode);
         galleryImages.push({ src: baseImageUrl, alt: '전체 일러스트', caption: captionFor('전체 일러스트'), overlay: overlayNode });
-    } else if (skin['전체 일러']) {
+    } else if (state.expressionManifest && skin['전체 일러']) {
         topNodes.push(createImgElement(skin['전체 일러'], '전체 일러스트', { className: 'gallery-top-banner' }));
         galleryImages.push({ src: skin['전체 일러'], alt: '전체 일러스트', caption: captionFor('전체 일러스트') });
     }
@@ -188,7 +187,7 @@ function renderImageGallery(skin, container, skinName = '') {
     bottomLeft.className = 'bottom-left-panel';
 
     const zoomedManifestKey = `${skinId}_n`;
-    const zoomedManifest = state.expressionManifest[zoomedManifestKey];
+    const zoomedManifest = state.expressionManifest?.[zoomedManifestKey];
     const hasZoomedExpressionArt = !!(zoomedManifest && zoomedManifest.faces && zoomedManifest.faces.length > 0);
 
     if (hasZoomedExpressionArt) {
@@ -205,10 +204,10 @@ function renderImageGallery(skin, container, skinName = '') {
         });
         bottomLeft.appendChild(overlayNode);
         galleryImages.push({ src: baseImageUrl, alt: '확대 일러스트', caption: captionFor('확대 일러스트'), overlay: overlayNode });
-    } else if (skin['확대 일러']) {
+    } else if (state.expressionManifest && skin['확대 일러']) {
         bottomLeft.appendChild(createImgElement(skin['확대 일러'], '확대 일러스트'));
         galleryImages.push({ src: skin['확대 일러'], alt: '확대 일러스트', caption: captionFor('확대 일러스트') });
-    } else {
+    } else if (state.expressionManifest) {
         const dummy = document.createElement('div');
         dummy.className = 'dummy-image-box';
         dummy.textContent = '이 스킨은 확대 일러가 없어요 지휘관님';

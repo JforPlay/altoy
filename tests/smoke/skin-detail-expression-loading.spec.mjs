@@ -181,6 +181,9 @@ test('R13: a failed expression load is retried by the next skin selection', asyn
     await chooseCharacter(page);
     await chooseSkin(page, skinFixture.skins[0]);
     expect(attempts).toBe(1);
+    // 전체 / 확대 may have a face hole, and without the manifest nothing says which: they must not be shown bare.
+    await expect(page.locator('.sdv-asset[data-asset="깔끔"]')).toHaveCount(1);
+    await expect(page.locator('.sdv-asset[data-asset="전체"], .sdv-asset[data-asset="확대"]')).toHaveCount(0);
 
     const retryResponse = waitForExpressionManifest(page);
     await chooseSkin(page, skinFixture.skins[1]);
@@ -188,4 +191,5 @@ test('R13: a failed expression load is retried by the next skin selection', asyn
 
     expect(attempts).toBe(2);
     await expect(page.locator('#skin-stage')).toBeVisible();
+    await expect(page.locator('.sdv-asset[data-asset="전체"]')).toHaveCount(1);
 });

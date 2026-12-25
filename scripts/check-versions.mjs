@@ -20,7 +20,7 @@ if (dataVersion !== cacheVersion) {
         `check-versions: VERSION MISMATCH\n` +
         `  public/js/utils.js DATA_VERSION = ${dataVersion}\n` +
         `  public/sw.js       CACHE_VERSION = ${cacheVersion}\n` +
-        `\nBoth must be the same semver value. See CLAUDE.md "Cache & Data Versioning".`
+        `\nBoth must be the same semver value. See the release skill (dev/agent-instructions/skills/release).`
     );
     process.exit(1);
 }

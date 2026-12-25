@@ -91,6 +91,18 @@ test('S5 is 겨울: its items are live, every older theme reports its latest run
     assert.match(renderSeasonBadge(4014), /시즌Ⅳ · 종료/);
 });
 
+test('a theme whose first season has not opened yet reads 예정, not 종료', () => {
+    _resetForTests();
+    initSeasonMap(SEASONS, { items: {}, nowMs: krWindowToMs([[2025, 12, 1], [0, 0, 0]]) });
+    assert.match(renderSeasonBadge(4019), /시즌Ⅱ · 예정/);
+    _resetForTests();
+    initSeasonMap(SEASONS, { items: {}, nowMs: krWindowToMs([[2027, 3, 1], [0, 0, 0]]) });
+    assert.match(renderSeasonBadge(4019), /시즌Ⅱ · 종료/);
+    _resetForTests();
+    initSeasonMap({}, { items: {}, nowMs: DURING_S5 });
+    assert.match(renderSeasonBadge(4019), /종료/, 'no dates to say otherwise');
+});
+
 test('lookupItemTheme resolves known IDs', () => {
     assert.equal(lookupItemTheme(4001), 'fall');
     assert.equal(lookupItemTheme(4005), 'fall');

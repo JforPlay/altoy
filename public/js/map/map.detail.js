@@ -10,18 +10,19 @@ function ensureBossIndex() {
     return bossIndexPromise;
 }
 
-async function fillBossCard(targetEl, icon) {
+async function fillBossCard(targetEl, chapterId, chapterIcon) {
     const card = targetEl.querySelector('.map-boss-card');
     if (!card) return;
-    const [index, { bossPortraitUrl, bossPortraitFallbackAttr }] = await Promise.all([
+    const [index, { bossIconForChapter, bossPortraitUrl, bossPortraitFallbackAttr }] = await Promise.all([
         ensureBossIndex(),
         import('../boss-format.js'),
     ]);
-    const rec = index && index[icon];
-    if (!rec) {
+    const icon = bossIconForChapter(index, chapterId, chapterIcon);
+    if (!icon) {
         card.remove();
         return;
     }
+    const rec = index[icon];
     const identity = { icon, sid: rec.sid };
     const href = resolveUrl(`map/boss-viewer/?boss=${encodeURIComponent(icon)}`);
     card.querySelector('.map-boss-row').innerHTML =
@@ -290,7 +291,7 @@ export function renderMapInfo(chapter, targetEl) {
     if (shipDrops.length > 0) cards.push(shipDropCard(shipDrops.map((ship) => ({ ship, bossOnly: ship.bossOnly }))));
 
     targetEl.innerHTML = `<div class="info-grid">${cards.join('')}</div>`;
-    if (bossIcon) fillBossCard(targetEl, bossIcon);
+    if (bossIcon) fillBossCard(targetEl, chapter.id, bossIcon);
 }
 
 function statChips(chips) {

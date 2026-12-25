@@ -136,7 +136,8 @@ export function computeShipStats(ship, useRetrofit) {
 
 function parseSkinTags(tagStr) {
     if (!tagStr || tagStr === 'X') return [];
-    return tagStr.split(',').map(t => t.trim()).filter(Boolean);
+    // The game's shop files 특수 쁘띠모션 under 쁘띠모션.
+    return tagStr.split(',').map(t => t.trim().replace('특수 쁘띠모션', '쁘띠모션')).filter(Boolean);
 }
 
 export function classifyGimmick(skin) {
