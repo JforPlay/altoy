@@ -6895,6 +6895,11 @@
         "usage": [
             {
                 "kind": "event",
+                "label": "용자의 여정",
+                "year": 2022
+            },
+            {
+                "kind": "event",
                 "label": "꼬마 그라프 슈피 추격전",
                 "year": 2022
             },
