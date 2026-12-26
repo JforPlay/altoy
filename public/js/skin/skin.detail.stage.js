@@ -271,12 +271,11 @@ function assetNode(asset) {
         asset.w = img.naturalWidth;
         asset.h = img.naturalHeight;
         if (state.assets[state.active] === asset) {
-            applyFit(state.els.fit, asset, 'width');
             renderLabel();
             if (isOpen(state.viewer.root)) renderViewer();
         }
     };
-    // `load` fires a frame late even for a cached image, so the art would paint once unfitted: read the size
+    // `load` fires a frame late even for a cached image, so the label would show once without the size: read it
     // now when it is already there.
     if (img.complete && img.naturalWidth) adoptSize();
     else img.addEventListener('load', adoptSize, { once: true });
@@ -284,7 +283,9 @@ function assetNode(asset) {
 }
 
 /**
- * 'width' (the stage): take the whole column, capped by the native size and --sdv-art-cap.
+ * 'width' (the stage): take the whole column, capped by the native size and --sdv-art-cap. Only for a composite,
+ * whose size the manifest gives: a plain image learns its size on `load`, when it is already on screen, so the
+ * sheet applies the same caps to it (.sdv-art-img).
  * 'contain' (the fullscreen viewer): fit one screen on both axes.
  * Neither ever upscales the art.
  */
@@ -305,9 +306,10 @@ function applyFit(fit, asset, mode = 'width') {
     fit.style.height = '';
     fit.style.aspectRatio = '';
     fit.style.maxHeight = '';
-    fit.style.maxWidth = known ? `${asset.w}px` : '';
+    const sized = known && asset.faces;
+    fit.style.maxWidth = sized ? `${asset.w}px` : '';
     // The cap is a height, so it converts to a width through the art's own ratio.
-    fit.style.width = known
+    fit.style.width = sized
         ? `min(100%, ${asset.w}px, var(--sdv-art-cap) * ${(asset.w / asset.h).toFixed(4)})`
         : '';
 }

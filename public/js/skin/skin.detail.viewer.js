@@ -170,6 +170,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const linkedName = getUrlParam('gid') ? '' : getUrlParam('character')?.trim();
     if (linkedName && !getAllCharacterNames().includes(linkedName)) await ensureCharacterFuse();
     applyFiltersFromURL();
+    // Set by skin.detail.boot.js. The real content holds the space now, and an unknown name must not keep a gap.
+    consoleEl?.classList.remove('is-linked');
 
     function setupCharacterDropdown() {
         setupDropdown({

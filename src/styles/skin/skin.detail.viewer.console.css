@@ -334,6 +334,21 @@ body.dark-mode .sdv-page.main-container {
   display: none;
 }
 
+/* .is-linked (skin.detail.boot.js): the URL names a 함순이, so the rail holds the space of what it will show, or
+   the stage below it jumps when the data lands. */
+.is-linked .sdv-db-link.hidden {
+  display: inline-flex !important; /* .hidden is !important */
+  visibility: hidden;
+}
+
+.is-linked .sdv-rail-count:empty {
+  display: flex;
+}
+
+.is-linked .sdv-rail-count:empty::before {
+  content: '\200b';
+}
+
 .sdv-rail-list {
   display: flex;
   flex-direction: column;
@@ -525,6 +540,7 @@ body.dark-mode .sdv-skin-tag {
   filter: none;
 }
 
+.sdv-stage-type:empty,
 .sdv-stage-meta:empty {
   display: none;
 }
@@ -727,6 +743,19 @@ body:has(.sdv-player) .scroll-to-top {
     overflow-x: auto;
     overflow-y: hidden;
     padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
+  }
+
+  /* One .sdv-skin-row (its min-height). */
+  .is-linked .sdv-rail-list:empty::before {
+    content: '';
+    flex: 0 0 auto;
+    height: 34px;
+  }
+
+  /* The buttons come with the art, after the text, and wrap this header to a second row. */
+  .sdv-stage-head:has(.sdv-stage-title:not(:empty)) .sdv-stage-tools.hidden {
+    display: flex !important;
+    visibility: hidden;
   }
 
   .sdv-skin-row {

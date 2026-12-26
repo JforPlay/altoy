@@ -51,8 +51,9 @@
     justify-content: center;
 }
 
-/* JS sets `width` to `min(100%, <native>px, var(--sdv-art-cap) * <native ratio>)`: never upscaled, fitted by
-   width. Fitting by height makes the art small in a wide stage. There is no cover mode on purpose. */
+/* For a composite, JS sets `width` to `min(100%, <native>px, var(--sdv-art-cap) * <native ratio>)`: never
+   upscaled, fitted by width. Fitting by height makes the art small in a wide stage. There is no cover mode on
+   purpose. */
 .sdv-art-fit {
     width: 100%;
     max-width: 100%;
@@ -69,12 +70,14 @@
 }
 
 /* NOT `width: 100%`: the native size is known only after `load`, so for one frame a 116px 아이콘 would be
-   stretched to the full column. */
+   stretched to the full column. The height cap is here and not in applyFit() for the same reason: set on
+   `load`, it shrinks art that is already on screen. */
 .sdv-art-img {
     display: block;
     width: auto;
     max-width: 100%;
     height: auto;
+    max-height: var(--sdv-art-cap);
 }
 
 /* The fullscreen viewer never scrolls, so here the image fits by BOTH axes. applyFit() sizes the wrapper to
