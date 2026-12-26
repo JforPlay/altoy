@@ -27,8 +27,11 @@ export function dominantSource(l, on = ALL_ON) {
     return SOURCES.reduce((best, s) => (t[s] > t[best] ? s : best), SOURCES[0]);
 }
 
+/** Digits are read in Korean (Z23 = 이십삼); a trailing "(μ장비)" doesn't count. */
 export function josaWa(word) {
-    const c = String(word).trim().slice(-1).charCodeAt(0);
+    const last = String(word).trim().replace(/\s*\([^)]*\)$/, '').slice(-1);
+    if (/[013678]/.test(last)) return '과';
+    const c = last.charCodeAt(0);
     return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '과' : '와';
 }
 

@@ -43,6 +43,13 @@ test('josaWa picks 과 only after a final consonant', () => {
     assert.equal(josaWa('헬레나·META'), '와');
 });
 
+test('josaWa reads a last digit in Korean and skips a trailing parenthesis', () => {
+    for (const name of ['Z1', 'Z23', 'U-556', 'U-47', '이58', 'U-110']) assert.equal(josaWa(name), '과', name);
+    for (const name of ['Z2', '이14', '이25', 'Z9', '라피Ⅱ', '2B']) assert.equal(josaWa(name), '와', name);
+    assert.equal(josaWa('카가(전함)'), '와');
+    assert.equal(josaWa('론(μ장비)'), '과');
+});
+
 test('fleetTrigger states exactly who is needed', () => {
     assert.equal(fleetTrigger(['새러토가'], 1), '새러토가와 함께');
     assert.equal(fleetTrigger(['렉싱턴', '새러토가'], 2), '렉싱턴·새러토가와 함께');

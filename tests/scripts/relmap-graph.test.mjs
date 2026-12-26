@@ -415,6 +415,25 @@ const ftClasses = buildClasses(
 const ft = (tag) => ftClasses.find((c) => c.tag === tag);
 const sorted = (a) => [...a].sort((x, y) => x - y);
 
+test('특형 and 콘도티에리급 are one class each, their types are sub-classes', () => {
+    const rows = [
+        [1, ['Special Type'], '특I형'], [2, ['Special Type'], '특I형'], [3, ['Special Type'], '특II형'],
+        [4, ['Condottieri-Class'], '아브루치급'], [5, ['Condottieri-Class'], '아브루치급'],
+        [6, ['Giussano-Class'], '주사노급'], [7, ['Giussano-Class'], '주사노급'],
+    ];
+    const { classes } = buildClasses(
+        rows.map(([gid]) => ({ gid, name: `ship${gid}`, nationality: 3 })),
+        Object.fromEntries(rows.map(([gid, tags]) => [gid, tags])),
+        { 'Special Type': '특형', 'Condottieri-Class': '콘도티에리급' },
+        new Map([[1, '특I형 후부키급'], [2, '특I형 후부키급']]),
+        Object.fromEntries(rows.map(([gid, , cls]) => [gid, cls])),
+    );
+    assert.deepEqual(classes, [
+        { tag: 'Special Type', kr: '특형', members: [1, 2, 3], subs: [['특I형', [1, 2]], ['특II형', [3]]] },
+        { tag: 'Condottieri-Class', kr: '콘도티에리급', members: [4, 5, 6, 7], subs: [['아브루치급', [4, 5]], ['주사노급', [6, 7]]] },
+    ]);
+});
+
 test('the 함대 기술 table places ships that tags and 설명 left out', () => {
     assert.deepEqual(sorted(ft('Yugumo-Class').members), [71, 72, 73, 74]);
     assert.deepEqual(ft('함대기술:쇼카쿠급'), { tag: '함대기술:쇼카쿠급', kr: '쇼카쿠급', members: [91, 92] }); // META stays out

@@ -132,9 +132,11 @@ export function collectPairs({ ships, voicelines, actorIndex, juusPosts, aliases
     return pairs;
 }
 
+const TAG_HOST = { 'Giussano-Class': 'Condottieri-Class' }; // one 콘도티에리급, split by the game's tags
+
 export function buildClasses(ships, shipTags, classNames, descOf = new Map(), classTable = {}) {
-    const isClassTag = (tag) => /-Class$/.test(tag) && tag !== 'Plan-Class';
-    const ownTags = (g) => (shipTags[g] || []).filter(isClassTag);
+    const isClassTag = (tag) => (/-Class$/.test(tag) && tag !== 'Plan-Class') || tag === 'Special Type';
+    const ownTags = (g) => (shipTags[g] || []).filter(isClassTag).map((tag) => TAG_HOST[tag] ?? tag);
     const isMeta = (s) => /·META$/.test(s.name.trim());
     const byTag = new Map();
     for (const s of ships) {
