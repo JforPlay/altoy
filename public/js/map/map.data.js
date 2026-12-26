@@ -12,10 +12,10 @@ export function setup(stateRef) {
 }
 
 export async function loadLiteData() {
-    const raw = await fetchJSON('data/maps/map_data_lite.json');
-    if (!raw) return;
-
-    const randomData = await fetchJSON('data/maps/world_chapter_random.json');
+    const [raw, randomData] = await Promise.all([
+        fetchJSON('data/maps/map_data_lite.json'),
+        fetchJSON('data/maps/world_chapter_random.json'),
+    ]);
     if (randomData) {
         explorationMap = {};
         for (const [id, entry] of Object.entries(randomData)) {

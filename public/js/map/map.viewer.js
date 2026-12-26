@@ -1,4 +1,4 @@
-import { getUrlParam, setUrlParams, showElement, hideElement, openModal, closeModal, setupModal, shipgirlInfoUrl, debounce, createMaterialIcon, DATA_FOR_TOY_BASE, RARITY_ORDER, renderStatus, shipIconUrl } from '../utils.js';
+import { getUrlParam, setUrlParams, showElement, hideElement, openModal, closeModal, setupModal, shipgirlInfoUrl, debounce, createMaterialIcon, DATA_FOR_TOY_BASE, RARITY_ORDER, loadPageData, renderStatus, shipIconUrl } from '../utils.js';
 
 import { setup as setupData, loadLiteData, loadFullData, loadShipInfo, loadWorldTargetData, getWorldTargets, getChapterGroup } from './map.data.js';
 import { setup as setupGrid, renderGrid, renderLegend, renderWorldGrid } from './map.grid.js';
@@ -336,7 +336,7 @@ function switchTab(tab) {
         hideElement(mapContent);
         hideElement(mapLoading);
         closeNodeOverlay();
-        renderStatus(mapEmpty, '좌측에서 해역을 선택하세요', 'empty');
+        renderStatus(mapEmpty, '해역을 선택하세요', 'empty');
         setUrlParams({ tab: nextTab, map: null, compare: null }, { replace: true });
     }
 }
@@ -576,18 +576,9 @@ async function init() {
     setupCompareModal();
     setupSidebarListeners();
 
-    try {
-        showElement(mapLoading);
-        await loadLiteData();
-    } catch (error) {
-        console.error('Failed to load map list:', error);
-        hideElement(mapLoading);
-        renderStatus(mapEmpty, '해역 목록을 불러오지 못했습니다.', 'error');
-        showElement(mapEmpty);
-        return;
-    } finally {
-        hideElement(mapLoading);
-    }
+    await loadPageData(loadLiteData, mapEmpty, {
+        errorMessage: '해역 목록을 불러오지 못했습니다.', contextLabel: 'Map viewer',
+    });
 
     // Read every URL param before switchTab runs: it wipes map/compare from the URL.
     const urlTab = VALID_TABS.has(getUrlParam('tab', 'main')) ? getUrlParam('tab', 'main') : 'main';

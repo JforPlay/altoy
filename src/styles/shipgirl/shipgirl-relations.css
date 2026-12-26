@@ -97,7 +97,18 @@
 .relmap-range b { min-width: 1.2em; text-align: right; color: var(--text-primary); }
 
 .relmap-count { margin-left: auto; font-size: 0.78rem; color: var(--text-secondary); }
-.relmap-help { color: var(--text-secondary); font-size: 1.25rem; cursor: help; }
+.relmap-help { display: flex; padding: 0.25rem; border: 0; background: none; color: var(--text-secondary); cursor: pointer; }
+.relmap-help .material-symbols-outlined { font-size: 1.25rem; }
+.relmap-help-text {
+  max-width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xl);
+}
+.relmap-help-text ul { margin: 0; padding-left: 1.1rem; }
 
 .relmap-panel {
   position: absolute;
@@ -146,8 +157,7 @@
   cursor: pointer;
   align-items: flex-start;
 }
-.relmap-row:hover,
-.relmap-row:focus-visible { background: var(--bg-secondary); outline: none; }
+.relmap-row:hover { background: var(--bg-secondary); }
 .relmap-row img { width: 34px; height: 34px; border-radius: 50%; flex: none; background: var(--section-bg); }
 .relmap-row-body { min-width: 0; flex: 1; }
 .relmap-row-name { font-weight: 600; display: flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }
@@ -160,7 +170,7 @@
   border-radius: 2px;
   padding: 0 1px;
 }
-.relmap-quote a { color: var(--accent-blue); }
+.relmap-quote a { color: var(--accent-blue-text); }
 
 .relmap-play {
   margin-left: 0.25rem;

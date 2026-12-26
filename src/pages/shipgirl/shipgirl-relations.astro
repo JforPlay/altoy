@@ -2,7 +2,13 @@
 import Layout from '../../layouts/Layout.astro';
 import '../../styles/shipgirl/shipgirl-relations.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const HELP = '휠/핀치로 확대, 드래그로 이동, 클릭으로 선택. 선 색 = 가장 큰 근거 · 선 굵기 = 관계 점수 · 원 크기 = 연결된 함순이 수 · 함급: 점선 테두리 = 같은 진영의 자매함 묶음';
+const HELP = [
+    '휠/핀치로 확대, 드래그로 이동, 클릭으로 선택',
+    '선 색 = 가장 큰 근거',
+    '선 굵기 = 관계 점수',
+    '원 크기 = 연결된 함순이 수',
+    '함급: 점선 테두리 = 같은 진영의 자매함 묶음',
+];
 ---
 
 <Layout title="함순이 관계도" {base}>
@@ -22,7 +28,12 @@ const HELP = '휠/핀치로 확대, 드래그로 이동, 클릭으로 선택. �
                 </label>
             </div>
             <span class="relmap-count" id="relmap-count"></span>
-            <span class="material-symbols-outlined relmap-help" tabindex="0" role="img" aria-label={HELP} title={HELP}>help</span>
+            <button type="button" class="relmap-help" popovertarget="relmap-help-text" aria-label="관계도 도움말" title="도움말">
+                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            </button>
+            <div class="relmap-help-text" id="relmap-help-text" popover>
+                <ul>{HELP.map((line) => <li>{line}</li>)}</ul>
+            </div>
         </div>
 
         <div class="relmap-wrap" id="relmap-wrap">

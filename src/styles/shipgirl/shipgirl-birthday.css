@@ -5,7 +5,7 @@ body {
   --calendar-text: var(--text-primary);
   --calendar-muted: var(--text-secondary);
   --calendar-primary: var(--accent-blue);
-  --calendar-accent: var(--accent-blue);
+  --calendar-accent: var(--accent-blue-fill);
   --calendar-event-bg: var(--primary-alpha-10);
   --calendar-event-border: var(--accent-blue);
   --calendar-shadow: var(--shadow-color);
@@ -68,7 +68,7 @@ body.calendar-page {
   margin-left: auto;
   font-size: 1.5rem;
   font-weight: 600;
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
 }
 
 .dropdown-content {
@@ -216,7 +216,7 @@ body.calendar-page {
   margin: 0;
   font-size: 1.6rem;
   font-weight: 600;
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
 }
 
 .sidebar-close {
@@ -224,7 +224,7 @@ body.calendar-page {
 }
 
 .sidebar-close:hover {
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
   transform: rotate(90deg);
 }
 
@@ -243,7 +243,7 @@ body.calendar-page {
   background: var(--calendar-event-bg);
   border: 1px solid transparent;
   transition: background 0.2s ease, transform 0.2s ease;
-  cursor: pointer;
+  text-decoration: none;
 }
 
 .upcoming-item:hover {
@@ -294,7 +294,7 @@ body.calendar-page {
 }
 
 .year-view-header .nav-btn {
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
   --btn-pad-y: 0.25rem;
   --btn-pad-x: 0.25rem;
   --btn-font-size: 1.2rem;
@@ -304,7 +304,7 @@ body.calendar-page {
   margin: 0;
   font-size: 1.8rem;
   font-weight: 600;
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
 }
 
 .year-grid {
@@ -350,7 +350,7 @@ body.calendar-page {
   font-size: 1.1rem;
   background: var(--calendar-bg);
   border-bottom: 1px solid var(--calendar-border);
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
 }
 
 .month-grid {
@@ -376,7 +376,7 @@ body.calendar-page {
 }
 
 .day-cell.today {
-  background: var(--calendar-event-bg);
+  background: color-mix(in srgb, var(--accent-blue) 10%, var(--calendar-bg));
   border: 2px solid var(--calendar-primary);
   font-weight: 700;
 }
@@ -387,7 +387,7 @@ body.calendar-page {
 }
 
 .day-cell.today .date-num {
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
   font-weight: 700;
 }
 
@@ -483,7 +483,7 @@ body.calendar-page {
 }
 
 .month-view-header .nav-btn {
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
   --btn-pad-y: 0.25rem;
   --btn-pad-x: 0.25rem;
   --btn-font-size: 1.2rem;
@@ -493,7 +493,7 @@ body.calendar-page {
   margin: 0;
   font-size: 1.5rem;
   font-weight: 600;
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
 }
 
 .weekdays {
@@ -538,7 +538,7 @@ body.calendar-page {
 }
 
 .week-view-header .nav-btn {
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
   --btn-pad-y: 0.25rem;
   --btn-pad-x: 0.25rem;
   --btn-font-size: 1.2rem;
@@ -548,7 +548,7 @@ body.calendar-page {
   margin: 0;
   font-size: 1.5rem;
   font-weight: 600;
-  color: var(--calendar-primary);
+  color: var(--accent-blue-text);
 }
 
 .week-grid {
@@ -586,7 +586,7 @@ body.calendar-page {
   border-radius: 12px; padding: 1rem;
 }
 .day-header { display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; margin-bottom: .5rem; }
-.day-header h2 { margin: 0; font-size: 1.6rem; color: var(--calendar-primary); }
+.day-header h2 { margin: 0; font-size: 1.6rem; color: var(--accent-blue-text); }
 .day-header .sub { color: var(--calendar-muted); }
 .event-list { display: grid; gap: .75rem; }
 .event-card {

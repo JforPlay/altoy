@@ -50,9 +50,9 @@ function countsLine(link, ev) {
 }
 
 function row(o, body, badges, score) {
-    return `<div class="relmap-row" data-i="${o.i}" tabindex="0">`
+    return `<div class="relmap-row" data-i="${o.i}">`
         + `<img src="${escapeHtml(iconUrl(o.gid))}" alt="" data-fallback="${escapeHtml(IMG_FALLBACKS.DEFAULT)}" loading="lazy">`
-        + `<div class="relmap-row-body"><div class="relmap-row-name">${escapeHtml(o.name)} ${badges}`
+        + `<div class="relmap-row-body"><div class="relmap-row-name"><button type="button" class="card-open">${escapeHtml(o.name)}</button> ${badges}`
         + `${score != null ? `<span class="relmap-row-score">${score.toFixed(1)}</span>` : ''}</div>${body}</div></div>`;
 }
 
@@ -72,7 +72,8 @@ export function panelHtml({ node, model, links, evidence, evidenceState, on, sho
 
     if (evidenceState === 'loading') html += '<p class="relmap-hint">대사 불러오는 중…</p>';
     if (evidenceState === 'error') html += '<p class="relmap-hint">대사를 불러오지 못했습니다. 연결 수만 표시합니다.</p>';
-    if (!links.length) html += '<p class="relmap-hint">연결 없음</p>';
+    const filtered = node.adj.length > links.length;
+    if (!links.length) html += `<p class="relmap-hint">${filtered ? '지금 필터에 맞는 연결이 없습니다' : '연결 없음'}</p>`;
 
     const linked = new Set();
     for (const l of links) {
@@ -88,7 +89,7 @@ export function panelHtml({ node, model, links, evidence, evidenceState, on, sho
     if (showClasses) {
         const rest = [...node.mates].filter((i) => !linked.has(i));
         if (rest.length) {
-            html += `<p class="relmap-hint relmap-section">⛓ 같은 함급 (다른 연결 없음) ${rest.length}명</p>`
+            html += `<p class="relmap-hint relmap-section">⛓ 같은 함급${filtered ? '' : ' (다른 연결 없음)'} ${rest.length}명</p>`
                 + rest.map((i) => row(model.nodes[i], '', swatch('class', '같은 함급'), null)).join('');
         }
     }

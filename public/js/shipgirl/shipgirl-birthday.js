@@ -1,4 +1,4 @@
-import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, getUrlParam, setUrlParams, debounce, createImgElement, createMaterialIcon, sanitizeClassToken, renderStatus } from '../utils.js';
+import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, getUrlParam, setUrlParams, debounce, createImgElement, createMaterialIcon, sanitizeClassToken, loadPageData, renderStatus } from '../utils.js';
 
 (() => {
     const state = {
@@ -42,11 +42,8 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         return;
     }
 
-    let todayBtn = null;
-    let dayToggleBtn = null;
     let renderTimer = null;
     let fadeTimer = null;
-    let searchInitialized = false;
 
     const pad2 = (n) => (n < 10 ? '0' + n : '' + n);
 
@@ -81,41 +78,17 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         return button;
     }
 
-    function loadData() {
-        renderStatus(calendarContainer, '생일 데이터를 불러오는 중...', 'loading');
-        renderStatus(upcomingList, '불러오는 중...', 'loading', { compact: true });
-        fetchJSONWithCache('data/shipgirl/shipgirl_birthday_data.json')
-            .then(processData)
-            .catch(err => {
-                console.error('데이터 로드 실패:', err);
-                renderLoadError(err);
-            });
-    }
-
-    function renderLoadError(err) {
-        const status = renderStatus(calendarContainer, '생일 데이터 로드 실패', 'error');
-        if (status) {
-            const detail = document.createElement('p');
-            detail.className = 'page-status-msg';
-            detail.textContent = err?.message || '알 수 없는 오류가 발생했습니다.';
-            status.appendChild(detail);
-
-            const retry = document.createElement('button');
-            retry.type = 'button';
-            retry.className = 'page-status-retry';
-            retry.textContent = '다시 시도';
-            retry.addEventListener('click', loadData);
-            status.appendChild(retry);
-        }
-
-        renderStatus(upcomingList, '로드 실패', 'error', { compact: true });
-    }
-
-    function processData(data) {
-        if (!Array.isArray(data)) {
-            renderLoadError(new Error('생일 데이터 형식이 올바르지 않습니다.'));
-            return;
-        }
+    async function loadData() {
+        const data = await loadPageData(async () => {
+            const rows = await fetchJSONWithCache('data/shipgirl/shipgirl_birthday_data.json');
+            if (!Array.isArray(rows)) throw new Error('birthday data is not an array');
+            return rows;
+        }, calendarContainer, {
+            loadingMessage: '생일 데이터를 불러오는 중...',
+            errorMessage: '생일 데이터를 불러오지 못했습니다.',
+            contextLabel: 'Birthday calendar',
+            onError: () => renderStatus(upcomingList, '생일 데이터를 불러오지 못했습니다.', 'error', { compact: true }),
+        });
 
         state.events = data.map(item => ({
             id: item.ID,
@@ -149,18 +122,18 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         for (const k in state.eventsByDate) state.eventsByDate[k].sort((a, b) => a.name.localeCompare(b.name));
     }
 
-    async function initializeSearch() {
-        await ensureFuse();
-        state.fuse = createSearchIndex(state.events, { keys: ['name', 'type', 'faction'] });
-        if (searchInitialized) return;
+    function initializeSearch() {
+        // Until Fuse arrives, handleSearch matches by substring.
+        ensureFuse().then((loaded) => {
+            if (loaded) state.fuse = createSearchIndex(state.events, { keys: ['name', 'type', 'faction'] });
+        });
 
         const debouncedSearch = debounce(handleSearch, 150);
         searchInput.addEventListener('input', debouncedSearch, { passive: true });
-        searchInput.addEventListener('focus', handleSearch, { passive: true });
+        searchInput.addEventListener('focus', () => { if (searchInput.value.trim()) handleSearch(); }, { passive: true });
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.dropdown-container')) searchDropdown.style.display = 'none';
         });
-        searchInitialized = true;
     }
 
     function handleSearch() {
@@ -270,20 +243,14 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             const clone = upcomingItemTemplate.content.cloneNode(true);
             const item = clone.querySelector('.upcoming-item');
 
-            item.setAttribute('aria-label', `${ev.name} 생일: ${ev.nextDate.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}`);
+            item.href = shipgirlInfoUrl(ev.name, ev.groupId);
 
             const img = clone.querySelector('.upcoming-icon');
             img.src = ev.icon || PLACEHOLDER_48;
-            img.alt = ev.name;
             attachIconFallback(img, PLACEHOLDER_48);
 
             clone.querySelector('.upcoming-date').textContent = ev.nextDate.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
             clone.querySelector('.upcoming-name').textContent = ev.name;
-
-            item.addEventListener('click', () => {
-                window.location.href = shipgirlInfoUrl(ev.name, ev.groupId);
-            });
-            item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.click(); } });
 
             frag.appendChild(clone);
         }
@@ -340,6 +307,7 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         syncUrlState();
         calendarContainer.classList.add('fade-out');
         renderTimer = setTimeout(() => {
+            const focused = calendarContainer.contains(document.activeElement) ? document.activeElement : null;
             calendarContainer.replaceChildren();
             calendarContainer.classList.remove('fade-out');
             if (state.currentView === 'year') renderYearView();
@@ -347,6 +315,10 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             else if (state.currentView === 'week') renderWeekView();
             else if (state.currentView === 'day') renderDayView();
             calendarContainer.classList.add('fade-in');
+            if (focused) {
+                const next = focused.dataset.action ? `[data-action="${focused.dataset.action}"]` : '.mm-cell.selected, .nav-btn';
+                calendarContainer.querySelector(next)?.focus({ preventScroll: true });
+            }
             updateActiveButtons();
             fadeTimer = setTimeout(() => calendarContainer.classList.remove('fade-in'), 300);
         }, 150);
@@ -358,11 +330,6 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             btn.classList.toggle('is-active', isActive);
             btn.setAttribute('aria-pressed', String(isActive));
         });
-        if (dayToggleBtn) {
-            const isDay = state.currentView === 'day';
-            dayToggleBtn.classList.toggle('is-active', isDay);
-            dayToggleBtn.setAttribute('aria-pressed', String(isDay));
-        }
     }
 
     function createDayCell(day, month, year, isOtherMonth, maxIcons = 3) {
@@ -377,7 +344,7 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
         if (!isOtherMonth) {
             cell.tabIndex = 0;
             cell.setAttribute('role', 'button');
-            cell.setAttribute('aria-label', `${year}년 ${month + 1}월 ${day}일 보기`);
+            cell.setAttribute('aria-label', `${year}년 ${month + 1}월 ${day}일`);
         }
 
         const dateNum = document.createElement('span');
@@ -389,6 +356,7 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
             const key = `${pad2(month + 1)}-${pad2(day)}`;
             const evs = state.eventsByDate[key];
             if (evs?.length) {
+                cell.setAttribute('aria-label', `${year}년 ${month + 1}월 ${day}일, 생일 ${evs.length}명`);
                 if (state.searchQuery && evs.some(ev => ev.name.toLowerCase().includes(state.searchQuery.toLowerCase()))) {
                     cell.classList.add('highlight');
                 }
@@ -624,17 +592,17 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
                 const clone = eventCardTemplate.content.cloneNode(true);
                 const card = clone.querySelector('.event-card');
 
-                card.addEventListener('click', () => {
-                    window.location.href = shipgirlInfoUrl(ev.name, ev.groupId);
-                });
+                const url = shipgirlInfoUrl(ev.name, ev.groupId);
+                card.addEventListener('click', (e) => { if (!e.target.closest('a')) window.location.href = url; });
                 card.style.cursor = 'pointer';
 
                 const img = clone.querySelector('.event-img');
                 img.src = ev.icon || PLACEHOLDER_56;
-                img.alt = ev.name;
                 attachIconFallback(img, PLACEHOLDER_56);
 
-                clone.querySelector('.title').textContent = ev.name;
+                const title = clone.querySelector('.title');
+                title.href = url;
+                title.textContent = ev.name;
                 clone.querySelector('.meta').textContent = ev.year ? ev.year + '년' : '연도 미상';
 
                 const rarityBadge = clone.querySelector('.rarity-badge');
@@ -765,40 +733,20 @@ import { fetchJSONWithCache, shipgirlInfoUrl, createSearchIndex, ensureFuse, get
 
     function setupViewButtons() {
         viewButtons.forEach(btn => {
-            btn.type = 'button';
             btn.addEventListener('click', () => { state.currentView = btn.dataset.view; renderView(); });
         });
-
-        const controls = document.querySelector('.calendar-controls');
-        if (controls && !document.querySelector('.view-toggle[data-view="day"]')) {
-            dayToggleBtn = document.createElement('button');
-            dayToggleBtn.className = 'btn btn-secondary view-toggle';
-            dayToggleBtn.type = 'button';
-            dayToggleBtn.dataset.view = 'day';
-            dayToggleBtn.title = '일간 보기';
-            dayToggleBtn.setAttribute('aria-label', '일간 보기로 전환');
-            dayToggleBtn.setAttribute('aria-pressed', 'false');
-            dayToggleBtn.append(createMaterialIcon('event'), document.createTextNode(' 일간'));
-            dayToggleBtn.addEventListener('click', () => { state.currentView = 'day'; renderView(); });
-            const dropdownContainer = controls.querySelector('.dropdown-container');
-            controls.insertBefore(dayToggleBtn, dropdownContainer || null);
-        }
-
-        if (controls && !document.getElementById('todayBtn')) {
-            todayBtn = document.createElement('button');
-            todayBtn.type = 'button';
-            todayBtn.className = 'btn btn-secondary today-btn';
-            todayBtn.id = 'todayBtn';
-            todayBtn.title = '오늘로 이동';
-            todayBtn.append(createMaterialIcon('calendar_today'), document.createTextNode(' 오늘'));
-            todayBtn.addEventListener('click', () => { state.currentDate = new Date(); state.currentView = 'day'; renderView(); });
-            controls.appendChild(todayBtn);
-        }
+        document.getElementById('todayBtn')?.addEventListener('click', () => {
+            state.currentDate = new Date();
+            state.currentView = 'day';
+            renderView();
+        });
     }
 
     function setupSidebar() {
         const setSidebarOpen = (isOpen) => {
             upcomingPanel.classList.toggle('open', isOpen);
+            upcomingPanel.inert = !isOpen;
+            (isOpen ? sidebarClose : sidebarToggle)?.focus({ preventScroll: true });
             sidebarToggle.classList.toggle('active', isOpen);
             sidebarToggle.setAttribute('aria-expanded', String(isOpen));
             if (sidebarBackdrop) sidebarBackdrop.classList.toggle('visible', isOpen);

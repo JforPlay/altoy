@@ -73,7 +73,7 @@ body {
 }
 
 .map-tab.active {
-    color: var(--primary-color);
+    color: var(--accent-blue-text);
     border-bottom-color: var(--primary-color);
     font-weight: 600;
 }
@@ -169,7 +169,7 @@ body {
 
 .sidebar-item.active {
     background: var(--primary-alpha-10);
-    color: var(--primary-color);
+    color: var(--accent-blue-text);
     font-weight: 600;
     border-left-color: var(--primary-color);
 }

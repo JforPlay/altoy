@@ -1,6 +1,6 @@
 import {
     requireElements, loadPageData, fetchJSONWithCache, resolveUrl, setupDropdown,
-    getUrlParam, setUrlParams, showElement, hideElement, normalizeRomanNumerals,
+    getUrlParam, setUrlParams, showElement, hideElement, showToast, normalizeRomanNumerals,
 } from '../utils.js';
 import {
     ALL_ON, SOURCES, SOURCE_COLOR, SOURCE_LABEL, parseGraph, resolveDeepLink, loadMatchingEvidence,
@@ -27,13 +27,12 @@ async function init() {
     };
     if (!requireElements(el, 'ShipgirlRelations')) return;
 
-    const json = await loadPageData(
-        () => fetchJSONWithCache(resolveUrl('data/relmap/relmap_graph.json')),
+    const model = await loadPageData(
+        async () => parseGraph(await fetchJSONWithCache(resolveUrl('data/relmap/relmap_graph.json'))),
         el.status,
         { loadingMessage: '관계도를 불러오는 중...', errorMessage: '관계도 데이터를 불러오지 못했습니다.', contextLabel: 'ShipgirlRelations' },
     );
-    if (json === null) return;
-    const model = parseGraph(json);
+    if (model === null) return;
 
     const state = {
         on: { ...ALL_ON }, minScore: 0, showClasses: true, focus: null,
@@ -76,29 +75,25 @@ async function init() {
         const n = state.focus;
         if (!n) return;
         const links = n.adj.filter((l) => l.vis).sort((a, b) => b.s - a.s);
+        const hadFocus = el.panel.contains(document.activeElement);
         el.panel.innerHTML = panelHtml({
             node: n, model, links, evidence: state.evidence, evidenceState: state.evidenceState,
             on: state.on, showClasses: state.showClasses, href: resolveUrl,
         });
+        if (hadFocus) el.panel.querySelector('.relmap-close').focus({ preventScroll: true });
     }
     el.panel.addEventListener('click', (e) => {
         const playBtn = e.target.closest('.relmap-play');
         if (playBtn) {
             audio.src = playBtn.dataset.audio;
-            audio.play().catch(() => {});
+            // AbortError: another line was picked before this one started.
+            audio.play().catch((err) => { if (err.name !== 'AbortError') showToast('음성을 재생하지 못했습니다.', 'error'); });
             return;
         }
         if (e.target.closest('.relmap-close')) { select(null); return; }
         if (e.target.closest('a')) return;
         const rowEl = e.target.closest('.relmap-row');
         if (rowEl) select(model.nodes[Number(rowEl.dataset.i)]);
-    });
-    el.panel.addEventListener('keydown', (e) => {
-        const rowEl = e.target.closest('.relmap-row');
-        if (rowEl && (e.key === 'Enter' || e.key === ' ') && e.target === rowEl) {
-            e.preventDefault();
-            select(model.nodes[Number(rowEl.dataset.i)]);
-        }
     });
 
     function applyFilter() {

@@ -373,8 +373,8 @@ export function renderExplorationInfo(chapter, targets, targetEl) {
         cards.push(infoCard({
             icon: 'military_tech', tone: 'condition', label: '달성 조건',
             body: targets.map((target) => `<div class="condition-row${target.hidden ? ' condition-row--hidden' : ''}">
-                <span style="font-weight:600;min-width:4.5rem">${target.target_name}</span>
-                <span>${target.target_desc}</span>
+                <span style="font-weight:600;min-width:4.5rem">${escapeHtml(target.target_name)}</span>
+                <span>${escapeHtml(target.target_desc)}</span>
                 ${target.hidden ? '<span class="badge badge--neutral">숨겨진 조건</span>' : ''}
             </div>`).join('')
         }));
