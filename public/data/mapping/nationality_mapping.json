@@ -3,97 +3,97 @@
         "id": 0,
         "code": "UNIV",
         "name": "Universal",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/0.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/0.webp"
     },
     "1": {
         "id": 1,
         "code": "USS",
         "name": "이글 유니온",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/1.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/1.webp"
     },
     "2": {
         "id": 2,
         "code": "HMS",
         "name": "로열 네이비",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/2.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/2.webp"
     },
     "3": {
         "id": 3,
         "code": "IJN",
         "name": "사쿠라 엠파이어",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/3.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/3.webp"
     },
     "4": {
         "id": 4,
         "code": "KMS",
         "name": "메탈 블러드",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/4.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/4.webp"
     },
     "5": {
         "id": 5,
         "code": "ROC",
         "name": "이스트 글림",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/5.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/5.webp"
     },
     "6": {
         "id": 6,
         "code": "RN",
         "name": "사르데냐",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/6.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/6.webp"
     },
     "7": {
         "id": 7,
         "code": "SN",
         "name": "노스 유니온",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/7.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/7.webp"
     },
     "8": {
         "id": 8,
         "code": "FFNF",
         "name": "아이리스 리브레",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/8.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/8.webp"
     },
     "9": {
         "id": 9,
         "code": "MNF",
         "name": "비시아 성좌",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/9.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/9.webp"
     },
     "10": {
         "id": 10,
         "code": "FR",
         "name": "아이리스 연합",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/8.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/8.webp"
     },
     "11": {
         "id": 11,
         "code": "HNLMS",
         "name": "튤리퍼 왕국",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/11.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/11.webp"
     },
     "12": {
         "id": 12,
         "code": "LDP",
         "name": "페드레리아",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/12.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/12.webp"
     },
     "96": {
         "id": 96,
         "code": "MOT",
         "name": "템페스타",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/96.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/96.webp"
     },
     "97": {
         "id": 97,
         "code": "META",
         "name": "META",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/97.png"
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/97.webp"
     },
     "98": {
         "id": 98,
         "code": "BULIN",
         "name": "Universal",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/0.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/0.webp",
         "prefix": [
             "UNIV"
         ]
@@ -102,14 +102,14 @@
         "id": 100,
         "code": "LINK",
         "name": "Collab",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "101": {
         "id": 101,
         "code": "NP",
         "name": "초차원 넵튠",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": [
             "HDN"
         ]
@@ -118,105 +118,105 @@
         "id": 103,
         "code": "UM",
         "name": "칭송받는자",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "104": {
         "id": 104,
         "code": "AI",
         "name": "키즈나 아이",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "105": {
         "id": 105,
         "code": "HOLO",
         "name": "홀로라이브",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "106": {
         "id": 106,
         "code": "DOA",
         "name": "DOAXVV",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "107": {
         "id": 107,
         "code": "IMAS",
         "name": "아이돌마스터",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "108": {
         "id": 108,
         "code": "SSSS",
         "name": "그리드맨 SSSS",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "109": {
         "id": 109,
         "code": "RYZA",
         "name": "라이자 아틀리에",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "110": {
         "id": 110,
         "code": "SENRAN",
         "name": "섬란 카구라",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "111": {
         "id": 111,
         "code": "ToLove",
         "name": "To Love-Ru",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "112": {
         "id": 112,
         "code": "BRS",
         "name": "BLACK★ROCK SHOOTER",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "113": {
         "id": 113,
         "code": "YUMIA",
         "name": "유미아 아틀리에",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "114": {
         "id": 114,
         "code": "DanMachiV",
         "name": "던만추",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "115": {
         "id": 115,
         "code": "DateALiveV",
         "name": "데어라",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "117": {
         "id": 117,
         "code": "NieRAutomata",
         "name": "니어 오토마타",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     },
     "118": {
         "id": 118,
         "code": "Ririsa",
         "name": "2.5차원의 유혹",
-        "image": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/nationality/100.png",
+        "image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/100.webp",
         "prefix": []
     }
 }

@@ -4,78 +4,78 @@
         "id": 1,
         "name": "health",
         "name2": "durability",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/health_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/health_32.webp"
     },
     "2": {
         "condition": "포격",
         "id": 2,
         "name": "firepower",
         "name2": "cannon",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/firepower_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/firepower_32.webp"
     },
     "3": {
         "condition": "뇌장",
         "id": 3,
         "name": "torpedo",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/torpedo_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/torpedo_32.webp"
     },
     "4": {
         "condition": "대공",
         "id": 4,
         "name": "antiair",
         "name2": "antiaircraft",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/antiair_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/antiair_32.webp"
     },
     "5": {
         "condition": "항공",
         "id": 5,
         "name": "aviation",
         "name2": "air",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/aviation_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/aviation_32.webp"
     },
     "6": {
         "condition": "장전",
         "id": 6,
         "name": "reload",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/reload_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/reload_32.webp"
     },
     "7": {
         "condition": "장갑",
         "id": 7,
         "name": "armor",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/armor_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/armor_32.webp"
     },
     "8": {
         "condition": "명중",
         "id": 8,
         "name": "accuracy",
         "name2": "hit",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/accuracy_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/accuracy_32.webp"
     },
     "9": {
         "condition": "기동",
         "id": 9,
         "name": "evasion",
         "name2": "dodge",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/evasion_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/evasion_32.webp"
     },
     "10": {
         "condition": "항속",
         "id": 10,
         "name": "speed",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/speed_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/speed_32.webp"
     },
     "11": {
         "condition": "행운",
         "id": 11,
         "name": "luck",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/luck_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/luck_32.webp"
     },
     "12": {
         "condition": "대잠",
         "id": 12,
         "name": "asw",
         "name2": "antisub",
-        "icon": "https://raw.githubusercontent.com/Fernando2603/AzurLane/main/images/attribute/asw_32.png"
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/asw_32.webp"
     }
 }
