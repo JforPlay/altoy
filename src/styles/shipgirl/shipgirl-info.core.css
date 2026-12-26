@@ -308,34 +308,6 @@ body.dark-mode .filter-rail.stuck {
   font-weight: bold;
 }
 
-.skin-viewer-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: var(--accent-blue-fill);
-  color: #fff;
-  text-decoration: none;
-  border: 1px solid transparent;
-  border-radius: 0.7rem;
-  font-size: 0.95rem;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 1px 3px var(--shadow-color);
-}
-
-.skin-viewer-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px var(--shadow-hover);
-  filter: brightness(0.93);
-}
-
-.skin-viewer-button:active {
-  transform: translateY(0);
-}
-
 @keyframes fadeIn {
   from {
     opacity: 0;

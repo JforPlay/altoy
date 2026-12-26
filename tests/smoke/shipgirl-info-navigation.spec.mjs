@@ -17,6 +17,13 @@ test('Back returns to the same place in the list', async ({ page }) => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 100);
 });
 
+test('the 관계도 button opens the map on the same 함순이', async ({ page }) => {
+    await page.goto(`${PAGE}?gid=10109`);
+    const name = (await page.locator('.detail-title').evaluate((el) => el.firstChild.textContent)).trim();
+    await page.getByRole('link', { name: '관계도에서 보기' }).click();
+    await expect(page.locator('.relmap-head h2')).toHaveText(name);
+});
+
 test('dragging the level slider and Alt+Left keep the open 함순이', async ({ page }) => {
     await page.goto(`${PAGE}?gid=10109`);
     const slider = page.locator('#levelSlider');

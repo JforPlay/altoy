@@ -118,6 +118,8 @@ body.dark-mode .back-button:hover:not(:disabled) {
   flex-wrap: wrap;
 }
 
+.detail-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
 .info-tiles {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

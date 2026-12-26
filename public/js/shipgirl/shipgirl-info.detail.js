@@ -171,6 +171,8 @@ function renderDetailHeader(ship, nationalityInfo) {
         `skin/skin-detail-viewer/?character=${encodeURIComponent(ship.name)}&skin=${encodeURIComponent(ship.name)}${ship.gid != null ? `&gid=${encodeURIComponent(ship.gid)}` : ''}`
     );
 
+    const relationsHref = resolveUrl(`shipgirl/shipgirl-relations/?gid=${encodeURIComponent(ship.gid)}`);
+
     return `
         <div class="detail-header">
             <div class="detail-image">
@@ -183,9 +185,14 @@ function renderDetailHeader(ship, nationalityInfo) {
                         <span class="rarity-badge rarity-${ship.rarity}">${ship.rarity}</span>
                         ${hasRetrofit ? '<span class="retrofit-available-badge badge badge--success">개조 가능</span>' : ''}
                     </h2>
-                    <a href="${skinViewerHref}" class="skin-viewer-button">
-                        <i class="fas fa-palette" aria-hidden="true"></i> 스킨/대사 보러가기
-                    </a>
+                    <div class="detail-links">
+                        <a href="${skinViewerHref}" class="btn btn-primary">
+                            <i class="fas fa-palette" aria-hidden="true"></i> 스킨/대사 보러가기
+                        </a>
+                        <a href="${relationsHref}" class="btn btn-secondary">
+                            <span class="material-symbols-outlined" aria-hidden="true">hub</span> 관계도에서 보기
+                        </a>
+                    </div>
                 </div>
                 <div class="info-tiles">
                     <div class="info-tile">
