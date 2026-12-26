@@ -249,8 +249,8 @@ body.dark-mode .filter-rail.stuck {
 }
 
 .filter-toggle-btn[aria-pressed="true"] {
-  background-color: var(--accent-blue);
-  border-color: var(--accent-blue);
+  background-color: var(--accent-blue-fill);
+  border-color: var(--accent-blue-fill);
   color: #fff;
   box-shadow: 0 1px 3px var(--shadow-color);
 }
@@ -313,7 +313,7 @@ body.dark-mode .filter-rail.stuck {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  background: var(--accent-blue);
+  background: var(--accent-blue-fill);
   color: #fff;
   text-decoration: none;
   border: 1px solid transparent;

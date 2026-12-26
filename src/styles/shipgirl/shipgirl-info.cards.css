@@ -33,6 +33,13 @@
   transition: transform 0.18s, box-shadow 0.18s;
 }
 
+/* ~900 cards: the browser lays out only those near the screen. A grid card's height comes from its ratio. */
+#shipgirls .shipgirl-card {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 76px;
+}
+#shipgirls > .page-status { grid-column: 1 / -1; }
+
 .shipgirl-card     { --r: var(--rarity-n); }
 .shipgirl-card.n   { --r: var(--rarity-n); }
 .shipgirl-card.r   { --r: var(--rarity-r); }
@@ -84,7 +91,7 @@ body.dark-mode .shipgirl-card .scrim {
   border: 1px solid var(--overlay-06);
   box-shadow: 0 2px 6px var(--overlay-40);
 }
-.gbadge.limited { background: #e7463b; color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+.gbadge.limited { background: #d5352a; color: #fff; border-color: rgba(255, 255, 255, 0.4); }
 
 .shipgirl-card .rchip {
   position: absolute;
@@ -247,7 +254,7 @@ body.dark-mode .shipgirl-grid:not(.list-view) .shipgirl-card:hover {
   color: var(--text-primary);
   border: 1px solid var(--border-color);
 }
-.lbadge.limited { background: #e7463b; color: #fff; border-color: transparent; }
+.lbadge.limited { background: #d5352a; color: #fff; border-color: transparent; }
 .lrchip {
   font-size: 0.76rem;
   font-weight: 800;

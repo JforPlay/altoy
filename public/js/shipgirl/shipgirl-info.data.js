@@ -13,7 +13,7 @@ export function setup(stateRef) {
 }
 
 export async function loadData() {
-    state.shipgirlData = await fetchJSON('data/ship_info_lite.json');
+    state.shipgirlData = await fetchJSONWithCache('data/ship_info_lite.json');
     state.filteredData = [...state.shipgirlData];
 }
 

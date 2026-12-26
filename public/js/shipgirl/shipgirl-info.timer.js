@@ -1,4 +1,4 @@
-import { setupModal, openModal, closeModal, createImg, IMG_FALLBACKS, escapeHtml, debounce } from '../utils.js';
+import { setupModal, openModal, closeModal, createImg, IMG_FALLBACKS, escapeHtml, debounce, shipgirlInfoUrl } from '../utils.js';
 
 'use strict';
 
@@ -137,7 +137,8 @@ function build() {
     });
     els.rows.addEventListener('click', (e) => {
         const card = e.target.closest('.shipgirl-card');
-        if (!card) return;
+        if (!card || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
         // Stamp the main-view entry so back from the detail view reopens the popup.
         const dialog = card.closest('.c-modal-dialog');
         history.replaceState({ ...history.state, timerOpen: true, timerScroll: dialog?.scrollTop ?? 0 }, '');
@@ -210,6 +211,6 @@ function cardHtml(ship) {
             <div class="scrim"></div>
             ${badges ? `<div class="badges">${badges}</div>` : ''}
             <span class="rchip">${escapeHtml(ship.rarity || '')}</span>
-            <div class="meta"><div class="gname">${escapeHtml(ship.name || '')}</div></div>
+            <div class="meta"><div class="gname"><a class="card-open" href="${escapeHtml(shipgirlInfoUrl(ship.name, ship.gid))}">${escapeHtml(ship.name || '')}</a></div></div>
         </div>`;
 }

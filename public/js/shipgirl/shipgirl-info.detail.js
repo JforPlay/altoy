@@ -65,7 +65,7 @@ export function setup(stateRef) {
             return;
         }
         const skillItem = e.target.closest('[data-skill-url]');
-        if (skillItem) {
+        if (skillItem && !e.target.closest('a')) {
             window.location.href = skillItem.dataset.skillUrl;
         }
     });
@@ -161,7 +161,7 @@ function renderDetailHeader(ship, nationalityInfo) {
     const hasRetrofit = ship.retrofit && ship.retrofit.id;
 
     const nationalityIcon = nationalityInfo.image
-        ? `<span class="info-tile-icon"><img src="${nationalityInfo.image}" alt="${nationalityInfo.code}"></span>`
+        ? `<span class="info-tile-icon"><img src="${nationalityInfo.image}" alt="${escapeHtml(nationalityInfo.code)}"></span>`
         : `<span class="info-tile-icon"><i class="fas fa-flag" aria-hidden="true"></i></span>`;
     const nationalityText = `${nationalityInfo.name}${nationalityInfo.code ? ` (${nationalityInfo.code})` : ''}`;
 
@@ -179,7 +179,7 @@ function renderDetailHeader(ship, nationalityInfo) {
             <div class="detail-basic-info">
                 <div class="detail-header-top">
                     <h2 class="detail-title">
-                        ${ship.name}
+                        ${escapeHtml(ship.name)}
                         <span class="rarity-badge rarity-${ship.rarity}">${ship.rarity}</span>
                         ${hasRetrofit ? '<span class="retrofit-available-badge badge badge--success">개조 가능</span>' : ''}
                     </h2>
@@ -206,7 +206,7 @@ function renderDetailHeader(ship, nationalityInfo) {
                         ${nationalityIcon}
                         <span class="info-tile-meta">
                             <span class="info-tile-label">진영</span>
-                            <span class="info-tile-value">${nationalityText}</span>
+                            <span class="info-tile-value">${escapeHtml(nationalityText)}</span>
                         </span>
                     </div>
                     <div class="info-tile">
@@ -227,7 +227,7 @@ function renderDetailHeader(ship, nationalityInfo) {
                     ` : ''}
                 </div>
                 ${ship.description && ship.description.length > 0 ? `
-                    <p class="detail-drop-info"><strong>획득 정보 (인게임 툴팁):</strong> <span class="drop-sources">${ship.description.join(', ')}</span></p>
+                    <p class="detail-drop-info"><strong>획득 정보 (인게임 툴팁):</strong> <span class="drop-sources">${escapeHtml(ship.description.join(', '))}</span></p>
                 ` : ''}
             </div>
         </div>
@@ -459,25 +459,25 @@ function renderSkillSection(ship) {
                             <div class="skill-header">
                                 ${iconUrl ? `
                                     <img src="${iconUrl}"
-                                         alt="${skillInfo.name}"
+                                         alt=""
                                          class="skill-icon" loading="lazy" data-onfail="hide">
                                 ` : `
                                     <div class="skill-icon-placeholder">${skill.id}</div>
                                 `}
                                 <div class="skill-title">
                                     <div>
-                                        <strong>${skillInfo.name}</strong>
+                                        <strong>${escapeHtml(skillInfo.name)}</strong>
                                         ${skill.isRetrofit ? '<span class="retrofit-badge badge badge--success">개조</span>' : ''}
                                         ${isWeaponSkill ? '<span class="weapon-badge badge badge--info">무기 시뮬레이터</span>' : ''}
                                     </div>
                                     <span class="skill-id">ID: ${skill.id}</span>
                                 </div>
                             </div>
-                            <div class="skill-description">${skillInfo.description}</div>
+                            <div class="skill-description">${escapeHtml(skillInfo.description)}</div>
                             ${renderSkillTagRows(skill.id, isWeaponSkill)}
                             <div class="skill-meta">
                                 <span><strong>필요 조건:</strong> ${skill.requirement}</span>
-                                ${isWeaponSkill ? '<span class="weapon-sim-hint">클릭하여 무기 시뮬레이터에서 보기 →</span>' : ''}
+                                ${isWeaponSkill ? `<a class="weapon-sim-hint" href="${skillUrl}">클릭하여 무기 시뮬레이터에서 보기 →</a>` : ''}
                             </div>
                         </li>
                     `;
@@ -553,7 +553,7 @@ function renderSpWeaponSection(ship) {
                             <span class="info-tile-icon"><i class="fas fa-tag" aria-hidden="true"></i></span>
                             <span class="info-tile-meta">
                                 <span class="info-tile-label">이름</span>
-                                <span class="info-tile-value">${spWeapon.name}</span>
+                                <span class="info-tile-value">${escapeHtml(spWeapon.name)}</span>
                             </span>
                         </div>
                         <div class="info-tile">
@@ -588,23 +588,23 @@ function renderSpWeaponSection(ship) {
                                     <div class="skill-header">
                                         ${skillInfo.iconUrl ? `
                                             <img src="${skillInfo.iconUrl}"
-                                                 alt="${skillInfo.name}"
+                                                 alt=""
                                                  class="skill-icon"
                                                  data-onfail="hide">
                                         ` : ''}
                                         <div class="skill-title">
                                             <div>
-                                                <strong>${skillInfo.name}</strong>
+                                                <strong>${escapeHtml(skillInfo.name)}</strong>
                                                 ${isWeaponSkill ? '<span class="weapon-badge badge badge--info">무기 시뮬레이터</span>' : ''}
                                                 </div>
                                             <span class="skill-id">ID: ${skillId}</span>
                                         </div>
                                     </div>
-                                    <div class="skill-description">${skillInfo.description}</div>
+                                    <div class="skill-description">${escapeHtml(skillInfo.description)}</div>
                                     ${renderSkillTagRows(skillId, isWeaponSkill)}
                                     <div class="skill-meta">
                                         <span><strong>타입:</strong> 특수 장비 강화 스킬</span>
-                                        ${isWeaponSkill ? '<span class="weapon-sim-hint">클릭하여 무기 시뮬레이터에서 보기 →</span>' : ''}
+                                        ${isWeaponSkill ? `<a class="weapon-sim-hint" href="${skillUrl}">클릭하여 무기 시뮬레이터에서 보기 →</a>` : ''}
                                     </div>
                                 </li>
                             `;

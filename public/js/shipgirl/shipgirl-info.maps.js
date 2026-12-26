@@ -1,4 +1,4 @@
-import { showToast, openModal, closeModal, setupModal, IMG_FALLBACKS, RARITY_ORDER, renderStatus } from '../utils.js';
+import { showToast, openModal, closeModal, setupModal, IMG_FALLBACKS, RARITY_ORDER, renderStatus, createImg, debounce, escapeHtml, shipgirlInfoUrl } from '../utils.js';
 
 'use strict';
 
@@ -342,23 +342,21 @@ function renderMapBrowserContent() {
             <div class="map-browser-header">
                 <span class="map-browser-map-name">${data.mapName}</span>
                 ${data.dropTypes.map(t => `<span class="badge map-type-badge ${getMapTypeClass(t)}">${getMapTypeName(t)}</span>`).join('')}
-                <span class="map-browser-count">${data.ships.length}척</span>
+                <span class="map-browser-count">${data.ships.length}명</span>
             </div>
             <div class="map-browser-ships card-grid">
                 ${data.ships.map(ship => createMapBrowserShipCard(ship)).join('')}
             </div>
         </div>
     `).join('');
+}
 
-    setTimeout(() => {
-        document.querySelectorAll('.map-browser-ship-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const shipName = card.dataset.shipName;
-                closeMapBrowserModal();
-                state.navigateToDetail(shipName, card.dataset.gid);
-            });
-        });
-    }, 0);
+function onShipCardClick(e) {
+    const card = e.target.closest('.map-browser-ship-card');
+    if (!card || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    closeMapBrowserModal();
+    state.navigateToDetail(card.dataset.shipName, card.dataset.gid);
 }
 
 function createMapBrowserShipCard(ship) {
@@ -367,13 +365,12 @@ function createMapBrowserShipCard(ship) {
         code: ship.nationality
     };
     return `
-        <div class="map-browser-ship-card" data-ship-name="${ship.name}" data-gid="${Number(ship.gid)}">
-            <img src="${ship.shipyard || ''}" alt="${ship.name}" class="map-browser-ship-image"
-                 data-fallback="${IMG_FALLBACKS.DEFAULT}">
+        <div class="map-browser-ship-card" data-ship-name="${escapeHtml(ship.name)}" data-gid="${Number(ship.gid)}">
+            ${createImg(ship.shipyard || '', '', { className: 'map-browser-ship-image', fallback: IMG_FALLBACKS.DEFAULT })}
             <div class="map-browser-ship-info">
-                <div class="map-browser-ship-name">${ship.name}</div>
+                <div class="map-browser-ship-name"><a class="card-open" href="${escapeHtml(shipgirlInfoUrl(ship.name, ship.gid))}">${escapeHtml(ship.name)}</a></div>
                 <div class="map-browser-ship-meta">
-                    <span class="nationality-code" title="${nationalityInfo.name}">${nationalityInfo.code || nationalityInfo.name}</span>
+                    <span class="nationality-code" title="${escapeHtml(nationalityInfo.name)}">${escapeHtml(nationalityInfo.code || nationalityInfo.name)}</span>
                     <span class="rarity-badge rarity-${ship.rarity}">${ship.rarity}</span>
                 </div>
             </div>
@@ -393,6 +390,8 @@ export function setupMapBrowserListeners() {
     if (openBtn) {
         openBtn.addEventListener('click', openMapBrowserModal);
     }
+
+    document.getElementById('mapBrowserContent').addEventListener('click', onShipCardClick);
 
     setupModal('mapBrowserModal', {
         closeButtonSelector: '#closeMapBrowserModal',
@@ -454,9 +453,9 @@ export function setupMapBrowserListeners() {
     }
 
     if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-            mapBrowserFilters.search = e.target.value;
+        searchInput.addEventListener('input', debounce(() => {
+            mapBrowserFilters.search = searchInput.value.trim();
             applyMapBrowserFilters();
-        });
+        }, 120));
     }
 }

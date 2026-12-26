@@ -223,7 +223,7 @@
 }
 
 .weapon-sim-hint {
-  color: #4a90e2;
+  color: var(--accent-blue-text);
   font-size: 0.9em;
   font-style: italic;
   margin-left: auto;

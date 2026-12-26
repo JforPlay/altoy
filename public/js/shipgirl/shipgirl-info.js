@@ -1,4 +1,4 @@
-import { createImg, getUrlParam, IMG_FALLBACKS, showToast, resolveUrl, getStorageItem, setStorageItem, setupModal, debounce, escapeHtml, showElement, hideElement } from '../utils.js';
+import { createImg, getUrlParam, IMG_FALLBACKS, showToast, resolveUrl, getStorageItem, setStorageItem, setupModal, debounce, escapeHtml, loadPageData, renderStatus, shipgirlInfoUrl } from '../utils.js';
 import {
     setup as setupData,
     loadData, loadFullData, loadMappings
@@ -59,6 +59,8 @@ const loading = document.getElementById('loading');
 state.elements = { mainView, detailView, shipgirls, searchInput, rarityFilter, backButton, loading };
 
 let resyncStickyRail = null;
+let renderedData = null;
+let mainScrollY = 0;
 
 setupData(state);
 setupDetail(state);
@@ -67,28 +69,34 @@ setupSkillSearch(state);
 setupTimer(state);
 
 async function init() {
-    try {
-        showElement(loading);
+    if ('scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+    }
 
-        if ('scrollRestoration' in history) {
-            history.scrollRestoration = 'manual';
-        }
+    const loaded = await loadPageData(
+        async () => { await Promise.all([loadData(), loadMappings()]); return true; },
+        shipgirls,
+        { contextLabel: 'Shipgirl info' },
+    );
+    if (!loaded) return;
 
-        await Promise.all([loadData(), loadMappings()]);
-        hideElement(loading);
+    populateFilterOptions();
+    setViewMode(getStorageItem('shipgirl-view-mode', 'grid'));
 
-        populateFilterOptions();
+    handleRoute();
+    setupEventListeners();
+    setupStickyFilterRail();
+    window.addEventListener('popstate', handleRoute);
+}
 
-        updateFilterStats();
-
-        handleRoute();
-        setupEventListeners();
-        setupStickyFilterRail();
-        window.addEventListener('popstate', handleRoute);
-    } catch (error) {
-        hideElement(loading);
-        showToast(error.message || 'Initialization error', 'error');
-        console.error('Initialization error:', error);
+function setViewMode(mode) {
+    const list = mode === 'list';
+    state.viewMode = list ? 'list' : 'grid';
+    shipgirls.classList.toggle('list-view', list);
+    for (const [id, on] of [['gridViewBtn', !list], ['listViewBtn', list]]) {
+        const btn = document.getElementById(id);
+        btn?.classList.toggle('is-active', on);
+        btn?.setAttribute('aria-selected', String(on));
     }
 }
 
@@ -172,19 +180,19 @@ function setupEventListeners() {
     shipgirls.addEventListener('click', (e) => {
         const card = e.target.closest('.shipgirl-card');
         if (!card || !shipgirls.contains(card)) return;
+        if (e.target.closest('a') && (e.ctrlKey || e.metaKey || e.shiftKey)) return; // a new tab: the link's own job
+        e.preventDefault();
         const shipName = card.dataset.shipName;
         if (shipName) navigateToDetail(shipName, card.dataset.gid);
     });
 
-    backButton.addEventListener('click', () => history.back());
-
-    const homeButton = document.getElementById('homeButton');
-    if (homeButton) {
-        homeButton.addEventListener('click', () => {
-            history.pushState(null, '', resolveUrl('shipgirl/shipgirl-info/'));
-            handleRoute();
-        });
-    }
+    const goToList = () => {
+        history.pushState(null, '', resolveUrl('shipgirl/shipgirl-info/'));
+        handleRoute();
+    };
+    // A detail opened in a new tab has nothing to go back to.
+    backButton.addEventListener('click', () => { if (history.length > 1) history.back(); else goToList(); });
+    document.getElementById('homeButton')?.addEventListener('click', goToList);
 
     setupModal('skillSearchModal', {
         closeButtonSelector: '#closeSkillSearchModal',
@@ -200,6 +208,8 @@ function setupEventListeners() {
 
     document.addEventListener('keydown', (e) => {
         if (detailView.style.display === 'none') return;
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return; // Alt+← is the browser's Back
+        if (document.querySelector('.shipgirl-modal.active, .c-modal.active')) return;
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
         if (e.key === 'ArrowLeft') { e.preventDefault(); navigatePrevNext(-1); }
         if (e.key === 'ArrowRight') { e.preventDefault(); navigatePrevNext(1); }
@@ -207,11 +217,14 @@ function setupEventListeners() {
 
     let touchStartX = 0;
     let touchStartY = 0;
+    let swiping = false;
     detailView.addEventListener('touchstart', (e) => {
+        swiping = e.touches.length === 1 && !ownsSidewaysDrag(e.target);
         touchStartX = e.changedTouches[0].clientX;
         touchStartY = e.changedTouches[0].clientY;
     }, { passive: true });
     detailView.addEventListener('touchend', (e) => {
+        if (!swiping) return;
         const dx = e.changedTouches[0].clientX - touchStartX;
         const dy = e.changedTouches[0].clientY - touchStartY;
         if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.5) {
@@ -219,37 +232,22 @@ function setupEventListeners() {
         }
     }, { passive: true });
 
-    const gridViewBtn = document.getElementById('gridViewBtn');
-    const listViewBtn = document.getElementById('listViewBtn');
-
-    if (gridViewBtn && listViewBtn) {
-        gridViewBtn.addEventListener('click', () => {
-            state.viewMode = 'grid';
-            shipgirls.className = 'shipgirl-grid card-grid';
-            gridViewBtn.classList.add('is-active');
-            listViewBtn.classList.remove('is-active');
-            gridViewBtn.setAttribute('aria-selected', 'true');
-            listViewBtn.setAttribute('aria-selected', 'false');
-            setStorageItem('shipgirl-view-mode', 'grid');
+    for (const [id, mode] of [['gridViewBtn', 'grid'], ['listViewBtn', 'list']]) {
+        document.getElementById(id)?.addEventListener('click', () => {
+            setViewMode(mode);
+            setStorageItem('shipgirl-view-mode', mode);
             renderShipgirls();
         });
-
-        listViewBtn.addEventListener('click', () => {
-            state.viewMode = 'list';
-            shipgirls.className = 'shipgirl-grid list-view card-grid';
-            listViewBtn.classList.add('is-active');
-            gridViewBtn.classList.remove('is-active');
-            listViewBtn.setAttribute('aria-selected', 'true');
-            gridViewBtn.setAttribute('aria-selected', 'false');
-            setStorageItem('shipgirl-view-mode', 'list');
-            renderShipgirls();
-        });
-
-        const savedView = getStorageItem('shipgirl-view-mode', 'grid');
-        if (savedView === 'list') {
-            listViewBtn.click();
-        }
     }
+}
+
+/** A drag on the level slider, or inside something that scrolls sideways, is not a page swipe. */
+function ownsSidewaysDrag(target) {
+    for (let el = target; el && el !== detailView; el = el.parentElement) {
+        if (el.matches('input, select')) return true;
+        if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    }
+    return false;
 }
 
 function populateFilterOptions() {
@@ -273,7 +271,7 @@ function populateFilterOptions() {
 }
 
 function filterShipgirls() {
-    const searchTerm = searchInput.value.toLowerCase();
+    const searchTerm = searchInput.value.trim().toLowerCase();
     const selectedRarity = rarityFilter.value;
     const selectedShipType = document.getElementById('shipTypeFilter').value;
     const selectedNationality = document.getElementById('nationalityFilter').value;
@@ -302,12 +300,17 @@ function filterShipgirls() {
 }
 
 function renderShipgirls() {
+    renderedData = state.filteredData;
     if (state.filteredData.length === 0) {
-        shipgirls.innerHTML = '<p style="color: var(--text-primary); text-align: center; grid-column: 1/-1;">함순이를 찾을 수 없습니다.</p>';
+        renderStatus(shipgirls, '함순이를 찾을 수 없습니다.', 'empty');
         return;
     }
 
     shipgirls.innerHTML = state.filteredData.map(ship => createShipgirlCard(ship)).join('');
+}
+
+function cardLink(ship) {
+    return `<a class="card-open" href="${escapeHtml(shipgirlInfoUrl(ship.name, ship.gid))}">${escapeHtml(ship.name || '이름 없음')}</a>`;
 }
 
 function createShipgirlCard(ship) {
@@ -356,7 +359,7 @@ function createGridCard(ship) {
             ${badges ? `<div class="badges">${badges}</div>` : ''}
             <span class="rchip">${escapeHtml(ship.rarity || '')}</span>
             <div class="meta">
-                <div class="gname">${escapeHtml(ship.name || '이름 없음')}</div>
+                <div class="gname">${cardLink(ship)}</div>
                 <div class="detail">${rows}</div>
             </div>
         </div>
@@ -400,7 +403,7 @@ function createListCard(ship) {
         <div class="shipgirl-card ${rarityClass}" data-ship-name="${escapeHtml(ship.name)}" data-gid="${Number(ship.gid)}">
             <div class="lthumb">${createImg(ship.shipyard || '', ship.name || '알 수 없음', { fallback: IMG_FALLBACKS.CARD })}</div>
             <div class="lname-block">
-                <div class="lname">${escapeHtml(ship.name || '이름 없음')}</div>
+                <div class="lname">${cardLink(ship)}</div>
                 <div class="lmeta">${typeCell}<span class="sep">·</span>${natName}</div>
             </div>
             <div class="lspacer"></div>
@@ -463,8 +466,7 @@ function updateFilterStats() {
 }
 
 function navigateToDetail(shipName, gid) {
-    const query = `?ship=${encodeURIComponent(shipName)}${gid != null ? `&gid=${encodeURIComponent(gid)}` : ''}`;
-    history.pushState({ shipName, gid }, '', resolveUrl(`shipgirl/shipgirl-info/${query}`));
+    history.pushState({ shipName, gid }, '', shipgirlInfoUrl(shipName, gid));
     handleRoute();
 }
 
@@ -473,14 +475,14 @@ function handleRoute() {
     const gid = getUrlParam('gid');
 
     if (shipName || gid) {
+        if (mainView.style.display !== 'none') mainScrollY = window.scrollY;
         hideTimer();
         showDetailView(shipName, gid);
+        window.scrollTo(0, 0);
     } else {
         showMainView();
         restoreTimerFromHistory();
     }
-
-    window.scrollTo(0, 0);
 }
 
 function showMainView() {
@@ -491,10 +493,10 @@ function showMainView() {
         populateFilterOptions();
     }
 
-    renderShipgirls();
+    if (renderedData !== state.filteredData) renderShipgirls();
     updateFilterStats();
 
-    window.scrollTo(0, 0);
+    window.scrollTo(0, mainScrollY);
 
     resyncStickyRail?.();
 }
