@@ -509,9 +509,9 @@ function selectTechnology(techId) {
 
     // Quest names live in the quest tab's data; fill them in once it is there.
     const questId = tech.sys_unlock?.find(([type]) => type === 1)?.[1];
-    if (questId && !window.QuestModule?.getQuestName?.(questId)) {
-        window.IslandEngine.loadModule('quests').then(() => {
-            if (state.selectedTechId === techId && window.QuestModule?.getQuestName?.(questId)) renderTechnologyDetail(tech);
+    if (questId && !questTab?.getQuestName(questId)) {
+        loadQuestTab().then(() => {
+            if (state.selectedTechId === techId && questTab.getQuestName(questId)) renderTechnologyDetail(tech);
         });
     }
 }
@@ -614,7 +614,7 @@ function renderRequirements(tech) {
             clickable = 'clickable';
             clickHandler = `data-quest-id="${id}"`;
 
-            displayName = window.QuestModule?.getQuestName?.(id) || displayName;
+            displayName = questTab?.getQuestName(id) || displayName;
 
             categoryBadge = `<span class="badge requirement-quest-badge">퀘스트</span>`;
         } else if (type === 3) {
@@ -825,11 +825,19 @@ function renderResourceTotals(techs) {
     `;
 }
 
+let questTab = null;
+
+async function loadQuestTab() {
+    await window.IslandEngine.loadModule('quests');
+    questTab = await import('./island.quest.engine.js');
+}
+
 async function navigateToQuest(questId) {
     if (!window.IslandEngine?.activateTab) return;
 
     await window.IslandEngine.activateTab('quests');
-    window.QuestModule?.selectQuest?.(questId);
+    await loadQuestTab();
+    questTab.selectQuest(questId);
 }
 
 window.TechnologyModule = {

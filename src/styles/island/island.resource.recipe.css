@@ -1,115 +1,9 @@
 /* The 자원 tab reads as a production ledger: chrome is achromatic, the game sprites carry the colour, and
    grouping is whitespace plus a hairline rule rather than nested boxes. */
 
-.recipe-list {
-    background: var(--island-surface);
-    border: 1px solid var(--island-border);
-    border-radius: var(--island-radius-xl);
-    padding: 6px;
-    max-height: 660px;
-    overflow-y: auto;
-}
-
-body.dark-mode .recipe-list {
-    border-color: transparent;
-}
-
-.recipe-card {
-    display: grid;
-    grid-template-columns: 38px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 0.6875rem;
-    row-gap: 3px;
-    padding: 0.6875rem 0.75rem;
-    border: 1px solid transparent;
-    border-radius: var(--island-radius-md);
-    cursor: pointer;
-    position: relative;
-}
-
-.recipe-card + .recipe-card::before {
-    content: "";
-    position: absolute;
-    left: 62px;
-    right: 0.75rem;
-    top: -1px;
-    height: 1px;
-    background: var(--island-hair-2);
-}
-
-.recipe-card:hover {
-    background: var(--island-surface-hover);
-}
-
-.recipe-card.active {
-    background: var(--island-accent-light);
-    border-color: var(--island-accent);
-}
-
-.recipe-card.active::before,
-.recipe-card.active + .recipe-card::before {
-    opacity: 0;
-}
-
-.recipe-icon {
-    grid-row: 1 / span 2;
-    width: 38px;
-    height: 38px;
-}
-
-.recipe-name {
-    font-size: var(--island-text-sm);
-    font-weight: 600;
-    color: var(--island-text-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.recipe-card.active .recipe-name {
-    color: var(--island-text-primary);
-    font-weight: 700;
-}
-
-.recipe-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    font-size: var(--island-text-xs);
-    color: var(--island-text-tertiary);
-    font-variant-numeric: tabular-nums;
-}
-
-.recipe-stat {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    white-space: nowrap;
-}
-
-.recipe-stat .material-symbols-outlined {
-    font-size: 0.875rem;
-    opacity: 0.7;
-}
-
-.recipe-meta .badge {
-    margin-left: auto;
-    font-size: 0.65625rem;
-    padding: 1px 6px;
-}
-
 .recipe-detail {
-    background: var(--island-surface);
-    border: 1px solid var(--island-border);
     border-radius: var(--island-radius-xl) var(--island-radius-xl) 0 0;
     border-bottom: 0;
-    padding: 1.5rem 1.625rem 1.375rem;
-    min-height: 260px;
-}
-
-body.dark-mode .recipe-detail {
-    border-color: transparent;
 }
 
 @media (min-width: 1101px) {
@@ -123,55 +17,6 @@ body.dark-mode .recipe-detail {
     }
 }
 
-.recipe-detail-header {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding-bottom: 1.25rem;
-}
-
-.recipe-art {
-    width: 62px;
-    height: 62px;
-}
-
-.recipe-headline {
-    flex: 1;
-    min-width: 0;
-}
-
-.recipe-title {
-    margin: 0;
-    font-size: 1.375rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
-    color: var(--island-text-primary);
-}
-
-.recipe-facts {
-    margin: 3px 0 0;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.4375rem;
-    font-size: var(--island-text-sm);
-    color: var(--island-text-tertiary);
-}
-
-.recipe-facts b {
-    color: var(--island-text-secondary);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-}
-
-.recipe-facts .sep {
-    width: 3px;
-    height: 3px;
-    border-radius: var(--island-radius-round);
-    background: currentColor;
-    opacity: 0.45;
-}
-
 .recipe-header-actions {
     display: flex;
     flex-direction: column;
@@ -183,37 +28,6 @@ body.dark-mode .recipe-detail {
     margin: 0.5rem 0 0;
     font-size: var(--island-text-sm);
     color: var(--island-text-secondary);
-}
-
-.recipe-section {
-    padding-top: 1.375rem;
-}
-
-.recipe-section + .recipe-section {
-    padding-top: 2.25rem;
-}
-
-.recipe-section-head {
-    display: flex;
-    align-items: center;
-    gap: 0.875rem;
-    margin-bottom: 1rem;
-}
-
-.recipe-section-head h4 {
-    margin: 0;
-    font-size: 0.71875rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: var(--island-text-tertiary);
-    white-space: nowrap;
-}
-
-.recipe-section-head .rule {
-    flex: 1;
-    height: 1px;
-    background: var(--island-hair);
 }
 
 /* `.recipe-rails` owns the grid and each rail is `display: contents`, so the tag / input / wire / output
@@ -240,60 +54,6 @@ body.dark-mode .recipe-detail {
     font-weight: 700;
     letter-spacing: 0.01em;
     color: var(--island-text-tertiary);
-}
-
-.recipe-node {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    min-width: 0;
-}
-
-.recipe-node-item {
-    display: flex;
-    align-items: center;
-    gap: 0.6875rem;
-    min-width: 0;
-}
-
-.recipe-node .item-frame {
-    width: 44px;
-    height: 44px;
-}
-
-.recipe-node.out {
-    justify-content: flex-end;
-}
-
-.recipe-node.out .recipe-node-item {
-    flex-direction: row-reverse;
-    text-align: right;
-}
-
-.recipe-node-qty {
-    font-size: 1rem;
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    color: var(--island-text-primary);
-    font-variant-numeric: tabular-nums;
-}
-
-.recipe-node-name {
-    font-size: var(--island-text-xs);
-    color: var(--island-text-tertiary);
-    white-space: nowrap;
-}
-
-.recipe-node.is-empty {
-    justify-content: center;
-    min-width: 42px;
-    color: var(--island-text-tertiary);
-}
-
-.recipe-node-stack {
-    min-width: 0;
 }
 
 .recipe-wire {

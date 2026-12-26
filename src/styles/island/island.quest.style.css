@@ -1,440 +1,73 @@
-.quest-layout {
-    display: grid;
-    grid-template-columns: 400px 1fr;
-    gap: 2rem;
-    align-items: start;
+/* The type glyph is the only colour the tab adds, in the game's own order (IslandTaskType.ShowTypeColors). */
+.quest-type {
+    display: contents;
 }
 
-.quest-type-filter {
-    position: relative;
-    margin-bottom: 1.5rem;
+.quest-type .isl-glyph {
+    color: var(--quest-type, var(--island-text-tertiary));
 }
 
-.quest-type-dropdown {
-    width: 100%;
-    padding: 1rem 1.25rem;
-    background: var(--island-surface);
-    border: 2px solid var(--island-border);
-    border-radius: 10px;
-    color: var(--island-text-primary);
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: var(--island-transition);
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    box-shadow: var(--island-shadow-sm);
+.quest-type[data-type="1"] {
+    --quest-type: var(--accent-blue);
 }
 
-.quest-type-dropdown:hover {
-    border-color: var(--island-accent);
-    background: var(--island-surface-hover);
+.quest-type[data-type="2"] {
+    --quest-type: var(--accent-pink);
 }
 
-.quest-type-dropdown .material-symbols-outlined:first-child {
-    color: var(--island-accent);
-    font-size: 1.5rem;
+.quest-type[data-type="3"] {
+    --quest-type: var(--accent-purple);
 }
 
-.dropdown-text {
-    flex: 1;
-    text-align: left;
+.quest-type[data-type="4"] {
+    --quest-type: var(--accent-green);
 }
 
-.dropdown-arrow {
-    color: var(--island-text-tertiary);
-    transition: transform 0.3s ease;
+.quest-type[data-type="5"],
+.quest-type[data-type="6"],
+.quest-type[data-type="7"] {
+    --quest-type: var(--accent-amber);
 }
 
-.quest-type-dropdown:hover .dropdown-arrow {
-    color: var(--island-accent);
+.quest-type[data-type="8"] {
+    --quest-type: var(--accent-teal);
 }
 
-.quest-type-menu {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    left: 0;
-    right: 0;
-    background: var(--island-surface);
-    border: 2px solid var(--island-border);
-    border-radius: 10px;
-    box-shadow: var(--island-shadow-lg);
-    max-height: 400px;
-    overflow-y: auto;
-    z-index: 100;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-10px);
-    transition: all 0.3s ease;
-}
-
-.quest-type-menu.visible {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-}
-
-.quest-type-option {
-    padding: 0.875rem 1.25rem;
-    width: 100%;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    cursor: pointer;
-    transition: var(--island-transition);
-    border-bottom: 1px solid var(--island-border);
-}
-
-.quest-type-option:last-child {
-    border-bottom: none;
-}
-
-.quest-type-option:hover {
-    background: var(--island-accent-light);
-}
-
-.quest-type-option.active {
-    background: var(--accent-blue-fill);
-    color: #ffffff;
-}
-
-.quest-type-option .material-symbols-outlined {
-    font-size: 1.25rem;
-    color: var(--island-accent);
-}
-
-.quest-type-option.active .material-symbols-outlined {
-    color: #ffffff;
-}
-
-.option-name {
-    flex: 1;
-    font-size: 0.9375rem;
-    font-weight: 600;
-}
-
-.option-count {
-    background: var(--island-bg);
-    padding: 0.25rem 0.625rem;
-    border-radius: 12px;
-    font-size: 0.8125rem;
-    font-weight: 700;
-    color: var(--island-text-secondary);
-}
-
-.quest-type-option.active .option-count {
-    background: var(--highlight-medium);
-    color: #ffffff;
-}
-
-.quest-list {
-    background: var(--island-surface);
-    border-radius: 12px;
-    padding: 1rem;
-    box-shadow: var(--island-shadow-sm);
-    max-height: 800px;
-    overflow-y: auto;
-}
-
-.quest-card {
-    background: var(--island-bg);
-    border: 2px solid var(--island-border);
-    border-radius: 10px;
-    padding: 1rem;
-    margin-bottom: 1rem;
-    cursor: pointer;
-    transition: var(--island-transition);
-}
-
-.quest-card:last-child {
-    margin-bottom: 0;
-}
-
-.quest-card:hover {
-    border-color: var(--island-accent);
-    background: var(--island-surface-hover);
-    transform: translateX(4px);
-}
-
-.quest-card.active {
-    border-color: var(--island-accent);
-    background: var(--island-accent-light);
-    box-shadow: var(--island-shadow-sm);
-}
-
-.quest-card-header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
-    flex-wrap: wrap;
-}
-
-.quest-type-badge {
-    color: #ffffff;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    box-shadow: 0 2px 4px var(--overlay-light);
-}
-
-.quest-type-badge .material-symbols-outlined {
-    font-size: 1rem;
-}
-
-.quest-series {
-    color: var(--island-text-tertiary);
-    font-size: 0.8125rem;
-    font-weight: 500;
-}
-
-.quest-name {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--island-text-primary);
-    margin: 0 0 0.5rem 0;
-    line-height: 1.4;
+.quest-row-sub {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .quest-desc {
-    font-size: 0.875rem;
-    color: var(--island-text-secondary);
-    margin: 0 0 0.75rem 0;
-    line-height: 1.6;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.quest-card-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 0.75rem;
-    color: var(--island-text-tertiary);
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--island-border);
-}
-
-.quest-id {
-    font-family: 'Consolas', monospace;
-}
-
-.quest-detail {
-    background: var(--island-surface);
-    border-radius: 12px;
-    padding: 2rem;
-    box-shadow: var(--island-shadow-md);
-    position: sticky;
-    top: 2rem;
-}
-
-.quest-detail-header {
-    text-align: center;
-    padding-bottom: 1.5rem;
-    border-bottom: 2px solid var(--island-border);
-    margin-bottom: 2rem;
-}
-
-.quest-detail-type {
-    gap: 0.5rem;
-    color: #ffffff;
-    padding: 0.5rem 1.25rem;
-    border-radius: var(--island-radius-md);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 1rem;
-    box-shadow: 0 2px 8px var(--overlay-15);
-}
-
-.quest-detail-type .material-symbols-outlined {
-    font-size: 1.125rem;
-}
-
-.quest-detail-header h2 {
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: var(--island-text-primary);
-    margin: 0 0 0.5rem 0;
-    line-height: 1.3;
-}
-
-.quest-detail-series {
-    color: var(--island-text-secondary);
-    font-size: 1rem;
-    font-weight: 500;
-}
-
-.quest-detail-desc {
-    font-size: 1rem;
-    color: var(--island-text-secondary);
-    line-height: 1.7;
     margin: 0;
-}
-
-.unlock-conditions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-.unlock-condition-item {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.875rem;
-    background: var(--island-bg);
-    border: 1px solid var(--island-border);
-    border-radius: 8px;
-    font-size: 0.9375rem;
+    font-size: var(--island-text-base);
+    line-height: 1.65;
     color: var(--island-text-secondary);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }
 
-.unlock-condition-item .material-symbols-outlined {
-    color: var(--island-success);
-    font-size: 1.25rem;
+/* Pulled out by its own padding, so the tiles line up with the section heads. */
+#quest-detail .chain-link {
+    width: calc(100% + 1rem);
+    margin: 0 -0.5rem;
+    box-sizing: border-box;
 }
 
-.quest-targets {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+#quest-detail .chain-link-name {
+    white-space: normal;
 }
 
-.quest-target-item {
-    background: var(--island-bg);
-    border: 1px solid var(--island-border);
-    border-radius: 8px;
-    padding: 1rem;
+#quest-detail .chain-link-rt .material-symbols-outlined {
+    font-size: var(--island-icon-md);
 }
 
-.target-header {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.75rem;
-}
-
-.target-index {
-    background: var(--island-accent);
-    color: #ffffff;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.875rem;
-    font-weight: 700;
-}
-
-.target-name {
-    font-weight: 600;
-    color: var(--island-text-primary);
-    font-size: 0.9375rem;
-}
-
-.target-info {
-    font-size: 0.875rem;
-    color: var(--island-text-secondary);
-    margin: 0.5rem 0;
-    padding-left: 2.25rem;
-}
-
-.target-tips {
-    font-size: 0.875rem;
-    color: var(--island-text-tertiary);
-    font-style: italic;
-    margin: 0.5rem 0;
-    padding-left: 2.25rem;
-}
-
-.dev-note {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 1rem;
-    padding: 1rem;
-    background: rgba(250, 166, 26, 0.1);
-    border: 1px solid var(--island-warning);
-    border-radius: 8px;
-    color: var(--island-warning);
-    font-size: 0.875rem;
-}
-
-.dev-note .material-symbols-outlined {
-    font-size: 1.25rem;
-}
-
-.quest-metadata {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
-}
-
-.metadata-item {
-    background: var(--island-bg);
-    border: 1px solid var(--island-border);
-    border-radius: 8px;
-    padding: 1rem;
-}
-
-.metadata-label {
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--island-text-tertiary);
-    margin-bottom: 0.5rem;
-}
-
-.metadata-value {
-    display: block;
-    font-size: 0.9375rem;
-    font-weight: 600;
+#quest-detail .chain-link-rt b {
     color: var(--island-text-primary);
 }
 
-@media (max-width: 1024px) {
-    .quest-layout {
-        grid-template-columns: 350px 1fr;
-        gap: 1.5rem;
-    }
-}
-
-@media (max-width: 768px) {
-    .quest-layout {
-        grid-template-columns: 1fr;
-        gap: 1.5rem;
-    }
-
-    .quest-detail {
-        position: static;
-    }
-
-    .quest-list {
-        max-height: 600px;
-    }
-
-    .quest-metadata {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 480px) {
-    .quest-detail {
-        padding: 1.5rem;
-    }
-
-    .quest-detail-header h2 {
-        font-size: 1.5rem;
-    }
+#quest-detail .chain-link + .isl-node {
+    padding: 0.5rem 0 0;
 }

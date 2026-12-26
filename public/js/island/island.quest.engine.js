@@ -1,418 +1,262 @@
-import { fetchJSON, renderStatus } from '../utils.js';
-import { formatUnlockTime } from './island.season-map.js';
+import {
+    fetchJSON, loadPageData, renderStatus, renderInBatches, debounce, escapeHtml, dataForToyUrl
+} from '../utils.js';
+import { itemFrame, glyphTile, renderFacts, section } from './island.ui.js';
+import {
+    QUEST_TYPES, questType, plainText, questRewards, questGoal, questConditions,
+    questStatus, questPeriod, questSeries, filterQuests
+} from './island.quest.model.js';
 
 'use strict';
 
+const BATCH = 60;
+
 const state = {
-    allQuests: [],
-    groupedQuests: {},
-    activeFilter: 'all',
-    searchQuery: ''
+    quests: [],
+    byId: new Map(),
+    items: {},
+    type: 'all',
+    query: '',
+    visible: [],
+    selectedId: null
 };
 
-const QUEST_TYPES = {
-    'all': '전체 퀘스트',
-    '1': '메인 퀘스트',
-    '2': '서브 퀘스트',
-    '3': '일일 퀘스트',
-    '4': '주간 퀘스트',
-    '5': '이벤트 서브 퀘스트',
-    '6': '이벤트 일일 퀘스트',
-    '7': '이벤트 주간 퀘스트',
-    '8': '시즌제 퀘스트',
-    '9': '히든 퀘스트'
-};
+async function init(sharedData) {
+    const data = await loadPageData(
+        () => fetchJSON('data/island/tasks.json'),
+        document.getElementById('quest-list'),
+        {
+            loadingMessage: '퀘스트를 불러오는 중...',
+            errorMessage: '퀘스트 데이터를 불러오지 못했습니다.',
+            contextLabel: '[Quest Module]'
+        }
+    );
+    if (!data) return;
 
-const QUEST_TYPE_ICONS = {
-    '1': 'campaign',
-    '2': 'task',
-    '3': 'today',
-    '4': 'date_range',
-    '5': 'event',
-    '6': 'event_available',
-    '7': 'event_repeat',
-    '8': 'calendar_month',
-    '9': 'mystery'
-};
+    state.items = sharedData?.items || {};
+    state.quests = Object.values(data);
+    state.byId = new Map(state.quests.map(quest => [String(quest.id), quest]));
 
-const QUEST_TYPE_COLORS = {
-    '1': '#FF6B6B', // Red - Main
-    '2': '#4ECDC4', // Teal - Sub
-    '3': '#95E1D3', // Light Teal - Daily
-    '4': '#F38181', // Pink - Weekly
-    '5': '#AA96DA', // Purple - Event Sub
-    '6': '#FCBAD3', // Light Pink - Event Daily
-    '7': '#FFFFD2', // Yellow - Event Weekly
-    '8': '#A8D8EA', // Blue - Seasonal
-    '9': '#FFE66D'  // Gold - Hidden
-};
-
-Object.assign(QUEST_TYPES, {
-    all: '전체 퀘스트',
-    1: '메인 퀘스트',
-    2: '서브 퀘스트',
-    3: '일일 퀘스트',
-    4: '주간 퀘스트',
-    5: '이벤트 서브 퀘스트',
-    6: '이벤트 일일 퀘스트',
-    7: '이벤트 주간 퀘스트',
-    8: '시즌 퀘스트',
-    9: '히든 퀘스트'
-});
-
-async function init() {
-    await loadQuestData();
-    groupQuestsByType();
-    renderQuestFilter();
-    renderQuestList(state.allQuests);
+    renderTypeOptions();
+    renderList();
     setupEventListeners();
 }
 
-async function loadQuestData() {
-    const tasksData = await fetchJSON('data/island/tasks.json');
-
-    state.allQuests = Object.entries(tasksData).map(([id, quest]) => ({
-        id,
-        type: quest.type ? String(quest.type) : '1',
-        series: quest.series || '',
-        series_name: quest.series_name || '',
-        name: quest.name || `퀘스트 ${id}`,
-        task_desc: quest.task_desc || '',
-        unlock_condition: quest.unlock_condition || [],
-        unlock_time: quest.unlock_time || 'always',
-        target: quest.target_id ? {
-            id: quest.target_id.id || '',
-            name: quest.target_id.name || '',
-            target_num: quest.target_id.target_num || 0,
-            target_param: quest.target_id.target_param || '',
-            tips: quest.target_id.tips || '',
-            type: quest.target_id.type || 0
-        } : null
-    }));
-}
-
-function groupQuestsByType() {
-    state.groupedQuests = {};
-
-    state.allQuests.forEach(quest => {
-        const type = quest.type;
-        if (!state.groupedQuests[type]) {
-            state.groupedQuests[type] = [];
-        }
-        state.groupedQuests[type].push(quest);
-    });
-}
-
 function setupEventListeners() {
-    const searchInput = document.getElementById('quest-search');
-    if (searchInput) {
-        let searchTimeout;
-        searchInput.addEventListener('input', (e) => {
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => {
-                state.searchQuery = e.target.value.toLowerCase();
-                filterAndRenderQuests();
-            }, 300);
-        });
-    }
+    document.getElementById('quest-type-select')?.addEventListener('change', (e) => {
+        state.type = e.target.value;
+        renderList();
+    });
 
-    const filterContainer = document.getElementById('quest-type-filter');
-    if (filterContainer) {
-        filterContainer.addEventListener('click', (e) => {
-            if (e.target.closest('#quest-type-dropdown')) {
-                e.stopPropagation();
-                const dropdownMenu = document.getElementById('quest-type-menu');
-                const dropdown = document.getElementById('quest-type-dropdown');
-                if (dropdownMenu) {
-                    const isVisible = dropdownMenu.classList.toggle('visible');
-                    dropdown?.setAttribute('aria-expanded', String(isVisible));
-                }
-                return;
-            }
+    document.getElementById('quest-search')?.addEventListener('input', debounce((e) => {
+        state.query = e.target.value;
+        renderList();
+    }, 300));
 
-            const option = e.target.closest('.quest-type-option');
-            if (option) {
-                e.stopPropagation();
-                setFilter(option.dataset.type);
-                return;
-            }
-        });
-    }
+    document.getElementById('quest-list')?.addEventListener('click', (e) => {
+        const row = e.target.closest('.isl-row');
+        if (row) showQuest(row.dataset.questId);
+    });
 
-    const questList = document.getElementById('quest-list');
-    if (questList) {
-        questList.addEventListener('click', (e) => {
-            const questCard = e.target.closest('.quest-card');
-            if (questCard) {
-                const questId = questCard.dataset.questId;
-                selectQuest(questId);
-            }
-        });
-    }
-
-    document.addEventListener('click', (e) => {
-        const dropdownMenu = document.getElementById('quest-type-menu');
-        const dropdown = document.getElementById('quest-type-dropdown');
-
-        if (dropdownMenu && dropdown &&
-            dropdownMenu.classList.contains('visible') &&
-            !dropdown.contains(e.target) &&
-            !dropdownMenu.contains(e.target)) {
-            dropdownMenu.classList.remove('visible');
-            dropdown.setAttribute('aria-expanded', 'false');
-        }
+    document.getElementById('quest-detail')?.addEventListener('click', (e) => {
+        const link = e.target.closest('[data-quest-id]');
+        if (!link) return;
+        selectQuest(link.dataset.questId);
+        // The clicked link is gone with the old detail.
+        document.querySelector('#quest-detail .isl-title')?.focus();
     });
 }
 
-function filterAndRenderQuests() {
-    let filtered = state.allQuests;
+function renderTypeOptions() {
+    const select = document.getElementById('quest-type-select');
+    if (!select) return;
 
-    if (state.activeFilter !== 'all') {
-        filtered = filtered.filter(q => q.type === state.activeFilter);
-    }
-
-    if (state.searchQuery) {
-        filtered = filtered.filter(q => {
-            const searchText = `${q.name} ${q.task_desc} ${q.series_name}`.toLowerCase();
-            return searchText.includes(state.searchQuery);
-        });
-    }
-
-    renderQuestList(filtered);
+    const options = Object.entries(QUEST_TYPES)
+        .map(([type, { name }]) => [type, name, state.quests.filter(quest => String(quest.type) === type).length])
+        .filter(([, , count]) => count > 0);
+    select.innerHTML = [['all', '전체 퀘스트', state.quests.length], ...options]
+        .map(([type, name, count]) => `<option value="${type}">${escapeHtml(name)} (${count})</option>`)
+        .join('');
 }
 
-function setFilter(type) {
-    state.activeFilter = type;
+function statusBadge(quest) {
+    const status = questStatus(quest.unlock_time, Date.now());
+    if (!status) return '';
+    const cls = status.isLive ? 'badge--success season-badge--current' : 'badge--neutral season-badge--past';
+    return `<span class="badge season-badge ${cls}"><span class="season-badge__dot"></span>${status.label}</span>`;
+}
 
-    const dropdown = document.getElementById('quest-type-dropdown');
-    if (dropdown) {
-        const displayText = dropdown.querySelector('.dropdown-text');
-        const icon = dropdown.querySelector('.material-symbols-outlined');
+function typeGlyph(quest, className) {
+    return `<span class="quest-type" data-type="${Number(quest.type)}">${glyphTile(questType(quest.type).icon, className)}</span>`;
+}
 
-        displayText.textContent = QUEST_TYPES[type] || `타입 ${type}`;
-        icon.textContent = QUEST_TYPE_ICONS[type] || 'filter_list';
+/** `revealId` makes the first batch long enough to hold that quest. */
+function renderList(revealId = null) {
+    const list = document.getElementById('quest-list');
+    if (!list) return;
+
+    state.visible = filterQuests(state.quests, state);
+    const count = document.getElementById('quest-count');
+    if (count) count.textContent = `퀘스트 ${state.visible.length}개`;
+
+    if (state.visible.length === 0) {
+        renderStatus(list, '검색 결과가 없습니다', 'empty', { icon: 'search_off' });
+        return;
     }
 
-    document.querySelectorAll('.quest-type-option').forEach(option => {
-        option.classList.toggle('active', option.dataset.type === type);
+    list.scrollTop = 0;
+    const revealIndex = state.visible.findIndex(quest => String(quest.id) === revealId);
+    renderInBatches(list, state.visible, quest => list.append(createRow(quest)), {
+        root: list,
+        batch: Math.max(BATCH, revealIndex + 10)
     });
-
-    const dropdownMenu = document.getElementById('quest-type-menu');
-    if (dropdownMenu) {
-        dropdownMenu.classList.remove('visible');
-    }
-    dropdown?.setAttribute('aria-expanded', 'false');
-
-    filterAndRenderQuests();
 }
 
-function renderQuestFilter() {
-    const container = document.getElementById('quest-type-filter');
-    if (!container) return;
-
-    const types = ['all', ...Object.keys(state.groupedQuests).sort((a, b) => parseInt(a) - parseInt(b))];
-
-    container.innerHTML = `
-        <button class="quest-type-dropdown" id="quest-type-dropdown" type="button" aria-expanded="false" aria-controls="quest-type-menu">
-            <span class="material-symbols-outlined">${QUEST_TYPE_ICONS['all'] || 'filter_list'}</span>
-            <span class="dropdown-text">전체 퀘스트</span>
-            <span class="material-symbols-outlined dropdown-arrow">expand_more</span>
-        </button>
-        <div class="quest-type-menu scroll-styled" id="quest-type-menu">
-            ${types.map(type => {
-                const count = type === 'all'
-                    ? state.allQuests.length
-                    : (state.groupedQuests[type] || []).length;
-
-                return `
-                    <button class="quest-type-option ${type === 'all' ? 'active' : ''}" type="button" data-type="${type}">
-                        <span class="material-symbols-outlined">${QUEST_TYPE_ICONS[type] || 'task'}</span>
-                        <span class="option-name">${QUEST_TYPES[type] || `타입 ${type}`}</span>
-                        <span class="option-count">${count}</span>
-                    </button>
-                `;
-            }).join('')}
-        </div>
+function createRow(quest) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'isl-row';
+    row.dataset.questId = quest.id;
+    markSelected(row);
+    row.innerHTML = `
+        ${typeGlyph(quest, 'isl-row-icon')}
+        <span class="isl-row-name">${escapeHtml(quest.name)}</span>
+        <span class="isl-row-meta">
+            <span class="quest-row-sub">${escapeHtml(questPeriod(quest.unlock_time) || plainText(quest.series_name) || questType(quest.type).name)}</span>
+            ${statusBadge(quest)}
+        </span>
     `;
+    return row;
 }
 
-function renderQuestList(quests) {
-    const container = document.getElementById('quest-list');
-    if (!container) return;
-
-    if (quests.length === 0) {
-        renderStatus(container, '검색 조건을 변경하거나 필터를 재설정하세요.', 'empty', { icon: 'search_off' });
-        return;
-    }
-
-    const html = quests.map(quest => {
-        const typeColor = QUEST_TYPE_COLORS[quest.type] || '#6c757d';
-        return `
-            <div class="quest-card" data-quest-id="${quest.id}">
-                <div class="quest-card-header">
-                    <div class="badge quest-type-badge" style="background-color: ${typeColor}">
-                        <span class="material-symbols-outlined">${QUEST_TYPE_ICONS[quest.type] || 'task'}</span>
-                        <span>${QUEST_TYPES[quest.type] || `타입 ${quest.type}`}</span>
-                    </div>
-                    ${quest.series_name ? `<div class="quest-series">${quest.series_name}</div>` : ''}
-                </div>
-                <h3 class="quest-name">${quest.name}</h3>
-                <p class="quest-desc">${quest.task_desc || '설명 없음'}</p>
-                <div class="quest-card-footer">
-                    <span class="quest-id">ID: ${quest.id}</span>
-                    ${quest.unlock_time !== 'always' ? `<span class="badge badge--warning quest-unlock-time">${formatUnlockTime(quest.unlock_time)}</span>` : ''}
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    container.innerHTML = html;
+function markSelected(row) {
+    const isSelected = row.dataset.questId === state.selectedId;
+    row.classList.toggle('active', isSelected);
+    row.setAttribute('aria-pressed', String(isSelected));
 }
 
+function showQuest(questId) {
+    const quest = state.byId.get(questId);
+    if (!quest) return;
+
+    state.selectedId = questId;
+    document.querySelectorAll('#quest-list .isl-row').forEach(markSelected);
+    renderDetail(quest);
+}
+
+/** Opens a quest from outside the list: clears a filter that hides it and scrolls the list to its row. */
 function selectQuest(questId) {
-    const questIdStr = String(questId);
-    const quest = state.allQuests.find(q => q.id === questIdStr);
-    if (!quest) {
-        console.warn(`[Quest Module] Quest not found: ${questId}`);
+    const id = String(questId);
+    if (!state.byId.has(id)) {
+        console.warn(`[Quest Module] Quest not found: ${id}`);
         return;
     }
 
-    document.querySelectorAll('.quest-card').forEach(card => {
-        card.classList.toggle('active', card.dataset.questId === questIdStr);
-    });
+    state.selectedId = id;
+    if (!state.visible.some(quest => String(quest.id) === id)) {
+        state.type = 'all';
+        state.query = '';
+        document.getElementById('quest-type-select').value = 'all';
+        document.getElementById('quest-search').value = '';
+    }
+    renderList(id);
+    showQuest(id);
 
-    renderQuestDetail(quest);
+    // Not scrollIntoView: on a phone it would also move the page away from the detail.
+    const list = document.getElementById('quest-list');
+    const row = list?.querySelector(`.isl-row[data-quest-id="${id}"]`);
+    if (row) {
+        list.scrollTop += row.getBoundingClientRect().top - list.getBoundingClientRect().top
+            - (list.clientHeight - row.offsetHeight) / 2;
+    }
 }
 
 function getQuestName(questId) {
-    const questIdStr = String(questId);
-    const quest = state.allQuests.find(q => q.id === questIdStr);
-    return quest ? quest.name : null;
+    return state.byId.get(String(questId))?.name || null;
 }
 
-function renderQuestDetail(quest) {
+function renderNode({ name, icon, rarity, count }) {
+    return `
+        <div class="isl-node-item">
+            ${icon ? itemFrame(dataForToyUrl(`${icon}.webp`), name, rarity) : glyphTile('lock_open', 'item-frame')}
+            <div class="isl-node-stack">
+                ${count ? `<div class="isl-node-qty">×${count.toLocaleString()}</div>` : ''}
+                <div class="isl-node-name">${escapeHtml(name)}</div>
+            </div>
+        </div>
+    `;
+}
+
+function renderNodes(nodes) {
+    return `<div class="isl-node">${nodes.map(renderNode).join('')}</div>`;
+}
+
+function renderGoal({ name, amount, items }) {
+    const single = items.length === 1 ? items[0] : null;
+    return `
+        <div class="chain-link">
+            ${single?.icon
+        ? itemFrame(dataForToyUrl(`${single.icon}.webp`), single.name, single.rarity)
+        : glyphTile('flag', 'item-frame')}
+            <span class="chain-link-text"><span class="chain-link-name">${escapeHtml(name)}</span></span>
+            <span class="chain-link-rt"><b>${amount}</b></span>
+        </div>
+        ${items.length > 1 ? renderNodes(items) : ''}
+    `;
+}
+
+function renderCondition(condition) {
+    if (condition.kind === 'quest') {
+        const { quest } = condition;
+        return `
+            <button class="chain-link" type="button" data-quest-id="${escapeHtml(quest.id)}">
+                ${typeGlyph(quest, 'item-frame')}
+                <span class="chain-link-text">
+                    <span class="chain-link-name">${escapeHtml(quest.name)}</span>
+                    <span class="chain-link-to">${escapeHtml(questSeries(quest) || questType(quest.type).name)}</span>
+                </span>
+                <span class="chain-link-rt"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></span>
+            </button>
+        `;
+    }
+    const isAbility = condition.kind === 'ability';
+    return `
+        <div class="chain-link">
+            ${glyphTile(isAbility ? 'lock_open' : 'inventory_2', 'item-frame')}
+            <span class="chain-link-text">
+                <span class="chain-link-name">${isAbility ? `「${escapeHtml(condition.name)}」 해금` : '다음 중 하나 보유'}</span>
+            </span>
+        </div>
+        ${isAbility ? '' : renderNodes(condition.items)}
+    `;
+}
+
+function renderDetail(quest) {
     const container = document.getElementById('quest-detail');
     if (!container) return;
 
-    const typeColor = QUEST_TYPE_COLORS[quest.type] || '#6c757d';
+    const rewards = questRewards(quest, state.items);
+    const goal = questGoal(quest, state.items);
+    const conditions = questConditions(quest, state.byId, state.items);
+    const facts = [questType(quest.type).name, questSeries(quest), questPeriod(quest.unlock_time)]
+        .filter(Boolean)
+        .map(escapeHtml);
 
-    const html = `
-        <div class="quest-detail-header">
-            <div class="badge quest-detail-type" style="background-color: ${typeColor}">
-                <span class="material-symbols-outlined">${QUEST_TYPE_ICONS[quest.type] || 'task'}</span>
-                <span>${QUEST_TYPES[quest.type] || `타입 ${quest.type}`}</span>
+    container.innerHTML = `
+        <header class="isl-head">
+            ${typeGlyph(quest, 'isl-head-art')}
+            <div class="isl-headline">
+                <h3 class="isl-title" tabindex="-1">${escapeHtml(quest.name)}</h3>
+                <p class="isl-facts">${renderFacts(facts, statusBadge(quest))}</p>
             </div>
-            <h2>${quest.name}</h2>
-            ${quest.series_name ? `<div class="quest-detail-series">${quest.series_name}</div>` : ''}
-        </div>
-
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">description</span>
-                퀘스트 설명
-            </h3>
-            <p class="quest-detail-desc">${quest.task_desc || '설명 없음'}</p>
-        </div>
-
-        ${renderUnlockConditions(quest)}
-        ${renderTarget(quest)}
-        ${renderMetadata(quest)}
-    `;
-
-    container.innerHTML = html;
-}
-
-function renderUnlockConditions(quest) {
-    if (!quest.unlock_condition || quest.unlock_condition.length === 0) {
-        return '';
-    }
-
-    return `
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">lock_open</span>
-                잠금 해제 조건
-            </h3>
-            <div class="unlock-conditions">
-                ${quest.unlock_condition.map(condition => `
-                    <div class="unlock-condition-item">
-                        <span class="material-symbols-outlined">check_circle</span>
-                        <span>${JSON.stringify(condition)}</span>
-                    </div>
-                `).join('')}
-            </div>
-        </div>
+        </header>
+        ${quest.task_desc ? `<p class="quest-desc">${escapeHtml(plainText(quest.task_desc))}</p>` : ''}
+        ${rewards.length ? section('보상', renderNodes(rewards)) : ''}
+        ${goal ? section('목표', renderGoal(goal)) : ''}
+        ${conditions.length
+        ? section(conditions.length > 1 ? '선행 조건 (모두 충족)' : '선행 조건', conditions.map(renderCondition).join(''))
+        : ''}
     `;
 }
-
-function renderTarget(quest) {
-    if (!quest.target) {
-        return '';
-    }
-
-    const target = quest.target;
-
-    return `
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">flag</span>
-                목표 (개발 중)
-            </h3>
-            <div class="quest-targets">
-                <div class="quest-target-item">
-                    <div class="target-header">
-                        <span class="target-index">#1</span>
-                        ${target.name ? `<span class="target-name">${target.name}</span>` : ''}
-                    </div>
-                    ${target.id ? `<div class="target-info">ID: ${target.id}</div>` : ''}
-                    ${target.target_num ? `<div class="target-info">목표: ${target.target_num}</div>` : ''}
-                    ${target.target_param ? `<div class="target-info">파라미터: ${JSON.stringify(target.target_param)}</div>` : ''}
-                    ${target.tips ? `<div class="target-tips">${target.tips}</div>` : ''}
-                    ${target.type ? `<div class="target-info">타입: ${target.type}</div>` : ''}
-                </div>
-            </div>
-            <p class="dev-note">
-                <span class="material-symbols-outlined">info</span>
-                목표 상세 정보는 추후 처리될 예정입니다.
-            </p>
-        </div>
-    `;
-}
-
-function renderMetadata(quest) {
-    return `
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">info</span>
-                메타 정보
-            </h3>
-            <div class="quest-metadata">
-                <div class="metadata-item">
-                    <span class="metadata-label">퀘스트 ID</span>
-                    <span class="metadata-value">${quest.id}</span>
-                </div>
-                <div class="metadata-item">
-                    <span class="metadata-label">시리즈</span>
-                    <span class="metadata-value">${quest.series || 'N/A'}</span>
-                </div>
-                <div class="metadata-item">
-                    <span class="metadata-label">잠금 해제 시간</span>
-                    <span class="metadata-value">${formatUnlockTime(quest.unlock_time)}</span>
-                </div>
-                <div class="metadata-item">
-                    <span class="metadata-label">타입</span>
-                    <span class="metadata-value">${QUEST_TYPES[quest.type] || quest.type}</span>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-window.QuestModule = {
-    init,
-    selectQuest,
-    getQuestName,
-    state: () => state
-};
 
 export { init, selectQuest, getQuestName };

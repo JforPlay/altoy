@@ -75,68 +75,6 @@
     margin-bottom: 1.25rem;
 }
 
-/* Not `.dropdown-container` / `.dropdown-icon`: those are global Fuse-search components
-   (global.components.css) that force width, border and padding on the wrapper and any nested input. */
-.filter-field {
-    position: relative;
-    flex-shrink: 0;
-}
-
-.filter-field.grow {
-    flex: 1 1 180px;
-    min-width: 0;
-}
-
-.category-select,
-.search-input {
-    /* Not globally reset on this page — without it the padded input overflows
-       its flex track and paints over the button beside it. */
-    box-sizing: border-box;
-    height: 38px;
-    padding: 0 2.25rem 0 0.875rem;
-    background: var(--island-surface);
-    border: 1px solid var(--island-border);
-    border-radius: var(--island-radius-md);
-    color: var(--island-text-primary);
-    font-size: var(--island-text-sm);
-    transition: var(--island-transition);
-}
-
-.category-select {
-    width: 100%;
-    font-weight: 600;
-    cursor: pointer;
-    appearance: none;
-}
-
-.search-input {
-    width: 100%;
-}
-
-.category-select:hover {
-    border-color: var(--island-text-tertiary);
-}
-
-.category-select:focus,
-.search-input:focus {
-    border-color: var(--island-accent);
-    outline: none;
-}
-
-.search-input::placeholder {
-    color: var(--island-text-tertiary);
-}
-
-.filter-field-icon {
-    position: absolute;
-    right: 0.75rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--island-text-tertiary);
-    pointer-events: none;
-    font-size: var(--island-icon-md);
-}
-
 .resource-filter-tools {
     display: flex;
     align-items: center;
@@ -160,20 +98,6 @@
     gap: 0.375rem;
     font-size: var(--island-text-xs);
     font-weight: 600;
-}
-
-.item-frame {
-    display: block;
-    flex-shrink: 0;
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
-}
-
-.item-frame img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
 }
 
 .modal-item-icon .item-frame,

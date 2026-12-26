@@ -174,8 +174,8 @@ body {
 
 .tab-button:focus-visible,
 .category-filter-btn:focus-visible,
-.quest-type-dropdown:focus-visible,
-.quest-type-option:focus-visible,
+.isl-row:focus-visible,
+button.chain-link:focus-visible,
 .restaurant-tab:focus-visible,
 .rank-btn:focus-visible,
 .action-btn:focus-visible,

@@ -11,9 +11,10 @@ import {
     categoryNames,
     setup as setupRender,
     autoFigures, renderCategoryFilter, renderRecipeList, renderRecipeDetail,
-    renderEmptyDetail, renderEmptyChain, itemImg,
+    renderEmptyDetail, renderEmptyChain,
     renderForestTree
 } from './island.resource.render.js';
+import { itemImg } from './island.ui.js';
 
 'use strict';
 

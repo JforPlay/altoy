@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 
 import '../styles/island/island.style.css';
+import '../styles/island/island.shared.css';
 import '../styles/island/island.character.style.css';
 import '../styles/island/island.technology.layout.css';
 import '../styles/island/island.technology.skill-tree.css';
@@ -127,32 +128,28 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </section>
 
             <section class="tab-content" id="tab-quests">
-                <div class="search-section">
-                    <div class="dropdown-container">
-                        <input type="text" id="quest-search" placeholder="퀘스트 이름으로 검색..." autocomplete="off">
-                        <span class="material-symbols-outlined dropdown-icon">search</span>
+                <p class="sr-only" id="quest-count" role="status"></p>
+                <div class="isl-split">
+                    <div class="filter-field">
+                        <select id="quest-type-select" class="category-select" aria-label="퀘스트 종류"></select>
+                        <span class="material-symbols-outlined filter-field-icon">expand_more</span>
                     </div>
-                </div>
-
-                <div class="quest-type-filter" id="quest-type-filter">
-                    <div class="page-status page-status-loading">
-                        <div class="spinner"></div>
-                        <p class="page-status-msg">퀘스트 데이터를 불러오는 중...</p>
+                    <div class="filter-field">
+                        <input type="text" id="quest-search" class="search-input" placeholder="퀘스트 검색" aria-label="퀘스트 검색" autocomplete="off">
+                        <span class="material-symbols-outlined filter-field-icon">search</span>
                     </div>
-                </div>
 
-                <div class="quest-layout">
-                    <aside class="quest-list scroll-styled" id="quest-list">
+                    <aside class="isl-list scroll-styled" id="quest-list">
                         <div class="page-status page-status-loading">
                             <div class="spinner"></div>
                             <p class="page-status-msg">퀘스트를 불러오는 중...</p>
                         </div>
                     </aside>
 
-                    <main class="quest-detail" id="quest-detail">
+                    <main class="isl-detail" id="quest-detail">
                         <div class="page-status page-status-empty">
                             <span class="material-symbols-outlined page-status-icon">task_alt</span>
-                            <p class="page-status-msg">목록에서 퀘스트를 선택해 상세 정보, 조건, 목표를 확인하세요.</p>
+                            <p class="page-status-msg">목록에서 퀘스트를 선택해 보상, 목표, 선행 조건을 확인하세요.</p>
                         </div>
                     </main>
                 </div>
@@ -162,14 +159,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 <div class="resource-layout" data-links="inline">
                     <div class="resource-filter" id="resource-category-filter"></div>
 
-                    <aside class="recipe-list scroll-styled" id="recipe-list">
+                    <aside class="isl-list recipe-list scroll-styled" id="recipe-list">
                         <div class="page-status page-status-loading">
                             <div class="spinner"></div>
                             <p class="page-status-msg">레시피를 불러오는 중...</p>
                         </div>
                     </aside>
 
-                    <main class="recipe-detail" id="recipe-detail">
+                    <main class="isl-detail recipe-detail" id="recipe-detail">
                         <div class="page-status page-status-empty">
                             <span class="material-symbols-outlined page-status-icon">restaurant</span>
                             <p class="page-status-msg">목록에서 레시피를 선택해 재료, 생산물, 연계 레시피를 확인하세요.</p>
@@ -177,8 +174,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                     </main>
 
                     <aside class="dependency-chain scroll-styled" id="dependency-chain">
-                        <section class="recipe-section chain-section">
-                            <div class="recipe-section-head"><h4>관련있는 조합식</h4><span class="rule"></span></div>
+                        <section class="isl-section chain-section">
+                            <div class="isl-section-head"><h4>관련있는 조합식</h4><span class="rule"></span></div>
                             <p class="chain-empty">레시피를 선택하면 연결된 상위/하위 레시피가 표시됩니다.</p>
                         </section>
                     </aside>

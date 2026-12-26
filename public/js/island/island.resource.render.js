@@ -1,4 +1,5 @@
-import { formatTime, renderStatus, escapeHtml, createImg, IMG_FALLBACKS, DATA_FOR_TOY_BASE } from '../utils.js';
+import { formatTime, renderStatus, escapeHtml } from '../utils.js';
+import { itemImg, renderFacts, section } from './island.ui.js';
 import { renderSeasonBadge } from './island.season-map.js';
 import {
     CONSTANTS, findRecipeById, findRecipeCategoryById,
@@ -33,23 +34,6 @@ export function setup(stateRef) {
     state = stateRef;
 }
 
-/** The game's own item-slot frames. Island rarity only goes 1–4, so there is no gold tier to map. */
-const RARITY_FRAMES = {
-    1: `${DATA_FOR_TOY_BASE}/island/rarity_grey.webp`,
-    2: `${DATA_FOR_TOY_BASE}/island/rarity_blue.webp`,
-    3: `${DATA_FOR_TOY_BASE}/island/rarity_purple.webp`,
-    4: `${DATA_FOR_TOY_BASE}/island/rarity_orange.webp`
-};
-
-export function itemImg(item, className = '') {
-    const src = item?.icon
-        ? `${DATA_FOR_TOY_BASE}/island/islandprops/${item.icon.split('/').pop()}.webp`
-        : IMG_FALLBACKS.DEFAULT;
-    const frame = RARITY_FRAMES[item?.rarity] || RARITY_FRAMES[1];
-    const img = createImg(src, item?.name || '', { fallback: IMG_FALLBACKS.DEFAULT });
-    return `<span class="item-frame ${className}" style="background-image:url('${frame}')">${img}</span>`;
-}
-
 function qty(value) {
     const n = Number(value);
     if (!Number.isFinite(n)) return value;
@@ -61,25 +45,6 @@ function num(value, digits = 2) {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits
     });
-}
-
-/**
- * Each fact is wrapped: bare text nodes become anonymous flex items, which would put the flex gap inside "80
- * EXP".
- */
-function renderFacts(facts, trailingHtml = '') {
-    const parts = facts.map(f => `<span>${f}</span>`);
-    if (trailingHtml) parts.push(trailingHtml);
-    return parts.join('<span class="sep"></span>');
-}
-
-function section(title, bodyHtml, extraClass = '') {
-    return `
-        <section class="recipe-section ${extraClass}">
-            <div class="recipe-section-head"><h4>${title}</h4><span class="rule"></span></div>
-            ${bodyHtml}
-        </section>
-    `;
 }
 
 /**
@@ -156,17 +121,17 @@ export function renderRecipeList() {
         const seasonBadge = renderSeasonBadge(recipe.item_id);
 
         return `
-            <div class="recipe-card ${isSelected ? 'active' : ''}" data-recipe-id="${recipe.id}">
-                ${itemImg(item, 'recipe-icon')}
-                <span class="recipe-name">${escapeHtml(recipe.name || item.name)}</span>
-                <span class="recipe-meta">
+            <div class="isl-row recipe-card ${isSelected ? 'active' : ''}" data-recipe-id="${recipe.id}">
+                ${itemImg(item, 'isl-row-icon')}
+                <span class="isl-row-name">${escapeHtml(recipe.name || item.name)}</span>
+                <span class="isl-row-meta">
                     ${recipe.workload > 0 ? `
-                        <span class="recipe-stat">
+                        <span class="isl-row-stat">
                             <span class="material-symbols-outlined">schedule</span>${formatTime(recipe.workload)}
                         </span>
                     ` : ''}
                     ${recipe.stamina_cost > 0 ? `
-                        <span class="recipe-stat">
+                        <span class="isl-row-stat">
                             <span class="material-symbols-outlined">bolt</span>${recipe.stamina_cost}
                         </span>
                     ` : ''}
@@ -278,11 +243,11 @@ export function renderRecipeHeader(recipe, data) {
     ].filter(Boolean);
 
     return `
-        <header class="recipe-detail-header">
-            ${itemImg(item, 'recipe-art')}
-            <div class="recipe-headline">
-                <h3 class="recipe-title">${escapeHtml(recipe.name || item.name)}</h3>
-                <p class="recipe-facts">${renderFacts(facts, seasonBadge)}</p>
+        <header class="isl-head">
+            ${itemImg(item, 'isl-head-art')}
+            <div class="isl-headline">
+                <h3 class="isl-title">${escapeHtml(recipe.name || item.name)}</h3>
+                <p class="isl-facts">${renderFacts(facts, seasonBadge)}</p>
             </div>
             ${state.menuRecipeIds.has(String(recipe.id)) ? `
                 <div class="recipe-header-actions">
@@ -298,23 +263,23 @@ export function renderRecipeHeader(recipe, data) {
 
 function renderRailNode(materials, isOutput) {
     if (!materials || materials.length === 0) {
-        return `<div class="recipe-node is-empty">—</div>`;
+        return `<div class="isl-node is-empty">—</div>`;
     }
 
     const items = materials.map(([itemId, quantity]) => {
         const item = window.IslandEngine.getItemInfo(itemId);
         return `
-            <div class="recipe-node-item">
+            <div class="isl-node-item">
                 ${itemImg(item)}
-                <div class="recipe-node-stack">
-                    <div class="recipe-node-qty">×${quantity}</div>
-                    <div class="recipe-node-name">${escapeHtml(item.name)}</div>
+                <div class="isl-node-stack">
+                    <div class="isl-node-qty">×${quantity}</div>
+                    <div class="isl-node-name">${escapeHtml(item.name)}</div>
                 </div>
             </div>
         `;
     }).join('');
 
-    return `<div class="recipe-node ${isOutput ? 'out' : ''}">${items}</div>`;
+    return `<div class="isl-node ${isOutput ? 'out' : ''}">${items}</div>`;
 }
 
 function renderRail(tag, inputs, outputs, time, repeats) {
@@ -560,11 +525,11 @@ export function renderSeasonalItemDetail(recipe, container) {
     }).join('');
 
     container.innerHTML = `
-        <header class="recipe-detail-header">
-            ${itemImg(item, 'recipe-art')}
-            <div class="recipe-headline">
-                <h3 class="recipe-title">${escapeHtml(item.name)}</h3>
-                <p class="recipe-facts">${renderFacts(
+        <header class="isl-head">
+            ${itemImg(item, 'isl-head-art')}
+            <div class="isl-headline">
+                <h3 class="isl-title">${escapeHtml(item.name)}</h3>
+                <p class="isl-facts">${renderFacts(
                     ['시즌템', Number.isFinite(item.pt_num) ? `<b>${item.pt_num}</b> pt` : ''].filter(Boolean),
                     seasonBadge
                 )}</p>
@@ -578,8 +543,8 @@ export function renderSeasonalItemDetail(recipe, container) {
 
 function chainShell(bodyHtml) {
     return `
-        <section class="recipe-section chain-section">
-            <div class="recipe-section-head"><h4>관련있는 조합식</h4><span class="rule"></span></div>
+        <section class="isl-section chain-section">
+            <div class="isl-section-head"><h4>관련있는 조합식</h4><span class="rule"></span></div>
             ${bodyHtml}
         </section>
     `;

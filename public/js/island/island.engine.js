@@ -29,8 +29,7 @@ const TAB_MODULE_MAP = {
     },
     'quests': {
         key: 'quest',
-        load: () => import('./island.quest.engine.js'),
-        module: () => window.QuestModule
+        load: () => import('./island.quest.engine.js')
     },
     'resources': {
         key: 'resource',

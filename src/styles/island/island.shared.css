@@ -1,0 +1,517 @@
+/* Shared by the rebuilt island tabs: list rows, detail panel, section heads, item frames, link rows, filter fields.
+   Chrome is achromatic, the game sprites carry the colour, and grouping is whitespace plus a hairline, not boxes. */
+
+/* List + detail tabs. The filters are grid children, so each control lines up with the panel it drives. */
+.isl-split {
+    display: grid;
+    grid-template-columns: 312px minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+/* Not `.dropdown-container` / `.dropdown-icon`: those are global Fuse-search components
+   (global.components.css) that force width, border and padding on the wrapper and any nested input. */
+.filter-field {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.filter-field.grow {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+.category-select,
+.search-input {
+    /* Not globally reset on this page — without it the padded input overflows
+       its flex track and paints over the button beside it. */
+    box-sizing: border-box;
+    height: 38px;
+    padding: 0 2.25rem 0 0.875rem;
+    background: var(--island-surface);
+    border: 1px solid var(--island-border);
+    border-radius: var(--island-radius-md);
+    color: var(--island-text-primary);
+    font-size: var(--island-text-sm);
+    transition: var(--island-transition);
+}
+
+.category-select {
+    width: 100%;
+    font-weight: 600;
+    cursor: pointer;
+    appearance: none;
+}
+
+.search-input {
+    width: 100%;
+}
+
+.category-select:hover {
+    border-color: var(--island-text-tertiary);
+}
+
+.category-select:focus,
+.search-input:focus {
+    border-color: var(--island-accent);
+    outline: none;
+}
+
+.search-input::placeholder {
+    color: var(--island-text-tertiary);
+}
+
+.filter-field-icon {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--island-text-tertiary);
+    pointer-events: none;
+    font-size: var(--island-icon-md);
+}
+
+.item-frame {
+    display: block;
+    flex-shrink: 0;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.item-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+/* A slot the size of a sprite for what has none. */
+.isl-glyph {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: var(--island-surface-hover);
+    border-radius: var(--island-radius-sm);
+    color: var(--island-text-tertiary);
+}
+
+.isl-glyph .material-symbols-outlined {
+    font-size: 1.375rem;
+}
+
+.isl-head-art .material-symbols-outlined {
+    font-size: 2.125rem;
+}
+
+.chain-link .isl-glyph .material-symbols-outlined {
+    font-size: 1.125rem;
+}
+
+.isl-row.active .isl-glyph {
+    background: var(--island-surface);
+}
+
+.isl-list {
+    background: var(--island-surface);
+    border: 1px solid var(--island-border);
+    border-radius: var(--island-radius-xl);
+    padding: 6px;
+    max-height: 660px;
+    overflow-y: auto;
+}
+
+body.dark-mode .isl-list {
+    border-color: transparent;
+}
+
+.isl-row {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.6875rem;
+    row-gap: 3px;
+    padding: 0.6875rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--island-radius-md);
+    cursor: pointer;
+    position: relative;
+}
+
+button.isl-row,
+button.chain-link {
+    width: 100%;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+button.chain-link {
+    border: 0;
+}
+
+.isl-row + .isl-row::before {
+    content: "";
+    position: absolute;
+    left: 62px;
+    right: 0.75rem;
+    top: -1px;
+    height: 1px;
+    background: var(--island-hair-2);
+}
+
+.isl-row:hover {
+    background: var(--island-surface-hover);
+}
+
+.isl-row.active {
+    background: var(--island-accent-light);
+    border-color: var(--island-accent);
+}
+
+.isl-row.active::before,
+.isl-row.active + .isl-row::before {
+    opacity: 0;
+}
+
+.isl-row-icon {
+    grid-row: 1 / span 2;
+    width: 38px;
+    height: 38px;
+}
+
+.isl-row-name {
+    font-size: var(--island-text-sm);
+    font-weight: 600;
+    color: var(--island-text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.isl-row.active .isl-row-name {
+    color: var(--island-text-primary);
+    font-weight: 700;
+}
+
+.isl-row-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    font-size: var(--island-text-xs);
+    color: var(--island-text-tertiary);
+    font-variant-numeric: tabular-nums;
+}
+
+.isl-row-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+}
+
+.isl-row-stat .material-symbols-outlined {
+    font-size: 0.875rem;
+    opacity: 0.7;
+}
+
+.isl-row-meta .badge {
+    margin-left: auto;
+    font-size: 0.65625rem;
+    padding: 1px 6px;
+}
+
+.isl-detail {
+    background: var(--island-surface);
+    border: 1px solid var(--island-border);
+    border-radius: var(--island-radius-xl);
+    padding: 1.5rem 1.625rem 1.375rem;
+    min-height: 260px;
+}
+
+body.dark-mode .isl-detail {
+    border-color: transparent;
+}
+
+.isl-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+}
+
+.isl-head-art {
+    width: 62px;
+    height: 62px;
+}
+
+.isl-headline {
+    flex: 1;
+    min-width: 0;
+}
+
+.isl-title {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--island-text-primary);
+}
+
+.isl-facts {
+    margin: 3px 0 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4375rem;
+    font-size: var(--island-text-sm);
+    color: var(--island-text-tertiary);
+}
+
+.isl-facts b {
+    color: var(--island-text-secondary);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.isl-facts .sep {
+    width: 3px;
+    height: 3px;
+    border-radius: var(--island-radius-round);
+    background: currentColor;
+    opacity: 0.45;
+}
+
+.isl-section {
+    padding-top: 1.375rem;
+}
+
+.isl-section + .isl-section {
+    padding-top: 2.25rem;
+}
+
+.isl-section-head {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+.isl-section-head h4 {
+    margin: 0;
+    font-size: 0.71875rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--island-text-tertiary);
+    white-space: nowrap;
+}
+
+.isl-section-head .rule {
+    flex: 1;
+    height: 1px;
+    background: var(--island-hair);
+}
+
+.isl-node {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    min-width: 0;
+}
+
+.isl-node-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6875rem;
+    min-width: 0;
+}
+
+.isl-node .item-frame {
+    width: 44px;
+    height: 44px;
+}
+
+.isl-node.out {
+    justify-content: flex-end;
+}
+
+.isl-node.out .isl-node-item {
+    flex-direction: row-reverse;
+    text-align: right;
+}
+
+.isl-node-qty {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--island-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.isl-node-name {
+    font-size: var(--island-text-xs);
+    color: var(--island-text-tertiary);
+    white-space: nowrap;
+}
+
+.isl-node.is-empty {
+    justify-content: center;
+    min-width: 42px;
+    color: var(--island-text-tertiary);
+}
+
+.isl-node-stack {
+    min-width: 0;
+}
+
+.chain-link {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 0.625rem;
+    padding: 0.4375rem 0.5rem;
+    border-radius: 7px;
+    position: relative;
+}
+
+.chain-link[data-action],
+button.chain-link {
+    cursor: pointer;
+}
+
+.chain-link[data-action]:hover,
+button.chain-link:hover {
+    background: var(--island-surface-hover);
+}
+
+.chain-link .item-frame {
+    width: 28px;
+    height: 28px;
+}
+
+.chain-link-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.chain-link-name,
+.chain-link-to {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chain-link-name {
+    font-size: var(--island-text-sm);
+    font-weight: 600;
+    color: var(--island-text-primary);
+}
+
+.chain-link-to {
+    font-size: 0.71875rem;
+    line-height: 1.35;
+    color: var(--island-text-tertiary);
+    font-variant-numeric: tabular-nums;
+}
+
+.chain-link-rt {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: var(--island-text-xs);
+    color: var(--island-text-tertiary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.chain-chip {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: var(--island-radius-sm);
+    background: var(--island-surface-hover);
+    color: var(--island-text-secondary);
+    font-size: 0.65625rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.chain-link.is-nested {
+    margin-left: 1.125rem;
+}
+
+.chain-link.is-nested::before {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 0;
+    bottom: 50%;
+    width: 1px;
+    background: var(--island-hair);
+}
+
+.chain-link.is-nested::after {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 50%;
+    width: 7px;
+    height: 1px;
+    background: var(--island-hair);
+}
+
+@media (max-width: 1280px) {
+    .isl-split {
+        grid-template-columns: 274px minmax(0, 1fr);
+        gap: 1.25rem 1rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .isl-split {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.625rem;
+    }
+
+    .isl-list {
+        margin-bottom: 1rem;
+        max-height: 380px;
+    }
+
+    .isl-detail {
+        padding: 1.25rem 1.125rem 1.125rem;
+        min-height: 0;
+    }
+
+    .isl-node .item-frame {
+        width: 36px;
+        height: 36px;
+    }
+
+    .isl-node-name {
+        white-space: normal;
+    }
+
+    .isl-head {
+        gap: 0.875rem;
+    }
+
+    .isl-head-art {
+        width: 52px;
+        height: 52px;
+    }
+
+    .isl-title {
+        font-size: 1.25rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .isl-node {
+        gap: 0.5rem;
+    }
+}
