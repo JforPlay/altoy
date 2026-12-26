@@ -18,6 +18,8 @@ const ICON_SPEAKER = 'M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7';
 const ICON_PREV = 'M14.5 6l-6 6 6 6';
 const ICON_NEXT = 'M9.5 6l6 6-6 6';
 const ICON_EYE_OFF = 'M3 3l18 18M10.6 6.1A9.9 9.9 0 0 1 12 6c5.5 0 9 6 9 6a15.6 15.6 0 0 1-2.8 3.4M6.3 7.6C4 9.2 3 12 3 12s3.5 6 9 6a9.4 9.4 0 0 0 4-.9M9.9 9.9a3 3 0 0 0 4.2 4.2';
+const ICON_EXPAND = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';
+const ICON_SHRINK = 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5';
 ---
 <div id="story-viewer-view" class="story-player hidden" data-ui="shown">
     <div id="viewer-container" class="viewer-container">
@@ -68,6 +70,10 @@ const ICON_EYE_OFF = 'M3 3l18 18M10.6 6.1A9.9 9.9 0 0 1 12 6c5.5 0 9 6 9 6a15.6 
                 <button id="settings-btn" class="chrome-btn chrome-btn--text" type="button" aria-haspopup="dialog" aria-controls="reader-settings" aria-label="보기 설정" title="보기 설정">Aa</button>
                 <button id="hide-ui-btn" class="chrome-btn" type="button" aria-label="UI 숨기기" title="UI 숨기기 (H)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_EYE_OFF} /></svg>
+                </button>
+                <button id="fullscreen-btn" class="chrome-btn fullscreen-btn" type="button" aria-pressed="false" aria-label="전체 화면" title="전체 화면 (F)">
+                    <svg class="fs-expand" viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_EXPAND} /></svg>
+                    <svg class="fs-shrink" viewBox="0 0 24 24" aria-hidden="true"><path d={ICON_SHRINK} /></svg>
                 </button>
             </div>
         </header>

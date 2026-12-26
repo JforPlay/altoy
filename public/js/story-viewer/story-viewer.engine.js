@@ -5,6 +5,7 @@ import { ensurePaintingFrames } from './story.frames.js';
 import { createTypewriter } from './story.typewriter.js';
 import { loadSettings, settingsToCssVars, ensureFontLoaded, AUTO_DELAY_MS } from './story.settings.js';
 import { setupReaderSettings } from './story.settings-ui.js';
+import { setupFullscreen } from './story.fullscreen.js';
 import { createReadLogStore } from './story.readlog.js';
 import { clearLineEffects, handleLineShake, handleLineDialogShake, handleLinePaintingShake, handleLineFlashN, handleLineSoundEffect, clearFlashOverlay, handleLineFlash, playFlashoutCover } from './story.effects.js';
 import { correctKrNameColor } from './story.text.js';
@@ -23,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
         uiHidden: false,
         settings: null,
         settingsPanel: null,
+        fullscreen: null,
         readLog: null,
         currentEventId: null,
         currentMemoryId: null,
@@ -30,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
         scriptIndex: 0,
         lastPortraitUrl: null,
         nextMemory: null,
+        _loadToken: 0,
         currentBgm: null,
         currentStoryDefaultBgUrl: null,
         audio: new Audio(),
@@ -90,6 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
             autoPlayBtn: document.getElementById('auto-play-btn'),
             settingsBtn: document.getElementById('settings-btn'),
             hideUiBtn: document.getElementById('hide-ui-btn'),
+            fullscreenBtn: document.getElementById('fullscreen-btn'),
             readMark: document.getElementById('read-mark'),
             upNext: document.getElementById('up-next'),
             upNextTitle: document.getElementById('up-next-title'),
@@ -138,6 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     this.handleUrlParameters();
                     this.setupEventListeners();
                     this.settingsPanel = setupReaderSettings(this);
+                    this.fullscreen = setupFullscreen(this);
                     this.setupBrowserBackButton();
                     this.updateAutoPlayButton();
                 })
@@ -185,7 +190,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (this.settingsPanel?.isOpen()) { this.settingsPanel.close(); return; }
                 if (e.target.closest('button, a, input, .options-box, .reader-settings, .up-next, .story-chrome')) return;
                 const rect = el.viewerContainer.getBoundingClientRect();
-                if (e.clientX - rect.left < rect.width / 3) { this.goBackStory(); return; }
+                const choosing = el.optionsBox.children.length > 0; // a stray tap must not leave the choice
+                if (!choosing && e.clientX - rect.left < rect.width / 3) { this.goBackStory(); return; }
                 this.nextOrFinish();
             });
             el.hideUiBtn?.addEventListener('click', (e) => { e.stopPropagation(); this.setUiHidden(true); });
@@ -225,7 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const v = this.elements.storyViewerView;
             if (!v) return false;
             if (v.classList.contains('hidden')) return false;
-            return v.offsetParent !== null;
+            return v.getClientRects().length > 0; // offsetParent is null while the player is position: fixed
         },
 
         setupKeyboardNavigation() {
@@ -264,6 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (this.settingsPanel?.isOpen() && e.key === 'Escape') { e.preventDefault(); this.settingsPanel.close(); return; }
                 if (this.isBgmPopOpen() && e.key === 'Escape') { e.preventDefault(); this.setBgmPopOpen(false); this.elements.bgmBtn?.focus(); return; }
                 if (this.uiHidden && (e.key === 'Escape' || e.code === 'KeyH')) { e.preventDefault(); this.setUiHidden(false); return; }
+                if (this.fullscreen?.isOn() && e.key === 'Escape') { e.preventDefault(); this.fullscreen.exit(); return; }
                 // e.code names the physical key, so the letters work with the Korean IME on.
                 switch (e.code) {
                     case 'Space': case 'ArrowRight': case 'Enter': case 'NumpadEnter':
@@ -279,6 +286,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         e.preventDefault(); this.showFullScript(); break;
                     case 'KeyH':
                         e.preventDefault(); this.setUiHidden(true); break;
+                    case 'KeyF':
+                        e.preventDefault(); this.fullscreen?.toggle(); break;
                 }
             };
             document.addEventListener('keydown', this._keydownHandler);
@@ -416,13 +425,18 @@ document.addEventListener('DOMContentLoaded', () => {
             if (viewToShow === list) window.scrollTo(0, this.listScrollY || 0);
             else if (scrollToTop) window.scrollTo(0, 0);
 
-            if (viewToShow !== this.elements.storyViewerView) {
-                clearTimeout(this._bgmDelayTimer); // a delayed track must not start on the list
-                this.audio.pause();
-                hideElement(this.elements.audioPlayerContainer);
-                this.cancelAutoAdvance();
-                this.stopSfx();
-            }
+            if (viewToShow !== this.elements.storyViewerView) this.leaveStory();
+        },
+
+        /** What must stop when the player closes. The child pages close it without switchView. */
+        leaveStory() {
+            this._loadToken += 1; // a story that is still loading must not open on the list
+            clearTimeout(this._bgmDelayTimer); // nor a delayed track start there
+            this.audio.pause();
+            hideElement(this.elements.audioPlayerContainer);
+            this.cancelAutoAdvance();
+            this.stopSfx();
+            this.fullscreen?.exit();
         },
 
         async loadChapterData(eventId) {
@@ -628,21 +642,25 @@ document.addEventListener('DOMContentLoaded', () => {
             if (firstBgLine) imagesToPreload.add(`${this.BASE_URL}bg/${firstBgLine.bgName.trim().toLowerCase()}.webp`);
             imagesToPreload.forEach(src => { new Image().src = src; });
 
-            await this.beginScript({
+            const started = await this.beginScript({
                 scripts: story.scripts,
                 memoryId: memory.id,
                 title: `${eventName} - ${memory.title || memory.name || 'Chapter'}`,
                 mask: memory.mask,
                 nextMemory: (index >= 0 && index < memories.length - 1) ? memories[index + 1] : null,
             });
+            if (!started) return;
             this.switchView(this.elements.storyViewerView);
             // Line 0 rendered while the grid was still showing, so auto-play saw an
             // inactive view; arm it now (a no-op while the line is typing).
             this.scheduleAutoAdvance();
         },
 
+        /** False when the reader left, or picked another story, while this one loaded. */
         async beginScript({ scripts, memoryId, eventId, title, mask, nextMemory }) {
+            const token = ++this._loadToken;
             const [, frames] = await Promise.all([this.ensureExpressionManifest(), ensurePaintingFrames()]);
+            if (token !== this._loadToken) return false;
             this.paintingFrames = frames;
             this.setUiHidden(false);
             if (this.settingsPanel?.isOpen()) this.settingsPanel.close();
@@ -664,6 +682,7 @@ document.addEventListener('DOMContentLoaded', () => {
             this.elements.storyTitle.textContent = title;
             this.renderScriptLine();
             this.refreshReadMarks(this.elements.storyViewerView);
+            return true;
         },
 
         isLineDisplayable(line) {

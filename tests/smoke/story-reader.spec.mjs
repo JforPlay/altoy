@@ -129,7 +129,7 @@ test('I404 composites only the visible crop (sharp: canvas ≥ its on-screen siz
 
 test('layout A: chrome chips, band and ending card replace the old bars', async ({ page }) => {
     await openLine(page, PORTRAIT);
-    await expect(page.locator('.story-chrome .chrome-btn')).toHaveCount(5);
+    await expect(page.locator('.story-chrome .chrome-btn')).toHaveCount(6);
     await expect(page.locator('.bottom-bar-container')).toHaveCount(0);
     await expect(page.locator('#dialogue-box')).toHaveClass(/dialogue-band/);
     await page.evaluate(() => { const v = window.StoryViewer; v.scriptIndex = v.currentStoryScript.length - 1; v.renderScriptLine(); });
@@ -428,7 +428,7 @@ test('the toolbar controls are equal squares, the BGM one included, icons centre
         // A legacy #id rule can override the square's grid centring (icon pinned left).
         return { size: [r.width, r.height], off: s ? [s.x + s.width / 2 - (r.x + r.width / 2), s.y + s.height / 2 - (r.y + r.height / 2)] : [0, 0] };
     }));
-    expect(buttons).toHaveLength(5);
+    expect(buttons).toHaveLength(6);
     for (const { size, off } of buttons) {
         expect(size).toEqual([buttons[0].size[0], buttons[0].size[0]]);
         expect(Math.abs(off[0])).toBeLessThan(1.5);

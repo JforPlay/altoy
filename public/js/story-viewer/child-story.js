@@ -605,11 +605,9 @@ function createTabStoryViewer(type) {
         },
 
         returnToTabs(updateUrl = true) {
-            window.StoryViewer?.hideUpNext();
-            window.StoryViewer?.cancelAutoAdvance();
-            if (window.StoryViewer && window.StoryViewer.audio) {
-                clearTimeout(window.StoryViewer._bgmDelayTimer);
-                window.StoryViewer.audio.pause();
+            if (window.StoryViewer) {
+                window.StoryViewer.hideUpNext();
+                window.StoryViewer.leaveStory();
                 window.StoryViewer.currentBgm = null;
             }
 

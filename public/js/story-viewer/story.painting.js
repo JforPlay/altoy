@@ -68,13 +68,10 @@ export function computePaintingStateAt(ctx, index) {
 
     const resolveActor = (line) => {
         if (typeof line.actor === 'number') return line.actor;
-        // The pipeline emits actor/actorName as numeric STRINGS when the raw
-        // value carried a {namecode:N} placeholder it resolved to a ship id.
+        // The pipeline emits actor as a numeric STRING when the raw value carried a {namecode:N} placeholder it
+        // resolved to a ship id. It does the same to actorName, which names a speaker and never draws one.
         if (typeof line.actor === 'string' && !isNaN(parseInt(line.actor, 10))) {
             return parseInt(line.actor, 10);
-        }
-        if (line.actorName && !isNaN(parseInt(line.actorName, 10))) {
-            return parseInt(line.actorName, 10);
         }
         return null;
     };
@@ -93,7 +90,7 @@ export function computePaintingStateAt(ctx, index) {
         const hideAll =
             line.withoutPainting === true ||
             line.hidePainting === true ||
-            (line.actor === undefined && line.actorName === undefined);
+            line.actor == null; // a name alone (「???」) empties the stage too, as in the game (dialoguestep.lua Ctor)
 
         if (hideAll) {
             paintings.clear();

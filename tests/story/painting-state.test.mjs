@@ -66,6 +66,21 @@ test('narration line (no actor/actorName) clears everything', () => {
     assert.equal(s.paintings.size, 0);
 });
 
+test('a line with only a name draws nobody, even when the pipeline turned the name into an id', () => {
+    const s = stateAtEnd([{ actorName: '101', side: 1, say: 'hi' }]);
+    assert.equal(s.paintings.size, 0);
+});
+
+test('a line without an actor empties the stage, named or not; the commander (0) keeps it', () => {
+    const before = { actor: 101, side: 0, say: 'a' };
+    for (const line of [{ actorName: '???', side: 1 }, { actorName: '102', side: 1 }, { actor: null, actorName: '???' }]) {
+        const s = stateAtEnd([before, { ...line, say: 'b' }]);
+        assert.equal(s.paintings.size, 0, JSON.stringify(line));
+        assert.equal(s.activeSide, null);
+    }
+    assert.equal(stateAtEnd([before, { actor: 0, actorName: '???', side: 1, say: 'b' }]).paintings.get(0)?.actorId, 101);
+});
+
 test('hideOther clears other sides but keeps the current speaker', () => {
     const s = stateAtEnd([
         { actor: 101, side: 0, say: 'a' },
