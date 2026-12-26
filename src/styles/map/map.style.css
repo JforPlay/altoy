@@ -55,10 +55,11 @@ body {
 }
 
 .map-tab {
-    padding: 0.75rem var(--spacing-lg);
+    padding: 0.75rem clamp(0.75rem, 2vw, var(--spacing-lg));
     color: var(--text-muted);
     font-size: var(--map-font-base);
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
     border: none;
     background: none;

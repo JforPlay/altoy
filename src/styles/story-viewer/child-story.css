@@ -55,13 +55,14 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.875rem 1.5rem;
+  padding: 0.875rem clamp(0.75rem, 2vw, 1.5rem);
   background: white;
   border: 2px solid #e9ecef;
   border-radius: 12px 12px 0 0;
   cursor: pointer;
   font-size: 1rem;
   font-weight: 500;
+  word-break: keep-all;
   color: #495057;
   transition: all 0.25s ease;
   border-bottom: 3px solid transparent;

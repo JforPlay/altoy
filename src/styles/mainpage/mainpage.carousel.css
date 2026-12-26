@@ -304,7 +304,7 @@
 
 /* No hover on a phone: the dates would never show. */
 @media (hover: none) {
-  .event-banner-overlay { transform: none; padding: 0.75rem 1rem; }
+  .event-banner-overlay { transform: none; padding: 0.75rem 1rem 2rem; }
 }
 
 .event-banner-type {
