@@ -226,3 +226,8 @@ body.dark-mode {
   .tk-acts #more-btn { width: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .tk-side, .tk-facet summary i, .tk-stats > div::after { transition: none; } }
+
+/* A phone on its side: pinned, it would cover half the screen. */
+@media (max-width: 1024px) and (max-height: 500px) {
+  .tk-bar { position: static; }
+}

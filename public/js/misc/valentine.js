@@ -59,10 +59,12 @@ async function loadData() {
         return idA - idB;
     });
 
-    await ensureFuse();
-    searchIndex = createSearchIndex(valentineData, {
-        keys: ['name'],
-        threshold: 0.3
+    // Not awaited: a slow CDN must not hold back the page, and the search has a plain fallback.
+    ensureFuse().then(() => {
+        searchIndex = createSearchIndex(valentineData, {
+            keys: ['name'],
+            threshold: 0.3
+        });
     });
     return true;
 }

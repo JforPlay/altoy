@@ -175,7 +175,7 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    max-height: calc(100vh - 250px);
+    max-height: max(20rem, 100vh - 250px); /* the floor is for a phone on its side */
 }
 
 .list-header {
@@ -463,7 +463,7 @@
 .face-overlay-container canvas.base-image {
     display: block;
     max-width: 100%;
-    max-height: calc(100vh - 450px);
+    max-height: max(16rem, 100vh - 450px);
     height: auto;
     object-fit: contain;
     border-radius: var(--radius-md);
@@ -605,7 +605,7 @@
     }
 
     .face-overlay-container canvas.base-image {
-        max-height: calc(100vh - 550px);
+        max-height: max(16rem, 100vh - 550px);
     }
 
     .viewer-header {

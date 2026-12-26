@@ -355,7 +355,10 @@ select:focus {
 .rarity-ur img {
   border-color: #ff6b6b;
   box-shadow: 0 2px 12px rgba(255, 107, 107, 0.7);
-  animation: urGlow 2s ease-in-out infinite;
+}
+/* A pulsing shadow repaints on every frame, which a phone pays for in battery and scrolling. */
+@media (hover: hover) {
+  .rarity-ur img { animation: urGlow 2s ease-in-out infinite; }
 }
 
 .rarity-ur .rarity-indicator {

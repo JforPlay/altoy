@@ -47,6 +47,10 @@ test('equip viewer: a 전용 장비 offers no icon save, and a double click lock
     await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
 
     const sp = page.locator('.equip-card[data-sp-weapon="1"]').first();
+    await expect(async () => { // cards arrive in batches, these near the end
+        await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+        expect(await sp.count()).toBe(1);
+    }).toPass();
     await sp.dispatchEvent('click');
     await expect(page.locator('#detailPanel')).toHaveClass(/open/);
     await expect(page.locator('#detailDownloadBtn')).toBeHidden();

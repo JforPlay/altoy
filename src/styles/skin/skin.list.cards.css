@@ -13,7 +13,7 @@
 .sl-acts { position: absolute; z-index: 5; display: flex; gap: 4px; }
 .sl-act {
   width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 0; cursor: pointer; font-size: 0.68rem;
-  background: var(--overlay-60); color: #fff !important; backdrop-filter: blur(6px); opacity: 0; transition: opacity 140ms;
+  background: var(--overlay-60); color: #fff !important; opacity: 0; transition: opacity 140ms;
 }
 .sl-act.is-owned { background: var(--sl-owned); opacity: 1; }
 .sl-act.is-wanted { background: var(--sl-wanted); opacity: 1; }
@@ -44,7 +44,7 @@ body.dark-mode .sl-g { box-shadow: 0 10px 26px var(--overlay-60), inset 0 0 0 1p
 .sl-gb {
   font-size: 0.66rem; font-weight: 800; padding: 0.12rem 0.42rem; border-radius: var(--radius-sm); max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  background: var(--highlight-90); color: var(--accent-slate); backdrop-filter: blur(8px); box-shadow: 0 2px 6px var(--overlay-40);
+  background: var(--highlight-90); color: var(--accent-slate); box-shadow: 0 2px 6px var(--overlay-40);
 }
 .sl-gb.is-live { background: var(--danger-hover); color: #fff; }
 .sl-g-meta { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 0.6rem 0.65rem 0.65rem; display: grid; gap: 0.2rem; color: #fff; pointer-events: none; }
@@ -98,7 +98,7 @@ body.dark-mode .sl-g { box-shadow: 0 10px 26px var(--overlay-60), inset 0 0 0 1p
 .sl-l-sub { display: none; }
 
 @media (max-width: 900px) {
-  .sl-results--gallery, .sl-results--card { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  .sl-results--gallery, .sl-results--card { grid-template-columns: repeat(auto-fill, minmax(min(10.25rem, 45%), 1fr)); gap: 0.6rem; }
   .sl-results--card { gap: 1rem 0.6rem; }
   .sl-l { grid-template-columns: 48px minmax(0, 1fr) auto auto; gap: 0.6rem; }
   .sl-l .sl-rchip, .sl-l-type, .sl-l-tags, .sl-l-sale, .sl-l-rel { display: none; }

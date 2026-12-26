@@ -31,7 +31,6 @@
   font-size: 1.1rem;
   color: rgba(255, 255, 255, 0.9);
   margin: 0.5rem 0 0 0;
-  font-weight: 300;
 }
 
 .tab-navigation {
@@ -96,7 +95,8 @@
   font-size: 1.25rem;
 }
 
-@media (max-width: 768px) {
+/* The second half is a phone on its side: the six labels wrap there too. */
+@media (max-width: 768px), (max-width: 1024px) and (max-height: 500px) {
   .tab-navigation {
     gap: 0.25rem;
     padding: 1rem 0.5rem 0.25rem;

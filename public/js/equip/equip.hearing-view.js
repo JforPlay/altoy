@@ -1,4 +1,4 @@
-import { escapeHtml, renderStatus } from '../utils.js';
+import { escapeHtml, renderInBatches, renderStatus } from '../utils.js';
 import { getEquipIconUrl, getRarityBgUrl, getHearingEntry } from './equip.data.js';
 
 let state;
@@ -32,35 +32,39 @@ export function renderHearingGrid() {
         return;
     }
 
+    renderTypeSections(grid, visible, 'card-grid hearing-masonry', buildHearingCard);
+}
+
+/** One heading and one card grid per equipment type. */
+export function renderTypeSections(container, equips, gridClass, buildCard) {
     const groups = new Map();
-    for (const equip of visible) {
+    for (const equip of equips) {
         const typeName = equip.type_name2 || equip.type_name || `타입 ${equip.type}`;
         if (!groups.has(typeName)) groups.set(typeName, []);
         groups.get(typeName).push(equip);
     }
 
-    const fragment = document.createDocumentFragment();
-    for (const [typeName, equips] of groups) {
-        const section = document.createElement('div');
-        section.className = 'equip-type-section';
-        section.innerHTML = `
-            <div class="type-section-header section-title">
-                <h2>${escapeHtml(typeName)}</h2>
-                <span class="type-section-count">(${equips.length})</span>
-            </div>`;
-        fragment.appendChild(section);
+    const items = [...groups].flatMap(([typeName, group]) => {
+        const sorted = ctx.sortEquips ? ctx.sortEquips(group) : group;
+        return sorted.map((equip, i) => ({ equip, opens: i === 0 ? { typeName, count: group.length } : null }));
+    });
 
-        const masonry = document.createElement('div');
-        masonry.className = 'card-grid hearing-masonry';
-        const sorted = ctx.sortEquips ? ctx.sortEquips(equips) : equips;
-        for (const equip of sorted) {
-            masonry.appendChild(buildHearingCard(equip));
+    let cards;
+    renderInBatches(container, items, ({ equip, opens }) => {
+        if (opens) {
+            const section = document.createElement('div');
+            section.className = 'equip-type-section';
+            section.innerHTML = `
+                <div class="type-section-header section-title">
+                    <h2>${escapeHtml(opens.typeName)}</h2>
+                    <span class="type-section-count">(${opens.count})</span>
+                </div>`;
+            cards = document.createElement('div');
+            cards.className = gridClass;
+            container.append(section, cards);
         }
-        fragment.appendChild(masonry);
-    }
-
-    grid.innerHTML = '';
-    grid.appendChild(fragment);
+        cards.append(buildCard(equip));
+    });
 }
 
 function buildHearingCard(equip) {

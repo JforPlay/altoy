@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         sortButton.disabled = true;
-        renderStatus(gallery,'Loading comic images...');
+        renderStatus(gallery, 'Loading comic images...', 'loading');
         imageFiles = await fetchImageFiles();
         imageFiles.sort((a, b) => collator.compare(b, a));
         isAscending = false;

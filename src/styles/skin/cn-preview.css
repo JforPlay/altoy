@@ -153,3 +153,6 @@
 }
 .cn-preview-page .volume-slider::-webkit-slider-thumb { background: var(--accent-blue); }
 .cn-preview-page .volume-slider::-moz-range-thumb { background: var(--accent-blue); }
+
+/* Holds the footer below the fold until the page is filled. */
+.cn-preview-page:has(> #cn-preview-view-toggle.hidden) { min-height: 100svh; }

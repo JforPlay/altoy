@@ -1056,6 +1056,33 @@ function observeLazyImages(root, options = {}) {
     return observer;
 }
 
+/**
+ * Fills `container` with `items` a batch at a time as the reader nears the end, so a long list costs one
+ * screen at boot and after every filter. `add(item)` appends one item to the container. `root` is the scroll
+ * box when the page itself does not scroll.
+ */
+function renderInBatches(container, items, add, { batch = 60, root = null } = {}) {
+    container._batches?.disconnect();
+    container.replaceChildren();
+    let next = 0;
+    const sentinel = document.createElement('div');
+    const observer = new IntersectionObserver((entries) => {
+        if (sentinel.isConnected && entries.some((entry) => entry.isIntersecting)) more();
+    }, { root, rootMargin: '800px' });
+    function more() {
+        observer.unobserve(sentinel);
+        sentinel.remove();
+        for (const end = Math.min(next + batch, items.length); next < end; next++) add(items[next]);
+        if (next >= items.length) return;
+        container.append(sentinel);
+        // Observed afresh each time: on a screen taller than one batch the sentinel never leaves the margin,
+        // and an observer stays silent about an element whose state did not change.
+        observer.observe(sentinel);
+    }
+    container._batches = observer;
+    more();
+}
+
 let _themeObserver = null;
 let _themeIsDark = null;
 const _themeListeners = new Set();
@@ -1163,6 +1190,7 @@ export {
     renderStatus,
     loadPageData,
     observeLazyImages,
+    renderInBatches,
 
     onThemeChange
 };

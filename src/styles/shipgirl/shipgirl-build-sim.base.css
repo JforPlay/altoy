@@ -52,6 +52,11 @@ body {
     margin-bottom: 2rem;
 }
 
+/* The banner buttons push everything below them down, so that waits for them. */
+.pool-selector:empty ~ section {
+    visibility: hidden;
+}
+
 .pool-group {
     --grid-min: 190px;
     --grid-gap: var(--spacing-sm);

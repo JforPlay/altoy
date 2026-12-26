@@ -1,10 +1,10 @@
 import { debounce, fetchJSONWithCache, getStorageItem, setStorageItem, syncedStorage, loadPageData,
-    requireElements, resolveUrl, shipgirlInfoUrl, normalizeRomanNumerals, showToast } from '../utils.js';
+    requireElements, resolveUrl, shipgirlInfoUrl, normalizeRomanNumerals, renderInBatches, showToast } from '../utils.js';
 import { loadReleaseDates } from './skin.data.js';
 import { baseGid } from './skin.gid.js';
 import { SORTS, OWN_OPTIONS, enrich, createFacets, filterAndCount, money, groupBy, stateFromParams, paramsFromState,
     parseCollection, serializeCollection, toggleOwned as ownToggle, toggleWanted as wantToggle, buyAll as buyAllWanted } from './skin.list.model.js';
-import { h, icon, fmt, gemImg, TAG_SHORT, galleryCard, shopCard, listRow, listHead, paginate, syncActs } from './skin.list.cards.js';
+import { h, icon, fmt, gemImg, TAG_SHORT, galleryCard, shopCard, listRow, listHead, syncActs } from './skin.list.cards.js';
 import { createRail } from './skin.list.rail.js';
 import { createQuick, quickLabel } from './skin.list.quick.js';
 
@@ -181,7 +181,7 @@ function mountPage(root, core) {
         if (!mobileMq.matches) scroller.scrollTop = 0;
         else if (results.getBoundingClientRect().top < 0) window.scrollTo({ top: 0 });
         if (!list.length) {
-            results._slio?.disconnect();
+            results._batches?.disconnect();
             const q = core.state.q.trim();
             results.replaceChildren(h('div', { class: 'sl-empty' }, icon('fa-search'),
                 h('p', null, q ? `'${q}'에 맞는 스킨이 없어요` : '조건에 맞는 스킨이 없어요'),
@@ -199,11 +199,12 @@ function mountPage(root, core) {
                 items.push(s);
             }
         } else items.push(...list);
-        paginate(results, items, (it) => {
+        const row = (it) => {
             if (it.colhead) return listHead();
             if (it.header) return h('div', { class: 'sl-sec' }, h('b', null, it.header), SECTION_NOTES[it.header] && h('span', null, SECTION_NOTES[it.header]), h('small', null, `${fmt(it.n)}벌`));
             return make(core, it, openSkin);
-        }, { root: mobileMq.matches ? null : scroller, batch: view === 'list' ? 60 : 48 });
+        };
+        renderInBatches(results, items, (it) => results.append(row(it)), { root: mobileMq.matches ? null : scroller, batch: view === 'list' ? 60 : 48 });
     }
     mobileMq.addEventListener('change', () => { setSheet(false); renderResults(core.last.results); });
 

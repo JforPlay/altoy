@@ -16,10 +16,12 @@ export async function loadData() {
 
     state.furniture = data.furniture && typeof data.furniture === 'object' ? data.furniture : {};
     state.themes = data.themes && typeof data.themes === 'object' ? data.themes : {};
-    await ensureFuse();
-    state.searchIndex = createSearchIndex(Object.values(state.furniture), {
-        keys: ['name', 'desc'],
-        threshold: 0.3
+    // Not awaited: a slow CDN must not hold back the page, and the search has a plain fallback.
+    ensureFuse().then(() => {
+        state.searchIndex = createSearchIndex(Object.values(state.furniture), {
+            keys: ['name', 'desc'],
+            threshold: 0.3
+        });
     });
     return true;
 }

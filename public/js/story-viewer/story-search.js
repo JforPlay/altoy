@@ -93,7 +93,7 @@ async function init() {
 function restoreFromUrl() {
     const ship = state.byKey.get(String(getUrlParam('gid') || ''));
     if (!ship) {
-        renderStatus(elements.panel, '왼쪽에서 함순이를 선택하세요.', 'empty');
+        renderStatus(elements.panel, '함순이를 선택하세요.', 'empty');
         if (elements.search.value.trim()) renderShipList(true); // typed while the index was loading
         return;
     }

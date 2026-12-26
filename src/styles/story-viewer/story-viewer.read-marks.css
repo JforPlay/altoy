@@ -14,7 +14,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: saturate(120%) blur(2px);
 }
 
 :is(.grid-card, [class*="-card"]) .card-checkbox::after {

@@ -296,3 +296,6 @@ button.rr-th { cursor: zoom-in; }
   .rr-nm, .rr-extra .rr-nm { flex-basis: 7.5rem; }
   .rr-chars { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 }
+
+/* Holds the footer below the fold until the page is filled. */
+.rc:has(> #rc-page.hidden) { min-height: 100svh; }

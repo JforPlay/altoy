@@ -261,7 +261,8 @@ document.addEventListener('DOMContentLoaded', () => {
             button.setAttribute('aria-label', `${authorData.name} 게시물 보기`);
             button.setAttribute('aria-pressed', 'false');
 
-            const img = createGalleryImage(postPictureUrl(post), `Post by ${authorData.name}`, index < 12);
+            const src = post.thumb ? dataForToyUrl(post.thumb) : postPictureUrl(post);
+            const img = createGalleryImage(src, `Post by ${authorData.name}`, index < 12);
             button.appendChild(img);
             fragment.appendChild(button);
         });

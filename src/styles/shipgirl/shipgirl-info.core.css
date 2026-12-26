@@ -109,6 +109,11 @@ body.dark-mode .filter-rail.stuck {
   .filter-rail.stuck { background: color-mix(in srgb, var(--card-bg) 96%, transparent); }
 }
 
+/* A phone on its side: the rail and the navbar would leave less than half the screen for the cards. */
+@media (max-height: 500px) {
+  .filter-rail { position: static; }
+}
+
 .rail-line,
 .rail-selects,
 .rail-toggles {

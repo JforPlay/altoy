@@ -24,7 +24,7 @@ import {
 } from './equip.compare.js';
 import {
     setup as setupHearingView,
-    renderHearingGrid
+    renderHearingGrid, renderTypeSections
 } from './equip.hearing-view.js';
 
 const state = {
@@ -397,91 +397,57 @@ function renderEquipGrid() {
         return;
     }
 
-    const groups = new Map();
-    for (const equip of state.filteredData) {
-        const typeName = equip.type_name2 || equip.type_name || `타입 ${equip.type}`;
-        if (!groups.has(typeName)) {
-            groups.set(typeName, []);
-        }
-        groups.get(typeName).push(equip);
+    renderTypeSections(equipGrid, state.filteredData, 'type-section-grid', buildEquipCard);
+}
+
+function buildEquipCard(equip) {
+    const card = document.createElement('div');
+    card.className = `equip-card rarity-${equip.rarity}`;
+    card.dataset.equipId = equip.id;
+    if (equip._isSPWeapon) {
+        card.dataset.spWeapon = '1';
+        card.dataset.spId = equip._spId;
+    }
+    if (equip.compare_group != null) {
+        card.dataset.compareGroup = equip.compare_group;
     }
 
-    const fragment = document.createDocumentFragment();
+    const hasHearing = !!getHearingEntry(equip.id);
+    const iconUrl = equip._isSPWeapon ? getSPWeaponIconUrl(equip.icon) : getEquipIconUrl(equip.icon);
+    const bgUrl = getRarityBgUrl(equip.rarity);
 
-    for (const [typeName, equips] of groups) {
-        const section = document.createElement('div');
-        section.className = 'equip-type-section';
-        section.innerHTML = `
-            <div class="type-section-header section-title">
-                <h2>${escapeHtml(typeName)}</h2>
-                <span class="type-section-count">(${equips.length})</span>
+    let statsHtml = (equip.max_attrs || []).map(attr =>
+        `<span class="equip-stat-item">
+            <span class="equip-stat-name">${escapeHtml(attr.name)}</span>
+            <span class="equip-stat-value">${escapeHtml(String(attr.value))}</span>
+        </span>`
+    ).join('');
+    if (equip.reload_time != null) {
+        statsHtml += `<span class="equip-stat-item equip-stat-reload">
+            <span class="equip-stat-name">사속</span>
+            <span class="equip-stat-value">${equip.reload_time}s</span>
+        </span>`;
+    }
+
+    card.innerHTML = `
+        <div class="equip-icon-wrapper">
+            <img class="equip-icon-bg-img" src="${escapeHtml(bgUrl)}" alt="" loading="lazy">
+            ${iconUrl ? `<img class="equip-icon-img" src="${escapeHtml(iconUrl)}" alt="${escapeHtml(equip.name)}" loading="lazy">` : ''}
+        </div>
+        <div class="equip-card-info">
+            <button type="button" class="equip-card-name card-open">${escapeHtml(equip.name)}</button>
+            <div class="equip-card-meta">
+                <span class="equip-rarity-badge rarity-${equip.rarity}">${escapeHtml(equip.rarity_name)}</span>
+                ${equip.nation_code ? `<span class="equip-nation-code">${escapeHtml(equip.nation_code)}</span>` : ''}
+                ${equip.level_count > 1 ? `<span class="badge badge--neutral">+${equip.level_count - 1}</span>` : ''}
             </div>
-        `;
-        fragment.appendChild(section);
+            ${statsHtml ? `<div class="equip-card-stats">${statsHtml}</div>` : ''}
+        </div>
+        ${hasHearing ? '<span class="equip-hearing-dot material-symbols-outlined" title="한줄평 있음">chat_bubble</span>' : ''}
+    `;
 
-        const sorted = sortEquipsInGroup(equips);
-
-        const grid = document.createElement('div');
-        grid.className = 'type-section-grid';
-
-        for (const equip of sorted) {
-            const card = document.createElement('div');
-            card.className = `equip-card rarity-${equip.rarity}`;
-            card.dataset.equipId = equip.id;
-            if (equip._isSPWeapon) {
-                card.dataset.spWeapon = '1';
-                card.dataset.spId = equip._spId;
-            }
-            if (equip.compare_group != null) {
-                card.dataset.compareGroup = equip.compare_group;
-            }
-
-            const hasHearing = !!getHearingEntry(equip.id);
-            const iconUrl = equip._isSPWeapon ? getSPWeaponIconUrl(equip.icon) : getEquipIconUrl(equip.icon);
-            const bgUrl = getRarityBgUrl(equip.rarity);
-
-            let statsHtml = (equip.max_attrs || []).map(attr =>
-                `<span class="equip-stat-item">
-                    <span class="equip-stat-name">${escapeHtml(attr.name)}</span>
-                    <span class="equip-stat-value">${escapeHtml(String(attr.value))}</span>
-                </span>`
-            ).join('');
-            if (equip.reload_time != null) {
-                statsHtml += `<span class="equip-stat-item equip-stat-reload">
-                    <span class="equip-stat-name">사속</span>
-                    <span class="equip-stat-value">${equip.reload_time}s</span>
-                </span>`;
-            }
-
-            card.innerHTML = `
-                <div class="equip-icon-wrapper">
-                    <img class="equip-icon-bg-img" src="${escapeHtml(bgUrl)}" alt="" loading="lazy">
-                    ${iconUrl ? `<img class="equip-icon-img" src="${escapeHtml(iconUrl)}" alt="${escapeHtml(equip.name)}" loading="lazy">` : ''}
-                </div>
-                <div class="equip-card-info">
-                    <button type="button" class="equip-card-name card-open">${escapeHtml(equip.name)}</button>
-                    <div class="equip-card-meta">
-                        <span class="equip-rarity-badge rarity-${equip.rarity}">${escapeHtml(equip.rarity_name)}</span>
-                        ${equip.nation_code ? `<span class="equip-nation-code">${escapeHtml(equip.nation_code)}</span>` : ''}
-                        ${equip.level_count > 1 ? `<span class="badge badge--neutral">+${equip.level_count - 1}</span>` : ''}
-                    </div>
-                    ${statsHtml ? `<div class="equip-card-stats">${statsHtml}</div>` : ''}
-                </div>
-                ${hasHearing ? '<span class="equip-hearing-dot material-symbols-outlined" title="한줄평 있음">chat_bubble</span>' : ''}
-            `;
-
-            grid.appendChild(card);
-        }
-
-        fragment.appendChild(grid);
-    }
-
-    equipGrid.innerHTML = '';
-    equipGrid.appendChild(fragment);
-
-    if (state.compareMode) {
-        applyCompareModeOverlay();
-    }
+    if (state.compareMode) markCompareCard(card);
+    return card;
 }
 
 function updateLabelFilterCount() {
@@ -657,16 +623,15 @@ function updateCompareBar() {
 }
 
 function applyCompareModeOverlay() {
-    const selected = new Set(state.compareSelection.map(String));
-    const cards = equipGrid.querySelectorAll('.equip-card');
-    for (const card of cards) {
-        const cardGroup = card.dataset.compareGroup;
-        const isSelected = selected.has(String(card.dataset.equipId));
-        const ineligible = state.compareGroupFilter != null
-            && cardGroup !== String(state.compareGroupFilter);
-        card.classList.toggle('compare-selected', isSelected);
-        card.classList.toggle('compare-ineligible', ineligible && !isSelected);
-    }
+    equipGrid.querySelectorAll('.equip-card').forEach(markCompareCard);
+}
+
+function markCompareCard(card) {
+    const isSelected = state.compareSelection.some(id => String(id) === card.dataset.equipId);
+    const ineligible = state.compareGroupFilter != null
+        && card.dataset.compareGroup !== String(state.compareGroupFilter);
+    card.classList.toggle('compare-selected', isSelected);
+    card.classList.toggle('compare-ineligible', ineligible && !isSelected);
 }
 
 function removeCompareModeOverlay() {

@@ -127,21 +127,3 @@ export function listRow(core, s, open) {
 
 export const listHead = () => h('div', { class: 'sl-l sl-l-cols', 'aria-hidden': 'true' },
     ['', '스킨', '레어도', '타입', '태그', '판매', '출시', '가격', ''].map((t) => h('span', null, t)));
-
-export function paginate(container, items, make, { batch = 60, root = null } = {}) {
-    container._slio?.disconnect();
-    container.replaceChildren();
-    let i = 0;
-    const sentinel = h('div', { class: 'sl-sentinel', 'aria-hidden': 'true' });
-    container.append(sentinel);
-    const more = () => {
-        const frag = document.createDocumentFragment();
-        for (const end = Math.min(i + batch, items.length); i < end; i++) frag.append(make(items[i]));
-        sentinel.before(frag);
-        if (i >= items.length) { io.disconnect(); sentinel.remove(); }
-    };
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) more(); }, { root, rootMargin: '800px' });
-    container._slio = io;
-    more();
-    if (i < items.length) io.observe(sentinel);
-}

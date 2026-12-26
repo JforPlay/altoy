@@ -3,7 +3,7 @@
     border-radius: 12px;
     padding: 1.5rem;
     box-shadow: var(--island-shadow-md);
-    max-height: calc(100vh - 400px);
+    max-height: max(20rem, 100vh - 400px); /* the floor is for a phone on its side */
     overflow-y: auto;
     position: sticky;
     top: calc(var(--navbar-height, 70px) + 1rem);

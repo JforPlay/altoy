@@ -49,8 +49,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function init() {
         try {
             state.data = await fetchJSON('data/skin/expression_viewer_data.json');
-            await ensureFuse();
-            state.fuse = createSearchIndex(state.data, { keys: ['name', 'id'], threshold: 0.4 });
+            // Not awaited: a slow CDN must not hold back the page, and the search has a plain fallback.
+            ensureFuse().then(() => {
+                state.fuse = createSearchIndex(state.data, { keys: ['name', 'id'], threshold: 0.4 });
+            });
 
             elements.totalCount.textContent = state.data.length;
             elements.filteredCount.textContent = `${state.data.length}개`;
@@ -132,7 +134,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        const results = state.fuse.search(query);
+        const results = state.fuse ? state.fuse.search(query) : state.data
+            .filter(item => `${item.name} ${item.id}`.toLowerCase().includes(query.toLowerCase()))
+            .map(item => ({ item }));
         const filteredData = results.map(r => r.item);
 
         renderSearchDropdown(results.slice(0, 10));
@@ -427,7 +431,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else if (state.selectedCharacter) {
             state.selectedCharacter = null;
             document.querySelectorAll('.character-card').forEach(card => setActive(card, false));
-            renderStatus(elements.viewerPanel, '왼쪽에서 캐릭터를 선택하세요', 'empty');
+            renderStatus(elements.viewerPanel, '캐릭터를 선택하세요', 'empty');
         }
     }
 

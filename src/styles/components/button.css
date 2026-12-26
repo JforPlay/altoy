@@ -120,3 +120,8 @@
   color: #fff;
   border-color: var(--accent-blue-fill);
 }
+
+/* A finger needs more height than a mouse. */
+@media (pointer: coarse) {
+  .btn { min-height: 2.25rem; }
+}

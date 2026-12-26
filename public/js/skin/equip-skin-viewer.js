@@ -56,11 +56,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     preview.init();
 
-    await ensureFuse();
-    themeSearchIndex = createSearchIndex(
-        data.themeList.map(t => ({ id: t.id, name: t.name })),
-        { keys: ['name'], threshold: 0.4 }
-    );
+    // Not awaited: a slow CDN must not hold back the page, and the search has a plain fallback.
+    ensureFuse().then(() => {
+        themeSearchIndex = createSearchIndex(
+            data.themeList.map(t => ({ id: t.id, name: t.name })),
+            { keys: ['name'], threshold: 0.4 }
+        );
+    });
 
     function renderPlaceholder(container, message) {
         const card = document.createElement('div');

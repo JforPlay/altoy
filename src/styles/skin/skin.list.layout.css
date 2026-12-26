@@ -10,7 +10,6 @@ body {
 .sl-root { color: var(--text-primary); line-height: 1.5; min-height: calc(100dvh - var(--sl-nav)); }
 :where(.sl-root, .sl-drawer, .c-modal) :where(button, input, select) { font-family: inherit; color: inherit; }
 .sl-gem { width: 1.05em; height: 1.05em; vertical-align: -0.15em; margin-right: 0.15em; }
-.sl-sentinel { grid-column: 1 / -1; height: 1px; }
 .sl-count { font-variant-numeric: tabular-nums; }
 
 .sl { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: calc(100dvh - var(--sl-nav)); background: var(--bg-primary); }
@@ -216,4 +215,9 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .sl-rail, .sl-chev { transition: none; }
+}
+
+/* A phone on its side: pinned, it would cover half the screen. */
+@media (max-width: 1024px) and (max-height: 500px) {
+  .sl-head { position: static; }
 }

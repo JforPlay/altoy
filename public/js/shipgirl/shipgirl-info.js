@@ -1,4 +1,4 @@
-import { createImg, getUrlParam, IMG_FALLBACKS, showToast, resolveUrl, getStorageItem, setStorageItem, setupModal, debounce, escapeHtml, loadPageData, renderStatus, shipgirlInfoUrl } from '../utils.js';
+import { createImg, getUrlParam, IMG_FALLBACKS, showToast, resolveUrl, getStorageItem, setStorageItem, setupModal, debounce, escapeHtml, loadPageData, renderStatus, renderInBatches, shipgirlInfoUrl } from '../utils.js';
 import {
     setup as setupData,
     loadData, loadFullData, loadMappings
@@ -306,7 +306,7 @@ function renderShipgirls() {
         return;
     }
 
-    shipgirls.innerHTML = state.filteredData.map(ship => createShipgirlCard(ship)).join('');
+    renderInBatches(shipgirls, state.filteredData, ship => shipgirls.insertAdjacentHTML('beforeend', createShipgirlCard(ship)));
 }
 
 function cardLink(ship) {

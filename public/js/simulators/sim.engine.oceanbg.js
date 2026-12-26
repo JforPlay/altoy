@@ -272,6 +272,13 @@ export class OceanBackground {
             .ocean-layer {
                 will-change: transform;
             }
+
+            /* The moving sea repaints four layers on every frame, about half of a phone's processor. */
+            @media (hover: none) {
+                .ocean-layer {
+                    animation-play-state: paused !important;
+                }
+            }
         `;
         document.head.appendChild(style);
     }

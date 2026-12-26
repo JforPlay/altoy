@@ -48,7 +48,19 @@
     display: none;
   }
 
+  /* The name takes the first line; type, rarity and location share the second. */
+  .rt-row-main {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 2px 5px;
+  }
+
+  .rt-row-header {
+    display: contents;
+  }
+
   .rt-row-name {
+    flex: 1 0 100%;
     font-size: 0.78rem;
   }
 
@@ -64,6 +76,7 @@
   }
 
   .rt-row-location {
+    flex: 1;
     font-size: 0.62rem;
   }
 }

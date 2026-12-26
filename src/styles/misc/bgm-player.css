@@ -585,3 +585,15 @@ body.dark-mode #visualizer-canvas {
     margin-bottom: 0;
   }
 }
+
+/* A phone on its side: the player grows and the page scrolls, or the controls would be cut off. */
+@media (max-height: 500px) {
+  .bgm-player {
+    height: auto;
+    max-height: none;
+  }
+
+  .album-carousel-container { padding: 20px 0; }
+
+  .track-list-container { max-height: 20rem; }
+}

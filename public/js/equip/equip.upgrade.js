@@ -218,7 +218,8 @@ function renderTree(template) {
     const container = document.getElementById('treeContainer');
     const [canvasW, canvasH] = template.canvasSize;
 
-    const containerW = Math.max(viewport.clientWidth - 32, 320);
+    // Narrower than this the names run into each other, so a phone scrolls the tree sideways.
+    const containerW = Math.max(viewport.clientWidth - 32, 620);
     const scale = Math.min(containerW / canvasW, 1);
     const scaledH = canvasH * scale;
     const nodeIconSize = Math.max(Math.round(48 * (containerW / 1000)), 36);

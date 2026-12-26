@@ -113,45 +113,25 @@ body.dark-mode .gallery-item:hover {
   opacity: 1;
 }
 
+/* Marks an image that failed. Nothing spins while one loads: hundreds wait off screen at the same time. */
 .loader {
-  border: 4px solid var(--section-bg);
-  border-top: 4px solid var(--info-color);
+  display: none;
+  border: 4px solid var(--danger-color);
   border-radius: 50%;
   width: 30px;
   height: 30px;
-  animation: comic-spin 1s linear infinite;
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 1;
   color: var(--danger-color);
-  display: flex;
   align-items: center;
   justify-content: center;
 }
 
-body.dark-mode .loader {
-  border-color: var(--border-color);
-  border-top-color: var(--info-color);
-}
-
-@keyframes comic-spin {
-  0% {
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-  100% {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-.gallery-item.loaded .loader {
-  display: none;
-}
-
 .gallery-item.load-error .loader {
-  animation: none;
-  border-color: var(--danger-color);
+  display: flex;
 }
 
 .lightbox {

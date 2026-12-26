@@ -26,30 +26,34 @@ test('gallery renders every identity and reports the count', async ({ page }) =>
     await page.goto(BOSS_PATH, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#bossGrid .boss-card');
 
-    await expect(page.locator('#bossGrid .boss-card')).toHaveCount(IDENTITY_COUNT);
     await expect(page.locator('#bossCount')).toHaveText(`${IDENTITY_COUNT}종`);
     await expect(page.locator('#bossFilters .chip').first()).toBeVisible();
+    await expect(async () => { // cards arrive in batches while the page scrolls
+        await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+        expect(await page.locator('#bossGrid .boss-card').count()).toBe(IDENTITY_COUNT);
+    }).toPass();
 });
 
 test('source and armor chips narrow the grid, and clicking an active chip clears it', async ({ page }) => {
     await page.goto(BOSS_PATH, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#bossGrid .boss-card');
 
+    const shown = async () => parseInt(await page.locator('#bossCount').textContent(), 10);
     const mainChip = page.locator('#bossFilters .chip[data-value="main"]');
     await mainChip.click();
     await expect(mainChip).toHaveClass(/active/);
-    const filtered = await page.locator('#bossGrid .boss-card').count();
+    const filtered = await shown();
     expect(filtered).toBeGreaterThan(0);
     expect(filtered).toBeLessThan(IDENTITY_COUNT);
 
     await page.locator('#bossFilters .chip[data-value="3"]').click();
-    const both = await page.locator('#bossGrid .boss-card').count();
+    const both = await shown();
     expect(both).toBeLessThanOrEqual(filtered);
 
     await page.locator('#bossFilters .chip[data-value="3"]').click();
     await mainChip.click();
     await expect(mainChip).not.toHaveClass(/active/);
-    await expect(page.locator('#bossGrid .boss-card')).toHaveCount(IDENTITY_COUNT);
+    expect(await shown()).toBe(IDENTITY_COUNT);
 });
 
 test('search narrows to a named boss', async ({ page }) => {
@@ -58,13 +62,14 @@ test('search narrows to a named boss', async ({ page }) => {
 
     await page.locator('#bossSearch').fill('무사시');
     await expect(page.locator('#bossGrid .boss-card').first()).toContainText('무사시');
-    expect(await page.locator('#bossGrid .boss-card').count()).toBeLessThan(IDENTITY_COUNT);
+    expect(parseInt(await page.locator('#bossCount').textContent(), 10)).toBeLessThan(IDENTITY_COUNT);
 });
 
 test('clicking a card opens the drawer with that boss\'s verified stats and a map link', async ({ page }) => {
     await page.goto(BOSS_PATH, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#bossGrid .boss-card');
 
+    await page.locator('#bossSearch').fill('무사시'); // its card is not in the first batch
     await page.locator('#bossGrid .boss-card[data-icon="wuzang"]').click();
     await expect(page.locator('#bossDetailPanel')).toHaveClass(/open/);
     await expect(page.locator('#bossDetailTitle')).toHaveText('무사시');

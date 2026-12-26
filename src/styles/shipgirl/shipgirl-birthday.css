@@ -641,9 +641,19 @@ body.calendar-page {
   }
 }
 
+/* Pinned, it would cover half of a phone screen. */
+@media (max-width: 768px), (max-height: 500px) {
+  .calendar-controls { position: static; }
+}
+
 @media (max-width: 640px) {
   .calendar-controls {
     flex-wrap: wrap;
+  }
+  /* The four views share one line. */
+  .calendar-controls .view-toggle {
+    --btn-pad-x: 0.4rem;
+    flex: 1;
   }
   .calendar-controls .calendar-title {
     width: 100%;
@@ -699,7 +709,10 @@ body.calendar-page {
 .rarity-ur .event-icon {
   border-color: #ff6b6b;
   box-shadow: 0 0 20px rgba(255, 107, 107, 0.9);
-  animation: urGlow 1.8s ease-in-out infinite;
+}
+/* A pulsing shadow repaints on every frame, which a phone pays for in battery and scrolling. */
+@media (hover: hover) {
+  .rarity-ur .event-icon { animation: urGlow 1.8s ease-in-out infinite; }
 }
 
 @keyframes urGlow {

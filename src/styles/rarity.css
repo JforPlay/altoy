@@ -22,6 +22,10 @@
   color: var(--rarity-ur-text);
   animation: rainbow 4s ease infinite;
 }
+/* Moving a gradient repaints every badge on every frame: a few of them keep a phone's processor half busy. */
+@media (hover: none) {
+  .rarity-badge.rarity-UR { animation: none; }
+}
 
 .rarity-tint {
   padding: 0.1875rem 0.5rem;

@@ -1,6 +1,6 @@
 import {
     requireElements, loadPageData, renderStatus, escapeHtml, debounce, getUrlParam,
-    ensureFuse, createSearchIndex,
+    ensureFuse, createSearchIndex, renderInBatches,
 } from '../utils.js';
 import {
     setup as setupData, loadBossData, getAllIdentities, getIdentity, getPresentSources,
@@ -24,7 +24,7 @@ function renderGrid(list) {
         renderStatus(els.grid, '검색 결과가 없습니다.', 'empty');
         return;
     }
-    els.grid.innerHTML = list.map((b) => `
+    renderInBatches(els.grid, list, (b) => els.grid.insertAdjacentHTML('beforeend', `
         <button class="boss-card card-hover" type="button" data-icon="${escapeHtml(b.icon)}">
             <img class="boss-card-portrait" src="${escapeHtml(bossPortraitUrl(b))}"
                  alt="" loading="lazy"${bossPortraitFallbackAttr(b, escapeHtml)} data-onfail="hide">
@@ -34,7 +34,7 @@ function renderGrid(list) {
                 <span class="badge badge--neutral">${escapeHtml(ARMOR_LABELS[b.armor] || '')}</span>
             </span>
             <span class="boss-card-count">출현 ${b.app.length}곳</span>
-        </button>`).join('');
+        </button>`));
 }
 
 function applyFilters() {
@@ -98,8 +98,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const data = await loadPageData(() => loadBossData(), els.grid, { contextLabel: 'BossViewer' });
     if (data === null) return;
 
-    await ensureFuse();
-    state.searchIndex = createSearchIndex(getAllIdentities(), { keys: ['name'], threshold: 0.3 });
+    // Not awaited: a slow CDN must not hold back the list, and the search has a plain fallback.
+    ensureFuse().then(() => {
+        state.searchIndex = createSearchIndex(getAllIdentities(), { keys: ['name'], threshold: 0.3 });
+    });
 
     renderChips();
     applyFilters();
