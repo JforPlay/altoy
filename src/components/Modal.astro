@@ -48,13 +48,14 @@ const { id, title, maxWidth } = Astro.props;
         backdrop-filter: blur(4px);
     }
 
+    /* svh, not vh or dvh: on an iPhone both can include the space under the browser's toolbars. */
     .c-modal-dialog {
         position: relative;
         width: 100%;
         max-width: 37.5rem;
-        margin: 10vh 1rem 2rem;
+        margin: 10svh 1rem 2rem;
         padding: 1.5rem;
-        max-height: 80vh;
+        max-height: 80svh;
         overflow: auto;
         background: var(--card-bg);
         color: var(--text-primary);
@@ -90,7 +91,7 @@ const { id, title, maxWidth } = Astro.props;
 
     @media (max-width: 768px) {
         .c-modal-dialog {
-            margin: 5vh 0.5rem 1rem;
+            margin: 5svh 0.5rem 1rem;
             padding: 1rem;
         }
     }

@@ -3,7 +3,7 @@
   top: 0;
   left: 0;
   width: 100vw;
-  height: 100vh;
+  height: 100%;
   background-color: var(--overlay-intense);
   z-index: var(--z-modal);
   display: flex;
@@ -18,7 +18,7 @@
   border-radius: 0.75rem;
   max-width: 50rem;
   width: 90%;
-  max-height: 85vh;
+  max-height: 85svh;
   display: flex;
   flex-direction: column;
   position: relative;

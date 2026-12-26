@@ -284,13 +284,6 @@ body {
 .equip-card.rarity-3 { border-left: 3px solid var(--rarity-r); }
 .equip-card.rarity-2 { border-left: 3px solid var(--rarity-n); }
 
-.equip-card,
-.hearing-card {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 5.2rem;
-}
-.hearing-card { contain-intrinsic-size: auto 11rem; }
-
 .equip-icon-wrapper {
     position: relative;
     width: 56px;

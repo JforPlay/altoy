@@ -90,7 +90,7 @@
     box-shadow: var(--shadow-xl);
     max-width: 56rem;
     width: 95%;
-    max-height: 90vh;
+    max-height: 90svh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -156,7 +156,7 @@
 
 .compare-table-scroll {
     overflow: auto;
-    max-height: calc(90vh - 7rem);
+    max-height: calc(90svh - 7rem);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
 }
@@ -378,7 +378,7 @@
     }
 
     .equip-compare-modal-content {
-        max-height: 95vh;
+        max-height: 95svh;
         width: 100%;
     }
 

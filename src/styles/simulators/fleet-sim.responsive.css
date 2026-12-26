@@ -118,10 +118,11 @@
 
   #shipPickerModal .c-modal-dialog,
   #equipPickerModal .c-modal-dialog {
+    box-sizing: border-box;
     margin: 0;
     max-width: 100%;
-    height: 100%;
-    max-height: 100%;
+    height: 100svh;
+    max-height: 100svh;
     border-radius: 0;
   }
 
@@ -132,10 +133,10 @@
   }
 
   #saveLoadModal .c-modal-dialog {
-    margin: 5vh 0 1rem;
+    margin: 5svh 0 1rem;
     max-width: 100%;
     height: auto;
-    max-height: 90vh;
+    max-height: 90svh;
   }
 
   .preset-head {
@@ -163,5 +164,22 @@
 
   .filter-more-btn {
     display: none;
+  }
+}
+
+/* A phone on its side: the filters alone fill the screen, so the whole picker scrolls, not just its grid. */
+@media (max-height: 480px) {
+  #shipPickerModal .c-modal-dialog,
+  #equipPickerModal .c-modal-dialog {
+    box-sizing: border-box;
+    margin: 0 auto;
+    max-height: 100svh;
+    overflow-y: auto;
+  }
+
+  .picker-grid {
+    flex: none;
+    max-height: none;
+    overflow: visible;
   }
 }

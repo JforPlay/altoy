@@ -56,6 +56,10 @@
   content-visibility: auto;
   contain-intrinsic-height: auto 16rem;
 }
+/* iOS draws such a card only once it is on screen (WebKit bug 318216) and fetches the thumbnails anyway. */
+@supports (-webkit-touch-callout: none) {
+  .grid-card { content-visibility: visible; }
+}
 .story-grid-container > .page-status { grid-column: 1 / -1; }
 
 .grid-card:hover {

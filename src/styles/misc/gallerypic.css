@@ -101,7 +101,7 @@
 .gallery-modal-image {
   display: block;
   max-width: 100%;
-  max-height: 90vh;
+  max-height: calc(100svh - 6rem); /* room for the close button above it */
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-xl);
 }

@@ -3,8 +3,7 @@
 #skin-search-modal .c-modal-dialog {
   display: flex;
   flex-direction: column;
-  max-height: 85vh;
-  overflow: hidden;
+  max-height: 85svh;
 }
 
 /* Without this the flex column would squash them to make room for the grid. */
@@ -172,10 +171,11 @@
   font-size: 0.8rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 480px) {
   #skin-search-modal .c-modal-dialog {
-    height: 100%;
-    max-height: 100%;
+    box-sizing: border-box;
+    height: 100svh;
+    max-height: 100svh;
     margin: 0;
     border-radius: 0;
   }

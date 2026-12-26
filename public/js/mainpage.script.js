@@ -145,8 +145,8 @@ const EventCarousel = (function () {
         const img = createImgElement(`${IMAGE_BASE_URL}${pic}.webp`, `${typeNames[banner.type] || '이벤트'} 배너`, {
             fallback: FALLBACK_SVG
         });
-        img.width = 800;
-        img.height = 200;
+        img.width = 664;
+        img.height = 240;
         img.decoding = 'async';
 
         const overlay = document.createElement('div');

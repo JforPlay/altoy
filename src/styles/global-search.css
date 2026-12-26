@@ -6,6 +6,7 @@
   height: 100%;
   max-width: none;
   max-height: none;
+  box-sizing: border-box;
   padding: 15vh 1rem 0;
   border: none;
   background: transparent;
@@ -118,7 +119,7 @@
 }
 
 .global-search-results {
-  max-height: 420px;
+  max-height: min(420px, 85svh - 7rem); /* a phone on its side */
   overflow-y: auto;
   padding: 0.5rem;
 }
@@ -470,7 +471,8 @@ body.dark-mode .global-search-footer kbd {
   .global-search-container {
     max-width: 100%;
     border-radius: 0;
-    height: 100dvh;
+    box-sizing: border-box;
+    height: 100svh;
     display: flex;
     flex-direction: column;
   }

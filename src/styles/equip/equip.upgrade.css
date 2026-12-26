@@ -447,7 +447,7 @@ body.dark-mode .tree-arrow {
     box-shadow: var(--shadow-xl);
     width: 100%;
     max-width: 800px;
-    max-height: 85vh;
+    max-height: 85svh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -699,6 +699,6 @@ body.dark-mode .tree-arrow {
     }
 
     .mat-modal {
-        max-height: 90vh;
+        max-height: 90svh;
     }
 }

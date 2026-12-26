@@ -489,7 +489,10 @@
 .sdv-facegrid,
 .sdv-viewer {
     position: fixed;
-    inset: 0;
+    inset: 0 0 auto;
+    /* Not `bottom: 0`: on iPhone Chrome that can be under the toolbar. The shadow paints the strip below. */
+    height: 100svh;
+    box-shadow: 0 25svh 0 var(--sdv-shelf);
     z-index: var(--z-modal);
     display: flex;
     flex-direction: column;

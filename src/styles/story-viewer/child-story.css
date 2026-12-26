@@ -291,7 +291,7 @@
   padding: 2.5rem;
   max-width: 56.25rem;
   width: 90%;
-  max-height: 90vh;
+  max-height: 90svh;
   overflow-y: auto;
   position: relative;
   box-shadow: 0 25px 70px rgba(0, 0, 0, 0.35);

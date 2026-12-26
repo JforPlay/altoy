@@ -263,11 +263,12 @@
   transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* The track moves by its own width, so a slide must be exactly that wide. With `min-width: 100%` the banner's
+   own size could make it wider. */
 .event-banner {
-  min-width: 100%;
+  flex: 0 0 100%;
   height: 100%;
   position: relative;
-  flex-shrink: 0;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -276,9 +277,7 @@
 
 .event-banner img {
   width: 100%;
-  height: 60%;
-  object-fit: cover;
-  object-position: center;
+  height: auto;
   background: linear-gradient(135deg, var(--overlay-opaque), var(--overlay-intense));
   transition: transform 0.5s ease;
 }
@@ -331,7 +330,18 @@
   height: 40px;
   border-radius: 50%;
   z-index: 100;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.event-carousel:hover .event-carousel-nav,
+.event-carousel .event-carousel-nav:focus-visible {
   opacity: 0.8;
+}
+
+/* Touch has the swipe and the dots. */
+@media (hover: none) {
+  .event-carousel .event-carousel-nav { visibility: hidden; }
 }
 
 .event-carousel .event-carousel-nav:hover {

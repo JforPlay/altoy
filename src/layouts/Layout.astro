@@ -76,7 +76,8 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
     <link href={`https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&icon_names=${MATERIAL_ICONS.join(',')}`} rel="stylesheet">
 
-    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a34273493b4d4973a33713a7b1273213"}'></script>
+    {/* async, never defer: module scripts wait their turn behind a deferred one, so a slow host stops the whole page. */}
+    <script async src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a34273493b4d4973a33713a7b1273213"}'></script>
 
     <slot name="head" />
 </head>

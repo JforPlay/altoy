@@ -24,6 +24,17 @@ html {
   overflow: hidden;
 }
 
+/* Nothing here scrolls the page, so the panes take exactly what the navbar and the title leave. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.site-footer {
+  display: none;
+}
+
 header {
   background-color: #2c3e50;
   color: white;
@@ -40,7 +51,8 @@ header h1 {
 
 #main-container {
   display: flex;
-  height: calc(100vh - 57px);
+  flex: 1;
+  min-height: 0;
   width: 100%;
 }
 
@@ -228,7 +240,6 @@ body.dark-mode .content-paragraph h3 {
 @media (max-width: 768px) {
   #main-container {
     flex-direction: column;
-    height: calc(100vh - 51px);
   }
 
   header h1 {

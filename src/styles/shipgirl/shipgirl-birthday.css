@@ -193,12 +193,13 @@ body.calendar-page {
 }
 
 .upcoming-panel {
-  --drawer-width: 26.25rem;
+  --drawer-width: 30.25rem;
   --drawer-bg: var(--calendar-bg);
   --drawer-border: var(--calendar-border);
   --drawer-shadow: -4px 0 24px var(--calendar-shadow);
   --drawer-top: var(--navbar-height, 64px);
-  --drawer-height: calc(100vh - var(--navbar-height, 64px));
+  --drawer-height: calc(100% - var(--navbar-height, 64px));
+  box-sizing: border-box;
   padding: 2rem;
   overflow-y: auto;
 }

@@ -1,4 +1,4 @@
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 480px) {
   .scroll-to-top {
     bottom: 1rem;
     right: 1rem;
@@ -7,17 +7,18 @@
     font-size: 1.125rem;
   }
 
+  #info-popup,
   .info-popup {
     align-items: flex-start;
     padding: 0;
   }
 
   .info-popup-content {
-    max-height: 90vh;
+    max-height: 90svh;
     width: calc(100% - 2rem);
     margin-left: 1rem;
     margin-right: 1rem;
-    margin-top: 5vh;
+    margin-top: 5svh;
     margin-bottom: 0.5rem;
     border-radius: 0.75rem;
   }
@@ -40,9 +41,9 @@
     width: calc(100% - 1rem);
     margin-left: 0.5rem;
     margin-right: 0.5rem;
-    margin-top: 3vh;
+    margin-top: 3svh;
     margin-bottom: 0.5rem;
-    max-height: 94vh;
+    max-height: 94svh;
   }
 
   .popup-header {

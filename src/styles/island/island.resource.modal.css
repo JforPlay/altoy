@@ -8,6 +8,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
     padding: 2rem;
     opacity: 1;
     visibility: visible;
@@ -35,7 +36,7 @@
     position: relative;
     width: 100%;
     max-width: 1000px;
-    max-height: 90vh;
+    max-height: 90svh;
     background: linear-gradient(135deg, var(--island-surface) 0%, var(--island-bg) 100%);
     border: 2px solid var(--primary-alpha-30);
     border-radius: 20px;

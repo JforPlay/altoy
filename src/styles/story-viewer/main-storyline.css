@@ -29,7 +29,8 @@ body {
   color: var(--text-color);
   margin: 0;
   padding: 0;
-  height: 100vh;
+  height: 100svh; /* the page does not scroll, so vh would hide its end under an iPhone's toolbars */
+  min-height: 0;
   overflow: hidden;
   transition: background-color 0.3s, color 0.3s;
   display: flex;
@@ -341,7 +342,7 @@ body::before {
   html,
   body {
     max-width: 100vw;
-    height: 100vh;
+    height: 100svh;
     overflow: hidden;
   }
 

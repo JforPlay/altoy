@@ -69,9 +69,9 @@
 .sl-dr-body .sl-empty { padding: 3rem 1rem; }
 .sl-dr-body .sl-empty small { font-size: 0.76rem; }
 
-#sl-paint-modal .c-modal-dialog { max-width: min(96vw, 1100px); max-height: none; margin: 4vh auto; padding: 0; overflow: hidden; background: var(--sl-stage); border-color: transparent; }
+#sl-paint-modal .c-modal-dialog { max-width: min(96vw, 1100px); max-height: none; margin: 4svh auto; padding: 0; overflow: hidden; background: var(--sl-stage); border-color: transparent; }
 #sl-paint-modal .modal-close { z-index: 2; top: 0.6rem; right: 0.6rem; padding: 0.45rem; border-radius: var(--radius-md); background: var(--overlay-60); color: #fff; opacity: 1; }
-.sl-paint { display: block; width: 100%; min-height: 50vh; max-height: 84vh; object-fit: contain; }
+.sl-paint { display: block; width: 100%; min-height: 50vh; max-height: 84svh; object-fit: contain; }
 .sl-paint.is-loading { opacity: 0.2; }
 .sl-paint-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.7rem 1rem; color: #fff; font-size: 0.85rem; }
 .sl-paint-cap a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
