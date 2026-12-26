@@ -116,7 +116,11 @@ async function chooseSkin(page, skinName) {
     const row = skinRow(page, skinName);
     await expect(row).toHaveCount(1);
     await row.click();
-    await expect(row).toHaveAttribute('aria-current', 'true');
+    await expectSkinShown(page, skinName);
+}
+
+async function expectSkinShown(page, skinName) {
+    await expect(skinRow(page, skinName)).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('#loading-skeleton')).toBeHidden();
     await expect(page.locator('#skin-stage')).toBeVisible();
 }
@@ -129,10 +133,9 @@ test('R13: expression data starts on first skin detail, not search initializatio
     await page.waitForTimeout(1_000);
     expect(requested, 'default boot and character-search focus must not load expressions').toEqual([]);
 
-    await chooseCharacter(page);
-
     const firstManifest = waitForExpressionManifest(page);
-    await chooseSkin(page, skinFixture.skins[0]);
+    await chooseCharacter(page);
+    await expectSkinShown(page, skinFixture.skins[0]);
     await firstManifest;
     expect(requested).toEqual([EXPRESSION_MANIFEST_PATH]);
 
@@ -156,9 +159,12 @@ test('R13: a skin deep link loads expression data before initial detail renderin
 
     expect(requested).toEqual([EXPRESSION_MANIFEST_PATH]);
     await expect(page.locator('#character-search-input')).toHaveValue(skinFixture.character);
-    await expect(skinRow(page, skinFixture.skins[0])).toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('#loading-skeleton')).toBeHidden();
-    await expect(page.locator('#skin-stage')).toBeVisible();
+    await expectSkinShown(page, skinFixture.skins[0]);
+});
+
+test('a link that names only the 함순이 opens its default skin', async ({ page }) => {
+    await page.goto(`${SKIN_DETAIL_PATH}?${new URLSearchParams({ character: skinFixture.character })}`);
+    await expectSkinShown(page, skinFixture.skins[0]);
 });
 
 test('R13: a failed expression load is retried by the next skin selection', async ({ page }) => {
@@ -179,7 +185,7 @@ test('R13: a failed expression load is retried by the next skin selection', asyn
     await page.goto(SKIN_DETAIL_PATH, { waitUntil: 'domcontentloaded' });
     await waitForSearchShell(page);
     await chooseCharacter(page);
-    await chooseSkin(page, skinFixture.skins[0]);
+    await expectSkinShown(page, skinFixture.skins[0]);
     expect(attempts).toBe(1);
     // 전체 / 확대 may have a face hole, and without the manifest nothing says which: they must not be shown bare.
     await expect(page.locator('.sdv-asset[data-asset="깔끔"]')).toHaveCount(1);

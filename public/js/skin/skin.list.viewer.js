@@ -1,5 +1,5 @@
 import { debounce, fetchJSONWithCache, getStorageItem, setStorageItem, syncedStorage, loadPageData,
-    requireElements, resolveUrl, shipgirlInfoUrl, normalizeRomanNumerals } from '../utils.js';
+    requireElements, resolveUrl, shipgirlInfoUrl, normalizeRomanNumerals, showToast } from '../utils.js';
 import { loadReleaseDates } from './skin.data.js';
 import { baseGid } from './skin.gid.js';
 import { SORTS, OWN_OPTIONS, enrich, createFacets, filterAndCount, money, groupBy, stateFromParams, paramsFromState,
@@ -115,9 +115,14 @@ function mountPage(root, core) {
     if (!VIEWS.some(([v]) => v === view)) view = 'gallery';
 
     let drawerReady = null;
-    const drawer = () => (drawerReady ||= import('./skin.list.drawer.js').then((m) => m.createDrawer(core, root)));
-    const openSkin = (s) => drawer().then((d) => d.openSkin(s));
-    const openCollection = (tab) => drawer().then((d) => d.openCollection(tab));
+    const withDrawer = (use) => (drawerReady ||= import('./skin.list.drawer.js').then((m) => m.createDrawer(core, root)))
+        .then(use, (error) => {
+            console.error('Skin drawer failed to load', error);
+            drawerReady = null;
+            showToast('상세 화면을 불러오지 못했습니다. 다시 눌러 주세요.', 'error');
+        });
+    const openSkin = (s) => withDrawer((d) => d.openSkin(s));
+    const openCollection = (tab) => withDrawer((d) => d.openCollection(tab));
 
     const clearAll = () => core.clearFilters();
     const rail = createRail(core, { clearAll, closeSheet: () => setSheet(false) });

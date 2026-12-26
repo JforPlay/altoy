@@ -19,6 +19,7 @@ import {
 } from '../utils.js';
 import {
     init as initSkinData,
+    ensureCharacterFuse,
     searchCharacters,
     getSkinsForCharacter,
     getSkinByName,
@@ -33,12 +34,13 @@ import { ensureExpressionManifest, ensureHxManifest } from '../expression-manife
 import {
     stopCurrentAudio,
     handlePlayClick,
+    syncPlayingButton,
     subscribePlayback,
     seekTo,
     createVolumeControlElement,
     attachVolumeListeners,
 } from './skin.audio.js';
-import { initStage, renderStage, clearStage } from './skin.detail.stage.js';
+import { initStage, renderStage, setHxManifest, clearStage } from './skin.detail.stage.js';
 import { initSearchModal } from './skin.detail.search.js';
 import {
     VOICE_MODE_DEFAULT,
@@ -53,7 +55,7 @@ const VOICE_OPEN_KEY = 'skinDetailVoiceOpen';
 const TAB_ORDER = ['normal', 'oath', 'asmr'];
 const TAB_LABELS = { normal: '대사', oath: '서약', asmr: 'ASMR' };
 
-const EMPTY_STAGE_MESSAGE = '함순이와 스킨을 고르면 일러스트가 나옵니다.';
+const EMPTY_STAGE_MESSAGE = '함순이를 고르면 일러스트가 나옵니다.';
 const PLAYER_IDLE_LABEL = '재생 중인 대사가 없습니다';
 
 /**
@@ -165,8 +167,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     window.addEventListener('popstate', applyFiltersFromURL);
 
-    // Apply initial URL state after listeners are wired so deep-linked skins
-    // render against fully-attached delegated handlers.
+    const linkedName = getUrlParam('gid') ? '' : getUrlParam('character')?.trim();
+    if (linkedName && !getAllCharacterNames().includes(linkedName)) await ensureCharacterFuse();
     applyFiltersFromURL();
 
     function setupCharacterDropdown() {
@@ -176,7 +178,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             items: getAllCharacterNames(),
             getLabel: (name) => name,
             filterItems: (query) => searchCharacters(query).map(res => res.item.name),
-            onSelect: (name) => selectCharacter(name),
+            onSelect: (name) => {
+                selectCharacter(name);
+                selectDefaultSkin(name);
+            },
             onInputChange: syncCharClear,
             emptyMessage: '검색 결과가 없습니다',
         });
@@ -229,6 +234,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         markActiveRow();
         displaySkinDetails(skinName);
         updateURLWithFilters();
+    }
+
+    /** The index lists the default skin first. */
+    function selectDefaultSkin(charName) {
+        selectSkin(getSkinsForCharacter(charName)[0]);
     }
 
     function onRailClick(event) {
@@ -315,25 +325,20 @@ document.addEventListener('DOMContentLoaded', async () => {
      */
     async function displaySkinDetails(skinName) {
         const renderToken = ++skinRenderToken;
+        const isCurrent = () => renderToken === skinRenderToken;
         showElement(skeleton);
 
+        // Neither rejects. Started together, used as they arrive: the text needs only the skin's own file.
+        const manifestReady = ensureExpressionManifest();
+        const datesReady = ensureReleaseDates();
+
         let skin = null;
-        let manifest = null;
-        let hxManifest = null;
         try {
-            [skin, manifest, hxManifest] = await Promise.all([
-                getSkinByName(skinName),
-                ensureExpressionManifest(),
-                // Never rejects (null = no 검열판 toggle), so a third-party host being
-                // down cannot cost the visitor the artwork.
-                ensureHxManifest(),
-                // Resolved for its side effect on the data module; a failure here only costs the date.
-                ensureReleaseDates().catch(() => null),
-            ]);
+            skin = await getSkinByName(skinName);
         } catch (error) {
             console.error('Failed to load skin details', error);
         }
-        if (renderToken !== skinRenderToken) return;
+        if (!isCurrent()) return;
         if (!skin) {
             hideElement(skeleton);
             clearStage();
@@ -342,14 +347,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        requestAnimationFrame(() => {
-            if (renderToken !== skinRenderToken) return;
-            renderStatus(statusHost, '');
-            renderStageHeader(skin, skinName);
-            renderStage(skin, manifest, skinName, hxManifest);
-            renderVoicePanel(skin);
-            hideElement(skeleton);
-        });
+        renderStatus(statusHost, '');
+        renderStageHeader(skin, skinName);
+        renderVoicePanel(skin);
+        datesReady.then(() => { if (isCurrent()) renderStageHeader(skin, skinName); });
+
+        const manifest = await manifestReady;
+        if (!isCurrent()) return;
+        renderStage(skin, manifest, skinName);
+        hideElement(skeleton);
+
+        // A third-party host: it only adds the 검열판 toggle, so the art never waits for it.
+        const hx = await ensureHxManifest();
+        if (hx && isCurrent()) setHxManifest(hx);
     }
 
     function renderStageHeader(skin, skinName) {
@@ -418,6 +428,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // The ASMR bank has no alternate recordings, so it always plays the
         // default one instead of rendering every row disabled under 대체 CV.
         renderVoiceList(groups[activeTab] || [], activeTab === 'asmr' ? VOICE_MODE_DEFAULT : mode, skin);
+        syncPlayingButton();
     }
 
     function renderVoiceTabs(available, groups) {
@@ -457,7 +468,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'sdv-bank-btn';
-            button.setAttribute('aria-selected', String(voiceMode === mode));
+            button.setAttribute('aria-pressed', String(voiceMode === mode));
             button.textContent = label;
             button.addEventListener('click', () => {
                 if (voiceMode === mode) return;
@@ -798,11 +809,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
-            // A popstate onto a DIFFERENT 함순이 must drop the old stage even if the
-            // new URL names no skin; the same character keeps its rendered skin.
+            // A popstate onto a DIFFERENT 함순이 must drop the old stage; the same character
+            // keeps its rendered skin when the new URL names none.
             selectCharacter(matchedName, matchedName !== currentCharName);
 
-            if (!skin) return;
+            if (!skin) {
+                if (!currentSkinName) selectDefaultSkin(matchedName);
+                return;
+            }
             const skins = getSkinsForCharacter(matchedName);
             const normalizedSkin = normalizeRomanNumerals(skin);
             const matchedSkin = skins.includes(skin)
@@ -811,8 +825,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (matchedSkin) {
                 selectSkin(matchedSkin);
-            } else if (skins.length > 0) {
-                selectSkin(skins[0]);
+            } else {
+                selectDefaultSkin(matchedName);
             }
         } finally {
             isApplyingURLState = false;

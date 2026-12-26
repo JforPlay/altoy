@@ -417,14 +417,14 @@ body.dark-mode .sdv-page.main-container {
   padding: 0.08rem 0.28rem;
   border-radius: 4px;
   background: color-mix(in srgb, var(--gm) 16%, transparent);
-  color: color-mix(in srgb, var(--gm) 72%, #000);
+  color: color-mix(in srgb, var(--gm) 60%, #000);
   font-size: 0.6rem;
   font-weight: 700;
 }
 
 body.dark-mode .sdv-skin-tag {
   background: color-mix(in srgb, var(--gm) 24%, transparent);
-  color: color-mix(in srgb, var(--gm) 78%, #fff);
+  color: color-mix(in srgb, var(--gm) 58%, #fff);
 }
 
 .sdv-skin-tag[data-gm="bg"]    { --gm: var(--accent-blue); }
@@ -539,16 +539,23 @@ body.dark-mode .sdv-skin-tag {
   margin-left: auto;
 }
 
+/* Over the stage, not in its flow, or every load pushes the art down and back. Delayed, so a skin that is
+   already loaded does not flash it. */
 .sdv-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: flex;
   flex-direction: column;
-  flex: 0 0 auto;
   gap: var(--spacing-sm);
-  padding: var(--spacing-lg);
+  padding: 5rem var(--spacing-lg) var(--spacing-lg);
+  background: var(--bg-primary);
+  animation: fade-in var(--transition-base) 0.15s backwards;
 }
 
 .sdv-skeleton-art {
-  min-height: 24rem;
+  flex: 1;
+  min-height: 0;
 }
 
 /* NOT `position: relative`: it would beat the sticky rule above. The z-index is load-bearing: sticky forms a
@@ -668,8 +675,9 @@ body:has(.sdv-player) .scroll-to-top {
     transform: none;
   }
 
+  /* Room for the art before it is known, so 대사 and the footer do not jump when a linked skin loads. */
   .sdv-stage {
-    min-height: 0;
+    min-height: 75svh;
   }
 
   .sdv-stage-head {

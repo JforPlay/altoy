@@ -49,17 +49,10 @@
 }
 
 .sdv-tab[aria-selected="true"],
-.sdv-bank-btn[aria-selected="true"] {
-  background: var(--accent-blue);
+.sdv-bank-btn[aria-pressed="true"] {
+  background: var(--accent-blue-fill);
   color: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
-}
-
-/* --accent-blue is a paler #7289da in dark, where #fff on it is only 3.33:1 (under AA), so the hue is mixed
-   toward black. */
-body.dark-mode .sdv-tab[aria-selected="true"],
-body.dark-mode .sdv-bank-btn[aria-selected="true"] {
-  background: color-mix(in srgb, var(--accent-blue) 76%, #000);
 }
 
 .sdv-tab:disabled,

@@ -1,10 +1,17 @@
-import { createIcon } from '../utils.js';
+import { createIcon, getStorageItem, setStorageItem, showToast } from '../utils.js';
+
+const VOLUME_KEY = 'skinVoiceVolume';
+
+function storedVolume() {
+    const volume = Number(getStorageItem(VOLUME_KEY, '0.3'));
+    return volume >= 0 && volume <= 1 ? volume : 0.3;
+}
 
 const state = {
     currentAudio: null,
     currentPlayButton: null,
     currentLabel: '',
-    globalVolume: 0.3,
+    globalVolume: storedVolume(),
     playbackSubscribers: new Set()
 };
 
@@ -43,12 +50,26 @@ function stopCurrentAudio() {
         state.currentAudio = null;
     }
     if (state.currentPlayButton) {
-        state.currentPlayButton.replaceChildren(createIcon('fas fa-play'));
-        state.currentPlayButton.classList.remove('playing');
+        markButton(state.currentPlayButton, false);
         state.currentPlayButton = null;
     }
     state.currentLabel = '';
     notifyPlayback(false);
+}
+
+function markButton(button, playing) {
+    button.replaceChildren(createIcon(playing ? 'fas fa-stop' : 'fas fa-play'));
+    button.classList.toggle('playing', playing);
+}
+
+/** Call after re-rendering voice rows: hands the running clip to the new button of the same line. */
+function syncPlayingButton() {
+    const src = state.currentAudio && state.currentPlayButton?.dataset.src;
+    if (!src || state.currentPlayButton.isConnected) return;
+    const button = [...document.querySelectorAll('.play-voice-btn')].find(b => b.dataset.src === src);
+    if (!button) return;
+    state.currentPlayButton = button;
+    markButton(button, true);
 }
 
 function handlePlayClick(event) {
@@ -67,9 +88,16 @@ function handlePlayClick(event) {
         state.currentLabel = button.dataset.label || '';
         state.currentAudio = audio;
         audio.volume = state.globalVolume;
-        audio.play().catch(e => console.error("Error playing audio:", e));
-        button.replaceChildren(createIcon('fas fa-stop'));
-        button.classList.add('playing');
+        // A broken file reports through both the event and the promise; a superseded clip through neither.
+        const onFail = (e) => {
+            if (state.currentAudio !== audio) return;
+            console.error('Error playing audio:', e);
+            stopCurrentAudio();
+            showToast('음성을 재생하지 못했습니다.', 'error');
+        };
+        audio.addEventListener('error', onFail);
+        audio.play().catch(onFail);
+        markButton(button, true);
         audio.addEventListener('ended', stopCurrentAudio);
         // Guarded against the element that was just superseded: a trailing event
         // from the previous clip must not re-announce playback after a stop.
@@ -97,6 +125,7 @@ function seekTo(seconds) {
 
 function handleVolumeChange(event) {
     state.globalVolume = event.target.value / 100;
+    setStorageItem(VOLUME_KEY, String(state.globalVolume));
 
     if (state.currentAudio) {
         state.currentAudio.volume = state.globalVolume;
@@ -159,6 +188,7 @@ function attachVolumeListeners() {
 export {
     stopCurrentAudio,
     handlePlayClick,
+    syncPlayingButton,
     subscribePlayback,
     seekTo,
     createVolumeControlElement,

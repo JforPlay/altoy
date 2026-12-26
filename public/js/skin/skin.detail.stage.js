@@ -108,7 +108,7 @@ function showStage(on) {
 }
 
 /** Closes any open overlay first: both hold a live reference to the outgoing skin's art node. */
-function renderStage(skin, manifest, skinName = '', hx = null) {
+function renderStage(skin, manifest, skinName = '') {
     if (!state.els) return;
     closeViewer();
     closeFaceGrid();
@@ -116,7 +116,6 @@ function renderStage(skin, manifest, skinName = '', hx = null) {
     state.skinName = skinName;
     state.skin = skin || {};
     state.manifest = manifest;
-    state.hx = hx;
     state.assets = buildAssets(state.skin, state.manifest);
     state.active = -1;
     state.faceId = null;
@@ -130,6 +129,13 @@ function renderStage(skin, manifest, skinName = '', hx = null) {
     }
     showStage(true);
     selectAsset(0);
+}
+
+/** Usually arrives after the first art, and is kept for every later skin. */
+function setHxManifest(hx) {
+    if (!state.els || state.hx === hx) return;
+    state.hx = hx;
+    toggleElement(state.els.hxBtn, buildAssets(state.skin || {}, state.manifest).some(a => a.hasHx));
 }
 
 function clearStage() {
@@ -204,7 +210,10 @@ function renderAssetRail() {
         btn.setAttribute('aria-pressed', 'false');
 
         const thumb = el('span', 'sdv-asset-thumb');
-        thumb.appendChild(createImgElement(asset.url, '', { eager: true }));
+        // Full-size files, some over 1 MB: they must not compete with the art itself.
+        const preview = createImgElement(asset.url, '', { eager: true });
+        preview.fetchPriority = 'low';
+        thumb.appendChild(preview);
 
         const name = el('span', 'sdv-asset-name');
         name.textContent = asset.label;
@@ -632,19 +641,40 @@ function openFaceGrid() {
     }));
 
     renderFaceSelection();
-    showElement(state.grid.root);
+    enterOverlay(state.grid);
     state.gridObserver = observeThumbs(state.grid.body, state.gridObserver);
-    lockBodyScroll();
 }
 
 function closeFaceGrid() {
     if (!isOpen(state.grid?.root)) return;
-    hideElement(state.grid.root);
+    leaveOverlay(state.grid);
     // Drop the observer before the tiles it watches: a surviving one would hold the detached <img>s alive.
     state.gridObserver?.disconnect();
     state.gridObserver = null;
     state.grid.body.replaceChildren();
+}
+
+function enterOverlay(overlay) {
+    overlay.opener = document.activeElement;
+    showElement(overlay.root);
+    lockBodyScroll();
+    syncInert();
+    overlay.root.querySelector('.btn-close').focus();
+}
+
+function leaveOverlay(overlay) {
+    hideElement(overlay.root);
     unlockBodyScroll();
+    syncInert();
+    overlay.opener?.focus();
+    overlay.opener = null;
+}
+
+/** Tab stays in the topmost overlay. The grid can sit over the viewer. */
+function syncInert() {
+    const grid = isOpen(state.grid.root);
+    document.querySelector('.sdv-page').inert = grid || isOpen(state.viewer.root);
+    state.viewer.root.inert = grid;
 }
 
 function buildViewer() {
@@ -697,10 +727,9 @@ function buildViewer() {
  */
 function openViewer() {
     if (!state.assets[state.active] || isOpen(state.viewer.root)) return;
+    enterOverlay(state.viewer);
     adoptDock(true);
     renderViewer();
-    showElement(state.viewer.root);
-    lockBodyScroll();
 }
 
 /**
@@ -744,11 +773,10 @@ function stepAsset(delta) {
 
 function closeViewer() {
     if (!isOpen(state.viewer?.root)) return;
-    hideElement(state.viewer.root);
     adoptDock(false);
     const asset = state.assets[state.active];
     if (asset?.node) state.els.fit.replaceChildren(asset.node);
-    unlockBodyScroll();
+    leaveOverlay(state.viewer);
 }
 
 /** toBlob, never toDataURL: a synchronous encode of a 4096² canvas blocks the main thread for seconds. */
@@ -816,4 +844,4 @@ function isOpen(node) {
     return !!node && !node.classList.contains('hidden');
 }
 
-export { initStage, renderStage, clearStage };
+export { initStage, renderStage, setHxManifest, clearStage };

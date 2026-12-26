@@ -12,6 +12,7 @@ const state = {
     characterFuse: null,
     allCharacterNames: [],
     gidMap: null,
+    fusePromise: null,
     releaseDates: null,
     releaseDatesPromise: null,
     filterData: null
@@ -71,15 +72,23 @@ async function init() {
 
         state.gidMap = buildGidMap(skinIndex.characters);
 
-        const fuseList = state.allCharacterNames.map(name => ({ name }));
-        await ensureFuse();
-        state.characterFuse = createSearchIndex(fuseList, { keys: ['name'], threshold: 0.4 });
+        // Not awaited: Fuse comes from a CDN, and searchCharacters matches substrings until it is here.
+        ensureCharacterFuse();
 
         return true;
     } catch (e) {
         console.error('SkinData init failed', e);
         return false;
     }
+}
+
+/** Only a link whose name has no exact match waits for this. */
+function ensureCharacterFuse() {
+    state.fusePromise ??= ensureFuse().then(() => {
+        const fuseList = state.allCharacterNames.map(name => ({ name }));
+        state.characterFuse = createSearchIndex(fuseList, { keys: ['name'], threshold: 0.4 });
+    });
+    return state.fusePromise;
 }
 
 async function loadCharacterData(charName) {
@@ -219,6 +228,7 @@ function getCharacterGid(charName) {
 
 export {
     init,
+    ensureCharacterFuse,
     searchCharacters,
     getSkinsForCharacter,
     getSkinByName,
