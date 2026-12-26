@@ -39,11 +39,11 @@ function evidenceHtml(ev, model, on, href) {
     return html;
 }
 
-function countsLine(link, ev) {
+function countsLine(link) {
     const parts = [
         link.f ? `함대 특수대사 ${link.f}` : '',
         link.m ? `언급 ${link.m}` : '',
-        link.sw ? `스토리${ev ? ` ${ev[2]}편` : ''}` : '',
+        link.stories ? `스토리 ${link.stories}편` : '',
         link.j ? `JUUS ${link.j}` : '',
     ].filter(Boolean);
     return parts.length ? `<div class="relmap-quote">${parts.join(' · ')}</div>` : '';
@@ -56,7 +56,7 @@ function row(o, body, badges, score) {
         + `${score != null ? `<span class="relmap-row-score">${score.toFixed(1)}</span>` : ''}</div>${body}</div></div>`;
 }
 
-export function panelHtml({ node, model, links, evidence, evidenceState, on, showClasses, href }) {
+export function panelHtml({ node, model, links, evidence, evidenceState, on, showClasses, folded = false, href }) {
     const nation = model.nations.find((n) => n.nat === node.nat)?.name ?? '';
     const classText = node.classes.map((ci) => {
         const c = model.classes[ci];
@@ -68,6 +68,7 @@ export function panelHtml({ node, model, links, evidence, evidenceState, on, sho
     let html = `<div class="relmap-head"><img src="${escapeHtml(iconUrl(node.gid))}" alt="" data-fallback="${escapeHtml(IMG_FALLBACKS.DEFAULT)}">`
         + `<div><h2><a href="${escapeHtml(dbHref)}" title="함순이 DB에서 보기">${escapeHtml(node.name)}</a></h2>`
         + `<span class="relmap-hint">${info}</span></div>`
+        + `<button type="button" class="relmap-fold" aria-expanded="${!folded}" aria-label="연결 목록"><span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span></button>`
         + '<button type="button" class="relmap-close" aria-label="선택 해제">×</button></div>';
 
     if (evidenceState === 'loading') html += '<p class="relmap-hint">대사 불러오는 중…</p>';
@@ -83,7 +84,7 @@ export function panelHtml({ node, model, links, evidence, evidenceState, on, sho
         const counts = { fleet: l.f, mention: l.m, story: l.sw, juus: l.j };
         const badges = SOURCES.filter((k) => counts[k] > 0 && on[k]).map((k) => swatch(k, SOURCE_LABEL[k])).join('')
             + (showClasses && node.mates.has(o.i) ? swatch('class', '같은 함급') : '');
-        html += row(o, (ev ? evidenceHtml(ev, model, on, href) : '') + countsLine(l, ev), badges, l.s);
+        html += row(o, (ev ? evidenceHtml(ev, model, on, href) : '') + countsLine(l), badges, l.s);
     }
 
     if (showClasses) {

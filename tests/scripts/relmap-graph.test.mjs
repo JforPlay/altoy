@@ -244,8 +244,8 @@ test('buildRelmap evidence uses node indices and holds the 2/2/3 caps', () => {
     const [ia, ib] = [nodeIdx(SARA), nodeIdx(PRINCETON)].sort((x, y) => x - y);
     const li = graph.links.findIndex(([a, b]) => a === ia && b === ib);
     assert.ok(li >= 0);
-    assert.deepEqual(graph.links[li].slice(2), [4, 4, 5, 0]);
     const [fleet, mention, storyCount, stories] = evidence.links[li];
+    assert.deepEqual(graph.links[li].slice(2), [4, 4, 5, 0, storyCount]);
     assert.equal(fleet.length, 2);
     assert.equal(mention.length, 2);
     assert.equal(storyCount, 5);

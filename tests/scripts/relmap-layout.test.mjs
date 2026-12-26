@@ -71,6 +71,35 @@ test('no other shipgirl sits inside the strip reserved for a class name', () => 
     }
 });
 
+test('no other portrait reaches into a class outline', () => {
+    // 60 portraits of one nation, half in five classes, linked across them.
+    const crowd = Array.from({ length: 60 }, (_, i) => ({ nat: 1, r: 7 + (i % 5) }));
+    const classes = [0, 1, 2, 3, 4].map((c) => ({ nat: 1, kr: `${c}급`, members: [0, 1, 2, 3, 4, 5].map((k) => c * 6 + k) }));
+    const pulls = crowd.map((_, i) => ({ a: i, b: (i * 7 + 31) % 60, score: 12 })).filter((l) => l.a !== l.b);
+    const { xy, provinces: outlines } = layoutRelmap({ nodes: crowd, links: pulls, provinces: classes, mainNations: [1] });
+    outlines.forEach(({ hull }, pi) => {
+        for (let i = 0; i < crowd.length; i++) {
+            if (classes[pi].members.includes(i)) continue;
+            const reach = [0, 1, 2, 3, 4, 5, 6, 7].map((a) => [xy[i][0] + Math.cos(a * 0.785) * crowd[i].r * 0.7, xy[i][1] + Math.sin(a * 0.785) * crowd[i].r * 0.7]);
+            assert.ok(!reach.some(([x, y]) => pointInHull(hull, x, y)), `${classes[pi].kr}: node ${i}`);
+        }
+    });
+});
+
+test('nation outlines never overlap', () => {
+    // Three nations of pairs with long names: clearing the class outlines alone spreads them into each other.
+    const crowd = Array.from({ length: 150 }, (_, i) => ({ nat: 1 + Math.floor(i / 50), r: 7 + (i % 5) }));
+    const classes = Array.from({ length: 75 }, (_, c) => ({ nat: crowd[c * 2].nat, kr: '알베르토 디 주사노급', members: [c * 2, c * 2 + 1] }));
+    const pulls = crowd.map((_, i) => ({ a: i, b: (i + 50) % 150, score: 15 }));
+    const { nations } = layoutRelmap({ nodes: crowd, links: pulls, provinces: classes, mainNations: [1, 2, 3] });
+    for (const a of nations) {
+        for (const b of nations) {
+            if (a === b) continue;
+            for (let i = 0; i < a.hull.length; i += 2) assert.ok(!pointInHull(b.hull, a.hull[i], a.hull[i + 1]), `${a.nat} in ${b.nat}`);
+        }
+    }
+});
+
 test('class names sit in their strip and nation names sit above the strips', () => {
     out.provinces.forEach((lp, pi) => {
         const strip = classStrip(provinces[pi].kr, lp.labelX, topOf(provinces[pi].members));

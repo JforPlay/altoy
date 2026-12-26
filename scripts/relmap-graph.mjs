@@ -315,7 +315,7 @@ export function buildRelmap({ ships, shipTags, voicelines, actorIndex, juusPosts
             Math.round(layout.xy[i][0]), Math.round(layout.xy[i][1]),
             Number(radius[i].toFixed(1)), linkCount[i], provinceOf[i],
         ]),
-        links: kept.map(({ a, b, pair }) => [a, b, pair.fleet.length, pair.mention.length, Number(pair.storyW.toFixed(2)), pair.juus]),
+        links: kept.map(({ a, b, pair }) => [a, b, pair.fleet.length, pair.mention.length, Number(pair.storyW.toFixed(2)), pair.juus, pair.story]),
         nations: layout.nations.map((n) => [
             n.nat, nations[n.nat]?.name ?? '기타', Math.round(n.labelX), Math.round(n.labelY), n.members.length, n.hull,
         ]),

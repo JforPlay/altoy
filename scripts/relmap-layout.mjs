@@ -7,6 +7,7 @@ const INNER_RING = 420;
 const OUTER_RING = 900;
 const NATION_ITER = 600;
 const SHIP_ITER = 450;
+const OUTLINE_ITER = 100; // last passes of SHIP_ITER, once the classes hold their shape
 const SETTLE_ITER = 80;
 const COLLAB_GAP = 160;
 const COLLAB_PAD = 40;
@@ -38,6 +39,9 @@ function convexHull(pts) {
     }
     return lo.slice(0, -1).concat(up.slice(0, -1));
 }
+
+const CLASS_PAD = 6;
+const NATION_PAD = 16;
 
 function outline(members, P, R, pad, steps) {
     const pts = [];
@@ -175,6 +179,29 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
             }
         }
     }
+    const everyone = nodes.map((_, i) => i);
+    const kept = [
+        ...provs.map((p) => ({ members: p.members, pad: CLASS_PAD, gap: 2, others: byNat.get(p.nat).members.filter((i) => provOf[i] !== p) })),
+        ...C.map((c) => ({ members: c.members, pad: NATION_PAD, gap: NATION_PAD + 25, others: everyone.filter((i) => nodes[i].nat !== c.nat) })),
+    ];
+    /** Moves each outsider over the nearest edge of the class or nation outline she reaches into. */
+    function clearOutlines() {
+        for (const { members, pad, gap, others } of kept) {
+            const h = outline(members, P, R, pad, 8), n = h.length / 2;
+            for (const i of others) {
+                let out = -Infinity, nx = 0, ny = 0; // distance beyond the outline, and that edge's normal
+                for (let a = 0; a < n && out < R[i] + gap; a++) {
+                    const b = (a + 1) % n, ex = h[b * 2] - h[a * 2], ey = h[b * 2 + 1] - h[a * 2 + 1], len = Math.hypot(ex, ey) || 1;
+                    const d = ((P[i].x - h[a * 2]) * ey - (P[i].y - h[a * 2 + 1]) * ex) / len;
+                    if (d > out) { out = d; nx = ey / len; ny = -ex / len; }
+                }
+                const push = R[i] + gap - out;
+                if (push <= 0) continue;
+                P[i].x += nx * push * 0.5; P[i].y += ny * push * 0.5;
+                shift(members, -nx * push * 0.1, -ny * push * 0.1);
+            }
+        }
+    }
     // ponytail: O(n²) collision, fine at ~1k nodes; grid-bucket it if the roster triples
     function separate() {
         for (let i = 0; i < nodes.length; i++) {
@@ -221,6 +248,7 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
                 for (const i of q.members) { P[i].x += (ux * p.members.length) / tot; P[i].y += (uy * p.members.length) / tot; }
             }
         }
+        if (it >= SHIP_ITER - OUTLINE_ITER) clearOutlines();
         clearStrips();
         for (const c of C) {
             for (const i of c.members) {
@@ -231,7 +259,7 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
         }
         separate();
     }
-    for (let it = 0; it < SETTLE_ITER; it++) { clearStrips(); separate(); }
+    for (let it = 0; it < SETTLE_ITER; it++) { clearOutlines(); clearStrips(); separate(); }
 
     const top = (members) => Math.min(...members.map((i) => P[i].y - R[i]));
     const meanX = (members) => members.reduce((s, i) => s + P[i].x, 0) / members.length;
@@ -245,11 +273,11 @@ export function layoutRelmap({ nodes, links, provinces, mainNations, collabNatio
         nations: C.map((c) => ({
             nat: c.nat, members: c.members,
             labelX: meanX(c.members), labelY: top(c.members) - STRIP_GAP - STRIP_H - 12,
-            hull: outline(c.members, P, R, 16, 10),
+            hull: outline(c.members, P, R, NATION_PAD, 10),
         })),
         provinces: provs.map((p) => ({
             labelX: meanX(p.members), labelY: top(p.members) - STRIP_GAP - 3 / CLASS_LABEL_ZOOM,
-            hull: outline(p.members, P, R, 6, 8),
+            hull: outline(p.members, P, R, CLASS_PAD, 8),
         })),
     };
 }

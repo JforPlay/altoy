@@ -16,7 +16,7 @@ const GRAPH = {
         [20101, '벨파스트', 2, 300, 0, 10, 1, -1],
     ],
     links: [
-        [0, 1, 1, 2, 0.5, 0],   // fleet 3 + mention 4 + story .5 = 7.5 (mention dominates)
+        [0, 1, 1, 2, 0.5, 0, 1],   // fleet 3 + mention 4 + story .5 = 7.5 (mention dominates)
         [1, 2, 0, 0, 1, 2],     // 1 + 1 = 2
     ],
     nations: [[1, '이글 유니온', 15, -40, 2, [0, 0, 30, 0, 30, 30]]],
@@ -73,7 +73,7 @@ test('parseGraph fills adjacency, classes, sisters and the gid index', () => {
     assert.deepEqual([...sara.mates], [1]);
     assert.equal(bel.mates.size, 0);
     assert.equal(bel.province, -1);
-    assert.deepEqual(model.links[0], { i: 0, a: 0, b: 1, f: 1, m: 2, sw: 0.5, j: 0, s: 7.5, d: 'mention', vis: true });
+    assert.deepEqual(model.links[0], { i: 0, a: 0, b: 1, f: 1, m: 2, sw: 0.5, j: 0, stories: 1, s: 7.5, d: 'mention', vis: true });
 });
 
 test('parseGraph maps class members to their sub-class, and reads graphs without one', () => {

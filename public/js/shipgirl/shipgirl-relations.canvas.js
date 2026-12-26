@@ -86,12 +86,16 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         return { x0, y0, x1, y1 };
     }
     const fitAll = () => flyTo(fitCamera(allBounds(), W, H));
-    function flyToNode(n) {
+    /** `covered`: px of the map's lower edge under the phone sheet. */
+    function flyToNode(n, covered = 0) {
         const k = Math.max(cam.k, 1.4);
-        // Keep her clear of the side panel, or between the wrapped toolbar and the 45vh bottom sheet on
-        // narrow screens.
-        const side = W >= SIDE_PANEL_MIN_W;
-        flyTo({ x: n.x + (side ? 170 / k : 0), y: n.y + (side ? 0 : (H * 0.2) / k), k });
+        const side = W >= SIDE_PANEL_MIN_W; // the panel lies over the right edge
+        flyTo({ x: n.x + (side ? 170 / k : 0), y: n.y + covered / 2 / k, k });
+    }
+    /** Pans, without zooming, only when the sheet would hide her. */
+    function reveal(n, covered) {
+        const bottom = toScreen(cam, n.x, n.y, W, H)[1] + n.r * cam.k + 24; // 24: her name
+        if (covered && bottom > H - covered) flyTo({ ...cam, y: n.y + covered / 2 / cam.k });
     }
     function flyToNation(nat) {
         const n = nationOf.get(nat);
@@ -317,14 +321,14 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
     }
 
     const pts = new Map();
-    let moved = 0, pinch = null;
+    let moved = 0, pinch = null, tap = null;
     const local = (e) => {
         const r = canvas.getBoundingClientRect();
         return [e.clientX - r.left, e.clientY - r.top];
     };
-    const nodeAt = (sx, sy) => {
+    const nodeAt = (sx, sy, touch) => {
         const [x, y] = toWorld(cam, sx, sy, W, H);
-        return hitNode(nodes, x, y, cam.k);
+        return hitNode(nodes, x, y, cam.k, touch);
     };
     function nationAt(sx, sy) {
         const box = labelBoxes.find((b) => sx >= b.x0 && sx <= b.x1 && sy >= b.y0 && sy <= b.y1);
@@ -384,15 +388,21 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
         pts.delete(e.pointerId);
         canvas.classList.remove('is-dragging');
         if (pts.size < 2) pinch = null;
-        if (moved > 4 || e.type !== 'pointerup') return;
-        const n = nodeAt(...p);
+        tap = moved > 4 || e.type !== 'pointerup' ? null : { p, touch: e.pointerType === 'touch' };
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+    // Not on pointerup: the phone sheet would open under the finger and take the click that follows.
+    canvas.addEventListener('click', () => {
+        if (!tap) return;
+        const { p, touch } = tap;
+        tap = null;
+        const n = nodeAt(...p, touch);
         if (n) { onSelect(n); return; }
         if (focus) { onSelect(null); return; }
         const nat = nationAt(...p);
         if (nat !== null) onNation(nat);
-    };
-    canvas.addEventListener('pointerup', up);
-    canvas.addEventListener('pointercancel', up);
+    });
     canvas.addEventListener('pointerleave', () => {
         if (hover) { hover = null; requestDraw(); }
         showTip(null);
@@ -426,6 +436,6 @@ export function createRelmapView({ wrap, canvas, tip, model, onSelect, onNation 
             requestDraw();
             return order.length;
         },
-        flyTo, fitAll, flyToNode, flyToNation, draw,
+        flyTo, fitAll, flyToNode, reveal, flyToNation, draw,
     };
 }

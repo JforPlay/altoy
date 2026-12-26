@@ -51,8 +51,8 @@ export function parseGraph(json) {
     const nodes = json.nodes.map(([gid, name, nat, x, y, r, linkCount, province], i) => ({
         i, gid, name, nat, x, y, r, linkCount, province, adj: [], classes: [], mates: new Set(),
     }));
-    const links = json.links.map(([a, b, f, m, sw, j], i) => {
-        const l = { i, a, b, f, m, sw, j, s: 0, d: 'fleet', vis: false };
+    const links = json.links.map(([a, b, f, m, sw, j, stories], i) => {
+        const l = { i, a, b, f, m, sw, j, stories, s: 0, d: 'fleet', vis: false };
         nodes[a].adj.push(l);
         nodes[b].adj.push(l);
         return l;

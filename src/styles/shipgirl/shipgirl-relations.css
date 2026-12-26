@@ -69,7 +69,6 @@
 .relmap-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
 .relmap-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .relmap-chips .chip { font-size: 0.78rem; background: var(--card-bg); }
-.relmap-chips .chip:not(.active) { opacity: 0.6; }
 .relmap-chips .chip.active {
   --chip-accent: var(--card-bg);
   --chip-accent-text: var(--text-primary);
@@ -144,6 +143,8 @@
   line-height: 1;
   cursor: pointer;
 }
+
+.relmap-fold { display: none; }
 
 .relmap-hint { color: var(--text-secondary); font-size: 0.78rem; }
 .relmap-section { margin: 0.8rem 0 0.3rem; }
@@ -226,5 +227,34 @@
     max-width: none;
     max-height: 45vh;
     border-radius: var(--radius-md) var(--radius-md) 0 0;
+    padding-top: 0;
+    overscroll-behavior: contain;
   }
+  .relmap-panel.is-folded > :not(.relmap-head) { display: none; }
+  .relmap-panel.is-folded { padding-bottom: 0; }
+  .relmap-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 -0.8rem 0.25rem;
+    padding: 0.9rem 0.4rem 0.4rem 0.8rem;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    touch-action: none; /* a swipe folds the sheet (shipgirl-relations.js) */
+  }
+  .relmap-head::before {
+    content: '';
+    position: absolute;
+    top: 0.35rem;
+    left: calc(50% - 1.25rem);
+    width: 2.5rem;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--text-muted);
+  }
+  .relmap-head img { width: 44px; height: 44px; }
+  .relmap-fold, .relmap-close { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; margin: 0; align-self: center; }
+  .relmap-fold { margin-left: auto; border: 0; background: none; color: var(--text-secondary); cursor: pointer; }
+  .relmap-close { font-size: 1.6rem; }
+  .relmap-fold[aria-expanded="false"] { transform: rotate(180deg); }
 }

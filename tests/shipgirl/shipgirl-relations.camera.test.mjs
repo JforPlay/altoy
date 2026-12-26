@@ -38,6 +38,15 @@ test('hitNode finds a node at its rim and misses outside it', () => {
     assert.equal(hitNode(nodes, 50, 50, 1), null);
 });
 
+test('a touch reaches further, takes the nearest dot, and picks nobody at overview', () => {
+    const nodes = [{ x: 0, y: 0, r: 10 }, { x: 30, y: 0, r: 5 }];
+    assert.equal(hitNode(nodes, 16, 0, 1), null);
+    assert.equal(hitNode(nodes, 16, 0, 1, true), nodes[0]);
+    assert.equal(hitNode(nodes, 20, 0, 1, true), nodes[1]);
+    assert.equal(hitNode(nodes, 0, 0, 0.2, true), null);
+    assert.equal(hitNode(nodes, 0, 0, 0.2), nodes[0]);
+});
+
 test('pointInHull holds inside a square and fails outside', () => {
     const square = [0, 0, 10, 0, 10, 10, 0, 10];
     assert.equal(pointInHull(square, 5, 5), true);

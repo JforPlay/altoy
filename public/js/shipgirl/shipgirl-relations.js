@@ -36,8 +36,9 @@ async function init() {
 
     const state = {
         on: { ...ALL_ON }, minScore: 0, showClasses: true, focus: null,
-        evidence: null, evidenceState: 'idle',
+        evidence: null, evidenceState: 'idle', folded: false,
     };
+    const isSheet = matchMedia('(max-width: 700px)'); // the panel is a bottom sheet (shipgirl-relations.css)
     const audio = new Audio();
     const view = createRelmapView({
         wrap: el.wrap, canvas: el.canvas, tip: el.tip, model,
@@ -65,11 +66,23 @@ async function init() {
         view.setFocus(n);
         setUrlParams({ gid: n ? n.gid : null });
         if (!n) { hideElement(el.panel); audio.pause(); return; }
-        if (fly) view.flyToNode(n);
         if (state.evidenceState !== 'ready') ensureEvidence();
         renderPanel();
         el.panel.scrollTop = 0;
         showElement(el.panel);
+        if (fly) view.flyToNode(n, coveredHeight());
+        else view.reveal(n, coveredHeight());
+    }
+    /** px of the map's lower edge under the phone sheet; its open height is fixed because evidence still fills it. */
+    function coveredHeight() {
+        if (!isSheet.matches) return 0;
+        return state.folded ? el.panel.offsetHeight : window.innerHeight * 0.45;
+    }
+    function setFolded(folded) {
+        state.folded = folded;
+        el.panel.classList.toggle('is-folded', folded);
+        el.panel.querySelector('.relmap-fold').setAttribute('aria-expanded', String(!folded));
+        if (!folded) view.reveal(state.focus, coveredHeight());
     }
     function renderPanel() {
         const n = state.focus;
@@ -78,7 +91,7 @@ async function init() {
         const hadFocus = el.panel.contains(document.activeElement);
         el.panel.innerHTML = panelHtml({
             node: n, model, links, evidence: state.evidence, evidenceState: state.evidenceState,
-            on: state.on, showClasses: state.showClasses, href: resolveUrl,
+            on: state.on, showClasses: state.showClasses, folded: state.folded, href: resolveUrl,
         });
         if (hadFocus) el.panel.querySelector('.relmap-close').focus({ preventScroll: true });
     }
@@ -92,9 +105,21 @@ async function init() {
         }
         if (e.target.closest('.relmap-close')) { select(null); return; }
         if (e.target.closest('a')) return;
+        if (e.target.closest('.relmap-fold') || (state.folded && e.target.closest('.relmap-head'))) { setFolded(!state.folded); return; }
         const rowEl = e.target.closest('.relmap-row');
         if (rowEl) select(model.nodes[Number(rowEl.dataset.i)]);
     });
+
+    let swipeY = null;
+    el.panel.addEventListener('pointerdown', (e) => {
+        swipeY = isSheet.matches && e.target.closest('.relmap-head') ? e.clientY : null;
+    });
+    el.panel.addEventListener('pointermove', (e) => {
+        if (swipeY === null || Math.abs(e.clientY - swipeY) < 24) return;
+        setFolded(e.clientY > swipeY);
+        swipeY = null;
+    });
+    el.panel.addEventListener('pointerup', () => { swipeY = null; });
 
     function applyFilter() {
         const visible = view.setFilter(state.on, state.minScore, state.showClasses);

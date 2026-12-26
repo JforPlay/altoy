@@ -1,6 +1,9 @@
 export const MIN_ZOOM = 0.08;
 export const MAX_ZOOM = 3.5;
 export const CLASS_LABEL_ZOOM = 0.9;
+const HIT_SLACK_PX = 3;
+const TOUCH_SLACK_PX = 12;
+const TOUCH_PICK_ZOOM = 0.4; // below this a fingertip covers many dots; every nation fits a phone above it
 const LABEL_HEADROOM = 60; // world px above the top nations for their names
 
 const clampZoom = (k) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, k));
@@ -28,12 +31,14 @@ export function zoomAt(cam, sx, sy, factor, W, H) {
     return { x: wx - (sx - W / 2) / k, y: wy - (sy - H / 2) / k, k };
 }
 
-export function hitNode(nodes, wx, wy, k) {
-    for (let i = nodes.length - 1; i >= 0; i--) {
-        const n = nodes[i];
-        if (Math.hypot(n.x - wx, n.y - wy) <= n.r + 3 / k) return n;
+export function hitNode(nodes, wx, wy, k, touch = false) {
+    if (touch && k < TOUCH_PICK_ZOOM) return null;
+    let best = null, reach = (touch ? TOUCH_SLACK_PX : HIT_SLACK_PX) / k;
+    for (const n of nodes) {
+        const d = Math.hypot(n.x - wx, n.y - wy) - n.r;
+        if (d <= reach) { best = n; reach = d; }
     }
-    return null;
+    return best;
 }
 
 export function rectsOverlap(a, b) {

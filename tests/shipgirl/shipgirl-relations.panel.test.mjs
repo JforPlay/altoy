@@ -20,7 +20,7 @@ const GRAPH = {
     ],
     links: [
         [0, 1, 1, 0, 0, 0],
-        [5, 6, 0, 1, 1.5, 0],
+        [5, 6, 0, 1, 1.5, 0, 3],
     ],
     nations: [[1, '이글 유니온', 0, -40, 7, [0, 0, 1, 0, 1, 1]], [2, '로열 네이비', 300, -40, 2, [0, 0, 1, 0, 1, 1]]],
     classes: [['플레처급', 'Fletcher-Class', [7, 8]]],
@@ -95,7 +95,9 @@ test('failed evidence keeps the counts and says why quotes are missing', () => {
 });
 
 test('loading evidence shows a status line', () => {
-    assert.match(render(5, { evidence: null, evidenceState: 'loading' }), /대사 불러오는 중/);
+    const html = render(5, { evidence: null, evidenceState: 'loading' });
+    assert.match(html, /대사 불러오는 중/);
+    assert.match(html, /스토리 3편/);
 });
 
 test('with every source off the panel shows 연결 0명', () => {
