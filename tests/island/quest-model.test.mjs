@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
     QUEST_TYPES, OTHER_REWARDS, ABILITY_NAMES, plainText, questRewards, questGoal, questConditions,
-    questStatus, questSeries, filterQuests
+    questSeries, filterQuests
 } from '../../public/js/island/island.quest.model.js';
+import { windowStatus } from '../../public/js/island/island.season-map.js';
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../../public/data/island/${name}.json`, import.meta.url), 'utf8'));
 const items = read('island_item_data_template');
@@ -55,12 +56,12 @@ test('an ability is never read as the item with the same id', () => {
 
 test('status follows the KST window', () => {
     const window = [[[2026, 5, 21], [0, 0, 0]], [[2026, 8, 20], [12, 0, 0]]];
-    const label = (iso) => questStatus(window, Date.parse(iso)).label;
+    const label = (iso) => windowStatus(window, Date.parse(iso)).label;
     assert.equal(label('2026-05-20T14:59:00Z'), '예정');
     assert.equal(label('2026-05-20T15:01:00Z'), '진행중');
     assert.equal(label('2026-08-20T03:01:00Z'), '종료');
-    assert.equal(questStatus('always', 0), null);
-    assert.equal(questStatus('stop', 0).label, '비활성');
+    assert.equal(windowStatus('always', 0), null);
+    assert.equal(windowStatus('stop', 0).label, '비활성');
 });
 
 test('filter by type and by text in the name, description or series', () => {

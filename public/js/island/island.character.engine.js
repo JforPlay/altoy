@@ -1,765 +1,332 @@
-import { fetchJSON, createImg, ensureFuse, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
+import { fetchJSON, loadPageData, renderStatus, createImg, debounce, escapeHtml, dataForToyUrl } from '../utils.js';
+import { itemImg, glyphTile, renderFacts, section, statusBadge } from './island.ui.js';
+import {
+    SOURCE_TYPES, characterSource, filterCharacters, limitBreakAt, statAt, powerAt, enhancementBonus, rankOf
+} from './island.character.model.js';
 
+'use strict';
+
+const ATTRIBUTES = { 1: '재배', 2: '채집', 3: '사육', 4: '요리', 5: '경영', 6: '제조' };
+const ENHANCEMENTS = ['강화 없음', '1차 강화', '2차 강화'];
+const MAX_LEVEL = 50;
+
+/** The level, enhancement and skill level stay when another character opens, so two can be compared. */
 const state = {
-    characters: {},
-    attRankings: {},
-    attRankingsArray: [],
-    levelData: {},
-    selectedCharacterId: null,
-    selectedLevel: 1,
-    selectedEnhancement: 0,
-    selectedSkillLevel: 1,
-    fuseInstance: null,
-    items: {}
+    characters: [],
+    items: {},
+    ranks: {},
+    levels: {},
+    source: 'all',
+    query: '',
+    selected: null,
+    level: 1,
+    enhancement: 0,
+    skillLevel: 1
 };
 
+const byId = (id) => document.getElementById(id);
+
 async function init(sharedData) {
-    if (sharedData && sharedData.items) {
-        state.items = sharedData.items;
-    }
+    const data = await loadPageData(
+        () => Promise.all([
+            fetchJSON('data/island/characters.json'),
+            fetchJSON('data/island/island_chara_att.json'),
+            fetchJSON('data/island/island_chara_level.json')
+        ]),
+        byId('character-list'),
+        {
+            loadingMessage: '함순이 불러오는 중...',
+            errorMessage: '함순이 데이터를 불러오지 못했습니다.',
+            contextLabel: '[Character Module]'
+        }
+    );
+    if (!data) return;
 
-    const [charactersData, attData, levelData] = await Promise.all([
-        fetchJSON('data/island/characters.json'),
-        fetchJSON('data/island/island_chara_att.json'),
-        fetchJSON('data/island/island_chara_level.json')
-    ]);
+    const [characters, ranks, levels] = data;
+    const now = Date.now();
+    state.items = sharedData?.items || {};
+    state.ranks = ranks;
+    state.levels = levels;
+    state.characters = Object.values(characters)
+        .map(char => ({ ...char, source: characterSource(char, state.items, sharedData?.seasons, now) }));
 
-    state.characters = charactersData;
-    state.attRankings = attData;
-    state.levelData = levelData;
-
-    state.attRankingsArray = Object.values(attData)
-        .filter(rank => rank.id)
-        .sort((a, b) => b.range[0] - a.range[0]);
-
-    await initializeSearch();
-
-    renderCharacterList();
-
-    setupEventDelegation();
-
-    return true;
+    renderSourceOptions();
+    renderList();
+    setupEventListeners();
 }
 
-function setupEventDelegation() {
-    const detailContainer = document.getElementById('character-detail');
-    if (!detailContainer) return;
-
-    detailContainer.addEventListener('input', (e) => {
-        if (e.target.classList.contains('level-slider')) {
-            const char = state.characters[state.selectedCharacterId];
-            if (!char) return;
-
-            state.selectedLevel = parseInt(e.target.value);
-            updateStatsDisplay(char);
-            updateLevelDisplay();
-            updateSkillDisplay(char);
-            updatePowerDisplay(char);
-        }
+function setupEventListeners() {
+    const search = byId('character-search');
+    const applySearch = () => {
+        state.query = search.value;
+        renderList();
+    };
+    search.addEventListener('input', debounce(applySearch, 300));
+    search.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        search.value = '';
+        applySearch();
     });
 
-    detailContainer.addEventListener('click', (e) => {
-        const char = state.characters[state.selectedCharacterId];
-        if (!char) return;
+    byId('character-source-select').addEventListener('change', (e) => {
+        state.source = e.target.value;
+        renderList();
+    });
 
-        if (e.target.closest('.enhancement-btn')) {
-            const btn = e.target.closest('.enhancement-btn');
-            state.selectedEnhancement = parseInt(btn.dataset.enhancement);
-            updateEnhancementDisplay();
-            updateStatsDisplay(char);
-            return;
-        }
+    byId('character-list').addEventListener('click', (e) => {
+        const row = e.target.closest('.isl-row');
+        if (row) selectCharacter(row.dataset.charId);
+    });
 
-        if (e.target.closest('.skill-level-btn')) {
-            const btn = e.target.closest('.skill-level-btn');
-            state.selectedSkillLevel = parseInt(btn.dataset.skillLevel);
-            updateSkillDisplay(char);
-            return;
-        }
-
-        if (e.target.closest('#stats-help-icon')) {
-            e.stopPropagation();
-            const helpTooltip = document.getElementById('stats-help-tooltip');
-            if (helpTooltip) {
-                helpTooltip.classList.toggle('visible');
-            }
-            return;
-        }
-
-        const helpIcon = document.getElementById('stats-help-icon');
-        const helpTooltip = document.getElementById('stats-help-tooltip');
-        if (helpIcon && helpTooltip && helpTooltip.classList.contains('visible')) {
-            if (!helpIcon.contains(e.target) && !helpTooltip.contains(e.target)) {
-                helpTooltip.classList.remove('visible');
-            }
+    const detail = byId('character-detail');
+    detail.addEventListener('input', (e) => {
+        if (e.target.id !== 'character-level') return;
+        state.level = Number(e.target.value);
+        updateStats();
+    });
+    detail.addEventListener('click', (e) => {
+        const button = e.target.closest('button');
+        if (!button) return;
+        if (button.dataset.questId) {
+            openQuest(button.dataset.questId);
+        } else if (button.dataset.enhancement) {
+            state.enhancement = Number(button.dataset.enhancement);
+            updateStats();
+        } else if (button.dataset.skillLevel) {
+            state.skillLevel = Number(button.dataset.skillLevel);
+            updateSkill();
         }
     });
 }
 
-async function initializeSearch() {
-    const searchableData = Object.values(state.characters).map(char => ({
-        id: char.id,
-        name: char.name
-    }));
-
-    await ensureFuse();
-    state.fuseInstance = window.IslandEngine.createSearchIndex(searchableData, {
-        keys: ['name'],
-        threshold: 0.3,
-        includeScore: true
-    });
+async function openQuest(questId) {
+    await window.IslandEngine.activateTab('quests');
+    const { selectQuest } = await import('./island.quest.engine.js');
+    selectQuest(questId);
 }
 
-function searchCharacters(query) {
-    if (!query || query.trim() === '') {
-        return Object.values(state.characters);
-    }
-
-    if (!state.fuseInstance) {
-        const normalizedQuery = query.trim().toLowerCase();
-        return Object.values(state.characters).filter(char =>
-            String(char.name || '').toLowerCase().includes(normalizedQuery)
-        );
-    }
-
-    const results = state.fuseInstance.search(query);
-    return results.map(result => state.characters[result.item.id]);
+function renderSourceOptions() {
+    const options = Object.entries(SOURCE_TYPES)
+        .map(([type, { name }]) => [type, name, filterCharacters(state.characters, { source: type }).length])
+        .filter(([, , count]) => count > 0);
+    byId('character-source-select').innerHTML = [['all', '전체 획득처', state.characters.length], ...options]
+        .map(([type, name, count]) => `<option value="${type}">${escapeHtml(name)} (${count})</option>`)
+        .join('');
 }
 
-function renderCharacterList(characters = null) {
-    const container = document.getElementById('character-list');
-    if (!container) return;
+function renderList() {
+    const list = byId('character-list');
+    const visible = filterCharacters(state.characters, state);
+    byId('character-count').textContent = `함순이 ${visible.length}명`;
 
-    const charList = characters || Object.values(state.characters);
-
-    if (charList.length === 0) {
-        renderStatus(container, '캐릭터를 찾을 수 없습니다', 'empty', { icon: 'person_off' });
+    if (visible.length === 0) {
+        renderStatus(list, '검색 결과가 없습니다', 'empty', { icon: 'search_off' });
         return;
     }
-
-    container.innerHTML = charList
-        .map(char => createCharacterCard(char))
-        .join('');
-
-    container.querySelectorAll('.character-card').forEach(card => {
-        card.addEventListener('click', () => {
-            const charId = card.dataset.charId;
-            selectCharacter(charId);
-        });
-    });
+    list.innerHTML = visible.map(renderRow).join('');
+    list.scrollTop = 0;
+    markSelected();
 }
 
-function createCharacterCard(char) {
-    const portraitUrl = char.chara_pic_code
-        ? `${DATA_FOR_TOY_BASE}/island/islandshipicon/${char.chara_pic_code}.webp`
-        : '';
-
-    const isSelected = state.selectedCharacterId === String(char.id);
-
+function renderRow(char) {
+    const { source } = char;
     return `
-        <button class="character-card ${isSelected ? 'selected' : ''}" type="button" data-char-id="${char.id}" aria-pressed="${isSelected}">
-            <div class="character-card-portrait">
-                ${portraitUrl ? createImg(portraitUrl, char.name, { onFail: 'hide' }) : ''}
-            </div>
-            <div class="character-card-info">
-                <span class="character-card-name">${char.name}</span>
-                <span class="character-card-power">
-                    <span class="material-symbols-outlined">bolt</span>
-                    ${char.power}
-                </span>
-            </div>
+        <button class="isl-row" type="button" data-char-id="${char.id}">
+            <span class="isl-row-icon character-portrait">
+                ${char.chara_pic_code ? createImg(dataForToyUrl(`island/islandshipicon/${char.chara_pic_code}.webp`), '', { onFail: 'hide' }) : ''}
+            </span>
+            <span class="isl-row-name">${escapeHtml(char.name)}</span>
+            <span class="isl-row-meta">
+                ${source ? `
+                    <span class="isl-row-stat character-source" data-source="${source.type}">
+                        <span class="material-symbols-outlined" aria-hidden="true">${source.icon}</span>${source.name}
+                    </span>
+                    <span class="isl-row-sub">${escapeHtml(source.note)}</span>
+                    ${statusBadge(source.status)}
+                ` : `행동력 ${char.power}`}
+            </span>
         </button>
     `;
 }
 
-function selectCharacter(charId) {
-    state.selectedCharacterId = String(charId);
-    state.selectedLevel = 1;
-    state.selectedEnhancement = 0;
-    state.selectedSkillLevel = 1;
-
-    document.querySelectorAll('.character-card').forEach(card => {
-        const isSelected = card.dataset.charId === charId;
-        card.classList.toggle('selected', isSelected);
-        card.setAttribute('aria-pressed', String(isSelected));
+function markSelected() {
+    byId('character-list').querySelectorAll('.isl-row').forEach(row => {
+        const isSelected = row.dataset.charId === String(state.selected?.id);
+        row.classList.toggle('active', isSelected);
+        row.setAttribute('aria-pressed', String(isSelected));
     });
-
-    renderCharacterDetail();
 }
 
-function renderCharacterDetail() {
-    const container = document.getElementById('character-detail');
-    if (!container) return;
+function selectCharacter(charId) {
+    state.selected = state.characters.find(char => String(char.id) === charId) || null;
+    if (!state.selected) return;
+    markSelected();
+    renderDetail(state.selected);
+}
 
-    const char = state.characters[state.selectedCharacterId];
-    if (!char) {
-        renderStatus(container, '목록에서 캐릭터를 선택하여 상세 정보를 확인하세요.', 'empty', { icon: 'person_search' });
-        return;
-    }
-
-    const portraitUrl = char.unit_id
-        ? `${DATA_FOR_TOY_BASE}/island/islandcharicon/${char.unit_id}.webp`
-        : '';
-
-    const currentPower = calculatePower(char, state.selectedLevel);
-
-    container.innerHTML = `
-        <div class="detail-header">
-            <div class="detail-portrait">
-                ${portraitUrl ? createImg(portraitUrl, char.name, { onFail: 'hide' }) : ''}
+function renderDetail(char) {
+    byId('character-detail').innerHTML = `
+        <header class="isl-head">
+            <span class="isl-head-art character-art">
+                ${char.unit_id ? createImg(dataForToyUrl(`island/islandcharicon/${char.unit_id}.webp`), char.name, { onFail: 'hide' }) : ''}
+            </span>
+            <div class="isl-headline">
+                <h3 class="isl-title">${escapeHtml(char.name)}</h3>
+                <p class="isl-facts">${renderFacts(['행동력 <b id="character-power"></b>', `회복 <b>${char.power_recover}</b>`])}</p>
             </div>
-            <div class="detail-info">
-                <h2 class="detail-name">${char.name}</h2>
-                <div class="detail-stats-row">
-                    <div class="detail-stat">
-                        <span class="material-symbols-outlined">bolt</span>
-                        <span>행동력: <strong id="power-display">${currentPower}</strong></span>
-                    </div>
-                    <div class="detail-stat">
-                        <span class="material-symbols-outlined">autorenew</span>
-                        <span>회복: <strong>${char.power_recover}</strong></span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        ${renderLevelCalculator(char)}
-        ${renderStatsSection(char)}
-        ${renderSkillSection(char)}
-        ${renderSkinSection(char)}
+        </header>
+        ${char.source ? section('획득 방법', renderSource(char.source)) : ''}
+        ${section('스탯', renderStats())}
+        ${char.skill_id?.name ? section('스킬', renderSkill(char.skill_id)) : ''}
+        ${char.skin?.length ? section('스킨', `<ul class="character-skins">${char.skin.map(renderSkin).join('')}</ul>`) : ''}
     `;
+    updateStats();
+    updateSkill();
 }
 
-function renderLevelCalculator(char) {
-    const limitBreak = Math.min(Math.floor((state.selectedLevel - 1) / 10), 4);
-    const expRequired = getExpForNextLevel(state.selectedLevel);
-    const hasEnhancement = char.extra_max && char.extra_max.length > 0;
-
+function renderSource(source) {
+    const tag = source.quest ? 'button' : 'div';
+    const right = [
+        source.price ? `<span><b>${source.price.toLocaleString()}</b> ${escapeHtml(state.items[1]?.name || '')}</span>` : '',
+        statusBadge(source.status),
+        source.quest ? '<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>' : ''
+    ].join('');
     return `
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">equalizer</span>
-                레벨 계산기
-            </h3>
-            <div class="level-calculator">
-                <div class="level-slider-container">
-                    <div class="level-slider-label">
-                        <div class="level-info-group">
-                            <div class="level-display-item">
-                                <span>레벨</span>
-                                <strong id="level-display">${state.selectedLevel}</strong>
-                            </div>
-                            <div class="exp-display" id="exp-display">
-                                ${expRequired > 0 ? `
-                                    <span class="exp-label">다음 레벨까지</span>
-                                    <span class="exp-value">${expRequired.toLocaleString()} EXP</span>
-                                ` : '<span class="exp-max">최대 레벨</span>'}
-                            </div>
-                        </div>
-                        <div class="limit-break-indicator">
-                            <span class="limit-break-label">한계돌파</span>
-                            <strong id="limit-break-display" class="limit-break-value">${limitBreak}</strong>
-                        </div>
-                    </div>
-                    <input type="range"
-                           class="level-slider"
-                           min="1"
-                           max="50"
-                           value="${state.selectedLevel}">
-                </div>
-                ${hasEnhancement ? `
-                    <div class="enhancement-selector">
-                        <label class="enhancement-label">강화 단계</label>
-                        <div class="enhancement-buttons">
-                            <button class="btn btn-secondary enhancement-btn ${state.selectedEnhancement === 0 ? 'is-active' : ''}" data-enhancement="0">
-                                강화 X
-                            </button>
-                            <button class="btn btn-secondary enhancement-btn ${state.selectedEnhancement === 1 ? 'is-active' : ''}" data-enhancement="1">
-                                1차 강화
-                            </button>
-                            <button class="btn btn-secondary enhancement-btn ${state.selectedEnhancement === 2 ? 'is-active' : ''}" data-enhancement="2">
-                                2차 강화
-                            </button>
-                        </div>
-                    </div>
-                ` : ''}
-            </div>
+        <${tag} class="chain-link" ${source.quest ? `type="button" data-quest-id="${source.quest}"` : ''}>
+            <span class="character-source" data-source="${source.type}">${glyphTile(source.icon, 'item-frame')}</span>
+            <span class="chain-link-text">
+                <span class="chain-link-name">${source.name}</span>
+                <span class="chain-link-to">${[source.note, source.period].filter(Boolean).map(escapeHtml).join(' · ')}</span>
+            </span>
+            <span class="chain-link-rt">${right}</span>
+        </${tag}>
+    `;
+}
+
+function renderSegments(label, key, options) {
+    return `
+        <div class="character-seg" role="group" aria-label="${label}">
+            ${options.map(([value, text]) => `<button type="button" data-${key}="${value}">${text}</button>`).join('')}
         </div>
     `;
 }
 
-function renderStatsSection(char) {
-    const attributeNames = [
-        '재배',
-        '채집',
-        '사육',
-        '요리',
-        '경영',
-        '제조'
-    ];
+function markSegments(key, value) {
+    byId('character-detail').querySelectorAll(`button[data-${key}]`).forEach(button => {
+        button.setAttribute('aria-pressed', String(button.getAttribute(`data-${key}`) === String(value)));
+    });
+}
 
-    const enhancementLabels = ['', ' + 1차 강화', ' + 2차 강화'];
-    const enhancementLabel = state.selectedEnhancement > 0 ? enhancementLabels[state.selectedEnhancement] : '';
+function renderStats() {
+    return `
+        <div class="character-level">
+            <label for="character-level">레벨 <b id="character-level-value"></b></label>
+            <p class="isl-facts" id="character-level-facts"></p>
+            <input type="range" id="character-level" min="1" max="${MAX_LEVEL}" value="${state.level}">
+        </div>
+        ${renderSegments('강화 단계', 'enhancement', ENHANCEMENTS.map((name, i) => [i, name]))}
+        <table class="character-stats">
+            <thead>
+                <tr>
+                    <th scope="col">속성</th>
+                    <th scope="col">스탯</th>
+                    <th scope="col">등급</th>
+                    <th scope="col">기본값</th>
+                    <th scope="col">한계돌파별 성장률</th>
+                </tr>
+            </thead>
+            <tbody id="character-stat-rows"></tbody>
+        </table>
+    `;
+}
 
-    const statsRows = char.base_att.map((baseStat, index) => {
-        const attrId = baseStat[0];
-        const baseValue = baseStat[1];
-        const growthRates = char.growth_att[index][1];
-        const levelValue = calculateStatValue(baseValue, growthRates, state.selectedLevel);
-        const enhancementBonus = getEnhancementBonus(char, attrId, state.selectedEnhancement);
-        const currentValue = levelValue + enhancementBonus;
-        const rank = getStatRank(currentValue);
+function updateStats() {
+    const char = state.selected;
+    const { level, enhancement } = state;
+    const nextExp = level < MAX_LEVEL ? state.levels[level]?.level_up_exp : 0;
 
+    byId('character-power').textContent = powerAt(char, level);
+    byId('character-level-value').textContent = level;
+    byId('character-level').style.setProperty('--level', (level - 1) / (MAX_LEVEL - 1));
+    byId('character-level-facts').innerHTML = renderFacts([
+        `한계돌파 <b>${limitBreakAt(level)}</b>`,
+        nextExp ? `다음 레벨까지 <b>${nextExp.toLocaleString()}</b> EXP` : '최대 레벨'
+    ]);
+    markSegments('enhancement', enhancement);
+
+    byId('character-stat-rows').innerHTML = char.base_att.map(([attrId, base], i) => {
+        const growth = char.growth_att[i][1];
+        const bonus = enhancementBonus(char, attrId, enhancement);
+        const value = statAt(base, growth, level) + bonus;
+        const rank = rankOf(value, state.ranks);
+        const rates = growth
+            .map((rate, block) => `<span${block === limitBreakAt(level) ? ' class="is-current"' : ''}>${rate}</span>`)
+            .join('');
         return `
             <tr>
-                <td class="attr-name-cell">${attributeNames[index] || `속성 ${attrId}`}</td>
-                <td class="stat-cell">
-                    <span class="stat-value current-stat" id="stat-${index}">
-                        ${levelValue}${enhancementBonus > 0 ? `<span class="enhancement-bonus"> +${enhancementBonus}</span>` : ''}
-                    </span>
-                </td>
-                <td class="rank-cell">
-                    <span class="rank-badge rank-${rank.name.toLowerCase()}" id="rank-${index}">${rank.name}</span>
-                </td>
-                <td class="stat-cell">
-                    <span class="stat-value base-stat">${baseValue}</span>
-                </td>
-                <td class="growth-rates-cell" id="growth-${index}">${formatGrowthRates(growthRates, state.selectedLevel)}</td>
+                <th scope="row">${ATTRIBUTES[attrId] || attrId}</th>
+                <td><b>${value}</b>${bonus ? ` <small>+${bonus}</small>` : ''}</td>
+                <td><span class="character-rank" data-rank="${rank}">${rank}</span></td>
+                <td>${base}</td>
+                <td><span class="character-growth">${rates}</span></td>
             </tr>
         `;
     }).join('');
+}
 
+function renderSkill(skill) {
+    const maxLevel = skill.desc_add?.[0]?.length || 0;
     return `
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">analytics</span>
-                <span class="title-with-help">
-                    캐릭터 스탯
-                    <span class="help-icon" id="stats-help-icon">
-                        <span class="material-symbols-outlined">help</span>
-                    </span>
-                </span>
-            </h3>
-            <div class="help-tooltip" id="stats-help-tooltip">
-                <p><strong>스탯 설명</strong></p>
-                <p>• <strong>기본값 (Lv.0)</strong>: 레벨 0에서의 기본 스탯</p>
-                <p>• <strong>스탯</strong>: 선택한 레벨 + 강화 단계의 최종 스탯</p>
-                <p>• <strong>등급</strong>: 스탯 값에 따른 랭크 (SSS ~ E)</p>
-                <p>• <strong>성장률</strong>: 각 한계돌파 단계별 레벨당 증가량</p>
-                <p>• <strong>강화</strong>: 추가 스탯 보너스 (1차/2차 강화)</p>
+        <div class="character-skill">
+            <span class="character-skill-icon">${skill.icon ? createImg(dataForToyUrl(`island/islandskillicon/${skill.icon}.webp`), '', { onFail: 'hide' }) : ''}</span>
+            <div>
+                <h5>${escapeHtml(skill.name)}</h5>
+                <p class="isl-desc" id="character-skill-desc"></p>
             </div>
-            <table class="stats-table">
-                <thead>
-                    <tr>
-                        <th>속성</th>
-                        <th>스탯 (레벨 ${state.selectedLevel}${enhancementLabel})</th>
-                        <th>등급</th>
-                        <th>기본값 (Lv.0)</th>
-                        <th>성장률 (한계돌파 0→4)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${statsRows}
-                </tbody>
-            </table>
         </div>
+        ${maxLevel ? renderSegments('스킬 레벨', 'skill-level', Array.from({ length: maxLevel }, (_, i) => [i + 1, i + 1])) : ''}
+        <div class="character-skill-material" id="character-skill-material"></div>
     `;
 }
 
-function calculateStatValue(baseValue, growthRates, level) {
-    let value = baseValue;
-    const levelRanges = [10, 20, 30, 40, 50];
+function updateSkill() {
+    const skill = state.selected.skill_id;
+    if (!byId('character-skill-desc')) return;
 
-    for (let i = 0; i < levelRanges.length; i++) {
-        const rangeEnd = levelRanges[i];
-        const rangeStart = i === 0 ? 0 : levelRanges[i - 1];
-        const growthRate = growthRates[i];
+    byId('character-skill-desc').innerHTML = escapeHtml(skill.desc || '')
+        .replace(/\$(\d)/g, (_, slot) => `<b>${escapeHtml(skill.desc_add?.[slot - 1]?.[state.skillLevel - 1]?.[0] ?? '?')}</b>`);
+    markSegments('skill-level', state.skillLevel);
 
-        if (level > rangeEnd) {
-            value += (rangeEnd - rangeStart) * growthRate;
-        } else if (level > rangeStart) {
-            value += (level - rangeStart) * growthRate;
-            break;
-        } else {
-            break;
-        }
-    }
-
-    return Math.floor(value);
-}
-
-function getStatRank(statValue) {
-    for (const rank of state.attRankingsArray) {
-        if (statValue >= rank.range[0] && statValue <= rank.range[1]) {
-            return rank;
-        }
-    }
-    return state.attRankingsArray[state.attRankingsArray.length - 1] || { name: 'E', id: 8 };
-}
-
-function getExpForNextLevel(currentLevel) {
-    if (currentLevel >= 50) {
-        return 0;
-    }
-    const levelData = state.levelData[String(currentLevel)];
-    return levelData ? levelData.level_up_exp : 0;
-}
-
-function calculatePower(char, level) {
-    let power = char.power;
-
-    if (char.upgrade_power && char.upgrade_power.length > 0) {
-        const limitBreak = Math.min(Math.floor((level - 1) / 10), 4);
-
-        for (let i = 0; i <= limitBreak; i++) {
-            if (char.upgrade_power[i]) {
-                power += char.upgrade_power[i];
-            }
-        }
-    }
-
-    return power;
-}
-
-function getEnhancementBonus(char, attrId, enhancement) {
-    if (enhancement === 0 || !char.extra_max || char.extra_max.length === 0) {
-        return 0;
-    }
-
-    const extraEntry = char.extra_max.find(entry => entry[0] === attrId);
-    if (!extraEntry || !extraEntry[1]) {
-        return 0;
-    }
-
-    // extraEntry[1] is [first_limit, second_limit]
-    const limits = extraEntry[1];
-
-    if (enhancement === 1) {
-        return limits[0] || 0;
-    } else if (enhancement === 2) {
-        // Second enhancement is flat value, not cumulative
-        return limits[1] || 0;
-    }
-
-    return 0;
-}
-
-function formatGrowthRates(rates, currentLevel) {
-    const limitBreak = Math.min(Math.floor((currentLevel - 1) / 10), 4);
-
-    return rates.map((rate, index) => {
-        const value = rate.toFixed(1);
-        if (index === limitBreak) {
-            return `<span class="growth-rate-active">${value}</span>`;
-        }
-        return `<span class="growth-rate">${value}</span>`;
-    }).join(' <span class="growth-separator">/</span> ');
-}
-
-function updateStatsDisplay(char) {
-    const enhancementLabels = ['', ' + 1차 강화', ' + 2차 강화'];
-    const enhancementLabel = state.selectedEnhancement > 0 ? enhancementLabels[state.selectedEnhancement] : '';
-
-    char.base_att.forEach((baseStat, index) => {
-        const attrId = baseStat[0];
-        const baseValue = baseStat[1];
-        const growthRates = char.growth_att[index][1];
-        const levelValue = calculateStatValue(baseValue, growthRates, state.selectedLevel);
-        const enhancementBonus = getEnhancementBonus(char, attrId, state.selectedEnhancement);
-        const currentValue = levelValue + enhancementBonus;
-        const rank = getStatRank(currentValue);
-
-        const statElement = document.getElementById(`stat-${index}`);
-        if (statElement) {
-            if (enhancementBonus > 0) {
-                statElement.innerHTML = `${levelValue}<span class="enhancement-bonus"> +${enhancementBonus}</span>`;
-            } else {
-                statElement.textContent = levelValue;
-            }
-            statElement.style.animation = 'none';
-            setTimeout(() => {
-                statElement.style.animation = 'flash 0.3s ease';
-            }, 10);
-        }
-
-        const rankElement = document.getElementById(`rank-${index}`);
-        if (rankElement) {
-            rankElement.className = 'rank-badge';
-            rankElement.classList.add(`rank-${rank.name.toLowerCase()}`);
-            rankElement.textContent = rank.name;
-            rankElement.style.animation = 'none';
-            setTimeout(() => {
-                rankElement.style.animation = 'bounce 0.4s ease';
-            }, 10);
-        }
-
-        const growthElement = document.getElementById(`growth-${index}`);
-        if (growthElement) {
-            growthElement.innerHTML = formatGrowthRates(growthRates, state.selectedLevel);
-        }
-    });
-
-    const statHeader = document.querySelector('.stats-table thead th:nth-child(2)');
-    if (statHeader) {
-        statHeader.textContent = `스탯 (레벨 ${state.selectedLevel}${enhancementLabel})`;
-    }
-}
-
-function updateLevelDisplay() {
-    const levelDisplay = document.getElementById('level-display');
-    if (levelDisplay) {
-        levelDisplay.textContent = state.selectedLevel;
-    }
-
-    const limitBreak = Math.min(Math.floor((state.selectedLevel - 1) / 10), 4);
-    const limitBreakDisplay = document.getElementById('limit-break-display');
-    if (limitBreakDisplay) {
-        limitBreakDisplay.textContent = limitBreak;
-        limitBreakDisplay.style.animation = 'none';
-        setTimeout(() => {
-            limitBreakDisplay.style.animation = 'pulse 0.3s ease';
-        }, 10);
-    }
-
-    const expDisplay = document.getElementById('exp-display');
-    if (expDisplay) {
-        const expRequired = getExpForNextLevel(state.selectedLevel);
-        if (expRequired > 0) {
-            expDisplay.innerHTML = `
-                <span class="exp-label">다음 레벨까지</span>
-                <span class="exp-value">${expRequired.toLocaleString()} EXP</span>
-            `;
-        } else {
-            expDisplay.innerHTML = '<span class="exp-max">최대 레벨</span>';
-        }
-    }
-}
-
-function updatePowerDisplay(char) {
-    const powerDisplay = document.getElementById('power-display');
-    if (powerDisplay) {
-        const currentPower = calculatePower(char, state.selectedLevel);
-        powerDisplay.textContent = currentPower;
-        powerDisplay.style.animation = 'none';
-        setTimeout(() => {
-            powerDisplay.style.animation = 'flash 0.3s ease';
-        }, 10);
-    }
-}
-
-function updateEnhancementDisplay() {
-    const enhancementButtons = document.querySelectorAll('.enhancement-btn');
-    enhancementButtons.forEach(btn => {
-        const enhancement = parseInt(btn.dataset.enhancement);
-        btn.classList.toggle('is-active', enhancement === state.selectedEnhancement);
-    });
-}
-
-function formatSkillDescription(skill, skillLevelIndex) {
-    if (!skill || !skill.desc) return '';
-    if (!Array.isArray(skill.desc_add)) return skill.desc;
-
-    return skill.desc_add.reduce((desc, levelTable, slotIndex) => {
-        const entry = levelTable && levelTable[skillLevelIndex];
-        const bonus = entry && entry[0] != null ? entry[0] : '?';
-        return desc.replaceAll(`$${slotIndex + 1}`, `<strong>${bonus}</strong>`);
-    }, skill.desc);
-}
-
-function renderSkillSection(char) {
-    if (!char.skill_id || typeof char.skill_id !== 'object') {
+    const materials = skill.material?.[state.skillLevel - 1] || [];
+    byId('character-skill-material').innerHTML = materials.length ? `
+        <span class="character-skill-next">Lv.${state.skillLevel + 1} 강화 재료</span>
+        <div class="isl-node">
+            ${materials.map(([itemId, count]) => {
+        const item = state.items[itemId];
         return `
-            <div class="detail-section">
-                <h3>
-                    <span class="material-symbols-outlined">psychology</span>
-                    캐릭터 스킬
-                </h3>
-                <p style="color: var(--island-text-tertiary); font-style: italic;">스킬 정보가 없습니다</p>
-            </div>
-        `;
-    }
-
-    const skill = char.skill_id;
-    const iconUrl = skill.icon
-        ? `${DATA_FOR_TOY_BASE}/island/islandskillicon/${skill.icon}.webp`
-        : '';
-
-    const skillLevelIndex = state.selectedSkillLevel - 1;
-    const description = formatSkillDescription(skill, skillLevelIndex);
-
-    const currentMaterial = skill.material && skill.material[skillLevelIndex]
-        ? skill.material[skillLevelIndex]
-        : null;
-
-    const hasSkillLevels = skill.desc_add && skill.desc_add[0] && skill.desc_add[0].length > 0;
-    const skillLevelButtons = hasSkillLevels
-        ? Array.from({ length: 10 }, (_, index) => {
-            const level = index + 1;
-            const isActive = level === state.selectedSkillLevel;
-            return `
-                <button class="btn btn-secondary skill-level-btn ${isActive ? 'is-active' : ''}" data-skill-level="${level}">
-                    ${level}
-                </button>
-            `;
-        }).join('')
-        : '';
-
-    return `
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">psychology</span>
-                캐릭터 스킬
-            </h3>
-            <div class="skill-card">
-                <div class="skill-header">
-                    <div class="skill-title-container">
-                        ${iconUrl ? `
-                            <div class="skill-icon">
-                                ${createImg(iconUrl, '스킬 아이콘', { onFail: 'hide-parent' })}
-                            </div>
-                        ` : ''}
-                        <div>
-                            <h4 class="skill-title">${skill.name || '특수 능력'}</h4>
-                            <p class="skill-level-label">레벨 <span id="current-skill-level">${state.selectedSkillLevel}</span></p>
-                        </div>
+                <div class="isl-node-item">
+                    ${itemImg(item)}
+                    <div class="isl-node-stack">
+                        <div class="isl-node-qty">×${count}</div>
+                        <div class="isl-node-name">${escapeHtml(item?.name || itemId)}</div>
                     </div>
                 </div>
-                <p class="skill-description" id="skill-description">${description}</p>
-                ${skillLevelButtons ? `
-                    <div class="skill-level-selector">
-                        <label class="skill-level-selector-label">스킬 레벨</label>
-                        <div class="skill-level-buttons" id="skill-level-buttons">
-                            ${skillLevelButtons}
-                        </div>
-                    </div>
-                ` : ''}
-                ${currentMaterial ? renderSkillMaterial(currentMaterial) : ''}
-            </div>
+            `;
+    }).join('')}
         </div>
-    `;
+    ` : '';
 }
 
-function updateSkillDisplay(char) {
-    if (!char.skill_id || typeof char.skill_id !== 'object') return;
-
-    const skill = char.skill_id;
-    const skillLevelIndex = state.selectedSkillLevel - 1;
-
-    const buttons = document.querySelectorAll('.skill-level-btn');
-    buttons.forEach((button, index) => {
-        button.classList.toggle('is-active', (index + 1) === state.selectedSkillLevel);
-    });
-
-    const skillLevelDisplay = document.getElementById('current-skill-level');
-    if (skillLevelDisplay) {
-        skillLevelDisplay.textContent = state.selectedSkillLevel;
-    }
-
-    const description = formatSkillDescription(skill, skillLevelIndex);
-
-    const descElement = document.getElementById('skill-description');
-    if (descElement) {
-        descElement.innerHTML = description;
-    }
-
-    const currentMaterial = skill.material && skill.material[skillLevelIndex]
-        ? skill.material[skillLevelIndex]
-        : null;
-
-    const materialContainer = document.getElementById('skill-material');
-    if (materialContainer) {
-        if (currentMaterial) {
-            materialContainer.outerHTML = renderSkillMaterial(currentMaterial);
-        } else {
-            materialContainer.style.display = 'none';
-        }
-    }
-}
-
-function renderSkinSection(char) {
-    if (!char.skin || char.skin.length === 0) {
-        return `
-            <div class="detail-section">
-                <h3>
-                    <span class="material-symbols-outlined">checkroom</span>
-                    캐릭터 스킨
-                </h3>
-                <p style="color: var(--island-text-tertiary); font-style: italic;">사용 가능한 스킨이 없습니다</p>
-            </div>
-        `;
-    }
-
-    const skinCards = char.skin.map(skin => {
-        const iconUrl = skin.icon
-            ? `${DATA_FOR_TOY_BASE}/island/islanddressicon/${skin.icon}.webp`
-            : '';
-
-        return `
-            <div class="skin-card">
-                <div class="skin-thumbnail">
-                    ${iconUrl ? createImg(iconUrl, skin.name, { onFail: 'dim' }) : ''}
-                </div>
-                <div class="skin-info">
-                    <h5 class="skin-name">${skin.name}</h5>
-                    <p class="skin-description">${skin.desc || '설명이 없습니다'}</p>
-                </div>
-            </div>
-        `;
-    }).join('');
-
+function renderSkin(skin) {
     return `
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">checkroom</span>
-                캐릭터 스킨
-            </h3>
-            <div class="skin-gallery card-grid">
-                ${skinCards}
+        <li>
+            <span class="character-skin-icon">${skin.icon ? createImg(dataForToyUrl(`island/islanddressicon/${skin.icon}.webp`), '', { onFail: 'dim' }) : ''}</span>
+            <div>
+                <h5>${escapeHtml(skin.name)}</h5>
+                <p>${escapeHtml(skin.desc || '')}</p>
             </div>
-        </div>
+        </li>
     `;
 }
 
-function renderSkillMaterial(material) {
-    if (!material || !Array.isArray(material) || material.length === 0) {
-        return '';
-    }
-
-    // Material structure is [[itemId, quantity]] - array containing one array
-    const innerArray = material[0];
-    if (!Array.isArray(innerArray) || innerArray.length < 2) {
-        return '';
-    }
-
-    const itemId = innerArray[0];
-    const quantity = innerArray[1];
-    const item = window.IslandEngine.getItemInfo(itemId);
-
-    return `
-        <div class="skill-material" id="skill-material">
-            <label class="skill-material-label">
-                <span class="material-symbols-outlined">construction</span>
-                레벨업 재료
-            </label>
-            <div class="skill-material-item">
-                <div class="skill-material-icon">
-                    ${item.icon ? createImg(`${DATA_FOR_TOY_BASE}/island/islandprops/${item.icon.split('/').pop()}.webp`, item.name) : '<div class="icon-placeholder">📦</div>'}
-                </div>
-                <div class="skill-material-info">
-                    <div class="skill-material-name">${item.name}</div>
-                    <div class="skill-material-quantity">×${quantity}</div>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-window.CharacterModule = {
-    init,
-    searchCharacters,
-    renderCharacterList,
-    selectCharacter,
-    getState: () => state
-};
-
-export { init, searchCharacters, renderCharacterList, selectCharacter };
+export { init };

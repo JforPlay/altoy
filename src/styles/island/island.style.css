@@ -216,22 +216,6 @@ button.chain-link:focus-visible,
     }
 }
 
-.search-section {
-    margin-bottom: 2rem;
-}
-
-.search-section .dropdown-container {
-    max-width: 600px;
-    margin: 0 auto;
-}
-
-.content-layout {
-    display: grid;
-    grid-template-columns: 380px 1fr;
-    gap: 2rem;
-    align-items: start;
-}
-
 .detail-section {
     margin-bottom: 2rem;
 }
@@ -249,73 +233,6 @@ button.chain-link:focus-visible,
 .detail-section h3 .material-symbols-outlined {
     font-size: 1.5rem;
     color: var(--island-accent);
-}
-
-.title-with-help {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.help-icon {
-    cursor: pointer;
-    opacity: 0.6;
-    transition: var(--island-transition);
-    display: inline-flex;
-    align-items: center;
-}
-
-.help-icon:hover {
-    opacity: 1;
-    color: var(--island-accent);
-}
-
-.help-icon .material-symbols-outlined {
-    font-size: 1.125rem;
-}
-
-.help-tooltip {
-    background: var(--island-surface);
-    border: 2px solid var(--island-accent);
-    border-radius: 8px;
-    padding: 0;
-    margin-bottom: 0;
-    box-shadow: var(--island-shadow-md);
-    opacity: 0;
-    max-height: 0;
-    overflow: hidden;
-    transition: opacity 0.3s ease, max-height 0.3s ease, padding 0.3s ease, margin 0.3s ease;
-}
-
-.help-tooltip.visible {
-    opacity: 1;
-    max-height: 500px;
-    padding: 1rem;
-    margin-bottom: 0.3rem;
-}
-
-.help-tooltip p {
-    margin: 0.5rem 0;
-    font-size: 0.875rem;
-    color: var(--island-text-secondary);
-    line-height: 1.6;
-}
-
-.help-tooltip p:first-child {
-    margin-top: 0;
-    font-size: 1rem;
-    color: var(--island-text-primary);
-}
-
-.help-tooltip strong {
-    color: var(--island-accent);
-}
-
-@media (max-width: 1024px) {
-    .content-layout {
-        grid-template-columns: 320px 1fr;
-        gap: 1.5rem;
-    }
 }
 
 @media (max-width: 768px) {
@@ -341,11 +258,6 @@ button.chain-link:focus-visible,
         padding: 0.75rem 1rem;
         font-size: 0.875rem;
     }
-
-    .content-layout {
-        grid-template-columns: 1fr;
-        gap: 1.5rem;
-    }
 }
 
 @media (max-width: 480px) {
@@ -368,23 +280,6 @@ button.chain-link:focus-visible,
     .tab-button .material-symbols-outlined {
         font-size: 1.125rem;
     }
-}
-
-@keyframes flash {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; transform: scale(1.1); }
-}
-
-@keyframes pulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.15); }
-}
-
-@keyframes bounce {
-    0%, 100% { transform: translateY(0); }
-    25% { transform: translateY(-6px); }
-    50% { transform: translateY(0); }
-    75% { transform: translateY(-3px); }
 }
 
 .season-badge__dot {

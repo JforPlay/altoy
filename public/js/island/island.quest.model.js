@@ -1,4 +1,4 @@
-import { formatUnlockTime, isWithinAnyWindow, krWindowToMs } from './island.season-map.js';
+import { formatUnlockTime } from './island.season-map.js';
 
 'use strict';
 
@@ -155,13 +155,6 @@ export function questConditions(quest, questsById, items) {
 }
 
 /** The state worth a badge, or null for a quest that is always there. */
-export function questStatus(unlockTime, nowMs) {
-    if (unlockTime === 'stop') return { label: '비활성', isLive: false };
-    if (!Array.isArray(unlockTime)) return null;
-    if (isWithinAnyWindow(unlockTime, nowMs)) return { label: '진행중', isLive: true };
-    return { label: nowMs < krWindowToMs(unlockTime[0]) ? '예정' : '종료', isLive: false };
-}
-
 export function questPeriod(unlockTime) {
     return Array.isArray(unlockTime) ? formatUnlockTime(unlockTime) : '';
 }

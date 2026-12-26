@@ -464,6 +464,45 @@ button.chain-link:hover {
     background: var(--island-hair);
 }
 
+.isl-row-sub {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.isl-desc {
+    margin: 0;
+    font-size: var(--island-text-base);
+    line-height: 1.65;
+    color: var(--island-text-secondary);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Pulled out by its own padding, so the tiles line up with the section heads. */
+:is(#quest-detail, #character-detail) .chain-link {
+    width: calc(100% + 1rem);
+    margin: 0 -0.5rem;
+    box-sizing: border-box;
+}
+
+:is(#quest-detail, #character-detail) .chain-link-name {
+    white-space: normal;
+}
+
+:is(#quest-detail, #character-detail) .chain-link-rt .material-symbols-outlined {
+    font-size: var(--island-icon-md);
+}
+
+:is(#quest-detail, #character-detail) .chain-link-rt b {
+    color: var(--island-text-primary);
+}
+
+:is(#quest-detail, #character-detail) .chain-link + .isl-node {
+    padding: 0.5rem 0 0;
+}
+
 @media (max-width: 1280px) {
     .isl-split {
         grid-template-columns: 274px minmax(0, 1fr);

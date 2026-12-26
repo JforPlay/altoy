@@ -1,4 +1,4 @@
-import { fetchJSON, showToast, setStorageItem, createSearchIndex, ensureFuse } from '../utils.js';
+import { fetchJSON, showToast, setStorageItem } from '../utils.js';
 import { initSeasonMap } from './island.season-map.js';
 
 'use strict';
@@ -19,8 +19,7 @@ let sharedDataPromise = null;
 const TAB_MODULE_MAP = {
     'characters': {
         key: 'character',
-        load: () => import('./island.character.engine.js'),
-        module: () => window.CharacterModule
+        load: () => import('./island.character.engine.js')
     },
     'technology': {
         key: 'technology',
@@ -57,7 +56,6 @@ const VALID_TAB_NAMES = Object.freeze(Object.keys(TAB_MODULE_MAP));
 async function init() {
     try {
         await loadSharedData();
-        ensureFuse();
     } catch (error) {
         console.error('[Island] Critical initialization failure:', error);
         showToast('페이지를 불러오는데 실패했습니다. 페이지를 새로고침해주세요.', 'error');
@@ -167,20 +165,6 @@ function showError(message) {
     showToast(message, 'error');
 }
 
-function searchCharacters(query) {
-    const characterModule = window.CharacterModule;
-    if (!state.modules.character || !characterModule?.searchCharacters) {
-        return [];
-    }
-    return characterModule.searchCharacters(query);
-}
-
-function renderCharacterList(characters = null) {
-    const characterModule = window.CharacterModule;
-    if (!state.modules.character || !characterModule?.renderCharacterList) return;
-    characterModule.renderCharacterList(characters);
-}
-
 function getItemInfo(itemId) {
     if (!state.sharedData.items) {
         console.warn('[Island] Shared item data not loaded yet');
@@ -196,14 +180,6 @@ function getItemInfo(itemId) {
         icon: null,
         rarity: 1
     };
-}
-
-function createIslandSearchIndex(data, config) {
-    return createSearchIndex(data, {
-        keys: config.keys || ['searchText'],
-        threshold: config.threshold || 0.3,
-        ...config
-    });
 }
 
 const GOLD_ITEM_ID = 1;
@@ -586,9 +562,6 @@ window.IslandEngine = {
     showError,
     showToast,
     getItemInfo,
-    createSearchIndex: createIslandSearchIndex,
-    searchCharacters,
-    renderCharacterList,
     buildRecipeDependencyTree,
     calculateTreeCost,
     calculateTreePoints,
@@ -610,9 +583,6 @@ export {
     getSharedData,
     showError,
     getItemInfo,
-    createIslandSearchIndex as createSearchIndex,
-    searchCharacters,
-    renderCharacterList,
     buildRecipeDependencyTree,
     calculateTreeCost,
     calculateTreePoints,

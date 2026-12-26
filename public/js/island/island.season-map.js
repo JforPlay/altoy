@@ -48,6 +48,14 @@ export function formatUnlockTime(time) {
     return time.map(([[y, m, d]]) => `${y}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')}`).join(' ~ ');
 }
 
+/** Null for what has no schedule. */
+export function windowStatus(unlockTime, nowMs) {
+    if (unlockTime === 'stop') return { label: '비활성', isLive: false };
+    if (!Array.isArray(unlockTime)) return null;
+    if (isWithinAnyWindow(unlockTime, nowMs)) return { label: '진행중', isLive: true };
+    return { label: nowMs < krWindowToMs(unlockTime[0]) ? '예정' : '종료', isLive: false };
+}
+
 export function findCurrentSeasonId(seasonsData, nowMs) {
     for (const key of Object.keys(seasonsData)) {
         if (key === 'all') continue;

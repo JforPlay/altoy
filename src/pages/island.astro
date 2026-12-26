@@ -74,25 +74,28 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
         <div class="tab-content-wrapper">
             <section class="tab-content active" id="tab-characters">
-                <div class="search-section">
-                    <div class="dropdown-container">
-                        <input type="text" id="character-search" placeholder="함순이 이름으로 검색..." autocomplete="off">
-                        <span class="material-symbols-outlined dropdown-icon">search</span>
+                <p class="sr-only" id="character-count" role="status"></p>
+                <div class="isl-split">
+                    <div class="filter-field">
+                        <select id="character-source-select" class="category-select" aria-label="획득처"></select>
+                        <span class="material-symbols-outlined filter-field-icon">expand_more</span>
                     </div>
-                </div>
+                    <div class="filter-field">
+                        <input type="text" id="character-search" class="search-input" placeholder="함순이 검색" aria-label="함순이 검색" autocomplete="off">
+                        <span class="material-symbols-outlined filter-field-icon">search</span>
+                    </div>
 
-                <div class="content-layout">
-                    <aside class="character-list scroll-styled" id="character-list">
+                    <aside class="isl-list scroll-styled" id="character-list">
                         <div class="page-status page-status-loading">
                             <div class="spinner"></div>
                             <p class="page-status-msg">함순이 불러오는 중...</p>
                         </div>
                     </aside>
 
-                    <main class="character-detail" id="character-detail">
+                    <main class="isl-detail" id="character-detail">
                         <div class="page-status page-status-empty">
                             <span class="material-symbols-outlined page-status-icon">person_search</span>
-                            <p class="page-status-msg">목록에서 함순이를 선택해 상세 정보, 스탯, 스킬, 스킨을 확인하세요.</p>
+                            <p class="page-status-msg">목록에서 함순이를 선택해 획득 방법, 스탯, 스킬, 스킨을 확인하세요.</p>
                         </div>
                     </main>
                 </div>

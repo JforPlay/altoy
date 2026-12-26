@@ -3,7 +3,6 @@ import { getStorageItem } from '../utils.js';
 
 document.addEventListener('DOMContentLoaded', async function () {
     setupTabNavigation();
-    setupCharacterSearch();
 
     await init();
 
@@ -41,34 +40,4 @@ function setupTabNavigation() {
         content.setAttribute('aria-hidden', String(!isActive));
         content.hidden = !isActive;
     });
-}
-
-function setupCharacterSearch() {
-    const searchInput = document.getElementById('character-search');
-    if (!searchInput) return;
-
-    let searchTimeout;
-
-    searchInput.addEventListener('input', (e) => {
-        const query = e.target.value;
-
-        clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(() => {
-            performSearch(query);
-        }, 300);
-    });
-
-    searchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            searchInput.value = '';
-            performSearch('');
-        }
-    });
-}
-
-function performSearch(query) {
-    if (!window.IslandEngine) return;
-
-    const results = window.IslandEngine.searchCharacters(query);
-    window.IslandEngine.renderCharacterList(results);
 }

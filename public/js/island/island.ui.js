@@ -29,6 +29,13 @@ export function glyphTile(icon, className = '', attrs = '') {
     return `<span class="isl-glyph ${className}" ${attrs}><span class="material-symbols-outlined" aria-hidden="true">${escapeHtml(icon)}</span></span>`;
 }
 
+/** `status` comes from `windowStatus` (island.season-map.js). */
+export function statusBadge(status) {
+    if (!status) return '';
+    const cls = status.isLive ? 'badge--success season-badge--current' : 'badge--neutral season-badge--past';
+    return `<span class="badge season-badge ${cls}"><span class="season-badge__dot"></span>${status.label}</span>`;
+}
+
 /**
  * Each fact is wrapped: bare text nodes become anonymous flex items, which would put the flex gap inside "80
  * EXP".

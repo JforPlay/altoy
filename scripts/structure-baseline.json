@@ -55,11 +55,6 @@
     "globalAssignments": [],
     "legacyGlobals": [
       {
-        "id": "global-assignment:public/js/island/island.character.engine.js:window.CharacterModule",
-        "path": "public/js/island/island.character.engine.js",
-        "global": "window.CharacterModule"
-      },
-      {
         "id": "global-assignment:public/js/island/island.engine.js:window.IslandEngine",
         "path": "public/js/island/island.engine.js",
         "global": "window.IslandEngine"

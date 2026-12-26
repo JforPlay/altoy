@@ -1,10 +1,11 @@
 import {
     fetchJSON, loadPageData, renderStatus, renderInBatches, debounce, escapeHtml, dataForToyUrl
 } from '../utils.js';
-import { itemFrame, glyphTile, renderFacts, section } from './island.ui.js';
+import { itemFrame, glyphTile, renderFacts, section, statusBadge } from './island.ui.js';
+import { windowStatus } from './island.season-map.js';
 import {
     QUEST_TYPES, questType, plainText, questRewards, questGoal, questConditions,
-    questStatus, questPeriod, questSeries, filterQuests
+    questPeriod, questSeries, filterQuests
 } from './island.quest.model.js';
 
 'use strict';
@@ -79,12 +80,7 @@ function renderTypeOptions() {
         .join('');
 }
 
-function statusBadge(quest) {
-    const status = questStatus(quest.unlock_time, Date.now());
-    if (!status) return '';
-    const cls = status.isLive ? 'badge--success season-badge--current' : 'badge--neutral season-badge--past';
-    return `<span class="badge season-badge ${cls}"><span class="season-badge__dot"></span>${status.label}</span>`;
-}
+const questBadge = (quest) => statusBadge(windowStatus(quest.unlock_time, Date.now()));
 
 function typeGlyph(quest, className) {
     return `<span class="quest-type" data-type="${Number(quest.type)}">${glyphTile(questType(quest.type).icon, className)}</span>`;
@@ -122,8 +118,8 @@ function createRow(quest) {
         ${typeGlyph(quest, 'isl-row-icon')}
         <span class="isl-row-name">${escapeHtml(quest.name)}</span>
         <span class="isl-row-meta">
-            <span class="quest-row-sub">${escapeHtml(questPeriod(quest.unlock_time) || plainText(quest.series_name) || questType(quest.type).name)}</span>
-            ${statusBadge(quest)}
+            <span class="isl-row-sub">${escapeHtml(questPeriod(quest.unlock_time) || plainText(quest.series_name) || questType(quest.type).name)}</span>
+            ${questBadge(quest)}
         </span>
     `;
     return row;
@@ -247,10 +243,10 @@ function renderDetail(quest) {
             ${typeGlyph(quest, 'isl-head-art')}
             <div class="isl-headline">
                 <h3 class="isl-title" tabindex="-1">${escapeHtml(quest.name)}</h3>
-                <p class="isl-facts">${renderFacts(facts, statusBadge(quest))}</p>
+                <p class="isl-facts">${renderFacts(facts, questBadge(quest))}</p>
             </div>
         </header>
-        ${quest.task_desc ? `<p class="quest-desc">${escapeHtml(plainText(quest.task_desc))}</p>` : ''}
+        ${quest.task_desc ? `<p class="isl-desc">${escapeHtml(plainText(quest.task_desc))}</p>` : ''}
         ${rewards.length ? section('보상', renderNodes(rewards)) : ''}
         ${goal ? section('목표', renderGoal(goal)) : ''}
         ${conditions.length
