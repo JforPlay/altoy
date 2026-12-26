@@ -481,17 +481,17 @@ button.chain-link:hover {
 }
 
 /* Pulled out by its own padding, so the tiles line up with the section heads. */
-:is(#quest-detail, #character-detail) .chain-link {
+:is(#quest-detail, #character-detail, #tech-detail) .chain-link {
     width: calc(100% + 1rem);
     margin: 0 -0.5rem;
     box-sizing: border-box;
 }
 
-:is(#quest-detail, #character-detail) .chain-link-name {
+:is(#quest-detail, #character-detail, #tech-detail) .chain-link-name {
     white-space: normal;
 }
 
-:is(#quest-detail, #character-detail) .chain-link-rt .material-symbols-outlined {
+:is(#quest-detail, #character-detail, #tech-detail) .chain-link-rt .material-symbols-outlined {
     font-size: var(--island-icon-md);
 }
 

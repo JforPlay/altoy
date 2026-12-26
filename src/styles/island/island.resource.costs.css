@@ -1,6 +1,3 @@
-/* `.cost-item` / `.cost-amount` live in island.technology.detail.css only: a second definition here would
-   collide. */
-
 .recipe-ledger-wrap {
     overflow-x: auto;
 }

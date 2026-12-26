@@ -23,8 +23,7 @@ const TAB_MODULE_MAP = {
     },
     'technology': {
         key: 'technology',
-        load: () => import('./island.technology.engine.js'),
-        module: () => window.TechnologyModule
+        load: () => import('./island.technology.engine.js')
     },
     'quests': {
         key: 'quest',

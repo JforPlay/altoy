@@ -173,14 +173,13 @@ body {
 }
 
 .tab-button:focus-visible,
-.category-filter-btn:focus-visible,
 .isl-row:focus-visible,
 button.chain-link:focus-visible,
 .restaurant-tab:focus-visible,
 .rank-btn:focus-visible,
 .action-btn:focus-visible,
-.tech-completion-toggle:focus-visible,
-.tech-detail-close:focus-visible,
+.tech-check:focus-visible,
+.tech-tab:focus-visible,
 .calc-link:focus-visible,
 .calc-sort:focus-visible {
     outline: 3px solid color-mix(in srgb, var(--island-accent) 70%, transparent);
@@ -215,25 +214,6 @@ button.chain-link:focus-visible,
         opacity: 1;
         transform: translateY(0);
     }
-}
-
-.detail-section {
-    margin-bottom: 2rem;
-}
-
-.detail-section h3 {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: var(--island-text-primary);
-    margin: 0 0 1rem 0;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.detail-section h3 .material-symbols-outlined {
-    font-size: 1.5rem;
-    color: var(--island-accent);
 }
 
 @media (max-width: 768px) {

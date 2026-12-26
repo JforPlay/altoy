@@ -1,851 +1,426 @@
-import { fetchJSON, formatTime, getStorageItem, setStorageItem, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
+import {
+    fetchJSON, loadPageData, renderStatus, formatTime, getStorageItem, setStorageItem, showToast, debounce, createImg,
+    escapeHtml, dataForToyUrl
+} from '../utils.js';
+import { itemImg, glyphTile, renderFacts, section } from './island.ui.js';
+import {
+    TECH_CATEGORIES, indexTechs, missingBefore, techStatus, filterTechs, resourceTotals, layoutTree
+} from './island.technology.model.js';
+
+'use strict';
+
+const COMPLETION_KEY = 'island-tech-completion';
+
+/** The game has no icon for 본부 인증: it borrows the one of its first tech. */
+const CATEGORY_ICONS = {
+    1: '', 2: 'tech_type_gather', 3: 'tech_type_plant', 4: 'tech_type_feed', 5: 'tech_type_cook', 6: 'tech_type_mechine'
+};
 
 const state = {
-    technologies: {},
-    selectedTechId: null,
-    activeCategory: 'all',
-    completedTechs: {},
-    resourceData: {},
-    showCheckedTotals: false
+    byId: new Map(),
+    techs: [],
+    items: {},
+    done: {},         // { [techId]: true }
+    lastCheck: null,  // what the latest check marked, so that pressing it again takes all of it back
+    selectedId: null,
+    category: 'all',
+    status: 'all',
+    query: '',
+    showSpent: false
 };
-
-const CATEGORIES = {
-    1: { name: '본부 인증', icon: 'admin_panel_settings', color: '#7289da' },
-    2: { name: '채집', icon: 'nature', color: '#43b581' },
-    3: { name: '재배', icon: 'agriculture', color: '#faa61a' },
-    4: { name: '사육', icon: 'savings', color: '#99aab5' },
-    5: { name: '요리', icon: 'restaurant', color: '#f47fff' },
-    6: { name: '제조', icon: 'construction', color: '#00b0f4' }
-};
-
-const UNLOCK_TYPES = {
-    1: 'quest',
-    3: 'tech'
-};
-
-async function init(sharedData) {
-    if (sharedData && sharedData.items) {
-        state.resourceData = sharedData.items;
-    }
-
-    const techData = await fetchJSON('data/island/technology.json');
-    state.technologies = window.IslandEngine.normalizeArrayFields(techData);
-
-    loadCompletionState();
-
-    renderCategoryFilter();
-    renderTechnologyTree();
-
-    setupEventDelegation();
-
-    return true;
-}
-
-function setupEventDelegation() {
-    const filterContainer = document.getElementById('tech-category-filter');
-    if (filterContainer) {
-        filterContainer.addEventListener('click', (e) => {
-            const btn = e.target.closest('.category-filter-btn');
-            if (btn) {
-                const category = btn.dataset.category;
-                filterByCategory(category === 'all' ? 'all' : parseInt(category));
-            }
-        });
-    }
-
-    const treeContainer = document.getElementById('tech-tree-container');
-    if (treeContainer) {
-        let isDragging = false;
-        let startX, startY, scrollLeft, scrollTop;
-
-        treeContainer.addEventListener('mousedown', (e) => {
-            if (e.target.closest('[data-tech-id]') ||
-                e.target.closest('[data-toggle-tech-id]') ||
-                e.target.closest('button')) {
-                return;
-            }
-
-            isDragging = true;
-            startX = e.pageX - treeContainer.offsetLeft;
-            startY = e.pageY - treeContainer.offsetTop;
-            scrollLeft = treeContainer.scrollLeft;
-            scrollTop = treeContainer.scrollTop;
-            treeContainer.style.cursor = 'grabbing';
-        });
-
-        // A breakpoint resizes the grid without re-rendering it, leaving stale connector coordinates. Not a
-        // ResizeObserver: it fires before the media query restyles the nodes, so it would measure the
-        // outgoing node size.
-        let repositionTimer;
-        window.addEventListener('resize', () => {
-            clearTimeout(repositionTimer);
-            repositionTimer = setTimeout(() => positionConnections(treeContainer), 150);
-        });
-
-        treeContainer.addEventListener('mouseleave', () => {
-            isDragging = false;
-            treeContainer.style.cursor = 'grab';
-        });
-
-        treeContainer.addEventListener('mouseup', () => {
-            isDragging = false;
-            treeContainer.style.cursor = 'grab';
-        });
-
-        treeContainer.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
-            e.preventDefault();
-            const x = e.pageX - treeContainer.offsetLeft;
-            const y = e.pageY - treeContainer.offsetTop;
-            const walkX = (x - startX) * 1.5;
-            const walkY = (y - startY) * 1.5;
-            treeContainer.scrollLeft = scrollLeft - walkX;
-            treeContainer.scrollTop = scrollTop - walkY;
-        });
-
-        treeContainer.addEventListener('click', (e) => {
-            const toggle = e.target.closest('[data-toggle-tech-id]');
-            if (toggle) {
-                e.stopPropagation();
-                const techId = toggle.dataset.toggleTechId;
-                toggleTechCompletion(techId);
-                return;
-            }
-
-            const techCard = e.target.closest('[data-tech-id]');
-            if (techCard) {
-                const techId = techCard.dataset.techId;
-                selectTechnology(techId);
-                return;
-            }
-        });
-    }
-
-    const detailContainer = document.getElementById('tech-detail');
-    if (detailContainer) {
-        detailContainer.addEventListener('click', (e) => {
-            if (e.target.closest('#tech-detail-close')) {
-                closeTechnologyDetail();
-                return;
-            }
-            const questItem = e.target.closest('.requirement-item.clickable[data-quest-id]');
-            if (questItem) {
-                const questId = parseInt(questItem.dataset.questId, 10);
-                if (Number.isFinite(questId)) navigateToQuest(questId);
-            }
-        });
-    }
-}
-
-const STORAGE_KEY_TECH_COMPLETION = 'island-tech-completion';
-
-function loadCompletionState() {
-    try {
-        const saved = getStorageItem(STORAGE_KEY_TECH_COMPLETION, null);
-        state.completedTechs = saved ? JSON.parse(saved) : {};
-    } catch (error) {
-        console.error('[Island Technology] Failed to load completion state:', error);
-        state.completedTechs = {};
-    }
-}
-
-function saveCompletionState() {
-    try {
-        setStorageItem(STORAGE_KEY_TECH_COMPLETION, JSON.stringify(state.completedTechs));
-    } catch (error) {
-        console.error('[Island Technology] Failed to save completion state:', error);
-    }
-}
-
-function toggleTechCompletion(techId) {
-    const tech = state.technologies[techId];
-    if (!tech) return;
-
-    state.completedTechs[techId] = !state.completedTechs[techId];
-
-    saveCompletionState();
-
-    renderTechnologyTree();
-
-    setTimeout(() => {
-        const element = document.querySelector(`[data-tech-id="${techId}"]`);
-        if (element) {
-            element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-    }, 100);
-}
-
-function canCompleteTech(techId, currentTechs) {
-    const tech = state.technologies[techId];
-    if (!tech) return false;
-
-    if (!tech.sys_unlock || tech.sys_unlock.length === 0) {
-        return true;
-    }
-
-    for (const [type, depTechId] of tech.sys_unlock) {
-        if (type === 3) { // Tech dependency
-            const depTech = currentTechs.find(t => t.id === depTechId);
-
-            if (depTech && !state.completedTechs[depTechId]) {
-                return false;
-            }
-        }
-    }
-
-    return true;
-}
-
-function renderCategoryFilter() {
-    const container = document.getElementById('tech-category-filter');
-    if (!container) return;
-
-    const categories = [
-        { id: 'all', name: '전체', icon: 'apps', color: '#7289da' },
-        ...Object.entries(CATEGORIES).map(([id, data]) => ({
-            id: parseInt(id),
-            ...data
-        }))
-    ];
-
-    container.innerHTML = categories.map(cat => `
-        <button class="category-filter-btn ${state.activeCategory === cat.id ? 'active' : ''}"
-                data-category="${cat.id}"
-                style="--category-color: ${cat.color}">
-            <span class="material-symbols-outlined">${cat.icon}</span>
-            <span>${cat.name}</span>
-        </button>
-    `).join('');
-}
-
-function filterByCategory(category) {
-    state.activeCategory = category;
-
-    document.querySelectorAll('.category-filter-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.category == category);
-    });
-
-    renderTechnologyTree();
-}
-
-function getFilteredTechnologies() {
-    const allTechs = Object.values(state.technologies);
-
-    if (state.activeCategory === 'all') {
-        return allTechs;
-    }
-
-    return allTechs.filter(tech => tech.tech_belong === state.activeCategory);
-}
-
-function renderTechnologyTree() {
-    const container = document.getElementById('tech-tree-container');
-    if (!container) return;
-
-    const techs = getFilteredTechnologies();
-
-    if (techs.length === 0) {
-        renderStatus(container, '기술을 찾을 수 없습니다', 'empty', { icon: 'device_hub' });
-        return;
-    }
-
-    if (state.activeCategory === 'all') {
-        renderCategoryGroupedView(techs, container);
-    } else {
-        renderSkillTreeView(techs, container);
-    }
-}
-
-function renderCategoryGroupedView(techs, container) {
-    const grouped = {};
-    techs.forEach(tech => {
-        if (!grouped[tech.tech_belong]) {
-            grouped[tech.tech_belong] = [];
-        }
-        grouped[tech.tech_belong].push(tech);
-    });
-
-    let html = Object.entries(grouped)
-        .sort(([a], [b]) => parseInt(a) - parseInt(b))
-        .map(([catId, categoryTechs]) => {
-            const category = CATEGORIES[catId];
-            return `
-                <div class="tech-category-group">
-                    <h3 class="tech-category-title">
-                        <span class="material-symbols-outlined" style="color: ${category.color}">${category.icon}</span>
-                        ${category.name}
-                        <span class="tech-count">${categoryTechs.length}</span>
-                    </h3>
-                    <div class="tech-grid card-grid">
-                        ${categoryTechs.map(tech => createTechCard(tech, categoryTechs)).join('')}
-                    </div>
-                </div>
-            `;
-        }).join('');
-
-    container.innerHTML = html;
-
-    renderResourceTotalsContainer(techs);
-}
-
-function renderSkillTreeView(techs, container) {
-    const uniqueXCoords = [...new Set(techs.map(t => Math.floor(t.axis[0])))].sort((a, b) => a - b);
-    const xCoordMap = {};
-    uniqueXCoords.forEach((rawX, index) => {
-        xCoordMap[rawX] = index + 1;
-    });
-
-    const maxX = uniqueXCoords.length;
-    const maxY = Math.max(...techs.map(t => Math.floor(t.axis[1])));
-
-    let html = '<div class="skill-tree-grid" style="--max-x: ' + maxX + '; --max-y: ' + maxY + ';">';
-
-    const connections = [];
-    techs.forEach(tech => {
-        if (tech.sys_unlock && tech.sys_unlock.length > 0) {
-            tech.sys_unlock.forEach(([type, targetId]) => {
-                if (type === 3) {
-                    const targetTech = techs.find(t => t.id === targetId);
-                    if (targetTech) {
-                        connections.push({ from: targetTech.id, to: tech.id });
-                    }
-                }
-            });
-        }
-    });
-
-    html += renderConnections(connections);
-
-    techs.forEach(tech => {
-        const hasExternalDep = checkExternalDependencies(tech, techs);
-        const rawX = Math.floor(tech.axis[0]);
-        const rawY = Math.floor(tech.axis[1]);
-        const normalizedX = xCoordMap[rawX];
-        html += createSkillTreeNode(tech, normalizedX, rawY, hasExternalDep, techs);
-    });
-
-    html += '</div>';
-
-    container.innerHTML = html;
-    positionConnections(container);
-
-    renderResourceTotalsContainer(techs);
-}
-
-function checkExternalDependencies(tech, currentTechs) {
-    if (!tech.sys_unlock || tech.sys_unlock.length === 0) {
-        return null;
-    }
-
-    const externalDeps = [];
-    tech.sys_unlock.forEach(([type, targetId]) => {
-        if (type === 3) {
-            const targetTech = state.technologies[targetId];
-            const isInCurrentList = currentTechs.find(t => t.id === targetId);
-
-            if (targetTech && !isInCurrentList) {
-                externalDeps.push({
-                    tech: targetTech,
-                    category: CATEGORIES[targetTech.tech_belong]
-                });
-            }
-        }
-    });
-
-    return externalDeps.length > 0 ? externalDeps : null;
-}
-
-function renderConnections(connections) {
-    if (connections.length === 0) return '';
-
-    const lines = connections
-        .map(conn => `<line class="tech-connection" data-from="${conn.from}" data-to="${conn.to}" />`)
-        .join('');
-
-    return `<svg class="skill-tree-connections" style="grid-column: 1 / -1; grid-row: 1 / -1;">${lines}</svg>`;
-}
-
-/**
- * Measure node centres from the laid-out DOM, not from the CSS rem values: nodes are content-box, so they
- * render larger than their grid track, and the breakpoints resize tracks, nodes and gap together. The SVG has
- * no viewBox, so user units are CSS pixels.
- */
-function positionConnections(container) {
-    const svg = container.querySelector('.skill-tree-connections');
-    if (!svg) return;
-
-    const origin = svg.getBoundingClientRect();
-    const centreOf = techId => {
-        const node = container.querySelector(`.skill-tree-node[data-tech-id="${techId}"]`);
-        if (!node) return null;
-        const rect = node.getBoundingClientRect();
-        return [rect.x - origin.x + rect.width / 2, rect.y - origin.y + rect.height / 2];
-    };
-
-    svg.querySelectorAll('line').forEach(line => {
-        const from = centreOf(line.dataset.from);
-        const to = centreOf(line.dataset.to);
-        if (!from || !to) {
-            line.remove();
-            return;
-        }
-        line.setAttribute('x1', from[0]);
-        line.setAttribute('y1', from[1]);
-        line.setAttribute('x2', to[0]);
-        line.setAttribute('y2', to[1]);
-    });
-}
-
-function createSkillTreeNode(tech, x, y, externalDeps = null, currentTechs = []) {
-    const isLocked = tech.sys_unlock && tech.sys_unlock.length > 0;
-    const isCompleted = state.completedTechs[tech.id] || false;
-    const canComplete = canCompleteTech(tech.id, currentTechs);
-
-    let topLeftBadges = '';
-
-    if (externalDeps && externalDeps.length > 0) {
-        const depCategories = [...new Set(externalDeps.map(d => d.category.name))].join(', ');
-        topLeftBadges += `
-            <div class="tech-badge external-dep-badge" title="외부 필요: ${depCategories}">
-                <span class="material-symbols-outlined">link</span>
-            </div>
-        `;
-    }
-    else if (!canComplete && !isCompleted) {
-        topLeftBadges += `
-            <div class="tech-badge lock-badge" title="필요 조건을 먼저 완료하세요">
-                <span class="material-symbols-outlined">lock</span>
-            </div>
-        `;
-    }
-
-    const toggleButton = `
-        <button class="tech-completion-toggle ${isCompleted ? 'completed' : ''} ${!canComplete ? 'disabled' : ''}"
-                data-toggle-tech-id="${tech.id}"
-                title="${!canComplete ? '필요 조건을 먼저 완료하세요' : (isCompleted ? '완료 취소' : '완료 표시')}"
-                aria-label="${isCompleted ? '완료됨' : '미완료'}"
-                aria-checked="${isCompleted}"
-                ${!canComplete ? 'disabled' : ''}>
-            <span class="material-symbols-outlined">${isCompleted ? 'check_circle' : 'radio_button_unchecked'}</span>
-        </button>
-    `;
-
-    return `
-        <div class="skill-tree-node ${isLocked ? 'locked' : 'available'} ${isCompleted ? 'tech-completed' : ''}"
-             data-tech-id="${tech.id}"
-             style="grid-column: ${x}; grid-row: ${y};">
-            ${topLeftBadges}
-            ${toggleButton}
-            <div class="node-icon">
-                <img src="${DATA_FOR_TOY_BASE}/island/islandtechnology/${tech.tech_icon}.webp" alt="${tech.tech_name}" />
-            </div>
-            <div class="node-name">
-                <span class="badge badge--neutral node-level-badge">Lv.${tech.island_level}</span>
-                ${tech.tech_name}
-            </div>
-        </div>
-    `;
-}
-
-function createTechCard(tech, currentTechs = []) {
-    const isLocked = tech.sys_unlock && tech.sys_unlock.length > 0;
-    const isCompleted = state.completedTechs[tech.id] || false;
-    const canComplete = canCompleteTech(tech.id, currentTechs);
-
-    const lockBadge = (!canComplete && !isCompleted) ? `
-        <div class="tech-badge lock-badge" title="필요 조건을 먼저 완료하세요">
-            <span class="material-symbols-outlined">lock</span>
-        </div>
-    ` : '';
-
-    const toggleButton = `
-        <button class="tech-completion-toggle ${isCompleted ? 'completed' : ''} ${!canComplete ? 'disabled' : ''}"
-                data-toggle-tech-id="${tech.id}"
-                title="${!canComplete ? '필요 조건을 먼저 완료하세요' : (isCompleted ? '완료 취소' : '완료 표시')}"
-                aria-label="${isCompleted ? '완료됨' : '미완료'}"
-                aria-checked="${isCompleted}"
-                ${!canComplete ? 'disabled' : ''}>
-            <span class="material-symbols-outlined">${isCompleted ? 'check_circle' : 'radio_button_unchecked'}</span>
-        </button>
-    `;
-
-    return `
-        <div class="tech-card ${isLocked ? 'locked' : 'available'} ${isCompleted ? 'tech-completed' : ''}"
-             data-tech-id="${tech.id}">
-            ${lockBadge}
-            ${toggleButton}
-            <div class="tech-card-icon">
-                <img src="${DATA_FOR_TOY_BASE}/island/islandtechnology/${tech.tech_icon}.webp" alt="${tech.tech_name}" />
-            </div>
-            <div class="tech-card-content">
-                <h4 class="tech-card-name">
-                    <span class="badge badge--neutral node-level-badge">Lv.${tech.island_level}</span>
-                    ${tech.tech_name}
-                </h4>
-            </div>
-        </div>
-    `;
-}
-
-function selectTechnology(techId) {
-    state.selectedTechId = techId;
-    const tech = state.technologies[techId];
-
-    if (!tech) {
-        console.error(`[Island Technology] Technology not found: ${techId}`);
-        return;
-    }
-
-    document.querySelectorAll('[data-tech-id]').forEach(el => {
-        el.classList.toggle('selected', el.dataset.techId === techId);
-    });
-
-    const detailPanel = document.getElementById('tech-detail');
-    if (detailPanel) {
-        detailPanel.classList.add('visible');
-    }
-
-    renderTechnologyDetail(tech);
-
-    // Quest names live in the quest tab's data; fill them in once it is there.
-    const questId = tech.sys_unlock?.find(([type]) => type === 1)?.[1];
-    if (questId && !questTab?.getQuestName(questId)) {
-        loadQuestTab().then(() => {
-            if (state.selectedTechId === techId && questTab.getQuestName(questId)) renderTechnologyDetail(tech);
-        });
-    }
-}
-
-function closeTechnologyDetail() {
-    state.selectedTechId = null;
-
-    const detailPanel = document.getElementById('tech-detail');
-    if (detailPanel) {
-        detailPanel.classList.remove('visible');
-    }
-
-    document.querySelectorAll('[data-tech-id]').forEach(el => {
-        el.classList.remove('selected');
-    });
-}
-
-function renderTechnologyDetail(tech) {
-    const container = document.getElementById('tech-detail');
-    if (!container) return;
-
-    const category = CATEGORIES[tech.tech_belong];
-    const formula = tech.formula_id;
-
-    container.innerHTML = `
-        <div class="tech-detail-content">
-            <!-- Close Button -->
-            <button class="tech-detail-close" id="tech-detail-close" aria-label="Close detail panel">
-                <span class="material-symbols-outlined">close</span>
-            </button>
-
-            <!-- Header -->
-            <div class="tech-detail-header">
-                <div class="tech-detail-icon">
-                    <img src="${DATA_FOR_TOY_BASE}/island/islandtechnology/${tech.tech_icon}.webp" alt="${tech.tech_name}" />
-                </div>
-                <div class="tech-detail-title">
-                    <h2>${tech.tech_name}</h2>
-                    <div class="tech-detail-meta">
-                        <span class="badge tech-category-badge" style="background-color: ${category.color}20; color: ${category.color};">
-                            ${category.name}
-                        </span>
-                        <span class="badge badge--neutral tech-level-badge">Island Lv.${tech.island_level}</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Description -->
-            <div class="detail-section">
-                <h3>
-                    <span class="material-symbols-outlined">description</span>
-                    설명
-                </h3>
-                <p class="tech-description">${tech.tech_desc}</p>
-            </div>
-
-            <!-- Requirements -->
-            ${renderRequirements(tech)}
-
-            <!-- Formula Details -->
-            ${renderFormulaDetails(formula)}
-
-            <!-- Completion Bonus -->
-            ${tech.complete_tips ? `
-                <div class="detail-section">
-                    <h3>
-                        <span class="material-symbols-outlined">check_circle</span>
-                        완료 보상
-                    </h3>
-                    <div class="completion-tips">
-                        ${tech.complete_tips.replace(/<color=#1E8FFE>/g, '<span class="highlight">').replace(/<\/color>/g, '</span>')}
-                    </div>
-                </div>
-            ` : ''}
-        </div>
-    `;
-}
-
-function renderRequirements(tech) {
-    if (!tech.sys_unlock || tech.sys_unlock.length === 0) {
-        return `
-            <div class="detail-section">
-                <h3>
-                    <span class="material-symbols-outlined">lock_open</span>
-                    필요 조건
-                </h3>
-                <p class="no-requirements">필요 조건 없음</p>
-            </div>
-        `;
-    }
-
-    const requirements = tech.sys_unlock.map(([type, id]) => {
-        const typeName = UNLOCK_TYPES[type] || 'unknown';
-        let displayName = `${typeName} #${id}`;
-        let categoryBadge = '';
-        let clickable = '';
-        let clickHandler = '';
-
-        if (type === 1) { // Quest requirement - make it clickable
-            clickable = 'clickable';
-            clickHandler = `data-quest-id="${id}"`;
-
-            displayName = questTab?.getQuestName(id) || displayName;
-
-            categoryBadge = `<span class="badge requirement-quest-badge">퀘스트</span>`;
-        } else if (type === 3) {
-            const reqTech = state.technologies[id];
-            if (reqTech) {
-                displayName = reqTech.tech_name;
-
-                if (reqTech.tech_belong !== tech.tech_belong) {
-                    const reqCategory = CATEGORIES[reqTech.tech_belong];
-                    categoryBadge = `<span class="badge requirement-category-badge" style="background-color: ${reqCategory.color}20; color: ${reqCategory.color};">${reqCategory.name}</span>`;
-                }
-            }
-        }
-
-        return `
-            <div class="requirement-item ${clickable}" ${clickHandler}>
-                <span class="material-symbols-outlined">${type === 1 ? 'task_alt' : 'build'}</span>
-                <div class="requirement-content">
-                    <span>${displayName}</span>
-                    ${categoryBadge}
-                </div>
-                ${type === 1 ? '<span class="material-symbols-outlined link-arrow">arrow_forward</span>' : ''}
-            </div>
-        `;
-    }).join('');
-
-    return `
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">lock</span>
-                필요 조건
-            </h3>
-            <div class="requirements-list">
-                ${requirements}
-            </div>
-        </div>
-    `;
-}
-
-function renderFormulaDetails(formula) {
-    if (!formula) return '';
-
-    const workloadTime = formatTime(formula.workload);
-    const costs = formula.cost || [];
-
-    return `
-        <div class="detail-section">
-            <h3>
-                <span class="material-symbols-outlined">science</span>
-                연구 정보
-            </h3>
-            <div class="formula-stats">
-                <div class="formula-stat">
-                    <span class="stat-icon material-symbols-outlined">schedule</span>
-                    <div class="stat-info">
-                        <span class="stat-label">연구 시간</span>
-                        <span class="stat-value">${workloadTime}</span>
-                    </div>
-                </div>
-                <div class="formula-stat">
-                    <span class="stat-icon material-symbols-outlined">stars</span>
-                    <div class="stat-info">
-                        <span class="stat-label">경험치</span>
-                        <span class="stat-value">${formula.ship_exp} EXP</span>
-                    </div>
-                </div>
-                <div class="formula-stat">
-                    <span class="stat-icon material-symbols-outlined">bolt</span>
-                    <div class="stat-info">
-                        <span class="stat-label">스태미나</span>
-                        <span class="stat-value">${formula.stamina_cost}</span>
-                    </div>
-                </div>
-            </div>
-
-            ${costs.length > 0 ? `
-                <div class="formula-costs">
-                    <h4>필요 자원</h4>
-                    <div class="cost-list">
-                        ${costs.map(([resourceId, amount]) => {
-        const resource = state.resourceData[resourceId];
-        const resourceName = resource?.name || `Resource #${resourceId}`;
-        const resourceIcon = resource?.icon ? `${DATA_FOR_TOY_BASE}/island/islandprops/${resource.icon.split('/').pop()}.webp` : '';
-        return `
-                            <div class="cost-item">
-                                <div class="cost-resource-display">
-                                    ${resourceIcon ? `<img src="${resourceIcon}" alt="${resourceName}" class="cost-resource-icon">` : '<span class="material-symbols-outlined cost-resource-icon">inventory_2</span>'}
-                                    <span class="cost-resource-name">${resourceName}</span>
-                                </div>
-                                <span class="cost-amount">×${amount}</span>
-                            </div>
-                        `;
-    }).join('')}
-                    </div>
-                </div>
-            ` : ''}
-        </div>
-    `;
-}
-
-function calculateResourceTotals(techs) {
-    const totals = {};
-
-    techs.forEach(tech => {
-        const isCompleted = !!state.completedTechs[tech.id];
-        if (isCompleted !== state.showCheckedTotals) return;
-
-        if (tech.formula_id && tech.formula_id.cost) {
-            tech.formula_id.cost.forEach(([resourceId, amount]) => {
-                totals[resourceId] = (totals[resourceId] || 0) + amount;
-            });
-        }
-    });
-
-    return totals;
-}
-
-function renderResourceTotalsContainer(techs) {
-    const resourceContainer = document.getElementById('tech-resource-totals');
-    if (!resourceContainer) {
-        console.warn('[Island Technology] Resource totals container not found');
-        return;
-    }
-
-    resourceContainer.innerHTML = renderResourceTotals(techs);
-
-    const toggleBtn = resourceContainer.querySelector('.resource-totals-mode-toggle');
-    if (toggleBtn) {
-        toggleBtn.addEventListener('click', () => {
-            state.showCheckedTotals = !state.showCheckedTotals;
-            renderResourceTotalsContainer(techs);
-        });
-    }
-}
-
-function renderResourceTotals(techs) {
-    const totals = calculateResourceTotals(techs);
-    const resourceEntries = Object.entries(totals);
-    const titleText = state.showCheckedTotals
-        ? '체크한 연구 자원 총합'
-        : '체크 안된 (미완료) 연구 자원 총합';
-    const toggleLabel = state.showCheckedTotals
-        ? '자원 계산 방식 : 체크 기준'
-        : '자원 계산 방식 : 체크 안된 기준';
-    const toggleIcon = state.showCheckedTotals ? 'check_circle' : 'pending';
-    const emptyMessage = state.showCheckedTotals
-        ? '체크한 연구가 없습니다.'
-        : '모든 기술이 완료되었습니다!';
-
-    const toggleBtnHtml = `
-        <button class="btn btn-secondary resource-totals-mode-toggle">
-            <span class="material-symbols-outlined">${toggleIcon}</span>
-            ${toggleLabel}
-        </button>`;
-
-    if (resourceEntries.length === 0) {
-        return `
-            <div class="resource-totals-container" id="resource-totals">
-                <div class="resource-totals-header">
-                    <h3 class="resource-totals-title">
-                        <span class="material-symbols-outlined">inventory_2</span>
-                        ${titleText}
-                        ${toggleBtnHtml}
-                    </h3>
-                </div>
-                <p class="resource-totals-empty">${emptyMessage}</p>
-            </div>
-        `;
-    }
-
-    const completedCount = techs.filter(t => state.completedTechs[t.id]).length;
-    const totalCount = techs.length;
-    const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-
-    return `
-        <div class="resource-totals-container" id="resource-totals">
-            <div class="resource-totals-header">
-                <h3 class="resource-totals-title">
-                    <span class="material-symbols-outlined">inventory_2</span>
-                    ${titleText}
-                    ${toggleBtnHtml}
-                </h3>
-                <div class="tech-progress">
-                    <span class="tech-progress-text">${completedCount} / ${totalCount} 완료</span>
-                    <div class="tech-progress-bar">
-                        <div class="tech-progress-fill" style="width: ${progressPercent}%"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="resource-totals-grid card-grid">
-                ${resourceEntries.map(([resourceId, amount]) => {
-        const resourceName = state.resourceData[resourceId]?.name || `Resource #${resourceId}`;
-        const resourceIcon = state.resourceData[resourceId]?.icon || 'help';
-        return `
-                        <div class="resource-total-item">
-                            <div class="resource-total-icon">
-                                <img src="${DATA_FOR_TOY_BASE}/island/islandprops/${resourceIcon.split('/').pop()}.webp" alt="${resourceName}" />
-                            </div>
-                            <div class="resource-total-info">
-                                <span class="resource-total-name">${resourceName}</span>
-                                <span class="resource-total-amount">${amount.toLocaleString()}</span>
-                            </div>
-                        </div>
-                    `;
-    }).join('')}
-            </div>
-        </div>
-    `;
-}
 
 let questTab = null;
+
+const byId = (id) => document.getElementById(id);
+
+async function init(sharedData) {
+    const data = await loadPageData(() => fetchJSON('data/island/technology.json'), byId('tech-tree'), {
+        loadingMessage: '기술 불러오는 중...',
+        errorMessage: '기술 데이터를 불러오지 못했습니다.',
+        contextLabel: '[Technology Module]'
+    });
+    if (!data) return;
+
+    state.items = sharedData?.items || {};
+    state.byId = indexTechs(data);
+    state.techs = [...state.byId.values()].sort((a, b) => a.tech_belong - b.tech_belong || a.id - b.id);
+    state.done = loadDone();
+
+    byId('tech-category').innerHTML = [['all', '전체 기술'], ...Object.entries(TECH_CATEGORIES)]
+        .map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+    renderTree();
+    renderTotals();
+    setupEventListeners();
+}
+
+function loadDone() {
+    try {
+        const saved = JSON.parse(getStorageItem(COMPLETION_KEY, '{}'));
+        return Object.fromEntries(Object.entries(saved || {}).filter(([, isDone]) => isDone));
+    } catch (error) {
+        console.warn('[Technology Module] Could not read the saved techs:', error);
+        return {};
+    }
+}
+
+function setupEventListeners() {
+    byId('tab-technology').addEventListener('click', (e) => {
+        const target = e.target.closest('[data-toggle-id], [data-tech-id], [data-quest-id], [data-tech-action], [data-tech-panel]');
+        if (!target) return;
+        const { toggleId, techId, questId, techAction, techPanel } = target.dataset;
+        if (toggleId) toggleDone(Number(toggleId));
+        else if (questId) openQuest(questId);
+        else if (techPanel) showPanel(techPanel);
+        else if (techAction === 'close') {
+            const node = nodeOf(state.selectedId);
+            selectTech(null);
+            node.querySelector('.tech-open').focus({ preventScroll: true });
+        } else if (techAction === 'totals') {
+            state.showSpent = !state.showSpent;
+            renderTotals();
+            byId('tech-totals').querySelector('.is-active').focus();
+        } else if (techId) {
+            selectTech(Number(techId));
+            // The detail is far from the node in the tab order, and a link inside it is gone with the old detail.
+            if (e.detail === 0 || !target.isConnected) {
+                byId('tech-detail').querySelector('.isl-title').focus({ preventScroll: true });
+            }
+        }
+    });
+
+    const search = byId('tech-search');
+    const applyFilter = () => {
+        state.category = byId('tech-category').value;
+        state.status = byId('tech-status').value;
+        state.query = search.value;
+        paintTree();
+        renderTotals();
+        showMatches();
+    };
+    byId('tech-category').addEventListener('change', applyFilter);
+    byId('tech-status').addEventListener('change', applyFilter);
+    search.addEventListener('input', debounce(applyFilter, 300));
+    search.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        search.value = '';
+        applyFilter();
+    });
+
+    setupTreePan();
+
+    // Another tab, or a Drive download in this one: the next check would write the old state over it.
+    window.addEventListener('storage', (e) => {
+        if (e.key !== COMPLETION_KEY) return;
+        state.done = loadDone();
+        state.lastCheck = null;
+        renderProgress();
+    });
+}
+
+/** Drag with the mouse; a finger scrolls a tree by itself. */
+function setupTreePan() {
+    byId('tech-tree').addEventListener('pointerdown', (e) => {
+        const tree = e.target.closest('.tech-scroll');
+        if (!tree || e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button')) return;
+        const start = e.clientX + tree.scrollLeft;
+        const pan = (move) => { tree.scrollLeft = start - move.clientX; };
+        tree.setPointerCapture(e.pointerId);
+        tree.addEventListener('pointermove', pan);
+        tree.addEventListener('lostpointercapture', () => tree.removeEventListener('pointermove', pan), { once: true });
+    });
+}
+
+/** Checking a tech checks what it needs too: nobody has a tech without its requirements. */
+function toggleDone(id) {
+    const tech = state.byId.get(id);
+    if (state.done[id]) {
+        const taken = state.lastCheck?.[0] === id ? state.lastCheck : [id];
+        taken.forEach(each => delete state.done[each]);
+        state.lastCheck = null;
+    } else {
+        const missing = missingBefore(tech, state.byId, state.done);
+        state.lastCheck = [id, ...missing];
+        state.lastCheck.forEach(each => { state.done[each] = true; });
+        if (missing.length) {
+            showToast(`선행 기술 ${missing.length}개도 완료로 표시했습니다. 다시 누르면 함께 취소됩니다.`, 'success', 5000);
+        }
+    }
+    setStorageItem(COMPLETION_KEY, JSON.stringify(state.done));
+    renderProgress();
+}
+
+function renderProgress() {
+    paintTree();
+    renderTotals();
+    if (state.selectedId) paintDetail();
+}
+
+const nodeOf = (id) => byId('tech-tree').querySelector(`.tech-node[data-id="${id}"]`);
+
+function selectTech(id) {
+    const node = nodeOf(id ?? state.selectedId);
+    if (id && node.closest('.tech-group').hidden) clearFilters();
+    const before = node.getBoundingClientRect().top;
+
+    state.selectedId = id;
+    renderDetail();
+    showPanel(id ? 'detail' : 'totals');
+    byId('tech-tree').querySelectorAll('.tech-node').forEach(markSelected);
+
+    // On a narrow screen the detail sits under its category, so opening or closing one moves the trees below it.
+    window.scrollBy({ top: node.getBoundingClientRect().top - before, behavior: 'instant' });
+    if (id) reveal(node);
+}
+
+/** Beside the trees there is room for one of the two. In one column both show, whatever this says. */
+function showPanel(name) {
+    const side = byId('tech-side');
+    side.dataset.panel = name;
+    side.scrollTop = 0;
+    side.querySelectorAll('[data-tech-panel]').forEach(tab => {
+        tab.setAttribute('aria-pressed', String(tab.dataset.techPanel === name));
+        tab.disabled = tab.dataset.techPanel === 'detail' && !state.selectedId;
+    });
+}
+
+function clearFilters() {
+    Object.assign(state, { category: 'all', status: 'all', query: '' });
+    byId('tech-category').value = 'all';
+    byId('tech-status').value = 'all';
+    byId('tech-search').value = '';
+    paintTree();
+    renderTotals();
+}
+
+function reveal(node) {
+    const tree = node.closest('.tech-scroll');
+    const isInside = node.offsetLeft >= tree.scrollLeft
+        && node.offsetLeft + node.offsetWidth <= tree.scrollLeft + tree.clientWidth;
+    if (!isInside) tree.scrollLeft = node.offsetLeft - (tree.clientWidth - node.offsetWidth) / 2;
+    for (const element of [node, ...byId('tech-side').querySelectorAll('.tech-side-head, .isl-head')]) {
+        element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+}
+
+/** A filter only dims the rest of a tree, so the first match can be far to the right. */
+function showMatches() {
+    if (state.status === 'all' && !state.query.trim()) return;
+    document.querySelectorAll('.tech-group:not([hidden]) .tech-scroll').forEach(tree => {
+        tree.scrollLeft = Math.min(...[...tree.querySelectorAll('.tech-node:not(.is-filtered)')].map(node => node.offsetLeft));
+    });
+}
+
+const techArt = (icon, category, className) =>
+    `<span class="tech-icon ${className}" data-category="${category}">${createImg(dataForToyUrl(`island/islandtechnology/${icon}.webp`), '')}</span>`;
+
+const techImg = (tech, className) => techArt(tech.tech_icon, tech.tech_belong, className);
+
+/** `order` puts the open tech under its category when the page is one column. */
+function renderTree() {
+    byId('tech-tree').innerHTML = Object.entries(TECH_CATEGORIES).map(([id, name]) => {
+        const techs = filterTechs(state.techs, { category: id });
+        const { width, height, nodes, lines } = layoutTree(techs);
+        return `
+            <section class="tech-group" data-category="${id}" style="order:${id * 2}" aria-label="${name}">
+                <header class="tech-group-head">
+                    ${techArt(CATEGORY_ICONS[id] || techs[0].tech_icon, id, '')}
+                    <h3 class="isl-title">${name}</h3>
+                    <span class="tech-group-count"></span>
+                    <div class="tech-bar" aria-hidden="true"></div>
+                </header>
+                <div class="tech-scroll scroll-styled">
+                    <div class="tech-canvas" style="width:${width}px;height:${height}px">
+                        <svg width="${width}" height="${height}" aria-hidden="true">
+                            ${lines.map(({ from, path }) => `<path d="${path}" data-from="${from}"/>`).join('')}
+                        </svg>
+                        ${nodes.map(({ tech, x, y }) => `
+                            <div class="tech-node" data-id="${tech.id}" style="left:${x}px;top:${y}px">
+                                ${techImg(tech, '')}
+                                <button type="button" class="tech-open" data-tech-id="${tech.id}">${escapeHtml(tech.tech_name)}</button>
+                                <button type="button" class="tech-check" role="checkbox" data-toggle-id="${tech.id}" aria-label="${escapeHtml(tech.tech_name)} 완료">
+                                    <span class="material-symbols-outlined" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </section>
+        `;
+    }).join('') + '<div id="tech-empty" hidden></div>';
+    renderStatus(byId('tech-empty'), '해당하는 기술이 없습니다', 'empty', { icon: 'search_off' });
+    paintTree();
+}
+
+/** Everything in the trees that changes: progress, what is locked, selected or filtered out. */
+function paintTree() {
+    const tree = byId('tech-tree');
+    const matches = new Set(filterTechs(state.techs, state).map(tech => tech.id));
+    byId('tech-count').textContent = `기술 ${matches.size}개`;
+    byId('tech-empty').hidden = matches.size > 0;
+
+    tree.querySelectorAll('.tech-node').forEach(node => {
+        const tech = state.byId.get(Number(node.dataset.id));
+        node.dataset.status = techStatus(tech, state.done);
+        node.classList.toggle('is-filtered', !matches.has(tech.id));
+        markSelected(node);
+        paintCheck(node.querySelector('.tech-check'), tech.id);
+    });
+    tree.querySelectorAll('path').forEach(line => line.classList.toggle('is-done', Boolean(state.done[line.dataset.from])));
+    tree.querySelectorAll('.tech-group').forEach(group => {
+        const techs = filterTechs(state.techs, { category: group.dataset.category });
+        const doneCount = techs.filter(tech => state.done[tech.id]).length;
+        group.hidden = !techs.some(tech => matches.has(tech.id));
+        group.querySelector('.tech-group-count').innerHTML = `<b>${doneCount}</b> / ${techs.length}`;
+        group.querySelector('.tech-bar').style.setProperty('--progress', doneCount / techs.length);
+    });
+}
+
+function markSelected(node) {
+    node.classList.toggle('active', Number(node.dataset.id) === state.selectedId);
+}
+
+function paintCheck(button, id) {
+    const isDone = Boolean(state.done[id]);
+    button.setAttribute('aria-checked', String(isDone));
+    button.querySelector('.material-symbols-outlined').textContent = isDone ? 'check_circle' : 'radio_button_unchecked';
+}
+
+function techLink(id, category) {
+    const tech = state.byId.get(id);
+    return `
+        <button type="button" class="chain-link" data-tech-id="${id}">
+            ${techImg(tech, 'item-frame')}
+            <span class="chain-link-text">
+                <span class="chain-link-name">${escapeHtml(tech.tech_name)}</span>
+                <span class="chain-link-to">Lv.${tech.island_level}${tech.tech_belong === category ? '' : ` · ${TECH_CATEGORIES[tech.tech_belong]}`}</span>
+            </span>
+            <span class="chain-link-rt" data-link-state="${id}"></span>
+        </button>
+    `;
+}
+
+function questLink(id) {
+    return `
+        <button type="button" class="chain-link" data-quest-id="${id}">
+            ${glyphTile('task_alt', 'item-frame')}
+            <span class="chain-link-text">
+                <span class="chain-link-name">${escapeHtml(questTab?.getQuestName(id) || '퀘스트')}</span>
+                <span class="chain-link-to">퀘스트</span>
+            </span>
+            <span class="chain-link-rt"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></span>
+        </button>
+    `;
+}
+
+const itemNodes = (entries) => entries.map(([id, amount]) => `
+    <div class="isl-node-item" title="${escapeHtml(state.items[id]?.name)}">
+        ${itemImg(state.items[id])}
+        <div class="isl-node-stack">
+            <div class="isl-node-qty">×${amount.toLocaleString()}</div>
+            <div class="isl-node-name">${escapeHtml(state.items[id]?.name || `아이템 ${id}`)}</div>
+        </div>
+    </div>
+`).join('');
+
+/** The game marks places and names with a colour tag. */
+const markedText = (text) => escapeHtml(text).replace(/&lt;color=.*?&gt;/g, '<b>').replace(/&lt;\/color&gt;/g, '</b>');
+
+function renderDetail() {
+    const container = byId('tech-detail');
+    const tech = state.byId.get(state.selectedId);
+    container.hidden = !tech;
+    if (!tech) return;
+    container.style.order = tech.tech_belong * 2 + 1;
+
+    const { workload, ship_exp: exp, stamina_cost: stamina } = tech.formula_id;
+    const needs = tech.needs.map(id => techLink(id, tech.tech_belong)).join('') + tech.quests.map(questLink).join('');
+    container.innerHTML = `
+        <header class="isl-head">
+            ${techImg(tech, 'isl-head-art')}
+            <div class="isl-headline">
+                <h3 class="isl-title" tabindex="-1">${escapeHtml(tech.tech_name)}</h3>
+                <p class="isl-facts">${renderFacts([
+        TECH_CATEGORIES[tech.tech_belong], `아일랜드 <b>Lv.${tech.island_level}</b>`, `<b>${formatTime(workload)}</b>`,
+        `<b>${exp}</b> EXP`, `스태미나 <b>${stamina}</b>`
+    ])}</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon" data-tech-action="close" aria-label="닫기">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </header>
+        <p class="isl-desc">${escapeHtml(tech.tech_desc)}</p>
+        <button type="button" class="btn btn-outline tech-check tech-check-wide" role="checkbox" data-toggle-id="${tech.id}">
+            <span class="material-symbols-outlined" aria-hidden="true"></span><span></span>
+        </button>
+        ${section('연구 비용', `<div class="isl-node">${itemNodes(tech.cost)}</div>`)}
+        ${needs ? section('선행 조건', needs) : ''}
+        ${tech.leadsTo.length ? section('다음 기술', tech.leadsTo.map(id => techLink(id, tech.tech_belong)).join('')) : ''}
+        ${tech.complete_tips ? section('완료하면', `<p class="isl-desc tech-tip">${markedText(tech.complete_tips)}</p>`) : ''}
+    `;
+    paintDetail();
+
+    // Quest names are in the quest tab's data; fill them in once it is there.
+    if (tech.quests.length && !questTab) {
+        loadQuestTab().then(() => {
+            if (state.selectedId === tech.id) renderDetail();
+        });
+    }
+}
+
+function paintDetail() {
+    const container = byId('tech-detail');
+    const button = container.querySelector('.tech-check');
+    paintCheck(button, state.selectedId);
+    const missing = missingBefore(state.byId.get(state.selectedId), state.byId, state.done).length;
+    button.lastElementChild.textContent = state.done[state.selectedId]
+        ? '완료한 기술'
+        : `완료로 표시${missing ? ` (선행 ${missing}개 포함)` : ''}`;
+    container.querySelectorAll('[data-link-state]').forEach(element => {
+        element.innerHTML = state.done[element.dataset.linkState]
+            ? '<span class="material-symbols-outlined tech-done" aria-label="완료">check_circle</span>'
+            : '<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>';
+    });
+}
+
+function renderTotals() {
+    const techs = filterTechs(state.techs, { category: state.category });
+    const doneCount = techs.filter(tech => state.done[tech.id]).length;
+    const totals = resourceTotals(techs, state.done, state.showSpent);
+    const choice = (label, isSpent) => {
+        const isOn = state.showSpent === isSpent;
+        return `<button type="button" class="btn btn-outline btn-sm ${isOn ? 'is-active' : ''}" aria-pressed="${isOn}" ${isOn ? '' : 'data-tech-action="totals"'}>${label}</button>`;
+    };
+    const name = TECH_CATEGORIES[state.category] || '전체 기술';
+    const facts = `<p class="isl-facts">${renderFacts([`완료 <b>${doneCount}</b> / ${techs.length}`])}</p>`;
+    const bar = `<div class="tech-bar" style="--progress:${doneCount / techs.length}" aria-hidden="true"></div>`;
+    // Over the tabs when the panel is beside the trees, over the totals in one column.
+    byId('tech-progress').innerHTML = `<h3 class="isl-title">${name}</h3>${facts}${bar}`;
+    byId('tech-totals').innerHTML = `
+        <header class="tech-totals-head">
+            <div class="isl-headline">
+                <h3 class="isl-title">${name} 연구 자원</h3>
+                ${facts}
+            </div>
+            <div class="btn-group" role="group" aria-label="자원 계산 기준">
+                ${choice('남은 자원', false)}${choice('사용한 자원', true)}
+            </div>
+        </header>
+        ${bar}
+        ${totals.length
+        ? `<div class="tech-resources">${itemNodes(totals)}</div>`
+        : `<p class="isl-desc">${state.showSpent ? '아직 완료로 표시한 기술이 없습니다.' : '모든 기술을 완료했습니다!'}</p>`}
+    `;
+}
 
 async function loadQuestTab() {
     await window.IslandEngine.loadModule('quests');
     questTab = await import('./island.quest.engine.js');
 }
 
-async function navigateToQuest(questId) {
-    if (!window.IslandEngine?.activateTab) return;
-
+async function openQuest(id) {
     await window.IslandEngine.activateTab('quests');
     await loadQuestTab();
-    questTab.selectQuest(questId);
+    questTab.selectQuest(id);
 }
 
-window.TechnologyModule = {
-    init,
-    filterByCategory,
-    selectTechnology,
-    navigateToQuest,
-    state: () => state
-};
-
-export { init, filterByCategory, selectTechnology, navigateToQuest };
+export { init };

@@ -70,11 +70,6 @@
         "global": "window.RestaurantModule"
       },
       {
-        "id": "global-assignment:public/js/island/island.technology.engine.js:window.TechnologyModule",
-        "path": "public/js/island/island.technology.engine.js",
-        "global": "window.TechnologyModule"
-      },
-      {
         "id": "global-assignment:public/js/story-viewer/story-viewer.engine.js:window.StoryViewer",
         "path": "public/js/story-viewer/story-viewer.engine.js",
         "global": "window.StoryViewer"

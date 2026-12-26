@@ -33,7 +33,7 @@ export const VALUE_KINDS = {
     'island-restaurant-planner-presets-v2': 'object',
     'island-season-quantities': 'object',
     'island-season-owned-points': 'number-string',
-    'island-tech-completion': 'array',
+    'island-tech-completion': 'object',
     fleetSimSaves: 'object-or-array',
     'bgm-misc-player': 'object',
     recapPicks: 'object',

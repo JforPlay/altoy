@@ -55,6 +55,13 @@ test('육성트래커 lists sync and summarize', () => {
     assert.deepEqual(summarize({ shipgirlTrackerLists: '{"v":1,"d":{"lists":[],"filters":[]}}' }), []);
 });
 
+test('아일랜드 기술 checks sync in the shape the tab saves', () => {
+    const raw = '{"100001":true,"100002":false,"210101":true}';
+    assert.ok(validateSyncedValue('island-tech-completion', raw));
+    assert.deepEqual(summarize({ 'island-tech-completion': raw }), ['기술 2개 완료']);
+    assert.deepEqual(summarize({ 'island-tech-completion': '{}' }), []);
+});
+
 test('한해 돌아보기 picks sync and summarize across years', () => {
     assert.ok(SYNCED_KEYS.has('recapPicks'));
     assert.ok(validateSyncedValue('recapPicks', '{"v":1,"d":{"2026":["U03"]}}'));

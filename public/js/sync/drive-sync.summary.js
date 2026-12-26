@@ -102,9 +102,8 @@ function describeSeasonPoints(raw) {
 }
 
 function countTechCompletion(raw) {
-    const arr = tryParse(raw);
-    if (!Array.isArray(arr)) return '';
-    return arr.length > 0 ? `기술 ${arr.length}개 완료` : '';
+    const n = Object.values(tryParse(raw) || {}).filter(Boolean).length;
+    return n > 0 ? `기술 ${n}개 완료` : '';
 }
 
 function countFleetSim(raw) {

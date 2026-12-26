@@ -4,12 +4,7 @@ import Layout from '../layouts/Layout.astro';
 import '../styles/island/island.style.css';
 import '../styles/island/island.shared.css';
 import '../styles/island/island.character.style.css';
-import '../styles/island/island.technology.layout.css';
-import '../styles/island/island.technology.skill-tree.css';
-import '../styles/island/island.technology.cards.css';
-import '../styles/island/island.technology.detail.css';
-import '../styles/island/island.technology.totals.css';
-import '../styles/island/island.technology.responsive.css';
+import '../styles/island/island.technology.style.css';
 import '../styles/island/island.quest.style.css';
 import '../styles/island/island.resource.layout.css';
 import '../styles/island/island.resource.recipe.css';
@@ -102,32 +97,47 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </section>
 
             <section class="tab-content" id="tab-technology">
-                <div class="tech-category-filter" id="tech-category-filter">
-                    <div class="page-status page-status-loading">
-                        <div class="spinner"></div>
-                        <p class="page-status-msg">기술 데이터를 불러오는 중...</p>
-                    </div>
-                </div>
-
-                <div class="tech-layout">
-                    <div class="tech-tree-container scroll-styled" id="tech-tree-container">
-                        <div class="page-status page-status-loading">
-                            <div class="spinner"></div>
-                            <p class="page-status-msg">기술 트리를 불러오는 중...</p>
+                <p class="sr-only" id="tech-count" role="status"></p>
+                <div class="isl-split" id="tech-split">
+                    <div class="tech-filters">
+                        <div class="filter-field">
+                            <select id="tech-category" class="category-select" aria-label="기술 종류"></select>
+                            <span class="material-symbols-outlined filter-field-icon">expand_more</span>
+                        </div>
+                        <div class="filter-field">
+                            <select id="tech-status" class="category-select" aria-label="진행 상태">
+                                <option value="all">모든 상태</option>
+                                <option value="open">지금 연구 가능</option>
+                                <option value="todo">미완료</option>
+                                <option value="done">완료</option>
+                            </select>
+                            <span class="material-symbols-outlined filter-field-icon">expand_more</span>
+                        </div>
+                        <div class="filter-field grow">
+                            <input type="text" id="tech-search" class="search-input" placeholder="기술 검색" aria-label="기술 검색" autocomplete="off">
+                            <span class="material-symbols-outlined filter-field-icon">search</span>
                         </div>
                     </div>
 
-                    <div class="tech-resource-totals-wrapper">
-                        <div id="tech-resource-totals"></div>
+                    <div class="tech-tree" id="tech-tree">
+                        <div class="page-status page-status-loading">
+                            <div class="spinner"></div>
+                            <p class="page-status-msg">기술 불러오는 중...</p>
+                        </div>
+                    </div>
+
+                    <div class="tech-side scroll-styled" id="tech-side" data-panel="totals">
+                        <header class="tech-side-head">
+                            <div id="tech-progress"></div>
+                            <div class="tech-tabs">
+                                <button type="button" class="tech-tab" data-tech-panel="totals" aria-pressed="true">연구 자원</button>
+                                <button type="button" class="tech-tab" data-tech-panel="detail" aria-pressed="false" disabled>기술 정보</button>
+                            </div>
+                        </header>
+                        <main class="isl-detail" id="tech-detail" hidden></main>
+                        <section class="isl-detail" id="tech-totals"></section>
                     </div>
                 </div>
-
-                <aside class="tech-detail scroll-styled" id="tech-detail">
-                    <div class="page-status page-status-empty">
-                        <span class="material-symbols-outlined page-status-icon">developer_board</span>
-                        <p class="page-status-msg">기술을 선택해 상세 정보, 필요 조건, 제작 정보를 확인하세요.</p>
-                    </div>
-                </aside>
             </section>
 
             <section class="tab-content" id="tab-quests">
