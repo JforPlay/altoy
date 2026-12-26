@@ -492,8 +492,8 @@ export function normalizeSPWeapons() {
         const maxLevel = w.levels ? w.levels[w.levels.length - 1] : null;
         const maxAttrs = [];
         if (maxLevel) {
-            if (w.attr_1 && maxLevel.v1) maxAttrs.push({ name: SP_ATTR_NAMES[w.attr_1] || w.attr_1, value: maxLevel.v1 });
-            if (w.attr_2 && maxLevel.v2) maxAttrs.push({ name: SP_ATTR_NAMES[w.attr_2] || w.attr_2, value: maxLevel.v2 });
+            if (w.attr_1 && maxLevel.v1) maxAttrs.push({ key: w.attr_1, name: SP_ATTR_NAMES[w.attr_1] || w.attr_1, value: maxLevel.v1 });
+            if (w.attr_2 && maxLevel.v2) maxAttrs.push({ key: w.attr_2, name: SP_ATTR_NAMES[w.attr_2] || w.attr_2, value: maxLevel.v2 });
         }
 
         const typeName = SP_TYPE_NAMES[w.type] || `SP타입${w.type}`;

@@ -72,7 +72,7 @@ function getCompareColumns(items) {
         key: 'damage', label: '데미지', icon: null, dir: 'none',
         resolve: (equip, level) => {
             const d = level && level.damage;
-            return { value: null, display: d ? replaceEquipCodes(d) : '-' };
+            return { value: null, display: d ? escapeHtml(replaceEquipCodes(d)) : '-' };
         },
     });
 
@@ -125,7 +125,7 @@ function freezeColumns(items) {
 
 function renderCompareTable() {
     const headCols = state.compareColumns.map(col =>
-        `<th class="compare-stat-head" title="${col.label}">${col.icon ? `<img class="stat-icon" src="${col.icon}" alt="">` : ''}${col.label}</th>`
+        `<th class="compare-stat-head" title="${col.label}">${col.icon ? `<img class="stat-icon" src="${escapeHtml(col.icon)}" alt="">` : ''}${col.label}</th>`
     ).join('');
 
     return `

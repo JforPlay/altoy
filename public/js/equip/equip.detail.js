@@ -69,7 +69,7 @@ export async function showDetailView(equipId) {
     }
 
     state.currentEquip = equip;
-    state.currentLevel = 0;
+    state.currentLevel = getVisibleLevelCount(equip) - 1;
     iconCanvas = null;
 
     renderDetail(equip);
@@ -189,7 +189,7 @@ function renderDetail(equip) {
             <div class="panel-detail-icon-wrapper">
                 <canvas id="detailIconCanvas" width="256" height="256"></canvas>
             </div>
-            <div class="panel-detail-name">${equip.name}${hearingEntry?.alias ? `<span class="panel-detail-alias">${escapeHtml(hearingEntry.alias)}</span>` : ''}</div>
+            <div class="panel-detail-name">${escapeHtml(equip.name)}${hearingEntry?.alias ? `<span class="panel-detail-alias">${escapeHtml(hearingEntry.alias)}</span>` : ''}</div>
             <div class="panel-detail-meta">
                 <span class="badge badge--neutral">${escapeHtml(equip.type_name2 || equip.type_name)}</span>
                 <span class="equip-rarity-badge rarity-${equip.rarity}">${escapeHtml(equip.rarity_name)}</span>
@@ -227,7 +227,7 @@ function renderDetail(equip) {
                     <span class="level-selector-title">강화 단계</span>
                     <span class="level-display" id="levelDisplay">${formatLevel(state.currentLevel)} / +${maxLevel - 1}</span>
                 </div>
-                <input type="range" class="level-slider" id="levelSlider"
+                <input type="range" class="level-slider" id="levelSlider" aria-label="강화 단계"
                     min="0" max="${maxLevel - 1}" value="${state.currentLevel}" step="1">
             </div>
         `;
@@ -612,7 +612,8 @@ function renderItemChips(items) {
 }
 
 function renderUpgradeRows(equip) {
-    return equip.levels.map((lvl, i) => {
+    // The data can hold levels past the rarity's enhance cap.
+    return equip.levels.slice(0, getVisibleLevelCount(equip)).map((lvl, i) => {
         const isCurrent = i === state.currentLevel;
         const gold = lvl.upgrade_gold || 0;
         const items = lvl.upgrade_items || [];

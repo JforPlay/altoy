@@ -13,7 +13,7 @@ import {
 } from './equip.data.js';
 import {
     setup as setupDetail,
-    showDetailView, showSPWeaponDetail,
+    showDetailView, showSPWeaponDetail, setDetailPanelTitle,
     downloadEquipIcon
 } from './equip.detail.js';
 import {
@@ -78,7 +78,9 @@ const creditsInfo = document.getElementById('creditsInfo');
 const creditsTrigger = document.getElementById('creditsTrigger');
 const creditsBubble = document.getElementById('creditsBubble');
 
+const mainView = document.getElementById('mainView');
 const detailPanel = document.getElementById('detailPanel');
+const detailPanelContent = document.getElementById('detailPanelContent');
 const detailBackdrop = document.getElementById('detailBackdrop');
 const detailPanelClose = document.getElementById('detailPanelClose');
 const detailDownloadBtn = document.getElementById('detailDownloadBtn');
@@ -88,6 +90,9 @@ const compareModeBar = document.getElementById('compareModeBar');
 const compareModeText = document.getElementById('compareModeText');
 const compareModeGo = document.getElementById('compareModeGo');
 const compareModeCancel = document.getElementById('compareModeCancel');
+
+let detailToken = 0;
+let detailOpener = null;
 
 state.elements = { equipGrid };
 
@@ -120,18 +125,20 @@ async function init() {
         e._reviews = (h?.reviews || []).join(' ');
     }
 
-    await ensureFuse();
-    state.searchIndex = createSearchIndex(state.equipData, {
-        keys: [
-            { name: 'name', weight: 3 },
-            { name: '_alias', weight: 2 },
-            { name: 'type_name', weight: 1 },
-            { name: 'type_name2', weight: 1 },
-            { name: 'nation_name', weight: 1 },
-            { name: 'nation_code', weight: 1 },
-            { name: '_reviews', weight: 0.5 },
-        ],
-        threshold: 0.3,
+    // Not awaited: Fuse comes from a CDN, and searchEquipment matches substrings until it is here.
+    ensureFuse().then(() => {
+        state.searchIndex = createSearchIndex(state.equipData, {
+            keys: [
+                { name: 'name', weight: 3 },
+                { name: '_alias', weight: 2 },
+                { name: 'type_name', weight: 1 },
+                { name: 'type_name2', weight: 1 },
+                { name: 'nation_name', weight: 1 },
+                { name: 'nation_code', weight: 1 },
+                { name: '_reviews', weight: 0.5 },
+            ],
+            threshold: 0.3,
+        });
     });
 
     populateFilters();
@@ -342,6 +349,7 @@ function updateViewToggleUI() {
 
 function setViewMode(mode) {
     if (mode !== 'grid' && mode !== 'hearing') return;
+    if (mode !== 'grid' && state.compareMode) exitCompareMode();
     state.viewMode = mode;
     setUrlParams({ view: mode === 'grid' ? 'grid' : null }, { replace: true });
     updateViewToggleUI();
@@ -435,7 +443,7 @@ function renderEquipGrid() {
             let statsHtml = (equip.max_attrs || []).map(attr =>
                 `<span class="equip-stat-item">
                     <span class="equip-stat-name">${escapeHtml(attr.name)}</span>
-                    <span class="equip-stat-value">${attr.value}</span>
+                    <span class="equip-stat-value">${escapeHtml(String(attr.value))}</span>
                 </span>`
             ).join('');
             if (equip.reload_time != null) {
@@ -451,7 +459,7 @@ function renderEquipGrid() {
                     ${iconUrl ? `<img class="equip-icon-img" src="${escapeHtml(iconUrl)}" alt="${escapeHtml(equip.name)}" loading="lazy">` : ''}
                 </div>
                 <div class="equip-card-info">
-                    <div class="equip-card-name">${escapeHtml(equip.name)}</div>
+                    <button type="button" class="equip-card-name card-open">${escapeHtml(equip.name)}</button>
                     <div class="equip-card-meta">
                         <span class="equip-rarity-badge rarity-${equip.rarity}">${escapeHtml(equip.rarity_name)}</span>
                         ${equip.nation_code ? `<span class="equip-nation-code">${escapeHtml(equip.nation_code)}</span>` : ''}
@@ -502,9 +510,29 @@ function onCardClick(equipId) {
     }
 }
 
+/**
+ * Opens the panel before the data is there: the first card needs six files. Returns false when the visitor
+ * closed the panel or picked another card meanwhile, or when the load failed.
+ */
+async function openPanelWith(load) {
+    const token = ++detailToken;
+    setDetailPanelTitle('장비 상세');
+    renderStatus(detailPanelContent, '장비 정보를 불러오는 중...', 'loading');
+    showDetailPanel();
+    let ok = false;
+    try {
+        ok = Boolean(await load());
+    } catch (error) {
+        console.error('Equip detail failed', error);
+    }
+    if (token !== detailToken) return false;
+    if (!ok) renderStatus(detailPanelContent, '장비 정보를 불러오지 못했습니다.', 'error');
+    return ok;
+}
+
 async function openDetailPanel(equipId) {
-    const equip = await showDetailView(parseInt(equipId));
-    if (!equip) return;
+    hideElement(detailDownloadBtn);
+    if (!await openPanelWith(() => showDetailView(parseInt(equipId)))) return;
 
     setUrlParams({ equip: equipId, compare: null }, { replace: true });
 
@@ -519,27 +547,34 @@ async function openDetailPanel(equipId) {
     }
 
     showElement(detailDownloadBtn);
-    showDetailPanel();
 }
 
-async function openSPWeaponDetail(spId) {
-    if (!await showSPWeaponDetail(spId)) return;
-
+function openSPWeaponDetail(spId) {
     hideElement(detailDownloadBtn);
-    const researchLink = document.getElementById('detailResearchLink');
-    if (researchLink) researchLink.style.display = 'none';
-    showDetailPanel();
+    return openPanelWith(() => showSPWeaponDetail(spId));
 }
 
 /** The scroll lock is counted, so a second card click on an open panel must not lock again. */
 function showDetailPanel() {
-    if (!detailPanel.classList.contains('open')) lockBodyScroll();
+    if (detailPanel.classList.contains('open')) return;
+    lockBodyScroll();
+    detailOpener = document.activeElement;
     detailPanel.classList.add('open');
     detailBackdrop.classList.add('visible');
+    detailPanel.inert = false;
+    mainView.inert = true;
+    detailPanelClose.focus();
 }
 
 function closeDetailPanel() {
-    if (detailPanel.classList.contains('open')) unlockBodyScroll();
+    detailToken += 1;
+    if (detailPanel.classList.contains('open')) {
+        unlockBodyScroll();
+        mainView.inert = false;
+        detailPanel.inert = true;
+        detailOpener?.focus();
+        detailOpener = null;
+    }
     detailPanel.classList.remove('open');
     detailBackdrop.classList.remove('visible');
     setUrlParams({ equip: null }, { replace: true });

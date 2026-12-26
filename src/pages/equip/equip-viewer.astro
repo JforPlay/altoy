@@ -59,7 +59,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                     </div>
                 </div>
                 <div class="search-filter-container">
-                    <input type="text" id="searchInput" placeholder="장비 이름/별명, 한줄평 검색">
+                    <input type="text" id="searchInput" placeholder="장비 이름/별명, 한줄평 검색" aria-label="장비 검색">
                     <div class="rarity-chips-container" id="rarityChips">
                         <button class="chip rarity-chip-2" type="button" data-rarity="2">N</button>
                         <button class="chip rarity-chip-3" type="button" data-rarity="3">R</button>
@@ -67,14 +67,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                         <button class="chip rarity-chip-5" type="button" data-rarity="5">SSR</button>
                         <button class="chip rarity-chip-6" type="button" data-rarity="6">UR</button>
                     </div>
-                    <select id="typeFilter">
+                    <select id="typeFilter" aria-label="장비 종류">
                         <option value="">모든 장비</option>
                     </select>
-                    <select id="nationalityFilter">
+                    <select id="nationalityFilter" aria-label="진영">
                         <option value="">모든 진영</option>
                     </select>
                     <div class="sort-container">
-                        <select id="sortStat">
+                        <select id="sortStat" aria-label="정렬 기준">
                             <option value="">정렬 없음</option>
                             <option value="cannon">포격</option>
                             <option value="torpedo">뇌장</option>
@@ -115,11 +115,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <div id="loading"></div>
 
         <div id="detailBackdrop" class="equip-panel-backdrop drawer-backdrop"></div>
-        <aside id="detailPanel" class="equip-detail-panel drawer">
+        <aside id="detailPanel" class="equip-detail-panel drawer" role="dialog" aria-modal="true" aria-labelledby="detailPanelTitle" inert>
             <div class="equip-detail-panel-header">
                 <span class="panel-title" id="detailPanelTitle"><span class="panel-title-name">장비 상세</span></span>
-                <button id="detailPanelClose" class="panel-close-btn btn btn-close" type="button">
-                    <span class="material-symbols-outlined">close</span>
+                <button id="detailPanelClose" class="panel-close-btn btn btn-close" type="button" aria-label="닫기">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
             <div id="detailPanelContent" class="equip-detail-panel-body"></div>
@@ -149,12 +149,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </div>
         </div>
 
-        <div id="compareModal" class="equip-compare-modal" style="display:none;">
+        <div id="compareModal" class="equip-compare-modal" role="dialog" aria-modal="true" aria-label="장비 비교" style="display:none;">
             <div class="equip-compare-modal-content">
                 <div class="compare-modal-header">
                     <span class="compare-modal-title">장비 비교</span>
-                    <button class="modal-close compare-modal-close btn btn-close" type="button">
-                        <span class="material-symbols-outlined">close</span>
+                    <button class="modal-close compare-modal-close btn btn-close" type="button" aria-label="닫기">
+                        <span class="material-symbols-outlined" aria-hidden="true">close</span>
                     </button>
                 </div>
                 <div id="compareModalBody" class="compare-modal-body"></div>

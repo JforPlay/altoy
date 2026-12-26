@@ -88,7 +88,7 @@ function buildHearingCard(equip) {
                 ${iconUrl ? `<img class="equip-icon-img" src="${iconUrl}" alt="${escapeHtml(equip.name)}" loading="lazy">` : ''}
             </div>
             <div class="equip-card-info">
-                <div class="hearing-card-name">${escapeHtml(equip.name)}${entry.alias ? `<span class="hearing-alias">${escapeHtml(entry.alias)}</span>` : ''}</div>
+                <div class="hearing-card-name"><button type="button" class="card-open">${escapeHtml(equip.name)}</button>${entry.alias ? `<span class="hearing-alias">${escapeHtml(entry.alias)}</span>` : ''}</div>
                 <div class="equip-card-meta">
                     <span class="equip-rarity-badge rarity-${equip.rarity}">${escapeHtml(equip.rarity_name)}</span>
                     ${equip.nation_code ? `<span class="equip-nation-code">${escapeHtml(equip.nation_code)}</span>` : ''}
