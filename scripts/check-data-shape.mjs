@@ -128,7 +128,6 @@ export const MANIFEST = [
         'type_name2': 'string',
     } },
     { file: 'equip/equip_data_lite.json', kind: 'array', fields: {
-        'attrs': 'array',
         'compare_group': 'number',
         'icon': 'string',
         'id': 'number',

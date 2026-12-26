@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "synced": "2026-12-11",
-    "count": 2504,
+    "synced": "2026-12-26",
+    "count": 2507,
     "checked": 15
   },
   "entries": {
@@ -7636,6 +7636,20 @@
       ],
       "checked": false
     },
+    "202042": {
+      "eyewear": "없음",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "은발·백발",
+      "hairMultiTone": "단색",
+      "eyeColor": "분홍",
+      "beastFeatures": [
+        "날개",
+        "후광"
+      ],
+      "checked": false
+    },
     "202070": {
       "eyewear": "없음",
       "posture": "앉기·무릎꿇기",
@@ -12851,6 +12865,20 @@
       "hairMultiTone": "단색",
       "eyeColor": "금색",
       "beastFeatures": [
+        "동물귀"
+      ],
+      "checked": false
+    },
+    "301296": {
+      "eyewear": "없음",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "은발·백발",
+      "hairMultiTone": "단색",
+      "eyeColor": "금색",
+      "beastFeatures": [
+        "날개",
         "동물귀"
       ],
       "checked": false
@@ -27077,7 +27105,7 @@
       "emphasis": "없음",
       "hairColor": "금발",
       "hairMultiTone": "단색",
-      "eyeColor": "청색",
+      "eyeColor": "보라",
       "beastFeatures": [
         "날개"
       ],
@@ -27090,7 +27118,7 @@
       "emphasis": "없음",
       "hairColor": "금발",
       "hairMultiTone": "단색",
-      "eyeColor": "청색",
+      "eyeColor": "보라",
       "beastFeatures": [
         "없음"
       ],
@@ -27103,7 +27131,7 @@
       "emphasis": "없음",
       "hairColor": "금발",
       "hairMultiTone": "단색",
-      "eyeColor": "청색",
+      "eyeColor": "보라",
       "beastFeatures": [
         "없음"
       ],
@@ -29818,6 +29846,19 @@
       "eyeColor": "적색",
       "beastFeatures": [
         "후광"
+      ],
+      "checked": false
+    },
+    "9701150": {
+      "eyewear": "안대",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "금발",
+      "hairMultiTone": "단색",
+      "eyeColor": "보라",
+      "beastFeatures": [
+        "없음"
       ],
       "checked": false
     },
