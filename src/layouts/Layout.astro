@@ -86,8 +86,8 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
         <nav class="navbar">
             <div class="nav-container">
                 <a href={`${base}/`} class="nav-logo">
-                    <img src={`${base}/assets/img/체루.webp`} alt="Site Portrait" class="nav-portrait">
-                    <span class="material-symbols-outlined">home</span>
+                    <img src={`${base}/assets/img/체루.webp`} alt="홈으로" width="32" height="32" class="nav-portrait">
+                    <span class="material-symbols-outlined" aria-hidden="true">home</span>
                 </a>
 
                 {/* aria-controls is set by mountSyncUI once the popover exists. */}
@@ -98,13 +98,13 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob
                     <span class="sync-cooldown-num"></span>
                 </button>
 
-                <button class="theme-toggle" aria-label="Toggle theme">
+                <button class="theme-toggle" aria-label="밝은/어두운 테마 전환">
                     <span class="material-symbols-outlined theme-icon-sun">light_mode</span>
                     <span class="material-symbols-outlined theme-icon-moon">dark_mode</span>
                 </button>
 
-                <button class="global-search-trigger" aria-label="검색 (Ctrl+K)">
-                    <span class="material-symbols-outlined">search</span>
+                <button class="global-search-trigger" aria-label="검색 Ctrl K">
+                    <span class="material-symbols-outlined" aria-hidden="true">search</span>
                     <kbd class="search-shortcut-hint">Ctrl K</kbd>
                 </button>
 

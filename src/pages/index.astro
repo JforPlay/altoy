@@ -16,6 +16,7 @@ const dataVersion = utilsSource.match(/const\s+DATA_VERSION\s*=\s*['"]([^'"]+)['
 const deployDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const SMALL = '(max-width: 768px)';
 const path = (value: string) => `${base}/${value}`;
 
 // Mirrors LINKS in public/js/global.script.js so the links are right at first paint: keep them in step.
@@ -41,16 +42,20 @@ const hrefs = {
 
 <Layout title="ALtoy - 벽람 장난감" bodyClass="mainpage" {base}>
     <Fragment slot="head">
-        <link rel="preload" as="image" href={`${base}/assets/img/islandplanner.webp`} fetchpriority="high">
+        <link rel="preload" as="image" media={SMALL} href={`${base}/assets/img/islandplanner-960.webp`} fetchpriority="high">
+        <link rel="preload" as="image" media="(min-width: 768.02px)" href={`${base}/assets/img/islandplanner.webp`} fetchpriority="high">
     </Fragment>
     <main class="home-container">
-        <section class="hero-carousel">
+        <section class="hero-carousel" aria-label="추천 페이지">
             <div class="carousel-track" style="--initial-slide-index: 3;">
 
                 <div class="carousel-slide" data-slide="2">
                     <div class="slide-background">
-                        <img src={`${base}/assets/img/main_page_skin.webp`} alt="Gallery Background"
+                        <picture>
+                        <source media={SMALL} srcset={`${base}/assets/img/main_page_skin-960.webp`}>
+                        <img src={`${base}/assets/img/main_page_skin.webp`} alt=""
                             width="1920" height="1080" loading="lazy" decoding="async" fetchpriority="low">
+                        </picture>
                         <div class="slide-overlay"></div>
                     </div>
                     <div class="slide-content">
@@ -70,8 +75,11 @@ const hrefs = {
 
                 <div class="carousel-slide" data-slide="3">
                     <div class="slide-background">
-                        <img src={`${base}/assets/img/equip_page_skin.webp`} alt="Equip DB Background"
+                        <picture>
+                        <source media={SMALL} srcset={`${base}/assets/img/equip_page_skin-960.webp`}>
+                        <img src={`${base}/assets/img/equip_page_skin.webp`} alt=""
                             width="1920" height="1080" loading="lazy" decoding="async" fetchpriority="low">
+                        </picture>
                         <div class="slide-overlay"></div>
                     </div>
                     <div class="slide-content">
@@ -89,8 +97,11 @@ const hrefs = {
 
                 <div class="carousel-slide" data-slide="4">
                     <div class="slide-background">
-                        <img src={`${base}/assets/img/research_tracker.webp`} alt="Research Tracker Background"
+                        <picture>
+                        <source media={SMALL} srcset={`${base}/assets/img/research_tracker-960.webp`}>
+                        <img src={`${base}/assets/img/research_tracker.webp`} alt=""
                             width="1920" height="1080" loading="lazy" decoding="async" fetchpriority="low">
+                        </picture>
                         <div class="slide-overlay"></div>
                     </div>
                     <div class="slide-content">
@@ -108,9 +119,12 @@ const hrefs = {
 
                 <div class="carousel-slide active" data-slide="0">
                     <div class="slide-background">
+                        <picture>
+                        <source media={SMALL} srcset={`${base}/assets/img/islandplanner-960.webp`}>
                         <img src={`${base}/assets/img/islandplanner.webp`}
-                            alt="Island Planner Background" width="1819" height="968" loading="eager"
+                            alt="" width="1819" height="968" loading="eager"
                             decoding="async" fetchpriority="high">
+                        </picture>
                         <div class="slide-overlay"></div>
                     </div>
                     <div class="slide-content">
@@ -128,7 +142,7 @@ const hrefs = {
 
                 <div class="carousel-slide" data-slide="1">
                     <div class="slide-background">
-                        <img src="https://line3-patch-blhx.bilibiligame.net/pic/251218_boteB8R5oh3g1KImYkrV.png" alt="Juustagram Background"
+                        <img src={`${base}/assets/img/juus_page_skin.webp`} alt="" width="757" height="757"
                             loading="lazy" decoding="async" fetchpriority="low">
                         <div class="slide-overlay"></div>
                     </div>
@@ -148,20 +162,20 @@ const hrefs = {
 
             </div>
 
-            <button class="btn btn-icon carousel-nav prev" aria-label="Previous slide">
+            <button class="btn btn-icon carousel-nav prev" aria-label="이전 슬라이드">
                 <i class="fas fa-chevron-left"></i>
             </button>
-            <button class="btn btn-icon carousel-nav next" aria-label="Next slide">
+            <button class="btn btn-icon carousel-nav next" aria-label="다음 슬라이드">
                 <i class="fas fa-chevron-right"></i>
             </button>
 
             <!-- Active indicator must match the .active slide's DOM index (4th here, the Featured slide). -->
             <div class="carousel-indicators">
-                <button class="indicator pagination-dot" data-slide="0" aria-label="Go to slide 1"></button>
-                <button class="indicator pagination-dot" data-slide="1" aria-label="Go to slide 2"></button>
-                <button class="indicator pagination-dot" data-slide="2" aria-label="Go to slide 3"></button>
-                <button class="indicator pagination-dot active" data-slide="3" aria-label="Go to slide 4"></button>
-                <button class="indicator pagination-dot" data-slide="4" aria-label="Go to slide 5"></button>
+                <button class="indicator pagination-dot" data-slide="0" aria-label="슬라이드 1"></button>
+                <button class="indicator pagination-dot" data-slide="1" aria-label="슬라이드 2"></button>
+                <button class="indicator pagination-dot" data-slide="2" aria-label="슬라이드 3"></button>
+                <button class="indicator pagination-dot active" data-slide="3" aria-label="슬라이드 4"></button>
+                <button class="indicator pagination-dot" data-slide="4" aria-label="슬라이드 5"></button>
             </div>
         </section>
 
@@ -205,10 +219,10 @@ const hrefs = {
                 <div class="event-carousel">
                     <div class="event-carousel-track">
                     </div>
-                    <button class="btn btn-icon event-carousel-nav prev" aria-label="Previous event">
+                    <button class="btn btn-icon event-carousel-nav prev" aria-label="이전 이벤트">
                         <i class="fas fa-chevron-left"></i>
                     </button>
-                    <button class="btn btn-icon event-carousel-nav next" aria-label="Next event">
+                    <button class="btn btn-icon event-carousel-nav next" aria-label="다음 이벤트">
                         <i class="fas fa-chevron-right"></i>
                     </button>
                     <div class="event-carousel-indicators"></div>
@@ -223,7 +237,7 @@ const hrefs = {
                     </h3>
                 </div>
                 <div class="bento-card patch-notes-card">
-                    <div class="patch-notes-content scroll-styled">
+                    <div class="patch-notes-content scroll-styled" tabindex="0" role="region" aria-label="안내사항">
                         {updateItems.length > 0 && (
                             <ul>
                                 {updateItems.map((item) => <li><strong>{item}</strong></li>)}

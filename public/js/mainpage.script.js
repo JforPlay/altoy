@@ -12,6 +12,8 @@ import {
 
 const AUTOPLAY_MS = 5000;
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
 function setupCarousel({ root, track, prev, next, dots, dotClass, dotLabel, start = 0 }) {
     const slides = [...track.children];
     let current = start;
@@ -20,7 +22,8 @@ function setupCarousel({ root, track, prev, next, dots, dotClass, dotLabel, star
     const stop = () => { clearInterval(timer); timer = null; };
     const play = () => {
         stop();
-        if (!document.hidden && slides.length > 1) timer = setInterval(() => show(current + 1), AUTOPLAY_MS);
+        if (reducedMotion.matches || document.hidden || root.querySelector(':focus-visible')) return;
+        if (slides.length > 1) timer = setInterval(() => show(current + 1), AUTOPLAY_MS);
     };
 
     const buttons = slides.map((_, index) => {
@@ -50,6 +53,8 @@ function setupCarousel({ root, track, prev, next, dots, dotClass, dotLabel, star
     next?.addEventListener('click', () => step(1));
     root.addEventListener('mouseenter', stop);
     root.addEventListener('mouseleave', play);
+    root.addEventListener('focusin', stop);
+    root.addEventListener('focusout', play);
     document.addEventListener('visibilitychange', () => (document.hidden ? stop() : play()));
 
     let touch = null;
@@ -60,6 +65,7 @@ function setupCarousel({ root, track, prev, next, dots, dotClass, dotLabel, star
         if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
         play();
     }, { passive: true });
+    track.addEventListener('touchcancel', play, { passive: true });
 
     show(start);
     play();
@@ -75,7 +81,7 @@ function initHeroCarousel() {
         prev: root.querySelector('.carousel-nav.prev'),
         next: root.querySelector('.carousel-nav.next'),
         dotClass: 'indicator',
-        dotLabel: 'Go to slide',
+        dotLabel: '슬라이드',
         start: Math.max(0, [...track.children].findIndex((slide) => slide.classList.contains('active')))
     });
 }
@@ -136,7 +142,7 @@ const EventCarousel = (function () {
         bannerDiv.className = 'event-banner';
 
         const pic = encodeURIComponent(String(banner.pic || '').trim());
-        const img = createImgElement(`${IMAGE_BASE_URL}${pic}.webp`, `Event Banner ${banner.id || ''}`, {
+        const img = createImgElement(`${IMAGE_BASE_URL}${pic}.webp`, `${typeNames[banner.type] || '이벤트'} 배너`, {
             fallback: FALLBACK_SVG
         });
         img.width = 800;
@@ -166,14 +172,14 @@ const EventCarousel = (function () {
         return bannerDiv;
     }
 
-    function showEmptyState() {
+    function showStatus(message, type, options) {
         const track = document.querySelector('.event-carousel-track');
         const prevButton = document.querySelector('.event-carousel-nav.prev');
         const nextButton = document.querySelector('.event-carousel-nav.next');
         const indicatorsContainer = document.querySelector('.event-carousel-indicators');
 
         if (track) {
-            renderStatus(track, '진행중인 이벤트가 없습니다', 'empty', { icon: 'event_busy' });
+            renderStatus(track, message, type, options);
             track.style.transform = '';
         }
 
@@ -246,7 +252,7 @@ const EventCarousel = (function () {
             hideElement(loadingIndicator);
 
             if (banners.length === 0) {
-                showEmptyState();
+                showStatus('진행중인 이벤트가 없습니다', 'empty', { icon: 'event_busy' });
                 return;
             }
 
@@ -263,12 +269,12 @@ const EventCarousel = (function () {
                 prev: prevButton,
                 next: nextButton,
                 dotClass: 'event-indicator',
-                dotLabel: 'Go to event'
+                dotLabel: '이벤트'
             });
         } catch (error) {
             console.error('[Event Carousel] Error loading banners:', error);
-            renderStatus(loadingIndicator, '이벤트 배너를 불러올 수 없습니다', 'error', { compact: true });
-            showEmptyState();
+            hideElement(loadingIndicator);
+            showStatus('이벤트 배너를 불러올 수 없습니다', 'error');
         }
     }
 
