@@ -79,7 +79,7 @@
 }
 
 .story-search-ship[aria-pressed='true'] {
-    background: var(--accent-blue);
+    background: var(--accent-blue-fill);
     color: #fff;
 }
 
@@ -89,7 +89,7 @@
     flex-shrink: 0;
     min-width: 1.75rem;
     justify-content: center;
-    background: var(--accent-blue);
+    background: var(--accent-blue-fill);
     color: #fff;
 }
 

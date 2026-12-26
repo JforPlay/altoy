@@ -304,7 +304,7 @@
 }
 
 .rarity-filter.active {
-    background: var(--accent-blue);
+    background: var(--accent-blue-fill);
     color: white;
     border-color: transparent;
 }

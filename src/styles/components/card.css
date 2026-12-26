@@ -1,5 +1,22 @@
 /* .card-hover  lift + deeper shadow on hover, for any card-like container
    --card-lift, --card-hover-shadow  hooks; defaults in theme.css */
+/* .card-open   the name inside a click-anywhere card, as a real <a> or <button>: keyboard and screen readers get
+   the card through it, and its click bubbles to the card. Zero specificity: the page keeps its own text styles. */
+:where(.card-open) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.card-open:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
 .card-hover {
   transition: transform var(--transition-base), box-shadow var(--transition-base);
 }

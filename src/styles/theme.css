@@ -82,6 +82,8 @@
   --info-color: #3498db;
 
   --accent-blue: #0071eb;
+  /* A fill under #fff text: the dark theme's --accent-blue is only 3.33:1 there. */
+  --accent-blue-fill: #0071eb;
   --accent-green: #43b581;
   --accent-green-text: #15803d;
   --accent-red-text: #b91c1c;
@@ -103,7 +105,7 @@
   --rarity-ssr:       #ffd54f;
   --rarity-ssr-text:  #5d4037;
   --rarity-sr:        #ba68c8;
-  --rarity-sr-text:   #ffffff;
+  --rarity-sr-text:   #1a1a1a;
   --rarity-r:         #6495ed;
   --rarity-r-text:    #ffffff;
   --rarity-n:         #b0bec5;
@@ -205,6 +207,7 @@ body.dark-mode {
   --info-color: #3498db;
 
   --accent-blue: #7289da;
+  --accent-blue-fill: #5768a6;
   --accent-green: #43b581;
   --accent-green-text: #43b581;
   --accent-blue-text: #9aabe8;
@@ -217,7 +220,7 @@ body.dark-mode {
   --rarity-ssr:       #ffd54f;
   --rarity-ssr-text:  #5d4037;
   --rarity-sr:        #ba68c8;
-  --rarity-sr-text:   #ffffff;
+  --rarity-sr-text:   #1a1a1a;
   --rarity-r:         #6495ed;
   --rarity-r-text:    #ffffff;
   --rarity-n:         #b0bec5;

@@ -187,7 +187,7 @@ body {
 }
 
 .tab-button.active {
-    background: var(--island-accent);
+    background: var(--accent-blue-fill);
     color: #ffffff;
     box-shadow: var(--island-shadow-sm);
 }

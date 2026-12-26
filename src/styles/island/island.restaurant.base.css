@@ -54,8 +54,8 @@
 }
 
 .restaurant-tab.active {
-    background: var(--island-accent);
-    border-color: var(--island-accent);
+    background: var(--accent-blue-fill);
+    border-color: var(--accent-blue-fill);
 }
 
 .restaurant-tab.active .material-symbols-outlined,

@@ -26,7 +26,7 @@
 .tk-pop form { display: flex; gap: 5px; padding: 7px 3px 2px; }
 .tk-pop [data-pop] + form { margin-top: 5px; border-top: 1px solid var(--border-color); }
 .tk-pop input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-input); color: inherit; font: inherit; font-size: 0.82rem; }
-.tk-pop form button { flex: none; padding: 0 11px; border: 0; border-radius: var(--radius-md); background: var(--accent-blue); color: #fff; font-size: 0.8rem; font-weight: 700; }
+.tk-pop form button { flex: none; padding: 0 11px; border: 0; border-radius: var(--radius-md); background: var(--accent-blue-fill); color: #fff; font-size: 0.8rem; font-weight: 700; }
 
 @media (max-width: 900px) {
   .tk-pop { width: 17rem; }

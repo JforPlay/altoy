@@ -338,7 +338,9 @@ select:focus {
 }
 
 .rarity-sr .rarity-indicator {
-  background: linear-gradient(135deg, #ab47bc, #ba68c8);
+  background: var(--rarity-sr);
+  color: var(--rarity-sr-text);
+  text-shadow: none;
 }
 
 .rarity-ssr img {

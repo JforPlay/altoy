@@ -39,7 +39,7 @@
 .sl-dr-actions .is-owned { background: var(--sl-owned); border-color: var(--sl-owned); color: #fff !important; }
 .sl-dr-actions .is-wanted { background: var(--sl-wanted); border-color: var(--sl-wanted); color: #fff !important; }
 .sl-dr-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
-.sl-dr-actions a { grid-column: 1 / -1; background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+.sl-dr-actions a { grid-column: 1 / -1; background: var(--accent-blue-fill); border-color: var(--accent-blue-fill); color: #fff; }
 .sl-dr-sibs > div:last-child { display: flex; gap: 0.35rem; overflow-x: auto; margin-top: 0.4rem; padding-bottom: 0.2rem; }
 .sl-dr-sibs button { flex: 0 0 58px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-md); overflow: hidden; cursor: pointer; background: none; }
 .sl-dr-sibs button.is-cur { border-color: var(--primary-color); }

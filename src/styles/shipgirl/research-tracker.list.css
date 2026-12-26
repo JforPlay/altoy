@@ -290,9 +290,8 @@
 }
 
 .rt-row-rarity.rarity-sr {
-  background: linear-gradient(135deg, #e6c8f0 0%, #ba68c8 50%, #8e3aa0 100%);
-  color: var(--rarity-sr-text, #ffffff);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  background: linear-gradient(135deg, #e6c8f0 0%, #ba68c8 100%);
+  color: var(--rarity-sr-text, #1a1a1a);
 }
 
 .rt-row-rarity.rarity-r {

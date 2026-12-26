@@ -214,7 +214,7 @@ checkLight(pathFor('shipgirl-stats'), 'button: .btn-primary fills accent-blue on
 
 check(pathFor('shipgirl-stats'), 'button: .btn-primary auto-adapts to dark (shipgirl-stats, default dark)', async (page) => {
     const bg = await probeStyle(page, 'btn btn-primary', 'backgroundColor');
-    expect(bg, `expected dark accent-blue, got: ${bg}`).toBe('rgb(114, 137, 218)'); // #7289da
+    expect(bg, `expected dark accent-blue-fill, got: ${bg}`).toBe('rgb(87, 104, 166)'); // #5768a6
 });
 
 checkLight(pathFor('expression-viewer'), 'button: segmented .btn.is-active fills accent-blue on an accent page (expression-viewer, light)', async (page) => {

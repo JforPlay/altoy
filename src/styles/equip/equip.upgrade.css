@@ -65,9 +65,9 @@ body {
 }
 
 .cat1-tab.active {
-    background: var(--accent-blue);
+    background: var(--accent-blue-fill);
     color: #fff;
-    border-color: var(--accent-blue);
+    border-color: var(--accent-blue-fill);
 }
 
 .cat2-tabs {
@@ -99,9 +99,9 @@ body {
 }
 
 .cat2-tab.active {
-    background: var(--accent-blue);
+    background: var(--accent-blue-fill);
     color: #fff;
-    border-color: var(--accent-blue);
+    border-color: var(--accent-blue-fill);
 }
 
 .tree-viewport {

@@ -99,7 +99,7 @@
 }
 
 .quest-type-option.active {
-    background: var(--island-accent);
+    background: var(--accent-blue-fill);
     color: #ffffff;
 }
 

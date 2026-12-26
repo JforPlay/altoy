@@ -25,7 +25,7 @@
 }
 
 .restaurant-tab.planner-tab.active {
-    background: var(--island-accent);
+    background: var(--accent-blue-fill);
     color: #fff;
     box-shadow: 0 4px 12px rgba(var(--island-accent-rgb), 0.3);
 }

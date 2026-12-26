@@ -55,7 +55,7 @@ body.dark-mode .rc-yr { background-image: var(--rarity-ur-bg); }
   color: var(--text-secondary); font-size: 0.8rem; white-space: nowrap; text-decoration: none;
 }
 .rc-rail a b { color: var(--text-primary); }
-.rc-rail a.is-on { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+.rc-rail a.is-on { background: var(--accent-blue-fill); border-color: var(--accent-blue-fill); color: #fff; }
 .rc-rail a.is-on :is(b, .rc-qc, .rc-star) { color: #fff; }
 .rc-rail a.rc-dim { opacity: 0.35; pointer-events: none; }
 .rc-qc { font-size: 0.75rem; color: var(--text-muted); }

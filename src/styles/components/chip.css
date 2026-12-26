@@ -3,7 +3,7 @@
    .chip--icon  flag or icon image + label
    .chip-group--dim-idle  on the group: unselected chips read as off
    .chip--rarity  fills the active state from a .rarity-X class (rarity.css)
-   --chip-accent, --chip-accent-text  active fill and its text (--accent-blue, #fff) */
+   --chip-accent, --chip-accent-text  active fill and its text (--accent-blue-fill, #fff) */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -27,9 +27,9 @@
 }
 .chip:active { transform: scale(0.97); }
 .chip.active {
-  background: var(--chip-accent, var(--accent-blue));
+  background: var(--chip-accent, var(--accent-blue-fill));
   color: var(--chip-accent-text, #fff);
-  border-color: var(--chip-accent, var(--accent-blue));
+  border-color: var(--chip-accent, var(--accent-blue-fill));
 }
 /* An author `display` beats the UA [hidden] rule. */
 .chip[hidden] { display: none; }

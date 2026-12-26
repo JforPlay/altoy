@@ -208,7 +208,7 @@
 .rs-seg { display: flex; border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; }
 .rs-seg button { flex: 1; padding: 0.45rem 0.5rem; border: 0; background: none; color: var(--text-primary); font-size: 0.85rem; cursor: pointer; }
 .rs-seg button + button { border-left: 1px solid var(--border-color); }
-.rs-seg button[aria-pressed="true"] { background: var(--accent-blue); color: #fff; }
+.rs-seg button[aria-pressed="true"] { background: var(--accent-blue-fill); color: #fff; }
 .rs-stepper { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
 .rs-stepper button { padding: 0.45rem; border: 0; background: none; color: var(--text-primary); cursor: pointer; }
 .rs-stepper output { padding-inline: 0.75rem; font-variant-numeric: tabular-nums; font-size: 0.9rem; }

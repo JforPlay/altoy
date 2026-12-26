@@ -25,8 +25,8 @@
 }
 
 .rt-tab.active {
-  background: var(--accent-blue);
-  border-color: var(--accent-blue);
+  background: var(--accent-blue-fill);
+  border-color: var(--accent-blue-fill);
   color: #fff;
 }
 

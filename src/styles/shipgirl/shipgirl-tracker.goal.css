@@ -117,17 +117,17 @@ body.dark-mode .goal-select-dropdown optgroup {
 }
 
 .goal-quick-button:hover {
-  background: var(--primary-color);
+  background: var(--accent-blue-fill);
   color: #fff;
-  border-color: var(--primary-color);
+  border-color: var(--accent-blue-fill);
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
 }
 
 .goal-quick-button.active {
-  background: var(--primary-color);
+  background: var(--accent-blue-fill);
   color: #fff;
-  border-color: var(--primary-color);
+  border-color: var(--accent-blue-fill);
   box-shadow: var(--shadow-sm);
 }
 

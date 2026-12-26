@@ -41,9 +41,9 @@
 .btn.is-disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
 
 .btn-primary {
-  background: var(--accent-blue);
+  background: var(--accent-blue-fill);
   color: #fff;
-  border-color: var(--accent-blue);
+  border-color: var(--accent-blue-fill);
   box-shadow: var(--shadow-sm);
 }
 .btn-danger {
@@ -116,7 +116,7 @@
 .btn-group .btn.is-active { position: relative; z-index: 1; }
 
 .btn.is-active {
-  background: var(--accent-blue);
+  background: var(--accent-blue-fill);
   color: #fff;
-  border-color: var(--accent-blue);
+  border-color: var(--accent-blue-fill);
 }

@@ -29,7 +29,7 @@
 
 .badge--info {
   background: var(--primary-alpha-15);
-  color: var(--accent-blue);
+  color: var(--accent-blue-text);
 }
 
 .badge--success { background: var(--success-color); color: #fff; }
@@ -42,7 +42,7 @@
   height: 1.3rem;
   padding: 0 0.35rem;
   justify-content: center;
-  background: var(--accent-blue);
+  background: var(--accent-blue-fill);
   color: #fff;
   font-size: 0.7rem;
 }

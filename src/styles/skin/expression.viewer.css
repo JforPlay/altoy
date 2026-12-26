@@ -366,7 +366,7 @@
 }
 
 .painting-tab.active {
-    background: var(--primary-color);
+    background: var(--accent-blue-fill);
     color: white;
 }
 
