@@ -1,3 +1,5 @@
+/* Below 1181px the five labels do not fit beside the icons (the floating homepage bar needs the most room), so the
+   menu folds into .menu-icon. global.script.js reads the icon's visibility, not a width. */
 .navbar {
   position: sticky;
   top: 0;
@@ -91,6 +93,7 @@
   border-radius: 8px;
   transition: background 0.2s ease, color 0.2s ease;
   position: relative;
+  white-space: nowrap;
 }
 
 .nav-links-direct {
@@ -129,7 +132,7 @@
   border-top: 2px solid #404040;
 }
 
-@media screen and (min-width: 769px) {
+@media screen and (min-width: 1181px) {
   .mega-dropdown:hover .mega-menu {
     opacity: 1;
     visibility: visible;
@@ -366,7 +369,7 @@ body.dark-mode .theme-icon-moon {
   transform: rotate(90deg);
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 1180px) {
   .navbar {
     padding: 0.75rem 1rem;
   }
@@ -415,7 +418,7 @@ body.dark-mode .theme-icon-moon {
   }
 
   .nav-menu.active {
-    max-height: calc(100vh - 180px);
+    max-height: calc(100dvh - 6rem);
     overflow-y: auto;
     padding-top: 0.5rem;
     -webkit-overflow-scrolling: touch;
@@ -504,3 +507,9 @@ body.dark-mode .theme-icon-moon {
   }
 }
 
+/* A phone held sideways has no height to spare. */
+@media screen and (max-height: 500px) {
+  .navbar {
+    padding-block: 0.25rem;
+  }
+}

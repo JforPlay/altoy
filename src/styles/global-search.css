@@ -484,10 +484,6 @@ body.dark-mode .global-search-footer kbd {
     display: none;
   }
 
-  .search-shortcut-hint {
-    display: none;
-  }
-
   .global-search-esc {
     display: none;
   }
@@ -495,15 +491,17 @@ body.dark-mode .global-search-footer kbd {
   .global-search-close {
     display: flex;
   }
+}
+
+/* Same width as the fold in global.navbar.css. */
+@media (max-width: 1180px) {
+  .search-shortcut-hint {
+    display: none;
+  }
 
   .global-search-trigger {
-    order: 2;
     padding: 0.5rem;
     min-width: 40px;
     justify-content: center;
-  }
-
-  .theme-toggle {
-    order: 2;
   }
 }

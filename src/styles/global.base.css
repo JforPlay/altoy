@@ -4,6 +4,9 @@
 
 html {
   font-size: 16px;
+  /* iPhones enlarge text on their own when held sideways. 100% stops that and still lets the reader zoom. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 @media (max-width: 768px) {
@@ -12,7 +15,8 @@ html {
   }
 }
 
-@media (max-width: 480px) {
+/* The second half is the same phone held sideways: by width alone it would get 16px, on a screen half as tall. */
+@media (max-width: 480px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   html {
     font-size: 14px;
   }

@@ -175,12 +175,15 @@ function setupThemeToggles() {
 
 function setupMegaMenuToggles() {
     const megaDropdowns = document.querySelectorAll('.mega-dropdown');
+    const menuIcon = document.querySelector('.menu-icon');
+    // The stylesheet decides when the menu folds.
+    const isFolded = () => !!menuIcon && getComputedStyle(menuIcon).display !== 'none';
 
     megaDropdowns.forEach(dropdown => {
         const toggleLink = dropdown.querySelector('.nav-links');
 
         toggleLink?.addEventListener('click', (event) => {
-            if (window.innerWidth <= 768) {
+            if (isFolded()) {
                 event.preventDefault();
 
                 const isActive = dropdown.classList.contains('active');
@@ -195,7 +198,7 @@ function setupMegaMenuToggles() {
     });
 
     document.addEventListener('click', (event) => {
-        if (window.innerWidth <= 768 && !event.target.closest('.nav-menu')) {
+        if (isFolded() && !event.target.closest('.nav-menu')) {
             megaDropdowns.forEach(d => d.classList.remove('active'));
         }
     });

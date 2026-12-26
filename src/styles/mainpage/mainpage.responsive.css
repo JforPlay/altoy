@@ -37,21 +37,8 @@
   }
 }
 
-@media (max-width: 768px) {
-  .navbar {
-    width: calc(100% - 2rem);
-    padding: 0.75rem;
-    top: 1rem;
-  }
-
-  .navbar.scrolled {
-    top: 0.5rem;
-  }
-
-  body {
-    padding-top: 1rem;
-  }
-
+/* Same width as the fold in global.navbar.css. */
+@media (max-width: 1180px) {
   .nav-container {
     width: 100%;
     padding: 0;
@@ -109,6 +96,22 @@
   .mega-menu-link:hover {
     transform: none;
     padding-left: 2.75rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    width: calc(100% - 2rem);
+    padding: 0.75rem;
+    top: 1rem;
+  }
+
+  .navbar.scrolled {
+    top: 0.5rem;
+  }
+
+  body {
+    padding-top: 1rem;
   }
 
   .home-container {
