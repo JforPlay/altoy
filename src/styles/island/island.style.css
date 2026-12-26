@@ -181,7 +181,8 @@ button.chain-link:focus-visible,
 .action-btn:focus-visible,
 .tech-completion-toggle:focus-visible,
 .tech-detail-close:focus-visible,
-.season-pass-toggle:focus-visible {
+.calc-link:focus-visible,
+.calc-sort:focus-visible {
     outline: 3px solid color-mix(in srgb, var(--island-accent) 70%, transparent);
     outline-offset: 2px;
 }

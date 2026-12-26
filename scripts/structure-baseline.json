@@ -70,11 +70,6 @@
         "global": "window.RestaurantModule"
       },
       {
-        "id": "global-assignment:public/js/island/island.season-calc.engine.js:window.SeasonCalcModule",
-        "path": "public/js/island/island.season-calc.engine.js",
-        "global": "window.SeasonCalcModule"
-      },
-      {
         "id": "global-assignment:public/js/island/island.technology.engine.js:window.TechnologyModule",
         "path": "public/js/island/island.technology.engine.js",
         "global": "window.TechnologyModule"

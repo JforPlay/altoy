@@ -246,34 +246,51 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </section>
 
             <section class="tab-content" id="tab-season-calc">
-                <div id="season-calc-pass">
-                    <div class="page-status page-status-loading">
-                        <div class="spinner"></div>
-                        <p class="page-status-msg">시즌 패스를 불러오는 중...</p>
+                <section class="isl-detail calc-summary">
+                    <header class="isl-head">
+                        <div class="isl-headline">
+                            <h3 class="isl-title" id="calc-season-name">개발 시즌</h3>
+                            <p class="isl-facts" id="calc-season-facts"></p>
+                        </div>
+                        <label class="calc-owned">
+                            보유 Pt
+                            <input type="text" inputmode="numeric" maxlength="7" id="calc-owned-points" class="search-input" placeholder="0" autocomplete="off">
+                        </label>
+                    </header>
+                    <div class="calc-progress">
+                        <p class="calc-sum"><b id="calc-total">0</b> <span id="calc-goal"></span></p>
+                        <p class="isl-facts" id="calc-breakdown"></p>
+                        <p class="calc-next" id="calc-next"></p>
+                        <div class="calc-bar" id="calc-bar" aria-hidden="true"></div>
                     </div>
-                </div>
+                </section>
 
-                <div id="season-calc-total">
-                    <div class="page-status page-status-loading">
-                        <div class="spinner"></div>
-                        <p class="page-status-msg">총합 계산 중...</p>
+                <p class="sr-only" id="calc-count" role="status"></p>
+                <div class="calc-split">
+                    <div class="calc-filters">
+                        <div class="filter-field">
+                            <select id="calc-category" class="category-select" aria-label="아이템 종류"></select>
+                            <span class="material-symbols-outlined filter-field-icon">expand_more</span>
+                        </div>
+                        <div class="filter-field grow">
+                            <input type="text" id="calc-search" class="search-input" placeholder="아이템 검색" aria-label="아이템 검색" autocomplete="off">
+                            <span class="material-symbols-outlined filter-field-icon">search</span>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" id="calc-clear" disabled>
+                            <span class="material-symbols-outlined">delete_sweep</span>
+                            전체 초기화
+                        </button>
                     </div>
-                </div>
 
-                <div id="season-calc-controls">
-                    <div class="page-status page-status-loading">
-                        <div class="spinner"></div>
-                        <p class="page-status-msg">계산기를 불러오는 중...</p>
-                    </div>
-                </div>
-
-                <div class="season-calc-layout">
-                    <div class="season-calc-grid card-grid" id="season-calc-grid">
+                    <div class="isl-list calc-list scroll-styled" id="season-calc-list">
                         <div class="page-status page-status-loading">
                             <div class="spinner"></div>
                             <p class="page-status-msg">아이템을 불러오는 중...</p>
                         </div>
                     </div>
+
+                    <div class="calc-rewards-head"><h4>시즌 보상</h4><span id="calc-reached-count"></span></div>
+                    <div class="isl-list scroll-styled" id="season-calc-rewards"></div>
                 </div>
             </section>
 

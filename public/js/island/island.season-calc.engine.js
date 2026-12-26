@@ -1,569 +1,301 @@
-import { fetchJSON, getStorageItem, setStorageItem, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
-import { renderSeasonBadge, findCurrentSeasonId, getSeasonThematicName } from './island.season-map.js';
+import {
+    loadPageData, renderStatus, getStorageItem, setStorageItem, debounce, escapeHtml, dataForToyUrl
+} from '../utils.js';
+import { itemFrame, itemImg, renderFacts, statusBadge } from './island.ui.js';
+import { getItemSeason, getSeasonThematicName, renderSeasonBadge, windowStatus } from './island.season-map.js';
+import { autoFigures, categoryNames } from './island.resource.render.js';
+import { findRecipeCategoryById } from './island.resource.tree.js';
+import { toCount, openSeason, seasonRewards, materialPoints, listItems } from './island.season-calc.model.js';
 
 'use strict';
+
+const QUANTITIES_KEY = 'island-season-quantities';
+const OWNED_POINTS_KEY = 'island-season-owned-points';
+const SORT_COLUMNS = { name: '이름', pt_num: 'Pt', gain: '순수익', perMinute: '분당' };
 
 const state = {
     items: {},
     ptItems: [],
-    userQuantities: {},
+    recipeIds: {},
+    season: null,
+    rewards: [],
+    quantities: {},
     ownedPoints: 0,
-    sortBy: 'pt_desc',
-    seasonData: null,
-    currentSeasonId: null,
-    seasonPassCollapsed: true,
-    recipeIndex: null
+    category: 'all',
+    sort: 'pt_num',
+    isDescending: true,
+    query: ''
 };
 
+const byId = (id) => document.getElementById(id);
+
 async function init(sharedData) {
-    if (sharedData && sharedData.items) {
-        state.items = sharedData.items;
-    }
+    // 순수익 is the 자원 tab's own figure, so its recipes have to be there first.
+    const producedBy = await loadPageData(
+        async () => {
+            await window.IslandEngine.loadModule('resources');
+            // `loadModule` reports a failure but does not throw.
+            const { producedBy } = window.ResourceModule.getDependencyGraph();
+            if (!Object.keys(producedBy).length) throw new Error('No recipes loaded');
+            return producedBy;
+        },
+        byId('season-calc-list'),
+        {
+            loadingMessage: '아이템을 불러오는 중...',
+            errorMessage: '시즌 계산기 데이터를 불러오지 못했습니다.',
+            contextLabel: '[SeasonCalc]'
+        }
+    );
+    if (!producedBy) return;
 
-    await window.IslandEngine.loadModule('resources');
-    state.recipeIndex = window.ResourceModule.getRecipeIndex();
+    state.items = sharedData.items;
+    state.season = openSeason(sharedData.seasons, Date.now());
+    state.rewards = seasonRewards(state.season, state.items);
+    state.ownedPoints = toCount(getStorageItem(OWNED_POINTS_KEY, '0'));
+    state.quantities = loadQuantities();
 
-    state.ptItems = Object.values(state.items)
-        .filter(item => item.pt_num > 0)
-        .sort((a, b) => b.pt_num - a.pt_num);
+    const recipes = window.ResourceModule.getRecipeIndex();
+    state.ptItems = Object.values(state.items).filter(item => item.pt_num > 0).map(item => {
+        const recipe = recipes[producedBy[item.id]?.[0]];
+        const figures = recipe && autoFigures(recipe).auto;
+        if (recipe) state.recipeIds[item.id] = recipe.id;
+        return {
+            ...item,
+            category: recipe ? findRecipeCategoryById(recipe.id) : 'none',
+            isCurrentSeason: Boolean(getItemSeason(item.id)?.isCurrent),
+            gain: figures?.netGain ?? null,
+            perMinute: figures?.netGainPerMin ?? null
+        };
+    });
 
-    await loadSeasonData();
-
-    loadUserQuantities();
-    loadOwnedPoints();
-    loadSeasonPassCollapseState();
-
-    renderControls();
-    renderSeasonPass();
-    renderItemGrid();
-    renderTotalDisplay();
-
+    renderSeason();
+    renderOptions();
+    renderRewards();
+    renderList();
+    renderProgress();
     setupEventListeners();
 }
 
-async function loadSeasonData() {
+function loadQuantities() {
     try {
-        const rawData = await fetchJSON('data/island/island_season.json');
-
-        // island_season.json has no `all` index, so fall back to the highest numeric key only when no season
-        // is live.
-        const nowMs = Date.now();
-        let seasonId = findCurrentSeasonId(rawData, nowMs);
-        if (seasonId === null) {
-            const numericKeys = Object.keys(rawData)
-                .filter(k => /^\d+$/.test(k))
-                .map(Number)
-                .sort((a, b) => b - a);
-            seasonId = numericKeys[0] ?? null;
-        }
-
-        state.currentSeasonId = seasonId;
-        state.seasonData = seasonId !== null ? rawData[String(seasonId)] : null;
-
-        if (!state.seasonData) {
-            throw new Error('No season data resolved');
-        }
+        return JSON.parse(getStorageItem(QUANTITIES_KEY, '{}')) || {};
     } catch (e) {
-        console.warn('[SeasonCalc] Could not load season data:', e);
-        state.seasonData = null;
-        state.currentSeasonId = null;
+        console.warn('[SeasonCalc] Could not read the saved quantities:', e);
+        return {};
     }
-}
-
-function loadUserQuantities() {
-    try {
-        const saved = getStorageItem('island-season-quantities', null);
-        if (saved) {
-            state.userQuantities = JSON.parse(saved);
-        }
-    } catch (e) {
-        console.warn('[SeasonCalc] Could not load saved quantities:', e);
-        state.userQuantities = {};
-    }
-}
-
-function loadOwnedPoints() {
-    try {
-        const saved = getStorageItem('island-season-owned-points', null);
-        if (saved) {
-            state.ownedPoints = parseInt(saved) || 0;
-        }
-    } catch (e) {
-        console.warn('[SeasonCalc] Could not load owned points:', e);
-        state.ownedPoints = 0;
-    }
-}
-
-function loadSeasonPassCollapseState() {
-    try {
-        const saved = getStorageItem('island-season-pass-collapsed', null);
-        if (saved) {
-            state.seasonPassCollapsed = saved === 'true';
-        }
-    } catch (e) {
-        console.warn('[SeasonCalc] Could not load collapse state:', e);
-        state.seasonPassCollapsed = true;
-    }
-}
-
-function saveUserQuantities() {
-    try {
-        setStorageItem('island-season-quantities', JSON.stringify(state.userQuantities));
-    } catch (e) {
-        console.warn('[SeasonCalc] Could not save quantities:', e);
-    }
-}
-
-function saveOwnedPoints() {
-    try {
-        setStorageItem('island-season-owned-points', state.ownedPoints.toString());
-    } catch (e) {
-        console.warn('[SeasonCalc] Could not save owned points:', e);
-    }
-}
-
-function saveSeasonPassCollapseState() {
-    try {
-        setStorageItem('island-season-pass-collapsed', state.seasonPassCollapsed.toString());
-    } catch (e) {
-        console.warn('[SeasonCalc] Could not save collapse state:', e);
-    }
-}
-
-function toggleSeasonPassCollapse() {
-    state.seasonPassCollapsed = !state.seasonPassCollapsed;
-    saveSeasonPassCollapseState();
-    renderSeasonPass();
-}
-
-function updateOwnedPoints(points) {
-    state.ownedPoints = parseInt(points) || 0;
-    saveOwnedPoints();
-    renderTotalDisplay();
-    renderSeasonPass();
-}
-
-function updateQuantity(itemId, quantity) {
-    const numQuantity = parseInt(quantity) || 0;
-    if (numQuantity > 0) {
-        state.userQuantities[itemId] = numQuantity;
-    } else {
-        delete state.userQuantities[itemId];
-    }
-    saveUserQuantities();
-    renderTotalDisplay();
-    renderSeasonPass();
-}
-
-function clearAllQuantities() {
-    if (confirm('모든 수량을 초기화하시겠습니까?')) {
-        state.userQuantities = {};
-        saveUserQuantities();
-        renderItemGrid();
-        renderTotalDisplay();
-        renderSeasonPass();
-    }
-}
-
-function setSortOrder(sortBy) {
-    state.sortBy = sortBy;
-    renderItemGrid();
-}
-
-function calculateMaterialPoints() {
-    let total = 0;
-    for (const [itemId, quantity] of Object.entries(state.userQuantities)) {
-        const item = state.items[itemId];
-        if (item && item.pt_num > 0) {
-            total += item.pt_num * quantity;
-        }
-    }
-    return total;
-}
-
-function calculateTotalPoints() {
-    return state.ownedPoints + calculateMaterialPoints();
-}
-
-function calculateItemPoints(itemId) {
-    const item = state.items[itemId];
-    const quantity = state.userQuantities[itemId] || 0;
-    return item && item.pt_num > 0 ? item.pt_num * quantity : 0;
-}
-
-function itemTotalHtml(itemId) {
-    const points = calculateItemPoints(itemId);
-    return points > 0 ? `<strong>${points.toLocaleString()}</strong> pt` : '0 pt';
-}
-
-function formatSeasonTime() {
-    if (!state.seasonData || !state.seasonData.time) return '';
-
-    const [[startYear, startMonth, startDay], [startHour]] = state.seasonData.time[0];
-    const [[endYear, endMonth, endDay], [endHour]] = state.seasonData.time[1];
-
-    // KR maintenance gap convention in island_season.json:
-    //   hour <  12 → window begins right after maintenance ("점검 후")
-    //   hour >= 12 → window ends right before maintenance  ("점검 전")
-    const startSuffix = startHour < 12 ? ' 점검 후' : ' 점검 전';
-    const endSuffix = endHour < 12 ? ' 점검 후' : ' 점검 전';
-
-    return `
-        <div class="season-time">
-            <span class="material-symbols-outlined">schedule</span>
-            ${startYear}.${String(startMonth).padStart(2, '0')}.${String(startDay).padStart(2, '0')}${startSuffix} ~
-            ${endYear}.${String(endMonth).padStart(2, '0')}.${String(endDay).padStart(2, '0')}${endSuffix}
-        </div>
-    `;
-}
-
-function renderControls() {
-    const container = document.getElementById('season-calc-controls');
-    if (!container) return;
-
-    container.innerHTML = `
-        <div class="calc-controls-row">
-            <div class="calc-owned-points-group">
-                <label for="calc-owned-points">보유 포인트:</label>
-                <input type="number"
-                       id="calc-owned-points"
-                       class="calc-owned-points-input"
-                       value="${state.ownedPoints}"
-                       placeholder="0"
-                       min="0">
-            </div>
-            <div class="calc-sort-group">
-                <label for="calc-sort">정렬:</label>
-                <select id="calc-sort" class="calc-sort-select">
-                    <option value="pt_desc" ${state.sortBy === 'pt_desc' ? 'selected' : ''}>포인트 높은순</option>
-                    <option value="pt_asc" ${state.sortBy === 'pt_asc' ? 'selected' : ''}>포인트 낮은순</option>
-                    <option value="gain_desc" ${state.sortBy === 'gain_desc' ? 'selected' : ''}>순이익 높은순</option>
-                    <option value="gain_asc" ${state.sortBy === 'gain_asc' ? 'selected' : ''}>순이익 낮은순</option>
-                    <option value="gain_per_min_desc" ${state.sortBy === 'gain_per_min_desc' ? 'selected' : ''}>순이익/분 높은순</option>
-                    <option value="gain_per_min_asc" ${state.sortBy === 'gain_per_min_asc' ? 'selected' : ''}>순이익/분 낮은순</option>
-                    <option value="name_asc" ${state.sortBy === 'name_asc' ? 'selected' : ''}>이름순 (ㄱ-ㅎ)</option>
-                    <option value="name_desc" ${state.sortBy === 'name_desc' ? 'selected' : ''}>이름순 (ㅎ-ㄱ)</option>
-                </select>
-            </div>
-            <div class="calc-actions">
-                <button class="btn btn-danger calc-clear-btn" id="calc-clear-all">
-                    <span class="material-symbols-outlined">delete_sweep</span>
-                    전체 초기화
-                </button>
-            </div>
-        </div>
-    `;
-}
-
-function renderSeasonPass() {
-    const container = document.getElementById('season-calc-pass');
-    if (!container) return;
-
-    if (!state.seasonData) {
-        renderStatus(container, '시즌 패스 데이터를 불러올 수 없습니다', 'error');
-        return;
-    }
-
-    const totalPoints = calculateTotalPoints();
-    const targets = state.seasonData.target;
-    const rewards = state.seasonData.ptaward_display;
-    // High value indices are 1-based in the data, convert to 0-based for array access
-    const highValueIndices = new Set((state.seasonData.ptaward_highvalue || []).map(i => i - 1));
-
-    const tiers = targets.map((targetPt, index) => {
-        const reward = rewards[index];
-        if (!reward) return null;
-
-        // First element determines type: 41 = item, 45 = furniture
-        // Second element is the item/furniture ID, third is quantity
-        const [typeId, itemId, quantity] = reward;
-        const isFurniture = typeId === 45;
-
-        const itemInfo = window.IslandEngine.getItemInfo(itemId);
-        const isUnlocked = totalPoints >= targetPt;
-        const isHighValue = highValueIndices.has(index);
-
-        return {
-            index,
-            targetPt,
-            itemId,
-            itemInfo,
-            quantity,
-            isUnlocked,
-            isHighValue,
-            isFurniture
-        };
-    }).filter(tier => tier !== null);
-
-    const tiersHtml = tiers.map(tier => {
-        let iconSrc = '';
-        if (tier.isFurniture) {
-            iconSrc = `${DATA_FOR_TOY_BASE}/island/islandfurnitureicon/furniture_${tier.itemId}.webp`;
-        } else if (tier.itemInfo.icon) {
-            iconSrc = `${DATA_FOR_TOY_BASE}/island/islandprops/${tier.itemInfo.icon.split('/').pop()}.webp`;
-        }
-
-        return `
-        <div class="season-tier ${tier.isUnlocked ? 'unlocked' : ''} ${tier.isHighValue ? 'high-value' : ''}">
-            <div class="season-tier-header">
-                <div class="season-tier-number">${tier.index + 1}</div>
-                ${tier.isHighValue ? '<div class="season-tier-badge"><span class="material-symbols-outlined">stars</span></div>' : ''}
-            </div>
-            <div class="season-tier-reward">
-                <div class="season-tier-icon">
-                    ${iconSrc ? `
-                        <img src="${iconSrc}"
-                             alt="${tier.itemInfo.name}"
-                             data-onfail="swap-fallback">
-                    ` : ''}
-                    <div class="season-tier-icon-fallback" style="display: ${iconSrc ? 'none' : 'flex'}">
-                        <span class="material-symbols-outlined">${tier.isFurniture ? 'chair' : 'redeem'}</span>
-                    </div>
-                </div>
-                <div class="season-tier-quantity">× ${tier.quantity}</div>
-            </div>
-            <div class="season-tier-name">${tier.itemInfo.name || `아이템 ${tier.itemId}`}</div>
-            <div class="season-tier-target">${tier.targetPt.toLocaleString()} pt</div>
-            ${tier.isUnlocked ? '<div class="season-tier-check"><span class="material-symbols-outlined">check_circle</span></div>' : ''}
-        </div>
-    `;
-    }).join('');
-
-    const seasonName = state.seasonData.name || '개발 시즌';
-    const thematicName = state.currentSeasonId !== null
-        ? getSeasonThematicName(state.currentSeasonId)
-        : null;
-    // S5+ names already carry the prefix ("아일랜드 개발 시즌V――겨울날의 여유").
-    const baseTitle = seasonName.startsWith('아일랜드') ? seasonName : `아일랜드 ${seasonName}`;
-    const headerTitle = thematicName ? `${baseTitle} - ${thematicName}` : baseTitle;
-
-    container.innerHTML = `
-        <div class="season-pass-container ${state.seasonPassCollapsed ? 'collapsed' : ''}">
-            <div class="season-pass-header">
-                <div class="season-pass-title">
-                    <h2>
-                        <span class="material-symbols-outlined">celebration</span>
-                        ${headerTitle}
-                    </h2>
-                    ${formatSeasonTime()}
-                </div>
-                <button class="season-pass-toggle" data-action="toggle-season-pass" title="${state.seasonPassCollapsed ? '보상 펼치기' : '보상 접기'}">
-                    <span class="material-symbols-outlined">${state.seasonPassCollapsed ? 'expand_more' : 'expand_less'}</span>
-                    ${state.seasonPassCollapsed ? '보상 펼치기' : '보상 접기'}
-                </button>
-                <div class="season-pass-progress-bar">
-                    <div class="season-pass-progress-fill" style="width: ${Math.min((totalPoints / targets[targets.length - 1]) * 100, 100)}%"></div>
-                    <div class="season-pass-progress-text">${totalPoints.toLocaleString()} / ${targets[targets.length - 1].toLocaleString()} pt</div>
-                </div>
-            </div>
-            <div class="season-pass-tiers card-grid">
-                ${tiersHtml}
-            </div>
-        </div>
-    `;
-}
-
-function renderItemGrid() {
-    const container = document.getElementById('season-calc-grid');
-    if (!container) return;
-
-    const { producedBy } = window.ResourceModule.getDependencyGraph();
-    const itemsWithGains = state.ptItems.map(item => {
-        const recipe = state.recipeIndex[producedBy[item.id]?.[0]];
-        const figures = recipe && window.ResourceModule.autoFigures(recipe).auto;
-        return {
-            ...item,
-            _netPtGain: figures?.netGain ?? 0,
-            _netPtGainPerMin: figures?.netGainPerMin ?? 0,
-            _hasRecipe: Boolean(recipe)
-        };
-    });
-
-    const sortedItems = [...itemsWithGains].sort((a, b) => {
-        switch (state.sortBy) {
-            case 'pt_asc':
-                return a.pt_num - b.pt_num;
-            case 'pt_desc':
-                return b.pt_num - a.pt_num;
-            case 'gain_desc':
-                return (b._netPtGain || 0) - (a._netPtGain || 0);
-            case 'gain_asc':
-                return (a._netPtGain || 0) - (b._netPtGain || 0);
-            case 'gain_per_min_desc':
-                return (b._netPtGainPerMin || 0) - (a._netPtGainPerMin || 0);
-            case 'gain_per_min_asc':
-                return (a._netPtGainPerMin || 0) - (b._netPtGainPerMin || 0);
-            case 'name_asc':
-                return a.name.localeCompare(b.name, 'ko');
-            case 'name_desc':
-                return b.name.localeCompare(a.name, 'ko');
-            default:
-                return b.pt_num - a.pt_num;
-        }
-    });
-
-    const itemCards = sortedItems.map(item => {
-        const quantity = state.userQuantities[item.id] || 0;
-
-        const netPtGain = item._netPtGain || 0;
-        const netPtGainPerMin = item._netPtGainPerMin || 0;
-        const hasRecipe = item._hasRecipe || false;
-
-        const iconSrc = item.icon
-            ? `${DATA_FOR_TOY_BASE}/island/islandprops/${item.icon.split('/').pop()}.webp`
-            : '';
-
-        return `
-            <div class="calc-item-card ${quantity > 0 ? 'has-quantity' : ''}" data-item-id="${item.id}">
-                <div class="calc-item-header">
-                    <div class="calc-item-icon">
-                        ${iconSrc ? `
-                            <img src="${iconSrc}"
-                                 alt="${item.name}"
-                                 data-onfail="swap-fallback">
-                        ` : ''}
-                        <div class="calc-item-icon-fallback" style="display: ${iconSrc ? 'none' : 'flex'}">
-                            <span class="material-symbols-outlined">inventory_2</span>
-                        </div>
-                    </div>
-                    <div class="calc-item-info">
-                        <div class="calc-item-name">${item.name || `가구 ${item.id}`}</div>
-                        ${renderSeasonBadge(item.id)}
-                        <div class="calc-item-pt">
-                            <span class="material-symbols-outlined">grade</span>
-                            ${item.pt_num} pt
-                        </div>
-                        ${hasRecipe ? `
-                            <div class="calc-item-net-gain">
-                                <span class="calc-net-gain-label">총 순수익:</span>
-                                <span class="calc-net-gain-value ${netPtGain >= 0 ? 'positive' : 'negative'}">
-                                    ${netPtGain >= 0 ? '+' : ''}${netPtGain.toFixed(2)} pt
-                                </span>
-                            </div>
-                            <div class="calc-item-net-gain">
-                                <span class="calc-net-gain-label">순수익/분:</span>
-                                <span class="calc-net-gain-value ${netPtGainPerMin >= 0 ? 'positive' : 'negative'}">
-                                    ${netPtGainPerMin >= 0 ? '+' : ''}${netPtGainPerMin.toFixed(2)} pt/min
-                                </span>
-                            </div>
-                        ` : ''}
-                    </div>
-                </div>
-                <div class="calc-item-actions-row">
-                    <button class="btn btn-secondary calc-view-recipe-btn" data-item-id="${item.id}" title="자원 탭에서 보기">
-                        <span class="material-symbols-outlined">open_in_new</span>
-                        레시피
-                    </button>
-                </div>
-                <div class="calc-item-input-row">
-                    <input type="number"
-                           class="calc-quantity-input"
-                           value="${quantity || ''}"
-                           placeholder="0"
-                           min="0"
-                           data-item-id="${item.id}">
-                    <div class="calc-item-total">
-                        ${itemTotalHtml(item.id)}
-                    </div>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    if (itemCards) {
-        container.innerHTML = itemCards;
-    } else {
-        renderStatus(container, '포인트 아이템을 찾을 수 없습니다', 'empty', { icon: 'inventory_2' });
-    }
-}
-
-function renderTotalDisplay() {
-    const container = document.getElementById('season-calc-total');
-    if (!container) return;
-
-    const materialPoints = calculateMaterialPoints();
-    const totalPoints = calculateTotalPoints();
-    const itemCount = Object.keys(state.userQuantities).length;
-
-    container.innerHTML = `
-        <div class="calc-total-card">
-            <div class="calc-total-icon">
-                <span class="material-symbols-outlined">emoji_events</span>
-            </div>
-            <div class="calc-total-content">
-                <div class="calc-total-label">총 시즌 포인트</div>
-                <div class="calc-total-value">${totalPoints.toLocaleString()}</div>
-                <div class="calc-total-breakdown">
-                    <span>보유: ${state.ownedPoints.toLocaleString()} pt</span>
-                    <span>+</span>
-                    <span>재료: ${materialPoints.toLocaleString()} pt</span>
-                </div>
-                <div class="calc-total-meta">${itemCount}개 아이템</div>
-            </div>
-        </div>
-    `;
 }
 
 function setupEventListeners() {
-    const container = document.getElementById('tab-season-calc');
-    if (!container) return;
-
-    container.addEventListener('input', (e) => {
-        if (e.target.classList.contains('calc-quantity-input')) {
-            const itemId = e.target.dataset.itemId;
-            updateQuantity(itemId, e.target.value);
-            // Only this card changes; rebuilding the grid would drop the focused input mid-number.
-            const card = e.target.closest('.calc-item-card');
-            card.classList.toggle('has-quantity', itemId in state.userQuantities);
-            card.querySelector('.calc-item-total').innerHTML = itemTotalHtml(itemId);
-        } else if (e.target.id === 'calc-owned-points') {
-            updateOwnedPoints(e.target.value);
-        }
+    const list = byId('season-calc-list');
+    list.addEventListener('input', (e) => {
+        if (!e.target.matches('.calc-quantity')) return;
+        const row = e.target.closest('.calc-item');
+        const id = row.dataset.itemId;
+        const count = readCount(e.target);
+        if (count > 0) state.quantities[id] = count;
+        else delete state.quantities[id];
+        setStorageItem(QUANTITIES_KEY, JSON.stringify(state.quantities));
+        // Only this row changes: a new list would drop the focused input mid-number.
+        row.classList.toggle('active', count > 0);
+        row.querySelector('.calc-subtotal').textContent = subtotal(id);
+        renderProgress();
+    });
+    list.addEventListener('click', (e) => {
+        const link = e.target.closest('[data-recipe-id]');
+        if (link) openRecipe(link.dataset.recipeId);
+        const column = e.target.closest('[data-sort]');
+        if (column) sortBy(column.dataset.sort);
     });
 
-    container.addEventListener('click', (e) => {
-        const viewRecipeBtn = e.target.closest('.calc-view-recipe-btn');
-        if (viewRecipeBtn) {
-            const itemId = viewRecipeBtn.dataset.itemId;
-            viewItemInResources(itemId);
-            return;
-        }
-
-        if (e.target.closest('[data-action="toggle-season-pass"]')) {
-            toggleSeasonPassCollapse();
-            return;
-        }
-
-        if (e.target.closest('#calc-clear-all')) {
-            clearAllQuantities();
-        }
+    byId('calc-owned-points').addEventListener('input', (e) => {
+        state.ownedPoints = readCount(e.target);
+        setStorageItem(OWNED_POINTS_KEY, String(state.ownedPoints));
+        renderProgress();
     });
 
-    container.addEventListener('change', (e) => {
-        if (e.target.id === 'calc-sort') {
-            setSortOrder(e.target.value);
-        }
+    byId('calc-category').addEventListener('change', (e) => {
+        state.category = e.target.value;
+        renderList();
+    });
+
+    const search = byId('calc-search');
+    const applySearch = () => {
+        state.query = search.value;
+        renderList();
+    };
+    search.addEventListener('input', debounce(applySearch, 300));
+    search.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        search.value = '';
+        applySearch();
+    });
+
+    byId('calc-clear').addEventListener('click', () => {
+        if (!confirm('모든 수량을 초기화하시겠습니까?')) return;
+        state.quantities = {};
+        setStorageItem(QUANTITIES_KEY, '{}');
+        renderList();
+        renderProgress();
     });
 }
 
-async function viewItemInResources(itemId) {
-    const dependencyGraph = window.ResourceModule.getDependencyGraph();
-    const producerRecipeIds = dependencyGraph.producedBy[itemId] || [];
+function readCount(input) {
+    const count = toCount(input.value);
+    if (/\D/.test(input.value)) input.value = count || '';
+    return count;
+}
 
-    if (producerRecipeIds.length === 0) {
-        alert('이 아이템은 레시피가 없습니다.');
+/** The open column turns around; another one starts at its useful end: the highest figure, or ㄱ. */
+function sortBy(key) {
+    state.isDescending = key === state.sort ? !state.isDescending : key !== 'name';
+    state.sort = key;
+    renderList();
+    // The list was rebuilt, and the pressed button with it.
+    byId('season-calc-list').querySelector(`[data-sort="${key}"]`).focus({ preventScroll: true });
+}
+
+async function openRecipe(recipeId) {
+    await window.IslandEngine.activateTab('resources');
+    window.ResourceModule.selectRecipe(Number(recipeId));
+}
+
+function subtotal(itemId) {
+    const count = state.quantities[itemId];
+    return count > 0 ? `${(state.items[itemId].pt_num * count).toLocaleString()} Pt` : '';
+}
+
+/** The season data puts both ends in the maintenance: before noon is its end, noon its start. */
+function seasonPeriod([start, end]) {
+    const text = ([[year, month, day], [hour]]) =>
+        `${year}.${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')} 점검 ${hour < 12 ? '후' : '전'}`;
+    return `${text(start)} ~ ${text(end)}`;
+}
+
+function renderSeason() {
+    const { id, name, time } = state.season;
+    byId('calc-season-name').innerHTML =
+        `${escapeHtml(name.replace(/^아일랜드 /, ''))} ${statusBadge(windowStatus(time, Date.now()))}`;
+    byId('calc-season-facts').innerHTML = renderFacts([getSeasonThematicName(id), seasonPeriod(time)].filter(Boolean));
+    byId('calc-owned-points').value = state.ownedPoints || '';
+}
+
+function renderOptions() {
+    const options = (entries) => entries
+        .map(([value, label]) => `<option value="${value}">${escapeHtml(label)}</option>`).join('');
+    byId('calc-category').innerHTML = options([
+        ['all', '전체 아이템'],
+        ['entered', '수량을 입력한 아이템'],
+        ...(state.ptItems.some(item => item.isCurrentSeason) ? [['season', `${state.season.name_short} 특산품`]] : []),
+        ...Object.entries(categoryNames).filter(([id]) => /^\d/.test(id)).map(([id, name]) => [id, name.split(' (')[0]]),
+        ['none', '레시피 없는 재료']
+    ]);
+}
+
+function renderRewards() {
+    byId('season-calc-rewards').innerHTML = state.rewards.map(reward => `
+        <div class="isl-row calc-reward">
+            ${itemFrame(dataForToyUrl(`${reward.icon}.webp`), reward.name, reward.rarity, 'isl-row-icon')}
+            <span class="isl-row-name">${escapeHtml(reward.name)} <b>×${reward.count}</b></span>
+            <span class="isl-row-meta">
+                ${reward.isFeatured ? '<span class="material-symbols-outlined calc-featured" title="주요 보상">stars</span>' : ''}
+                <span>${reward.target.toLocaleString()} Pt</span>
+            </span>
+            <span class="material-symbols-outlined calc-reached" aria-label="달성">check_circle</span>
+        </div>
+    `).join('');
+}
+
+function figure(label, value, minimumFractionDigits = 0) {
+    if (value === null) return '<span class="calc-figure is-empty"></span>';
+    const text = `${value > 0 ? '+' : ''}${value.toLocaleString(undefined, { minimumFractionDigits, maximumFractionDigits: 2 })}`;
+    return `<span class="calc-figure ${value < 0 ? 'is-loss' : ''}"><span class="calc-label">${label}</span> <b>${text}</b></span>`;
+}
+
+function sortButton([key, label]) {
+    const isOn = key === state.sort;
+    const order = key === 'name' ? ['ㄱ-ㅎ', 'ㅎ-ㄱ'] : ['낮은순', '높은순'];
+    return `
+        <button type="button" class="calc-sort ${isOn ? 'is-on' : ''}" data-sort="${key}" aria-pressed="${isOn}"
+                title="${label} 정렬${isOn ? ` (${order[Number(state.isDescending)]})` : ''}">
+            ${label}${isOn ? `<span class="material-symbols-outlined" aria-hidden="true">${state.isDescending ? 'arrow_downward' : 'arrow_upward'}</span>` : ''}
+        </button>
+    `;
+}
+
+function renderList() {
+    const container = byId('season-calc-list');
+    const items = listItems(state.ptItems, state);
+    byId('calc-count').textContent = `아이템 ${items.length}개`;
+    container.scrollTop = 0;
+
+    if (!items.length) {
+        const isBlank = state.category === 'entered' && !state.query.trim();
+        renderStatus(container, isBlank ? '수량을 입력한 아이템이 없습니다' : '검색 결과가 없습니다', 'empty',
+            { icon: isBlank ? 'inventory_2' : 'search_off' });
         return;
     }
 
-    await window.IslandEngine.activateTab('resources');
-    window.ResourceModule.selectRecipe(producerRecipeIds[0]);
+    container.innerHTML = `
+        <div class="calc-columns" role="group" aria-label="정렬">
+            ${Object.entries(SORT_COLUMNS).map(sortButton).join('')}
+            <span aria-hidden="true">수량</span><span aria-hidden="true">합계</span>
+        </div>
+        ${items.map(item => {
+        const name = escapeHtml(item.name);
+        const recipeId = state.recipeIds[item.id];
+        const count = state.quantities[item.id];
+        return `
+            <div class="isl-row calc-item ${count > 0 ? 'active' : ''}" data-item-id="${item.id}">
+                ${itemImg(item, 'isl-row-icon')}
+                <span class="isl-row-name">
+                    ${recipeId
+        ? `<button type="button" class="calc-link" data-recipe-id="${recipeId}" title="자원 탭에서 레시피 보기">${name}<span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></button>`
+        : name}
+                    ${renderSeasonBadge(item.id)}
+                </span>
+                <span class="isl-row-meta">
+                    <span class="calc-figure"><b>${item.pt_num.toLocaleString()}</b><span class="calc-label"> Pt</span></span>
+                    ${figure('순수익', item.gain)}
+                    ${figure('분당', item.perMinute, 2)}
+                </span>
+                <input type="text" inputmode="numeric" maxlength="7" class="search-input calc-quantity" value="${count || ''}"
+                       placeholder="0" aria-label="${name} 수량" autocomplete="off">
+                <span class="calc-subtotal">${subtotal(item.id)}</span>
+            </div>
+        `;
+    }).join('')}
+    `;
 }
 
-window.SeasonCalcModule = {
-    init,
-    calculateTotalPoints,
-    clearAllQuantities,
-    toggleSeasonPassCollapse
-};
+function renderProgress() {
+    const materials = materialPoints(state.quantities, state.items);
+    const total = state.ownedPoints + materials;
+    const goal = state.rewards.at(-1).target;
+    const reached = state.rewards.filter(reward => total >= reward.target).length;
+    const next = state.rewards[reached];
 
-export { init, calculateTotalPoints, clearAllQuantities, toggleSeasonPassCollapse };
+    byId('calc-total').textContent = total.toLocaleString();
+    byId('calc-goal').textContent = `/ ${goal.toLocaleString()} Pt`;
+    byId('calc-breakdown').innerHTML = renderFacts([
+        `보유 <b>${state.ownedPoints.toLocaleString()}</b>`,
+        `아이템 ${Object.keys(state.quantities).length}종 <b>${materials.toLocaleString()}</b>`
+    ]);
+    byId('calc-next').innerHTML = next
+        ? `다음 보상 <b>${escapeHtml(next.name)} ×${next.count}</b> · <b>${(next.target - total).toLocaleString()} Pt</b> 남음`
+        : '모든 보상을 달성했습니다';
+    byId('calc-bar').style.setProperty('--progress', Math.min(total / goal, 1));
+    byId('calc-reached-count').innerHTML = `<b>${reached}</b> / ${state.rewards.length} 달성`;
+    byId('calc-clear').disabled = !Object.keys(state.quantities).length;
+
+    const list = byId('season-calc-rewards');
+    const rows = [...list.children];
+    rows.forEach((row, i) => {
+        row.classList.toggle('is-reached', i < reached);
+        row.classList.toggle('active', i === reached);
+    });
+    // Not `scrollIntoView`: it would move the page as well.
+    const shown = rows[Math.min(reached, rows.length - 1)];
+    list.scrollTop = shown.offsetTop - rows[0].offsetTop - shown.offsetHeight;
+}
+
+export { init };

@@ -42,8 +42,7 @@ const TAB_MODULE_MAP = {
     },
     'season-calc': {
         key: 'seasonCalc',
-        load: () => import('./island.season-calc.engine.js'),
-        module: () => window.SeasonCalcModule
+        load: () => import('./island.season-calc.engine.js')
     },
     'achievements': {
         key: 'achievement',

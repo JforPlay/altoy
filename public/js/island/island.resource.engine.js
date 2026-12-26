@@ -10,7 +10,7 @@ import {
 import {
     categoryNames,
     setup as setupRender,
-    autoFigures, renderCategoryFilter, renderRecipeList, renderRecipeDetail,
+    renderCategoryFilter, renderRecipeList, renderRecipeDetail,
     renderEmptyDetail, renderEmptyChain,
     renderForestTree
 } from './island.resource.render.js';
@@ -456,7 +456,6 @@ window.ResourceModule = {
     showDownstream,
     closeModal: closeDependencyModal,
     selectRecipeFromModal,
-    autoFigures,
     getDependencyGraph: () => state.dependencyGraph,
     getRecipes: () => state.recipes,
     getRecipeIndex: () => state.recipeIndex
@@ -470,6 +469,5 @@ export {
     showUpstream,
     showDownstream,
     closeDependencyModal as closeModal,
-    selectRecipeFromModal,
-    autoFigures
+    selectRecipeFromModal
 };

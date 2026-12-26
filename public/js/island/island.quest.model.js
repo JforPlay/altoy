@@ -31,8 +31,8 @@ const outfit = (id, name = '지휘관 의상') => ({ name, icon: `island/islandd
 
 /**
  * Rewards that are not island items, by drop type and id: tasks.json holds only the ids. Copied by hand from the KR
- * config (`island_furniture_template`, `island_dress_template`, ...). `tests/island/quest-model.test.mjs` names what is
- * missing after a data refresh.
+ * config (`island_furniture_template`, `island_dress_template`, ...). The season calculator uses it too. The quest and
+ * season-calc model tests name what is missing after a data refresh.
  */
 export const OTHER_REWARDS = {
     8: { 170000: starTicket, 170002: starTicket, 170004: starTicket, 170006: starTicket, 170008: starTicket },
@@ -52,7 +52,12 @@ export const OTHER_REWARDS = {
         104: furniture(104, '겨울 아일랜드 개발 트로피', 4),
         10405: furniture(10405, '곰곰 정류장', 2),
         30001: furniture(30001, '따뜻한 빛의 석등 (소)', 2),
-        30003: furniture(30003, '토끼토끼 라이트', 2)
+        30003: furniture(30003, '토끼토끼 라이트', 2),
+        50369: furniture(50369, '협객 판다', 2),
+        50374: furniture(50374, '대나무 매듭 울타리', 2),
+        50375: furniture(50375, '청석 조형물', 2),
+        50376: furniture(50376, '돌탑 조형물', 2),
+        50377: furniture(50377, '드러누운 판다', 2)
     },
     46: {
         1010015: outfit(1010015, '아크 윙'),
