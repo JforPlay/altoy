@@ -74,7 +74,6 @@ function renderEventGrid(viewer, searchTerm) {
             badge.textContent = [SUBTYPE_LABEL[ev.subtype], specialLink ? '메인스토리' : '']
                 .filter(Boolean).join(' · ');
             card.querySelector('.card-content')?.appendChild(badge);
-            if (specialLink) card.classList.add('event-deeplink');
 
             cardGrid.appendChild(card);
         }

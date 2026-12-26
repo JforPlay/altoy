@@ -23,9 +23,6 @@
     align-self: flex-start;
 }
 
-.grid-card.event-deeplink {
-    opacity: 0.92;
-}
 
 @media (max-width: 768px) {
     /* Wrapped header order: title(1) → chips(2) → search(3) + filter(4) row

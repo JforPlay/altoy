@@ -171,9 +171,9 @@ const ICON_EYE_OFF = 'M3 3l18 18M10.6 6.1A9.9 9.9 0 0 1 12 6c5.5 0 9 6 9 6a15.6 
     </aside>
 </div>
 
-<div id="script-modal-overlay" class="modal-overlay hidden">
+<div id="script-modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="전체 대사">
     <div class="modal-content">
-        <button id="close-modal-btn" class="btn btn-close close-modal-btn" title="Close"><span class="material-symbols-outlined">close</span></button>
+        <button id="close-modal-btn" class="btn btn-close close-modal-btn" type="button" aria-label="닫기" title="닫기"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
         {transcriptToolbar && (
             <div class="script-modal-toolbar">
                 <h2 id="script-modal-title" class="script-modal-title"></h2>

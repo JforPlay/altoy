@@ -14,7 +14,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <Layout title="이벤트 스토리 모음" {base}>
-    <div id="error-container" class="error-container hidden"></div>
+    <div id="error-container" class="error-container hidden" role="alert"></div>
 
     <div id="event-selection-view">
         <header class="viewer-header">
@@ -25,7 +25,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 <button type="button" class="chip" data-subtype-chip="3" aria-pressed="false">데일리</button>
             </div>
             <div class="search-container">
-                <input type="text" id="search-bar" placeholder="이벤트 이름으로 검색...">
+                <input type="text" id="search-bar" placeholder="이벤트 이름으로 검색..." aria-label="이벤트 이름 검색">
             </div>
             <div class="filter-container">
                 <button id="filter-button" class="btn btn-secondary nav-button">
@@ -36,7 +36,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                 <div id="filter-panel" class="filter-bar filter-panel hidden"></div>
             </div>
         </header>
-        <main id="event-grid" class="story-grid-container"></main>
+        <main id="event-grid" class="status-host story-grid-container"></main>
     </div>
 
     <div id="memory-selection-view" class="hidden">

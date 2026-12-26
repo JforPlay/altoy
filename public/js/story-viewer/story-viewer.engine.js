@@ -1,4 +1,4 @@
-import { debounce, fetchJSONWithCache, getUrlParam, setUrlParams, hideElement, showElement, toggleElement, makeKeyboardActivatable, DATA_FOR_TOY_BASE } from '../utils.js';
+import { debounce, fetchJSONWithCache, getUrlParam, setUrlParams, hideElement, showElement, toggleElement, makeKeyboardActivatable, loadPageData, renderStatus, DATA_FOR_TOY_BASE } from '../utils.js';
 import { getExpressionData, updatePaintings, clearPaintings } from './story.painting.js';
 import { resolveStoryPortrait } from './story.portrait.js';
 import { ensurePaintingFrames } from './story.frames.js';
@@ -34,6 +34,9 @@ document.addEventListener('DOMContentLoaded', () => {
         currentStoryDefaultBgUrl: null,
         audio: new Audio(),
         activeSfx: [],
+        _sfxEpoch: 0,
+        listScrollY: 0,
+        _overlayOpener: null,
 
         activeOptionFlag: null,
         lastOptionIndex: -1,
@@ -127,8 +130,10 @@ document.addEventListener('DOMContentLoaded', () => {
             this.typewriter = createTypewriter();
             this.applyReaderSettings(loadSettings());
             this.readLog = createReadLogStore({ onRemoteChange: () => this.refreshReadMarks() });
-            this.loadData()
-                .then(() => {
+            loadPageData(async () => { await this.loadData(); return true; }, this.elements.eventGrid, { contextLabel: 'Story viewer' })
+                .then((loaded) => {
+                    // Only a page without a grid gets here after a failure: a grid shows the retry button.
+                    if (!loaded) { this.showError('스토리 데이터를 불러오지 못했습니다. 새로고침해 주세요.'); return; }
                     this.populateEventGrid();
                     this.handleUrlParameters();
                     this.setupEventListeners();
@@ -138,7 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
                 .catch(error => {
                     console.error('Initialization failed:', error);
-                    this.showError('Failed to load critical story data. Please refresh.');
+                    this.showError('페이지를 준비하지 못했습니다. 새로고침해 주세요.');
                 });
         },
 
@@ -348,6 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         setupBrowserBackButton() {
             window.addEventListener('popstate', () => {
+                for (const overlay of [this.elements.scriptModalOverlay, this.elements.summaryModalOverlay]) this.closeOverlay(overlay);
                 this.hideUpNext();
                 if (getUrlParam('eventid')) this.handleUrlParameters();
                 else this.switchView(this.elements.eventSelectionView);
@@ -385,35 +391,37 @@ document.addEventListener('DOMContentLoaded', () => {
             const storyId = getUrlParam('story');
 
             if (eventId && this.storylineData[eventId]) {
-                await this.selectEvent(eventId, false);
+                if (!await this.selectEvent(eventId, false)) return;
                 if (storyId) {
                     const eventData = this.storylineData[eventId];
                     const memoryData = this.config.findMemory(eventData, storyId);
                     if (memoryData) {
                         this.startStory(memoryData, false);
                     } else {
-                        this.showError(`Story with ID '${storyId}' not found in this event.`);
+                        this.showError('이 이벤트에서 해당 이야기를 찾을 수 없습니다.');
                     }
                 }
             } else if (eventId) {
-                this.showError(`Event with ID '${eventId}' not found.`);
+                this.showError('해당 이벤트를 찾을 수 없습니다.');
             }
         },
 
         switchView(viewToShow, scrollToTop = true) {
+            const list = this.elements.eventSelectionView;
+            if (list && viewToShow !== list && !list.classList.contains('hidden')) this.listScrollY = window.scrollY;
             [this.elements.eventSelectionView, this.elements.memorySelectionView, this.elements.storyViewerView].forEach(view => {
                 if (view) toggleElement(view, view === viewToShow);
             });
 
-            if (scrollToTop) {
-                window.scrollTo(0, 0);
-            }
+            if (viewToShow === list) window.scrollTo(0, this.listScrollY || 0);
+            else if (scrollToTop) window.scrollTo(0, 0);
 
             if (viewToShow !== this.elements.storyViewerView) {
                 clearTimeout(this._bgmDelayTimer); // a delayed track must not start on the list
                 this.audio.pause();
                 hideElement(this.elements.audioPlayerContainer);
                 this.cancelAutoAdvance();
+                this.stopSfx();
             }
         },
 
@@ -444,6 +452,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const filteredEvents = Object.entries(this.storylineData)
                 .filter(([key, event]) => event.name.toLowerCase().includes((searchTerm || '').toLowerCase())
                     && extraFilter(event));
+
+            if (filteredEvents.length === 0) renderStatus(this.elements.eventGrid, '조건에 맞는 이야기가 없습니다.', 'empty');
 
             filteredEvents.forEach(([key, event]) => {
                 const eventId = event.id || key;
@@ -494,22 +504,35 @@ document.addEventListener('DOMContentLoaded', () => {
             content.className = 'card-content';
             const titleEl = document.createElement('h3');
             titleEl.className = 'card-title';
-            titleEl.textContent = title || '';
+            const open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'card-open';
+            open.textContent = title || '';
+            titleEl.appendChild(open);
             const subtitleEl = document.createElement('p');
             subtitleEl.className = 'card-subtitle';
             subtitleEl.textContent = subtitle || '';
             content.append(titleEl, subtitleEl);
             card.append(thumbnail, content);
 
-            makeKeyboardActivatable(card, onClick);
+            card.addEventListener('click', onClick);
             return card;
         },
 
+        /** False when the chapter failed to load, or another card was picked while it loaded. */
         async selectEvent(eventId, updateUrl = true) {
             this.currentEventId = eventId;
             this.cachedTranscript = null;
 
-            const eventData = await this.loadChapterData(eventId);
+            let eventData;
+            try {
+                eventData = await this.loadChapterData(eventId);
+            } catch (error) {
+                console.error('Chapter load failed:', error);
+                if (this.currentEventId === eventId) this.showError('이야기를 불러오지 못했습니다. 다시 눌러 주세요.');
+                return false;
+            }
+            if (this.currentEventId !== eventId) return false;
             this.elements.memoryViewTitle.textContent = eventData.name;
             this.elements.memoryGrid.textContent = '';
 
@@ -546,6 +569,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             this.switchView(this.elements.memorySelectionView);
+            return true;
         },
 
         returnToMemorySelection() {
@@ -587,7 +611,7 @@ document.addEventListener('DOMContentLoaded', () => {
         async startStory(memory, updateUrl = true) {
             const story = this.getStory(memory);
             if (!story?.scripts) {
-                this.showError("This story is not available.");
+                this.showError('이 스토리는 볼 수 없습니다.');
                 return;
             }
 
@@ -1238,11 +1262,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         /** An SFX that never fires 'ended' is released by a timeout, so activeSfx cannot grow unbounded. */
         playSfx(audioId) {
+            const epoch = this._sfxEpoch;
             resolveAudioCueUrl(audioId).then(url => {
                 // FMOD `event:/...` cues and unextracted bundles resolve to null. Skip silently: a warn here
                 // would spam every battle scene.
-                if (url) this._playSfxUrl(url);
+                if (url && epoch === this._sfxEpoch) this._playSfxUrl(url);
             });
+        },
+
+        /** On leaving the player: playing, delayed and still-resolving sounds. */
+        stopSfx() {
+            this._sfxEpoch += 1;
+            this.clearLineEffects();
+            for (const sfx of [...this.activeSfx]) sfx._cleanup();
         },
 
         _playSfxUrl(url) {
@@ -1404,9 +1436,28 @@ document.addEventListener('DOMContentLoaded', () => {
             el.fullScriptContent.textContent = '';
             el.fullScriptContent.appendChild(this.cachedTranscript.frag.cloneNode(true));
             el.fullScriptContent.scrollTop = 0;
-            showElement(el.scriptModalOverlay);
+            this.openOverlay(el.scriptModalOverlay);
         },
-        hideFullScript() { hideElement(this.elements.scriptModalOverlay); this.scheduleAutoAdvance(); },
+        hideFullScript() { this.closeOverlay(this.elements.scriptModalOverlay); this.scheduleAutoAdvance(); },
+
+        /** The views behind go inert, so Tab stays in the dialog. */
+        openOverlay(overlay) {
+            this._overlayOpener = document.activeElement;
+            showElement(overlay);
+            this.setViewsInert(true);
+            overlay.querySelector('.close-modal-btn')?.focus();
+        },
+        closeOverlay(overlay) {
+            if (!overlay || overlay.classList.contains('hidden')) return;
+            hideElement(overlay);
+            this.setViewsInert(false);
+            this._overlayOpener?.focus();
+            this._overlayOpener = null;
+        },
+        setViewsInert(inert) {
+            const { eventSelectionView, memorySelectionView, storyViewerView } = this.elements;
+            for (const view of [eventSelectionView, memorySelectionView, storyViewerView]) if (view) view.inert = inert;
+        },
 
         copyTranscript() {
             if (!this.cachedTranscript) return;
@@ -1464,9 +1515,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 content.appendChild(ul);
             }
 
-            showElement(this.elements.summaryModalOverlay);
+            this.openOverlay(this.elements.summaryModalOverlay);
         },
-        hideSummaryModal() { hideElement(this.elements.summaryModalOverlay); },
+        hideSummaryModal() { this.closeOverlay(this.elements.summaryModalOverlay); },
 
     };
 });
