@@ -1,4 +1,4 @@
-const CACHE_VERSION = '2.0.0';
+const CACHE_VERSION = '2.0.1';
 const STATIC_CACHE = `altoy-static-${CACHE_VERSION}`;
 const DATA_CACHE = `altoy-data-${CACHE_VERSION}`;
 

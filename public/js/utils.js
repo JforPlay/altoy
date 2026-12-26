@@ -1,7 +1,7 @@
 import { fetchJSONWithCache, purgeOldCache } from './cache.db.js';
 import { syncedStorage } from './synced-storage.js';
 
-const DATA_VERSION = '2.0.0';
+const DATA_VERSION = '2.0.1';
 
 /** Progress only: UI preferences and buildSimulatorStats are left out on purpose. */
 const SYNCED_KEYS = new Set([
