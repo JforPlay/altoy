@@ -42,8 +42,17 @@
 }
 
 .sim-nav h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0;
   font-size: 1.375rem;
+}
+
+.sim-nav h1 .material-symbols-outlined {
+  flex-shrink: 0;
+  font-size: 1.75rem;
+  color: var(--tone, var(--primary-color));
 }
 
 .sim-nav .isl-tabs {
@@ -182,11 +191,9 @@
   border-radius: var(--radius-sm);
 }
 
-/* An equipment picture on its rarity. */
+/* An equipment picture; the script sets the rarity tile behind it. */
 .sim-frame {
-  box-sizing: border-box;
-  border: 2px solid var(--r, var(--border-color));
-  background: color-mix(in srgb, var(--r, var(--border-color)) 26%, var(--bg-secondary));
+  background: center / cover no-repeat;
 }
 
 .sim-controls {

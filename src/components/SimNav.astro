@@ -11,10 +11,11 @@ const PAGES = [
     { path: 'sim-aircraft', label: '함재기', icon: 'flight', tone: '--accent-teal' },
     { path: 'cross-fleet-barrages', label: '지원 탄막', icon: 'blur_on', tone: '--accent-purple' },
 ];
+const { icon, tone } = PAGES.find(({ path }) => path === current)!;
 ---
 
 <header class="sim-nav">
-    <h1>{title}</h1>
+    <h1 style={`--tone: var(${tone})`}><span class="material-symbols-outlined" aria-hidden="true">{icon}</span>{title}</h1>
     <nav class="isl-tabs" aria-label="탄막 시뮬레이터">
         {PAGES.map(({ path, label, icon, tone }) => (
             <a class="isl-tab" href={`${base}/simulators/${path}/`} style={`--tone: var(${tone})`} aria-current={path === current ? 'page' : undefined}>

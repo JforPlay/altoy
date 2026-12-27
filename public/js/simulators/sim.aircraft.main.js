@@ -8,7 +8,11 @@ import {
 } from './sim.ui.js';
 import { launchPlanes } from './sim.weapon.fire.js';
 
-const equipIcon = (grade) => `${DATA_FOR_TOY_BASE}/equips/${grade.icon}.webp`;
+/** The plane on the game's own rarity tile, as in the equipment viewer (rarity 2 = N = bg1). */
+function setPlaneIcon(img, grade) {
+    img.src = `${DATA_FOR_TOY_BASE}/equips/${grade.icon}.webp`;
+    img.style.backgroundImage = `url("${DATA_FOR_TOY_BASE}/weaponframes/bg${grade.rank - 1}.webp")`;
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
     const byId = (id) => document.getElementById(id);
@@ -45,8 +49,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         find: ({ query, filter }) => findPlanes(planes, { query, type: filter }),
         rowParts: (plane) => {
             const grade = topGrade(plane);
+            const icon = createImgElement('', '', { className: 'sim-frame' });
+            setPlaneIcon(icon, grade);
             return {
-                icon: createImgElement(equipIcon(grade), '', { className: `sim-frame rarity-${grade.rarity}` }),
+                icon,
                 name: plane.name,
                 sub: `${plane.type} · ${plane.nation}`,
                 badge: createElement('span', `badge rarity-badge rarity-${grade.rarity}`, grade.rarity),
@@ -89,8 +95,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         setUrlParams({ equip: grade.id }, { replace: true });
         markChoice(gradeBox, grade.id);
 
-        byId('plane-art').src = equipIcon(grade);
-        byId('plane-art').className = `sim-art sim-frame rarity-${grade.rarity}`;
+        setPlaneIcon(byId('plane-art'), grade);
         byId('plane-rarity').textContent = grade.rarity;
         byId('plane-rarity').className = `badge rarity-badge rarity-${grade.rarity}`;
         byId('plane-link').href = resolveUrl(`equip/equip-viewer?equip=${grade.id}`);
