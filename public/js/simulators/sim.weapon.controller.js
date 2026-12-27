@@ -49,16 +49,23 @@ export function createWeaponSim({ container, entities, visualLog }) {
             : (weapon.spawn_bound === 'vanguard' || weapon.spawn_bound === 'cannon' ? 'vanguard' : 'mainfleet');
         const from = () => simEngine.getEntityGamePos(spawnLocation);
 
-        // A BEAM (24) or SPACE_LASER (28) driver runs alongside the normal barrage below: skill 112130 keeps
-        // firing its bomb payload.
-        if (isWeaponDriverType(weapon.type)) {
-            const hostPos = from();
-            const enemyPos = simEngine.getEntityGameCoords('enemy');
-            simEngine.bulletEngine.spawnWeaponDriver(buildWeaponDriverOpts(weapon, {
-                hostPos, enemyPos,
-                barrageTemplates: simEngine.allBarrageData,
-                bulletTemplates: simEngine.allBulletData,
-            }));
+        // A mounted weapon attacks like the ship's own guns (DoAttack): it aims by aim_type, and only this way
+        // does a beam (24) or space laser (28) come out. A skill that fires one itself (유미아 112130, SingleFire)
+        // gets its shells, below.
+        if (weaponInfo.mounted) {
+            const { delay, buffTime } = weaponInfo;
+            if (isWeaponDriverType(weapon.type)) {
+                simEngine.bulletEngine.schedule(delay, () => simEngine.bulletEngine.spawnWeaponDriver(buildWeaponDriverOpts(weapon, {
+                    hostPos: from(),
+                    enemyPos: simEngine.getEntityGameCoords('enemy'),
+                    maxTime: buffTime,
+                    barrageTemplates: simEngine.allBarrageData,
+                    bulletTemplates: simEngine.allBulletData,
+                })));
+            } else {
+                fireWeaponShells(simEngine, weapon, { from, aim: weapon.aim_type === 1, hasTarget: true, delay });
+            }
+            return;
         }
 
         const aircraftData = simEngine.getAircraft(weaponInfo.weaponId);

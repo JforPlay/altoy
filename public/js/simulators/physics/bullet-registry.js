@@ -1,6 +1,5 @@
 /**
- * Mirrors the game's GetFactoryList()[type]. 13 (MISSILE) and 15 (SCALE) are unregistered on purpose: no
- * player skill reaches them, and their unit tests instantiate the classes directly.
+ * Mirrors the game's GetFactoryList()[type], without 13 (MISSILE) and 15 (SCALE): no player skill reaches them.
  */
 
 import { BulletUnit } from './bullet-unit.js';

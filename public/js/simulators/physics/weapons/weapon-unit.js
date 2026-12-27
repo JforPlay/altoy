@@ -6,6 +6,7 @@ export class WeaponUnit {
   constructor(opts = {}) {
     this.timeElapsed = 0;                            // seconds; World.step adds TICK_SECONDS
     this.finished = false;
+    this.maxTime = opts.maxTime ?? Infinity;         // seconds; World.step drops the weapon then
     const h = opts.hostPos;
     this.hostPos = (h && Number.isFinite(h.x) && Number.isFinite(h.y))
       ? { x: h.x, y: h.y }

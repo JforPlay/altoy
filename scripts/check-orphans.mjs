@@ -10,10 +10,7 @@ import { dirname, resolve, relative, join, sep } from 'node:path';
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SCRIPT_DIR, '..');
 
-const ALLOWLIST = new Set([
-    'public/js/simulators/physics/bullets/missile.js',     // harness-only, deliberately unregistered
-    'public/js/simulators/physics/bullets/scale.js',       // harness-only, deliberately unregistered
-]);
+const ALLOWLIST = new Set();
 
 function walk(dir, exts, out = []) {
     for (const name of readdirSync(dir)) {

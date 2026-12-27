@@ -1,6 +1,6 @@
 /**
- * Keyed by weapon EquipmentType, not BulletType: 24 = BEAM, 28 = SPACE_LASER. Beam bullets are type-2 bombs,
- * space-laser bullets are type 14.
+ * Keyed by weapon EquipmentType, not BulletType: 24 = BEAM, 28 = SPACE_LASER. Beam bullets are type 10 and only
+ * carry the damage, space-laser bullets are type 14.
  */
 import { LaserUnit } from './laser-unit.js';
 import { SpaceLaserUnit } from './space-laser-unit.js';
@@ -24,7 +24,8 @@ export function buildWeaponDriverOpts(weapon, ctx) {
   return {
     type: weapon.type,
     hostPos: ctx.hostPos,
-    aimPos: ctx.enemyPos ?? null,
+    aimPos: weapon.aim_type === 1 ? ctx.enemyPos ?? null : null,
+    maxTime: ctx.maxTime,
     foe: !!ctx.foe,
     weaponTemplate: weapon,
     barrageTemplates: ctx.barrageTemplates || {},

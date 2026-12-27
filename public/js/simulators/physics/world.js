@@ -141,7 +141,7 @@ export class World {
       this.weapons[i].timeElapsed += TICK_SECONDS;
       this.weapons[i].Update();
     }
-    this.weapons = this.weapons.filter((w) => !w.finished);
+    this.weapons = this.weapons.filter((w) => !w.finished && w.timeElapsed < w.maxTime - 1e-9);
 
     this._runDue();
   }

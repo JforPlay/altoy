@@ -92,6 +92,9 @@ export class WeaponSimData extends WeaponChunkData {
                         emitter: effect.arg_list.emitter,
                         // null = the effect resolved no enemy → fire forward.
                         targetChoise: targetChoise ?? null,
+                        // A buff puts the weapon on the ship, and takes it off again after buffTime seconds.
+                        mounted: effect.type === 'BattleBuffNewWeapon',
+                        buffTime: effect.arg_list.buff_time,
                     });
                 }
             }

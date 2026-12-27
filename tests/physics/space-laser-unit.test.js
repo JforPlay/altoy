@@ -8,7 +8,6 @@ function step(unit) {
   unit.Update();
 }
 
-// cld_box JS indices: [0] radius, [2] thickness.
 const BULLET_AIM = {
   cld_box: [6, 99, 2],
   hit_type: { interval: 0.1 },
@@ -24,15 +23,21 @@ function makeSL(bullet, beamCount = 1) {
   return new SpaceLaserUnit({ hostPos: { x: 7, y: 8 }, bulletTemplate: bullet, beamCount });
 }
 
-test('SpaceLaserUnit: with aim_time, DoAttack emits an ALERT column with the cylinder dims', () => {
+test('SpaceLaserUnit: with aim_time, DoAttack emits an ALERT column as wide as cld_box says', () => {
   const sl = makeSL(BULLET_AIM);
   sl.DoAttack();
   const cols = sl.getColumns();
   assert.equal(cols.length, 1);
   assert.equal(cols[0].stage, 'alert');
-  assert.deepEqual(cols[0].cylinder, { radius: 6, thickness: 2 });
+  assert.equal(cols[0].size, 6);
   assert.deepEqual(cols[0].position, { x: 7, y: 8 });
   assert.equal(sl.finished, false);
+});
+
+test('SpaceLaserUnit: opens on the target when it has one', () => {
+  const sl = new SpaceLaserUnit({ hostPos: { x: 7, y: 8 }, aimPos: { x: 15, y: 72 }, bulletTemplate: BULLET_AIM });
+  sl.DoAttack();
+  assert.deepEqual(sl.getColumns()[0].position, { x: 15, y: 72 });
 });
 
 test('SpaceLaserUnit: alert hands off to attack at aim_time, then cools down at attack_time', () => {

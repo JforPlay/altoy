@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     weaponCooldownSeconds,
     computeBarrageStats,
+    computeBeamStats,
     formatSkillDesc,
     targetChoiceAimsAtEnemy,
     airdropExplodeBase,
@@ -183,6 +184,18 @@ test('getWeaponIdsFromSkill keeps a weapon fired again after a delay', () => {
     data.allSkillData = { 1: { effect_list: [fire(67750), fire(67750, 0.1), fire(67750, 0.1), fire(66150)] } };
     assert.deepEqual(data.getWeaponIdsFromSkill('1').map((w) => [w.weaponId, w.delay]),
         [['67750', 0], ['67750', 0.1], ['66150', 0]]);
+});
+
+test('a beam card shows how long the beam lasts, and a buff that ends first cuts it short', () => {
+    const stores = {
+        barrageData: { 1: { first_delay: 1, delay: 2.6, delta_delay: 0.2 } },
+        bulletData: { 2: { extra_param: { aim_time: 3, attack_time: 5 }, hit_type: { interval: 0.5 } } },
+    };
+    const beam = { type: 24, barrage_ID: [1, 1, 1], bullet_ID: [9, 9, 9] };
+    assert.deepEqual(computeBeamStats(beam, stores, 5), { wait: 1, duration: 2.6, interval: 0.2, count: 3 });
+    assert.equal(computeBeamStats(beam, stores, 3).duration, 2);
+    assert.deepEqual(computeBeamStats({ type: 28, barrage_ID: [1], bullet_ID: [2] }, stores), { wait: 3, duration: 5, interval: 0.5, count: 1 });
+    assert.equal(computeBeamStats({ type: 1 }, stores), null);
 });
 
 test('a shell flying up in game space is drawn pointing up on screen', () => {

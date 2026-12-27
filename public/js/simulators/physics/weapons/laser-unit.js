@@ -1,7 +1,6 @@
 /**
  * Weapon type 24 (BEAM): battlelaserunit.lua. One BeamUnit per bullet_ID/barrage_ID pair, started after its
- * barrage.first_delay. Player skill 112130 (유미아) reaches weapons 168391 and 168401, but their size fields are
- * 0, so nothing is drawn.
+ * barrage.first_delay. `offset_prioritise` (aim from the beam's own start) is not modelled: no skill uses it.
  */
 import { WeaponUnit } from './weapon-unit.js';
 import { BeamUnit, BEAM_STATE } from './beam-unit.js';
@@ -79,6 +78,6 @@ export class LaserUnit extends WeaponUnit {
   getBeams() {
     return this._beamList
       .filter((b) => b.GetBeamState() === BEAM_STATE.ATTACK)
-      .map((b) => ({ position: b.getPosition(), angle: b.getAngle(), dims: b.getDims() }));
+      .map((b) => ({ position: b.getPosition(), angle: b.getAngle(), dims: b.getDims(), stage: b.getStage() }));
   }
 }

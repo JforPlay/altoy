@@ -78,6 +78,21 @@ export function computeBarrageStats(weapon, dataStores) {
 }
 
 /**
+ * A mounted beam (24) or space laser (28): how long it stays, how often it hits, what it waits first; null for
+ * a gun. A beam's barrage `delay` is its duration, not a pause between shells. `buffTime`: see
+ * getWeaponIdsFromSkill.
+ */
+export function computeBeamStats(weapon, { barrageData, bulletData }, buffTime = Infinity) {
+    if (weapon.type !== 24 && weapon.type !== 28) return null;
+    const barrage = barrageData[weapon.barrage_ID?.[0]] || {};
+    const bullet = bulletData[weapon.bullet_ID?.[0]] || {};
+    const [wait, lasts, interval] = weapon.type === 24
+        ? [barrage.first_delay, barrage.delay, barrage.delta_delay]
+        : [bullet.extra_param?.aim_time, bullet.extra_param?.attack_time, bullet.hit_type?.interval];
+    return { wait: wait || 0, duration: Math.min(lasts, buffTime - (wait || 0)), interval, count: weapon.bullet_ID?.length || 0 };
+}
+
+/**
  * $n → descGetAdd[n-1] = [min, max]; descGet is the pre-formatted max-level string. A single /\$(\d+)/ pass
  * keeps $10 from being mangled by a $1 replacement.
  */

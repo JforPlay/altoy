@@ -20,16 +20,22 @@ test('createWeaponUnit: type 24 -> LaserUnit, 28 -> SpaceLaserUnit, else null', 
 });
 
 test('buildWeaponDriverOpts: maps a weapon + firing context into spawnWeapon opts', () => {
-  const weapon = { type: 24, bullet_ID: [9001], barrage_ID: [8001, 8002] };
+  const weapon = { type: 24, aim_type: 1, bullet_ID: [9001], barrage_ID: [8001, 8002] };
   const opts = buildWeaponDriverOpts(weapon, {
-    hostPos: { x: 1, y: 2 }, enemyPos: { x: 9, y: 9 },
+    hostPos: { x: 1, y: 2 }, enemyPos: { x: 9, y: 9 }, maxTime: 6,
     barrageTemplates: { 8001: { angle: 0 } }, bulletTemplates: { 9001: { cld_box: [1, 2, 3] } },
   });
   assert.equal(opts.type, 24);
   assert.deepEqual(opts.hostPos, { x: 1, y: 2 });
   assert.deepEqual(opts.aimPos, { x: 9, y: 9 });
   assert.equal(opts.foe, false);
+  assert.equal(opts.maxTime, 6);
   assert.equal(opts.weaponTemplate, weapon);
   assert.equal(opts.beamCount, 2, 'one column per barrage');
   assert.deepEqual(opts.bulletTemplate, { cld_box: [1, 2, 3] }, 'first bullet for the column cylinder');
+});
+
+test('buildWeaponDriverOpts: a weapon with aim_type 0 gets no target', () => {
+  const opts = buildWeaponDriverOpts({ type: 24, aim_type: 0 }, { hostPos: { x: 1, y: 2 }, enemyPos: { x: 9, y: 9 } });
+  assert.equal(opts.aimPos, null);
 });

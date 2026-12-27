@@ -2,6 +2,10 @@
  * battlebeamunit.lua, driven by LaserUnit. `offset_z` and `delta_offset_z` map to the y axis. There is no
  * damage model: _nextDamageTime (senior_delay, then delta_delay) is only the game's tick schedule.
  */
+// Seconds of warning lane (볼티모어: charging) before the light, by the bullet's modle_ID. Only the effect's own file
+// holds this. Every other beam shines at once. The area is already live and hitting meanwhile.
+const WARNING_TIME = { eldridge_laser: 0.6, laisha_Laser02: 2, laser_BaltimoreSP: 2 };
+
 const BEAM_STATE = { READY: 'ready', ATTACK: 'attack', FINISH: 'finish' };
 
 export class BeamUnit {
@@ -80,6 +84,7 @@ export class BeamUnit {
 
   getPosition() { return this._aoe ? { x: this._aoe.x, y: this._aoe.y } : null; }
   getAngle() { return this._aoe ? this._aoe.angle : null; }
+  getStage() { return this._aoe?.elapsed < (WARNING_TIME[this._bulletTemp.modle_ID] ?? 0) - 1e-9 ? 'alert' : 'attack'; }
   getDims() { return this._aoe ? { dx: this._aoe.dx, dy: this._aoe.dy } : null; }
 }
 

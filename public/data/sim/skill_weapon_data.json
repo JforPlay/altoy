@@ -1370,6 +1370,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 165051,
+                        "buff_time": 5
+                    }
                 }
             ]
         },
@@ -1392,6 +1399,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 165060,
+                        "buff_time": 5
+                    }
                 }
             ]
         }
@@ -7071,6 +7085,14 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 167671,
+                        "delay": 0,
+                        "buff_time": 5
+                    }
                 }
             ]
         },
@@ -7084,6 +7106,14 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 167680,
+                        "delay": 0,
+                        "buff_time": 5
+                    }
                 }
             ]
         }
@@ -11347,6 +11377,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetNil",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 184701,
+                        "buff_time": 6
+                    }
                 }
             ]
         },
@@ -11369,6 +11406,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetNil",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 184710,
+                        "buff_time": 6
+                    }
                 }
             ]
         }
@@ -51483,6 +51527,12 @@
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire",
                     "time": 20
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 62351
+                    }
                 }
             ]
         },
@@ -51538,6 +51588,12 @@
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire",
                     "time": 20
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 62360
+                    }
                 }
             ]
         }
@@ -83413,6 +83469,14 @@
                         "TargetSelf"
                     ],
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 164481,
+                        "delay": 0.9,
+                        "buff_time": 2
+                    }
                 }
             ]
         },
@@ -83438,6 +83502,14 @@
                         "TargetSelf"
                     ],
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 164490,
+                        "delay": 0.9,
+                        "buff_time": 2
+                    }
                 }
             ]
         }
@@ -98058,6 +98130,20 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillDamage"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 164641,
+                        "buff_time": 8
+                    }
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 164631,
+                        "buff_time": 8
+                    }
                 }
             ]
         },
@@ -98109,6 +98195,20 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillDamage"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 164650,
+                        "buff_time": 8
+                    }
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 164640,
+                        "buff_time": 8
+                    }
                 }
             ]
         }
@@ -102182,6 +102282,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetNil",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 167551,
+                        "buff_time": 8
+                    }
                 }
             ]
         },
@@ -102196,6 +102303,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetNil",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 167560,
+                        "buff_time": 8
+                    }
                 }
             ]
         }
@@ -102619,6 +102733,14 @@
                     "target_choise": "TargetNil",
                     "type": "BattleSkillFire",
                     "time": 10
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 161801,
+                        "delay": 1,
+                        "buff_time": 3
+                    }
                 }
             ]
         },
@@ -102708,6 +102830,14 @@
                     "target_choise": "TargetNil",
                     "type": "BattleSkillFire",
                     "time": 10
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 161810,
+                        "delay": 1,
+                        "buff_time": 3
+                    }
                 }
             ]
         }
@@ -107753,6 +107883,20 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetNil",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63191,
+                        "buff_time": 10
+                    }
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63211,
+                        "buff_time": 10
+                    }
                 }
             ]
         },
@@ -107766,6 +107910,20 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetNil",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63200,
+                        "buff_time": 10
+                    }
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63220,
+                        "buff_time": 10
+                    }
                 }
             ]
         }
@@ -107896,6 +108054,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63221,
+                        "buff_time": 3.5
+                    }
                 }
             ]
         },
@@ -107918,6 +108083,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63230,
+                        "buff_time": 3.5
+                    }
                 }
             ]
         }
@@ -107929,7 +108101,43 @@
         "trigger_cd": 10,
         "position": "전열",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/10800010.webp",
-        "skill_id": 108210
+        "skill_id": 108210,
+        "1": {
+            "effect_list": [
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162231,
+                        "buff_time": 10
+                    }
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162291,
+                        "buff_time": 10
+                    }
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162240,
+                        "buff_time": 10
+                    }
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162300,
+                        "buff_time": 10
+                    }
+                }
+            ]
+        }
     },
     "108040": {
         "requirement": "Default",
@@ -108612,6 +108820,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63301,
+                        "buff_time": 8
+                    }
                 }
             ]
         },
@@ -108675,6 +108890,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63310,
+                        "buff_time": 8
+                    }
                 }
             ]
         }
@@ -108687,7 +108909,29 @@
         "position": "전열",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/10800050.webp",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/108120.webp",
-        "skill_id": 108120
+        "skill_id": 108120,
+        "1": {
+            "effect_list": [
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63321,
+                        "buff_time": 10
+                    }
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63330,
+                        "buff_time": 10
+                    }
+                }
+            ]
+        }
     },
     "108130": {
         "requirement": "Default",
@@ -108736,6 +108980,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63331,
+                        "buff_time": 8
+                    }
                 }
             ]
         },
@@ -108769,6 +109020,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 63330,
+                        "buff_time": 8
+                    }
                 }
             ]
         }
@@ -108780,7 +109038,29 @@
         "trigger_cd": 10,
         "position": "전열",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/10800050.webp",
-        "skill_id": 108250
+        "skill_id": 108250,
+        "1": {
+            "effect_list": [
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162181,
+                        "buff_time": 10
+                    }
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162190,
+                        "buff_time": 10
+                    }
+                }
+            ]
+        }
     },
     "108140": {
         "requirement": "Default",
@@ -109266,6 +109546,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162201,
+                        "buff_time": 3.5
+                    }
                 }
             ]
         },
@@ -109289,6 +109576,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162210,
+                        "buff_time": 3.5
+                    }
                 }
             ]
         }
@@ -109333,6 +109627,13 @@
                         "TargetRandom"
                     ],
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162191,
+                        "buff_time": 3.5
+                    }
                 }
             ]
         },
@@ -109359,6 +109660,13 @@
                         "TargetRandom"
                     ],
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162200,
+                        "buff_time": 3.5
+                    }
                 }
             ]
         }
@@ -109399,6 +109707,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162201,
+                        "buff_time": 3.5
+                    }
                 }
             ]
         },
@@ -109422,6 +109737,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 162210,
+                        "buff_time": 3.5
+                    }
                 }
             ]
         }
@@ -109611,6 +109933,13 @@
                     },
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillEditFleetAttr"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 160111,
+                        "buff_time": 6
+                    }
                 }
             ]
         },
@@ -109623,6 +109952,13 @@
                     },
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillEditFleetAttr"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 160120,
+                        "buff_time": 6
+                    }
                 }
             ]
         }
@@ -111133,6 +111469,13 @@
                     },
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillEditFleetAttr"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 160221,
+                        "buff_time": 10
+                    }
                 }
             ]
         },
@@ -111145,6 +111488,13 @@
                     },
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillEditFleetAttr"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 160221,
+                        "buff_time": 10
+                    }
                 }
             ]
         }
@@ -111293,6 +111643,13 @@
                     },
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillEditFleetAttr"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 160191,
+                        "buff_time": 5
+                    }
                 }
             ]
         },
@@ -111305,6 +111662,13 @@
                     },
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillEditFleetAttr"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 160191,
+                        "buff_time": 5
+                    }
                 }
             ]
         }
@@ -113235,6 +113599,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 163501,
+                        "buff_time": 3
+                    }
                 }
             ]
         },
@@ -113268,6 +113639,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 163510,
+                        "buff_time": 3
+                    }
                 }
             ]
         }
@@ -114939,6 +115317,14 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 167941,
+                        "delay": 1,
+                        "buff_time": 3
+                    }
                 }
             ]
         },
@@ -114963,6 +115349,14 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 167950,
+                        "delay": 1,
+                        "buff_time": 3
+                    }
                 }
             ]
         }
@@ -122045,6 +122439,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 169971,
+                        "buff_time": 3
+                    }
                 }
             ]
         },
@@ -122068,6 +122469,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 169980,
+                        "buff_time": 3
+                    }
                 }
             ]
         }
@@ -122599,6 +123007,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 169361,
+                        "buff_time": 3
+                    }
                 }
             ]
         },
@@ -122612,6 +123027,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 169370,
+                        "buff_time": 3
+                    }
                 }
             ]
         }
@@ -122642,6 +123064,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 169511,
+                        "buff_time": 3
+                    }
                 }
             ]
         },
@@ -122655,6 +123084,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetSelf",
                     "type": "BattleSkillAddBuff"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 169520,
+                        "buff_time": 3
+                    }
                 }
             ]
         }
@@ -122750,6 +123186,14 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 169301,
+                        "delay": 1,
+                        "buff_time": 2
+                    }
                 }
             ]
         },
@@ -122814,6 +123258,14 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 169310,
+                        "delay": 1,
+                        "buff_time": 2
+                    }
                 }
             ]
         }
@@ -123722,6 +124174,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 180027,
+                        "buff_time": 1.6
+                    }
                 }
             ]
         },
@@ -123756,6 +124215,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 180027,
+                        "buff_time": 1.6
+                    }
                 }
             ]
         }
@@ -123838,6 +124304,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 180027,
+                        "buff_time": 1.6
+                    }
                 }
             ]
         },
@@ -123892,6 +124365,13 @@
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire"
+                },
+                {
+                    "type": "BattleBuffNewWeapon",
+                    "arg_list": {
+                        "weapon_id": 180027,
+                        "buff_time": 1.6
+                    }
                 }
             ]
         }

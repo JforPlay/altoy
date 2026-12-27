@@ -10,9 +10,6 @@ const BULLET_TYPE_CLASSES = {
     3: 'torpedo-bullet',     // TORPEDO
     5: 'shrapnel-bullet',    // SHRAPNEL
     9: 'effect-bullet',      // EFFECT
-    13: 'missile-bullet',    // MISSILE
-    14: 'space-laser-bullet',// SPACE_LASER
-    15: 'scale-bullet',      // SCALE
 };
 
 export class BulletEngine {
@@ -239,8 +236,9 @@ export class BulletEngine {
             let el = view.beamEls.get(i);
             if (!el) { el = document.createElement('div'); el.className = 'beam-segment'; this.container.appendChild(el); view.beamEls.set(i, el); }
             const s = this.gameToScreen(b.position.x, b.position.y);
-            const lengthPx = Math.abs(b.dims.dx) * this.scale * s.scale;
-            const widthPx = Math.max(2, Math.abs(b.dims.dy) * this.scale * s.scale);
+            el.classList.toggle('is-alert', b.stage === 'alert');
+            const lengthPx = Math.abs(b.dims.dx) * this.scale;
+            const widthPx = Math.max(2, Math.abs(b.dims.dy) * this.scale);
             el.style.left = `${s.x}px`;
             el.style.top = `${s.y - widthPx / 2}px`;
             el.style.width = `${lengthPx}px`;
@@ -261,12 +259,11 @@ export class BulletEngine {
             el.classList.toggle('is-alert', c.stage === 'alert');
             el.classList.toggle('is-attack', c.stage === 'attack');
             const s = this.gameToScreen(c.position.x, c.position.y);
-            const rPx = Math.max(4, c.cylinder.radius * this.scale * s.scale);
-            const tPx = Math.max(4, c.cylinder.thickness * this.scale * s.scale);
-            el.style.left = `${s.x - rPx}px`;
-            el.style.top = `${s.y - tPx / 2}px`;
-            el.style.width = `${rPx * 2}px`;
-            el.style.height = `${tPx}px`;
+            const px = Math.max(8, c.size * this.scale);
+            el.style.left = `${s.x - px / 2}px`;
+            el.style.top = `${s.y - px / 2}px`;
+            el.style.width = `${px}px`;
+            el.style.height = `${px}px`;
         });
         for (const [i, el] of view.columnEls) { if (!seen.has(i)) { el.remove(); view.columnEls.delete(i); } }
     }

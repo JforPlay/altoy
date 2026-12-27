@@ -1,5 +1,5 @@
 import { debounce, setupFpsDisplay } from '../utils.js';
-import { computeBarrageStats, weaponCooldownSeconds } from './sim.weapon.stats.js';
+import { computeBarrageStats, computeBeamStats, weaponCooldownSeconds } from './sim.weapon.stats.js';
 
 export const SIM_GAME_COORDS = {
     totalArea: { minX: -120, minY: 30, maxX: 80, maxY: 85 },
@@ -223,8 +223,9 @@ function buildArmorRow(damageType) {
     return row;
 }
 
-function buildBarrageRows(weapon, weaponInfo, barrageData) {
-    const stats = computeBarrageStats(weapon, { barrageData });
+function buildBarrageRows(weapon, weaponInfo, dataStores) {
+    const beam = weaponInfo.mounted && computeBeamStats(weapon, dataStores, weaponInfo.buffTime);
+    const stats = beam || computeBarrageStats(weapon, dataStores);
     if (!stats) return null;
 
     const wrap = createElement('div', 'barrage-rows');
@@ -233,6 +234,15 @@ function buildBarrageRows(weapon, weaponInfo, barrageData) {
         row.append(createElement('span', 'stat-label', label), createElement('span', 'stat-value', value));
         wrap.appendChild(row);
     };
+
+    if (beam) {
+        addRow('barrage-row', '지속 시간', `${beam.duration}s`);
+        addRow('barrage-row', '타격 간격', `${beam.interval}s`);
+        const wait = weaponInfo.delay + beam.wait;
+        if (wait) addRow('barrage-row', '발동 딜레이', `${wait.toFixed(2)}s`);
+        addRow('barrage-total', '빔 개수', `${beam.count}개`);
+        return wrap;
+    }
 
     addRow('barrage-row', '연사 횟수', `${stats.waves}회`);
     addRow('barrage-row', '1연사당 발수', `${stats.bulletsPerWave}발`);
@@ -294,7 +304,7 @@ function buildWeaponCard(weapon, weaponInfo, index, showNumber, dataStores) {
     }
 
     card.append(header, stats);
-    const rows = buildBarrageRows(weapon, weaponInfo, dataStores.barrageData);
+    const rows = buildBarrageRows(weapon, weaponInfo, dataStores);
     if (rows) card.appendChild(rows);
     return card;
 }

@@ -309,6 +309,19 @@ test('spawnWeapon adds a live weapon, DoAttack runs, and step() ticks + culls it
   assert.equal(world.weapons.length, 0, 'finished weapon is culled');
 });
 
+test('a weapon is gone once its maxTime is up', () => {
+  const world = new World();
+  world.spawnWeapon({
+    type: 24, hostPos: { x: 0, y: 0 }, maxTime: 0.1,
+    weaponTemplate: { bullet_ID: [9001], barrage_ID: [8001] }, bulletTemplates: {},
+    barrageTemplates: { 8001: { first_delay: 0, delta_offset_x: 1, delta_offset_z: 1, delay: 9 } },
+  });
+  world.step(); world.step();
+  assert.equal(world.weapons.length, 1);
+  world.step();
+  assert.equal(world.weapons.length, 0);
+});
+
 test('spawnWeapon rejects a non-finite host position', () => {
   const world = new World();
   const w = world.spawnWeapon({ type: 24, hostPos: { x: NaN, y: 0 }, weaponTemplate: {} });

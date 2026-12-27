@@ -5,7 +5,7 @@ const el = new Proxy(function () {}, {
         : /^(offset|client)Width$/.test(k) ? 1000 : /^(offset|client)Height$/.test(k) ? 275 : el,
     set: () => true, apply: () => el, construct: () => el,
 });
-const node = () => ({ style: {}, classList: { add() {} }, remove() {}, appendChild() {} });
+const node = () => ({ style: {}, classList: { add() {}, toggle() {} }, remove() {}, appendChild() {} });
 
 /** Ages (ticks) at which a shell's position is recorded. */
 export const SAMPLE = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233];
@@ -14,8 +14,9 @@ export const ENEMY = { x: 15, y: 72 };
 
 /**
  * @param {object} data  { weapons, barrages, bullets } keyed by id
- * @returns {(c: {w, aim, emitter?, plane?, hx, hz}) => { shells, drawing }}
+ * @returns {(c: {w, aim, emitter?, plane?, mounted?, buffTime?, hx, hz}) => { shells, drawing, beams }}
  *   drawing = shells whose picture did not point where it moved on screen
+ *   beams = every beam and space-laser column, once per tick, with the style it was drawn with
  */
 export async function createHarness({ weapons, barrages, bullets, random, everyTick = false, edges = true }) {
     Math.random = () => random;
@@ -38,11 +39,11 @@ export async function createHarness({ weapons, barrages, bullets, random, everyT
     engine.scale = 5;
     if (!edges) world.bounds = null;
     engine._ensureWorldLoop = () => {};
-    let c, shells, bullet, tick;
+    let c, shells, beams, bullet, tick;
     simEngine.getEntityGamePos = () => ({ x: c.hx, y: c.hz });
     simEngine.getEntityGameCoords = () => ({ ...ENEMY });
     data.getSkillById = () => ({ position: '후열' });
-    data.getWeaponIdsFromSkill = () => [{ weaponId: String(c.w), delay: 0, targetChoise: c.aim ? 'TargetHarmNearest' : null, emitter: c.emitter ?? undefined }];
+    data.getWeaponIdsFromSkill = () => [{ weaponId: String(c.w), delay: 0, targetChoise: c.aim ? 'TargetHarmNearest' : null, emitter: c.emitter ?? undefined, mounted: !!c.mounted, buffTime: c.buffTime }];
     const create = engine.createBullet.bind(engine);
     engine.createBullet = (o) => { bullet = String(o.bulletInfo.id); return create(o); };
     for (const name of ['spawnBullet', 'spawnBomb']) {
@@ -58,18 +59,22 @@ export async function createHarness({ weapons, barrages, bullets, random, everyT
     }
 
     return async (next) => {
-        c = next; shells = []; tick = 0;
+        c = next; shells = []; beams = []; tick = 0;
         const drawing = new Set();
         engine.clearAllBullets();
         if (c.plane) firePlaneWeapon(simEngine, data.getWeaponById(String(c.w)), () => ({ x: c.hx, y: c.hz }));
         else await sim.fireSkill('x', '1');
         const at = (s) => { const v = engine._worldViews.get(s.u); return v && drawnAt(v.element.style); };
-        for (; tick <= MAX_TICKS && (world.bullets.length || world.pending.length); ) {
+        for (; tick <= MAX_TICKS && (world.bullets.length || world.pending.length || world.weapons.length); ) {
             const before = new Map(world.bullets.map((u) => [u, at({ u })]));
             tick++;
             world.step();
             const alive = new Set(world.bullets);
             engine._renderWorld();
+            for (const [unit, view] of engine._worldWeaponViews) {
+                unit.getBeams?.().forEach((b, i) => beams.push({ tick, i, ...b, style: { ...view.beamEls.get(i).style } }));
+                unit.getColumns?.().forEach((b, i) => beams.push({ tick, i, ...b, style: { ...view.columnEls.get(i).style } }));
+            }
             for (const s of shells) {
                 if (s.stop >= 0 || s.tick === tick) continue;
                 if (!alive.has(s.u) || s.u.openedAt != null) {   // the game's shell ends where its vortex opens
@@ -84,7 +89,7 @@ export async function createHarness({ weapons, barrages, bullets, random, everyT
                 }
             }
         }
-        return { shells, drawing: [...drawing] };
+        return { shells, drawing: [...drawing], beams };
     };
 
     function drawnAt(style) {

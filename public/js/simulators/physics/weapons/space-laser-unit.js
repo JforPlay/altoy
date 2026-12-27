@@ -1,8 +1,8 @@
 /**
  * Weapon type 28 (SPACE_LASER): battlespacelaserweaponunit.lua, battlespacelaserunit.lua,
- * battlecolumnareabulletunit.lua. No player skill reaches it or bullet type 14. All `beamCount` shots leave
- * at DoAttack, without CreateEmitter's intervals. Cylinder: radius = cld_box[0], thickness = cld_box[2]
- * (cld_box[1], [3] in the Lua).
+ * battlecolumnareabulletunit.lua. The column opens on the target and homes in on it; nothing on our stage
+ * moves, so it stays there. All `beamCount` shots leave at DoAttack, without CreateEmitter's intervals.
+ * cld_box[0] (cld_box[1] in the Lua) is the width: battlecolumncldcomponent.lua halves it to a radius.
  */
 import { WeaponUnit } from './weapon-unit.js';
 import { TICK_SECONDS } from '../constants.js';
@@ -13,16 +13,12 @@ export class SpaceLaserUnit extends WeaponUnit {
   constructor(opts = {}) {
     super(opts);
     this._bulletTemp = opts.bulletTemplate || {};
+    this._position = opts.aimPos ?? this.hostPos;
     this._beamCount = opts.beamCount ?? 1;
     this._columns = [];           // { stage, lifetime, elapsed }
     this._pendingAttacks = 0;     // ALERT columns awaiting handoff
     this._liveAttacks = 0;        // ATTACK columns not yet expired
     this._started = false;
-  }
-
-  _cylinder() {
-    const c = this._bulletTemp.cld_box || [];
-    return { radius: c[0] ?? 0, thickness: c[2] ?? 0 };
   }
 
   _makeAlert() {
@@ -66,11 +62,10 @@ export class SpaceLaserUnit extends WeaponUnit {
   }
 
   getColumns() {
-    const cyl = this._cylinder();
     return this._columns.map((c) => ({
       stage: c.stage,
-      cylinder: cyl,
-      position: { x: this.hostPos.x, y: this.hostPos.y },
+      size: this._bulletTemp.cld_box?.[0] ?? 0,
+      position: { x: this._position.x, y: this._position.y },
       remaining: Math.max(0, c.lifetime - c.elapsed),
     }));
   }
