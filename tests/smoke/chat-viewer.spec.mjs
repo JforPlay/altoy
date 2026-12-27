@@ -129,6 +129,19 @@ test('대사 search lists hits and opening one follows its branch', async ({ pag
     await expect(page.locator('#chat-mode [data-mode="full"]')).toHaveClass(/is-active/);
 });
 
+test('대사 search finds an option label and opens the chat with that option picked', async ({ page }) => {
+    await page.goto(JUUS);
+    await expect(page.locator('#chat-list .chat-row').first()).toBeVisible();
+    await page.fill('#chat-search', '포츠가 밟아주려고'); // the reply says 네가 밟아주려고?
+    const hits = page.locator('#chat-results [data-open="line"]');
+    await expect(hits).toHaveCount(1);
+    await expect(hits).toContainText('포츠가 밟아주려고?');
+    await hits.click();
+    await expect(page.locator('#chat-log .is-focus')).toContainText('네가 밟아주려고?');
+    await expect(page.locator('#chat-log .chat-choice-tab.active', { hasText: '포츠가 밟아주려고?' })).toBeVisible();
+    await expect(page.locator('#chat-jump')).toContainText('1건 중 1');
+});
+
 test('함순이 search by @아이디 lists her 1:1 chat and the group rooms she speaks in', async ({ page }) => {
     await page.goto(JUUS);
     await expect(page.locator('#chat-list .chat-row').first()).toBeVisible();

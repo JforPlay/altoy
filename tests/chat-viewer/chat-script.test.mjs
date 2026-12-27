@@ -182,6 +182,41 @@ test('colorRuns splits <color> tags into runs; plainText is what the player read
     assert.deepEqual(colorRuns(null), []);
 });
 
+test('every option label of a real choice is found, and its hit opens with that option picked', () => {
+    let labels = 0;
+    for (const [chatKey, stories] of Object.entries(JUUS)) {
+        for (const [storyId, { scripts }] of Object.entries(stories)) {
+            for (const line of scripts) {
+                const options = choiceOptions(line) ?? [];
+                if (options.length < 2) continue;
+                for (const [, label] of options) {
+                    labels++;
+                    const shown = storyHits(scripts, { query: label }).some((index) =>
+                        visibleLines(scripts, picksToReach(scripts, index), { full: true }).items.some((item) =>
+                            item.type === 'choice' && item.options.some(([flag, text]) => flag === item.picked && text === label)));
+                    assert.ok(shown, `${chatKey}/${storyId}: ${label}`);
+                }
+            }
+        }
+    }
+    assert.ok(labels > 500);
+});
+
+test('an option label is one hit at its reply; a lone option, which has no tab, is not searched', () => {
+    const scripts = [
+        { type: 1, flag: 0, param: '질문', option: [[1, '설마 취했어?'], [2, '같이 가자.']] },
+        { type: 1, flag: 1, param: '또 취했지?', option: '' },
+        { type: 1, flag: 2, param: '그럼 같이 가자. 바로.', option: [[3, '혼자 고른 답']] },
+        { type: 1, flag: 3, param: '응', option: '' },
+    ];
+    const found = (query) => searchLines({ c: { 1: { scripts } } }, query).hits.map((h) => [h.index, h.text]);
+    assert.deepEqual(found('설마'), [[1, '설마 취했어?']]);
+    assert.deepEqual(found('취했'), [[1, '또 취했지?']]);
+    assert.deepEqual(found('같이 가자'), [[2, '그럼 같이 가자. 바로.']]);
+    assert.deepEqual(found('혼자'), []);
+    assert.deepEqual(storyHits(scripts, { query: '?' }), [1]);
+});
+
 test('search reads through color tags: never matches the tag, always matches across it', () => {
     assert.equal(searchLines(JUUS, 'color').total, 0);
     assert.equal(searchLines(JUUS, '93e9ff').total, 0);

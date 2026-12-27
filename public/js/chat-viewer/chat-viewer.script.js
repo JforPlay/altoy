@@ -144,8 +144,25 @@ export function plainText(text) {
 // Dialogue and system lines carry text; a sticker's param is an emoji id.
 const TEXT_TYPES = new Set([1, 5]);
 
-function lineMatches(line, q) {
-    return TEXT_TYPES.has(line.type) && plainText(line.param).toLowerCase().includes(q);
+/**
+ * [script index, matching text] in script order. An option label counts at its reply, which often words it
+ * differently; opening the reply picks the option. A lone option has no tab in 전체 대본, so it does not count.
+ */
+function textHits(scripts, q) {
+    const found = new Map();
+    scripts.forEach((line, index) => {
+        const text = TEXT_TYPES.has(line.type) ? plainText(line.param) : '';
+        if (text.toLowerCase().includes(q)) found.set(index, text);
+        const options = choiceOptions(line) ?? [];
+        if (options.length < 2) return;
+        for (const [flag, option] of options) {
+            const label = plainText(option);
+            if (!label.toLowerCase().includes(q)) continue;
+            const reply = scripts.findIndex((l, i) => i > index && l.flag === flag);
+            if (reply > 0) found.set(reply, label);
+        }
+    });
+    return [...found].sort(([a], [b]) => a - b);
 }
 
 export function searchLines(allData, query, limit = 50) {
@@ -155,11 +172,10 @@ export function searchLines(allData, query, limit = 50) {
     if (!q) return { total, hits };
     for (const [chatKey, stories] of Object.entries(allData)) {
         for (const [storyId, story] of Object.entries(stories)) {
-            (story.scripts || []).forEach((line, index) => {
-                if (!lineMatches(line, q)) return;
+            for (const [index, text] of textHits(story.scripts || [], q)) {
                 total++;
-                if (hits.length < limit) hits.push({ chatKey, storyId, index, text: plainText(line.param) });
-            });
+                if (hits.length < limit) hits.push({ chatKey, storyId, index, text });
+            }
         }
     }
     return { total, hits };
@@ -167,9 +183,6 @@ export function searchLines(allData, query, limit = 50) {
 
 export function storyHits(scripts, { gid = null, query = '' } = {}) {
     const q = String(query || '').trim().toLowerCase();
-    const out = [];
-    scripts.forEach((line, index) => {
-        if (gid != null ? line.ship_group === gid : q && lineMatches(line, q)) out.push(index);
-    });
-    return out;
+    if (gid != null) return scripts.flatMap((line, index) => (line.ship_group === gid ? [index] : []));
+    return q ? textHits(scripts, q).map(([index]) => index) : [];
 }
