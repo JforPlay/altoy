@@ -479,3 +479,36 @@
     flex-direction: column;
   }
 }
+
+/* The fill is set inline by JS (var(--ammo-color-N) or a rarity color), so the text stays #fff. */
+.ammo-badge {
+  color: #fff;
+}
+
+:root {
+  --ammo-color-1: #4a90d9;   /* 철갑탄 AP — blue */
+  --ammo-color-2: #e05555;   /* 고폭탄 HE — red */
+  --ammo-color-3: #d4a843;   /* 통상탄 Normal — yellow */
+  --ammo-color-4: #6ec4a7;   /* 음향 유도 Acoustic — teal */
+  --ammo-color-5: #c4b060;   /* 통상 Normal — gold */
+  --ammo-color-6: #b54dce;   /* 삼식탄 Sanshiki — purple */
+  --ammo-color-7: #e08547;   /* 반철갑탄 SAP — orange */
+  --ammo-color-8: #5caed4;   /* 자성식 Magnetic — cyan */
+  --ammo-color-9: #c45858;   /* 격발식 Impact — red-dark */
+  --ammo-color-10: #888;     /* 없음 None — gray */
+  --ammo-color-11: #7a8fd4;  /* 미사일 Missile — blue-gray */
+}
+
+body.dark-mode {
+  --ammo-color-1: #5ea3ef;
+  --ammo-color-2: #ef6b6b;
+  --ammo-color-3: #e0b94f;
+  --ammo-color-4: #7dd4b5;
+  --ammo-color-5: #d4c06a;
+  --ammo-color-6: #c95de8;
+  --ammo-color-7: #f09555;
+  --ammo-color-8: #6ec0e8;
+  --ammo-color-9: #d46a6a;
+  --ammo-color-10: #999;
+  --ammo-color-11: #8ea3ef;
+}

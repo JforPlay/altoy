@@ -7,26 +7,22 @@ export class AircraftSimData extends WeaponChunkData {
     constructor(simEngine) {
         super(simEngine);
         this.equipList = [];
-        this.equipFullData = {};
+        this.launchersByLevel = {};
     }
 
     async loadData() {
         try {
-            const [equipLite, equipFull] = await Promise.all([
+            const [equipLite, launchersByLevel] = await Promise.all([
                 fetchJSONWithCache('data/equip/equip_data_lite.json'),
-                fetchJSONWithCache('data/equip/equip_data_full.json'),
+                fetchJSONWithCache('data/sim/weapon_chunks/planes.json'),
                 this.loadIndex()
             ]);
             this.equipList = Object.values(equipLite).filter((e) => AIRCRAFT_EQUIP_TYPES.has(e.type));
-            this.equipFullData = equipFull;
+            this.launchersByLevel = launchersByLevel;
         } catch (error) {
             console.error('Error loading aircraft simulation data:', error);
             throw error;
         }
-    }
-
-    getEquipFull(equipId) {
-        return this.equipFullData[String(equipId)] || null;
     }
 
     getAircraftTemplate(weaponId) {
@@ -34,15 +30,11 @@ export class AircraftSimData extends WeaponChunkData {
     }
 
     getWeaponIdsForLevel(equipId, levelIndex) {
-        const full = this.getEquipFull(equipId);
-        if (!full?.levels) return [];
-        const level = full.levels[levelIndex];
-        return level?.weapon_id || [];
+        return this.launchersByLevel[equipId]?.[levelIndex] || [];
     }
 
     getMaxLevelIndex(equipId) {
-        const full = this.getEquipFull(equipId);
-        return full?.levels ? full.levels.length - 1 : 0;
+        return Math.max(0, (this.launchersByLevel[equipId]?.length || 0) - 1);
     }
 
     async ensureAircraftWeaponsLoaded(equipId, levelIndex) {

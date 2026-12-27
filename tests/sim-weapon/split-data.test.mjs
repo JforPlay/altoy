@@ -52,6 +52,12 @@ test('every weapon a skill or aircraft fires is in the chunk the index names', (
     assert.ok(checked > 5000, `${checked} weapons checked`);
 });
 
+test('the aircraft simulator finds what every plane launches at every level', () => {
+    const planes = equips.filter((e) => equipData.AIRCRAFT_TYPES.has(e.type));
+    assert.ok(planes.length > 100);
+    assert.deepEqual(files['planes.json'], Object.fromEntries(planes.map((e) => [e.id, e.levels.map((l) => l.weapon_id || [])])));
+});
+
 test('the equipment pages compute the same figures from the slim file', () => {
     const figures = (weaponData) => {
         equipData.setup({ weaponData });

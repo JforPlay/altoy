@@ -42,13 +42,16 @@
     border-radius: var(--radius-md);
     background: var(--bg-input, var(--bg-elevated));
     color: var(--text-primary);
+    font-family: inherit;
     font-size: 0.875rem;
+    margin-bottom: var(--spacing-sm);
     outline: none;
     transition: border-color var(--transition-fast);
 }
 
 .esv-sidebar .search-input:focus {
     border-color: var(--primary-color);
+    box-shadow: var(--focus-ring);
 }
 
 .esv-theme-list {

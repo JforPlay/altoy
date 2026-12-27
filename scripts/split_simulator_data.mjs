@@ -2,6 +2,7 @@
  * Cuts the full simulator tables down to what each page can reach. Output in data/sim/weapon_chunks/
  * (git-ignored):
  * chunk_index.json, chunk_XXX.json: weapon and aircraft simulators
+ * planes.json: aircraft simulator, what a plane launches at each level
  * equips.json: equipment pages
  * equip_skins.json: equipment-skin preview
  * fleet_sim.json: fleet simulator
@@ -75,8 +76,8 @@ export function buildFiles() {
         if (node.arg_list?.weapon_id) fired.push(node.arg_list.weapon_id);
         Object.values(node).forEach(collect);
     })(read('sim/skill_weapon_data.json'));
-    const planes = levelWeapons(equips.filter((e) => AIRCRAFT_EQUIP_TYPES.has(e.type)));
-    const reachable = [...new Set(withPayload([...fired, ...planes]).map(Number))]
+    const planes = equips.filter((e) => AIRCRAFT_EQUIP_TYPES.has(e.type));
+    const reachable = [...new Set(withPayload([...fired, ...levelWeapons(planes)]).map(Number))]
         .filter((id) => weaponTable[id])
         .sort((a, b) => a - b);
 
@@ -90,6 +91,8 @@ export function buildFiles() {
         chunkCount++;
     }
     files['chunk_index.json'] = { chunkCount, weaponToChunk, totalWeapons: reachable.length };
+
+    files['planes.json'] = Object.fromEntries(planes.map((e) => [e.id, (e.levels || []).map((l) => l.weapon_id || [])]));
 
     const equipWeapons = levelWeapons(equips);
     const equipSkills = equips.flatMap((e) => (e.levels || [])
