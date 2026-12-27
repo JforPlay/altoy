@@ -1,52 +1,75 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import SimNav from '../../components/SimNav.astro';
+import SimPicker from '../../components/SimPicker.astro';
 import SimStage from '../../components/SimStage.astro';
 import '../../styles/common.css';
 import '../../styles/simulators/sim.common.layout.css';
 import '../../styles/simulators/sim.common.canvas.css';
 import '../../styles/simulators/sim.common.content.css';
-import '../../styles/simulators/sim.common.shipgirl.css';
 import '../../styles/simulators/sim.common.weapon.css';
-import '../../styles/simulators/sim.common.choices.css';
-import '../../styles/simulators/sim.common.modal.css';
 import '../../styles/simulators/sim.common.responsive.css';
 import '../../styles/island/island.shared.css';
 import '../../styles/simulators/sim.page.css';
-import '../../styles/simulators/cross-fleet.style.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const TYPES: [string, string][] = [['', '전체'], ['barrage', '탄막'], ['buff', '버프']];
 ---
 
 <Layout title="지원 탄막 (타함대 지원/공격스킬)" theme="accent" {base}>
-    <div class="sim-page cf-page">
+    <div class="sim-page sim-page--split">
         <SimNav title="지원 탄막 (타함대 지원/공격스킬)" current="cross-fleet-barrages" />
 
-        <div class="cf-render">
-            <SimStage fireDisabled>
-                <div id="cf-now-firing" class="cf-now-firing"></div>
-            </SimStage>
-        </div>
+        <div class="isl-split">
+            <SimPicker label="지원 스킬" placeholder="함순이, 스킬, 진영 검색" filterLabel="종류" filters={TYPES} />
 
-        <div class="cf-filters">
-            <div id="cf-faction-filter" class="filter-bar" role="group" aria-label="진영 필터"></div>
-            <div id="cf-type-filter" class="filter-bar" role="group" aria-label="타입 필터"></div>
-        </div>
+            <div class="sim-main">
+                <SimStage fireDisabled pick="지원 스킬 고르기" />
 
-        <div class="cf-table-wrap">
-            <table class="cf-table">
-                <thead>
-                    <tr>
-                        <th data-sort="ship_name">함순이</th>
-                        <th data-sort="skill_name">스킬</th>
-                        <th data-sort="faction">진영</th>
-                        <th data-sort="type">타입</th>
-                        <th data-sort="retrofit">개조</th>
-                        <th class="cf-col-trigger">트리거</th>
-                        <th>동작</th>
-                    </tr>
-                </thead>
-                <tbody id="cf-tbody"></tbody>
-            </table>
+                <section class="isl-detail" aria-label="지원 스킬 정보">
+                    <div id="detail-status"></div>
+                    <div id="support-detail" class="hidden">
+                        <div class="isl-head">
+                            <img id="ship-art" class="sim-art" alt="" />
+                            <div class="isl-headline">
+                                <h2 id="ship-name" class="isl-title"></h2>
+                                <p class="isl-facts">
+                                    <span id="ship-position"></span>
+                                    <button id="ship-faction" class="sim-class" type="button" title="같은 진영 보기"></button>
+                                </p>
+                            </div>
+                            <a id="ship-link" class="btn btn-secondary btn-sm">
+                                함순이 DB
+                                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                            </a>
+                        </div>
+
+                        <div class="sim-skill-head">
+                            <div class="sim-skill-title">
+                                <img id="skill-icon" alt="" />
+                                <h3 id="skill-name"></h3>
+                                <span id="skill-type"></span>
+                                <span id="skill-retrofit" class="badge badge--neutral">개조</span>
+                            </div>
+                            <div class="sim-choice">
+                                <span aria-hidden="true">스킬 레벨</span>
+                                <div id="skill-level" class="btn-group" role="group" aria-label="스킬 레벨">
+                                    <button class="btn btn-secondary btn-sm" data-value="1" type="button">Lv.1</button>
+                                    <button class="btn btn-secondary btn-sm" data-value="10" type="button">Lv.10</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sim-skill-info">
+                            <p id="skill-desc" class="isl-desc"></p>
+                        </div>
+
+                        <div id="barrage-detail" class="isl-section">
+                            <div class="isl-section-head"><h4 id="weapon-title">무기</h4><span class="rule"></span></div>
+                            <div id="weapon-cards-container"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
         </div>
     </div>
 

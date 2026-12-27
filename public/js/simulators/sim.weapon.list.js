@@ -35,6 +35,13 @@ export function findShips(ships, { query = '', position = '' } = {}) {
     return found;
 }
 
+/** The 지원 탄막 catalog's rows; `type` is 'barrage' or 'buff'. */
+export function findSupports(rows, { query = '', type = '' } = {}) {
+    const q = plain(query);
+    return rows.filter((row) => (!type || row.type === type)
+        && [row.ship_name, row.skill_name, row.faction].some((text) => plain(text).includes(q)));
+}
+
 const REQUIREMENTS = [
     [/^Default$/, ''],
     [/^Limit Break (\d)$/, '한계돌파 $1'],

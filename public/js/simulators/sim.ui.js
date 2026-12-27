@@ -1,5 +1,5 @@
 import { debounce, renderInBatches, renderStatus } from '../utils.js';
-import { computeBarrageStats, computeBeamStats, weaponCooldownSeconds } from './sim.weapon.stats.js';
+import { castInterval, computeBarrageStats, computeBeamStats, weaponCooldownSeconds } from './sim.weapon.stats.js';
 
 export const SIM_GAME_COORDS = {
     totalArea: { minX: -120, minY: 30, maxX: 80, maxY: 85 },
@@ -239,15 +239,42 @@ function buildFigure([label, value, note, tone]) {
     return item;
 }
 
-/** One weapon as one row: what it is, its figures, how it fires, and how many shells or beams come out. */
+/** [label, value] pairs under a weapon's figures. */
+function buildWeaponFacts(facts) {
+    const line = createElement('p', 'sim-weapon-facts');
+    line.append(...facts.filter(Boolean).map(([label, value]) => {
+        const fact = createElement('span', '', `${label} `);
+        fact.append(createElement('b', '', value));
+        return fact;
+    }));
+    return line;
+}
+
+/**
+ * One weapon as one row: what it is, its figures, how it fires, and how many shells or beams come out in all.
+ * `casts`, `planes` and `unarmed` come from skillWeaponRows.
+ */
 function buildWeaponRow(weapon, weaponInfo, index, { bulletData, barrageData }) {
     const bullet = bulletData[weapon.bullet_ID?.[0]] || {};
     const beam = weaponInfo.mounted && computeBeamStats(weapon, { barrageData, bulletData }, weaponInfo.buffTime);
     const barrage = beam ? null : computeBarrageStats(weapon, { barrageData });
     const wait = (weaponInfo.delay || 0) + (beam?.wait || 0);
+    const { casts = [0], planes } = weaponInfo;
+    const interval = castInterval(casts);
+    const rhythm = interval ? ` (${interval}s 간격)` : interval === 0 ? ' (동시)' : '';
+    const repeatFacts = [
+        planes && ['함재기', `${planes}기`],
+        casts.length > 1 && ['반복', `${casts.length}회${rhythm}`],
+    ];
+    const row = createElement('li', 'sim-weapon');
 
     const head = createElement('div', 'sim-weapon-head');
-    head.append(createElement('span', 'sim-weapon-no', index), createElement('b', '', BULLET_TYPE_NAMES[bullet.type] || '일반'));
+    head.append(createElement('span', 'sim-weapon-no', index), createElement('b', '', weaponInfo.unarmed ? '함재기' : BULLET_TYPE_NAMES[bullet.type] || '일반'));
+    if (weaponInfo.unarmed) {
+        head.append(createElement('small', '', `#${weaponInfo.weaponId}`));
+        row.append(head, buildWeaponFacts([['무장', '없음'], ...repeatFacts]));
+        return row;
+    }
     if (AMMO_TYPE_NAMES[bullet.ammo_type] && Number(bullet.ammo_type) !== NO_AMMO) {
         const ammo = createElement('span', 'badge ammo-badge', AMMO_TYPE_NAMES[bullet.ammo_type]);
         ammo.style.background = `var(--ammo-color-${bullet.ammo_type})`;
@@ -284,18 +311,12 @@ function buildWeaponRow(weapon, weaponInfo, index, { bulletData, barrageData }) 
         wait && ['발동 딜레이', `${wait.toFixed(2)}s`],
     ];
 
-    const row = createElement('li', 'sim-weapon');
     row.append(head, figures);
     if (facts) {
-        const line = createElement('p', 'sim-weapon-facts');
-        line.append(...facts.filter(Boolean).map(([label, value]) => {
-            const fact = createElement('span', '', `${label} `);
-            fact.append(createElement('b', '', value));
-            return fact;
-        }));
+        const times = casts.length * (planes || 1);
         const total = createElement('p', 'sim-weapon-total', beam ? '빔 ' : '총 ');
-        total.append(createElement('b', '', beam ? `${beam.count}개` : `${barrage.totalBullets}발`));
-        row.append(line, total);
+        total.append(createElement('b', '', beam ? `${beam.count * times}개` : `${barrage.totalBullets * times}발`));
+        row.append(buildWeaponFacts([...facts, ...repeatFacts]), total);
     }
     return row;
 }

@@ -1,5 +1,5 @@
 ---
-/** The stage and its control bar (`stageElements` / `startStage` in sim.ui.js). The slot adds controls to the bar. */
+/** The stage and its control bar (`stageElements` / `startStage` in sim.ui.js). */
 interface Props {
     /** Until something is picked. */
     fireDisabled?: boolean;
@@ -45,5 +45,4 @@ const SPEEDS = ['0.5', '1', '2', '3'];
             {pick}
         </button>
     )}
-    <slot />
 </div>

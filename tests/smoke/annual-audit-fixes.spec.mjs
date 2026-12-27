@@ -201,6 +201,23 @@ test('aircraft sim: a link opens that grade, and the grade and level are picked 
     await expect(page.locator('.aircraft-entity').first()).toBeVisible();
 });
 
+test('cross-fleet sim: a support fires all it sets off, and a buff has nothing to fire', async ({ page }) => {
+    await open(page, 'CROSS_FLEET_BARRAGES', '?skill_id=150020');
+    await expect(page.locator('#pick-list .isl-row.active')).toContainText('알자스');
+    await expect(page.locator('.sim-weapon').first()).toBeVisible();
+    await page.locator('#fire-button').click();
+    await expect(page.locator('.space-laser-column').first()).toBeAttached();
+    await expect(page.locator('.bullet.aersasi_zhuixingzidan').first()).toBeAttached();
+
+    await page.locator('#ship-faction').click();
+    await expect(page.locator('#pick-list .isl-row')).toHaveCount(2);
+    await page.locator('#pick-filter [data-value="buff"]').click();
+    await page.locator('#pick-list .isl-row').click();
+    await expect(page).toHaveURL(/skill_id=150040/);
+    await expect(page.locator('#fire-button')).toBeDisabled();
+    await expect(page.locator('#barrage-detail')).toBeHidden();
+});
+
 test('bgm misc: moving the volume in one tab does not reload the other', async ({ context }) => {
     const [a, b] = [await context.newPage(), await context.newPage()];
     for (const p of [a, b]) {

@@ -36,6 +36,9 @@ export function airdropExplodeBase({ aimAtEnemy, host, enemy, range = 0, directi
     return { x: host.x + range * direction, y: host.y };
 }
 
+/** The game loops from 0 to the number, and two barrages have a fraction (베아른·META 0.5). */
+const repeats = (n) => Math.floor(n || 0) + 1;
+
 /**
  * Mirrors emitterShots (engine/damage/salvo-timing.js). The rows come from the first valid barrage;
  * `totalBullets` sums every pattern; `uniform` is false when patterns differ in bullet count.
@@ -54,7 +57,7 @@ export function computeBarrageStats(weapon, dataStores) {
         const b = barrageData[id];
         if (!b) continue;
         patternCount++;
-        const perPattern = ((b.senior_repeat || 0) + 1) * ((b.primal_repeat || 0) + 1);
+        const perPattern = repeats(b.senior_repeat) * repeats(b.primal_repeat);
         total += perPattern;
         if (rep === null) { rep = b; firstPerPattern = perPattern; }
         else if (perPattern !== firstPerPattern) { uniform = false; }
@@ -64,8 +67,8 @@ export function computeBarrageStats(weapon, dataStores) {
 
     return {
         totalBullets: total,
-        waves: (rep.senior_repeat || 0) + 1,
-        bulletsPerWave: (rep.primal_repeat || 0) + 1,
+        waves: repeats(rep.senior_repeat),
+        bulletsPerWave: repeats(rep.primal_repeat),
         delay: rep.delay || 0,
         seniorDelay: rep.senior_delay || 0,
         // Scatter cone — model/vo/equipment.lua:457 (note: primal_repeat, not +1).
@@ -75,6 +78,32 @@ export function computeBarrageStats(weapon, dataStores) {
         patternCount,
         uniform,
     };
+}
+
+/**
+ * The casts of a skill (getWeaponIdsFromSkill) as one entry per weapon: `casts` are their times in seconds. An
+ * aircraft launcher's own `damage` and bullet are placeholders and must not be shown: its bombs and torpedoes are
+ * listed instead, which each of its `planes` lets go once. `unarmed` planes (사이운 61016) carry nothing.
+ */
+export function skillWeaponRows(infos, { getAircraft, getWeapon, barrageData }) {
+    const rows = new Map();
+    for (const info of infos) {
+        if (!rows.has(info.weaponId)) rows.set(info.weaponId, { ...info, casts: [] });
+        rows.get(info.weaponId).casts.push(info.delay || 0);
+    }
+    return [...rows.values()].flatMap((row) => {
+        const carried = getAircraft(row.weaponId)?.weapon_ID;
+        if (!carried) return [row];
+        const planes = computeBarrageStats(getWeapon(row.weaponId), { barrageData })?.totalBullets || 0;
+        if (!carried.length) return [{ ...row, planes, unarmed: true }];
+        return carried.map((id) => ({ weaponId: String(id), casts: row.casts, planes }));
+    });
+}
+
+/** Seconds between the casts (0 = all at once), or null when they are uneven. */
+export function castInterval(casts) {
+    const gaps = casts.slice(1).map((t, i) => t - casts[i]);
+    return gaps.length && gaps.every((gap) => Math.abs(gap - gaps[0]) < 0.001) ? Number(gaps[0].toFixed(2)) : null;
 }
 
 /**

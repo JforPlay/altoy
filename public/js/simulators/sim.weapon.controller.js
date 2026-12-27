@@ -1,8 +1,8 @@
 import { SimulationEngine } from './sim.engine.common.js';
 import { WeaponSimData } from './sim.weapon.data.js';
-import { targetChoiceAimsAtEnemy } from './sim.weapon.stats.js';
+import { skillWeaponRows, targetChoiceAimsAtEnemy } from './sim.weapon.stats.js';
 import { fireWeaponShells, launchPlanes } from './sim.weapon.fire.js';
-import { SIM_DEFAULT_SPEED, SIM_GAME_COORDS, SIM_TARGET_FPS, registerDefaultBattleEntities } from './sim.ui.js';
+import { SIM_DEFAULT_SPEED, SIM_GAME_COORDS, SIM_TARGET_FPS, markChoice, registerDefaultBattleEntities, renderWeaponRows } from './sim.ui.js';
 import { isWeaponDriverType, buildWeaponDriverOpts } from './physics/weapons/weapon-registry.js';
 
 export function createWeaponSim({ container, entities, visualLog }) {
@@ -90,5 +90,62 @@ export function createWeaponSim({ container, entities, visualLog }) {
         simEngine, data,
         fireSkill,
         clearActiveFire,
+    };
+}
+
+/**
+ * The skill level, ▶ and the weapon rows of the skills on show (스킬 탄막 one, 지원 탄막 all that a support sets off).
+ * The level stays when others are shown.
+ */
+export function setupSkillWeapons(sim, fireButton) {
+    const { simEngine, data } = sim;
+    const [levels, title, box] = ['skill-level', 'weapon-title', 'weapon-cards-container'].map((id) => document.getElementById(id));
+    let skillIds = [];
+    let level = '1';
+    let token = 0;
+
+    markChoice(levels, level);
+    levels.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-value]');
+        if (!button) return;
+        level = button.dataset.value;
+        markChoice(levels, level);
+        render();
+    });
+    fireButton.addEventListener('click', () => {
+        sim.clearActiveFire();
+        // The panel already says so when the weapons did not load.
+        skillIds.forEach((id) => sim.fireSkill(id, level).catch(() => {}));
+    });
+
+    async function render() {
+        const current = ++token;
+        box.setAttribute('aria-busy', 'true');
+        let failed = false;
+        try {
+            await Promise.all(skillIds.map((id) => data.ensureSkillWeaponsLoaded(id, level)));
+        } catch (error) {
+            console.error('Weapon data load failed', error);
+            failed = true;
+        }
+        if (current !== token) return;
+        box.removeAttribute('aria-busy');
+
+        const stores = {
+            failed,
+            bulletData: simEngine.allBulletData,
+            barrageData: simEngine.allBarrageData,
+            getWeapon: (id) => data.getWeaponById(id),
+            getAircraft: (id) => simEngine.getAircraft(id),
+        };
+        const rows = failed ? [] : skillIds.flatMap((id) => skillWeaponRows(data.getWeaponIdsFromSkill(id, level), stores));
+        renderWeaponRows(box, title, rows, stores);
+    }
+
+    return {
+        show(ids) {
+            skillIds = ids;
+            render();
+        },
     };
 }

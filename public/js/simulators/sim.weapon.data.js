@@ -41,8 +41,9 @@ export class WeaponSimData extends WeaponChunkData {
     }
 
     /**
-     * Falls back through level → '1' → root effect_list to handle different data shapes. Two casts at the
-     * same moment overlap exactly.
+     * Falls back through level → '1' → root effect_list to handle different data shapes. The list also bundles
+     * the alternatives of a skill (킹 조지 5세 12150), so a weapon that comes twice at one moment is fired once,
+     * unless the pipeline marks a second `volley` (뱅가드 15680).
      */
     getWeaponIdsFromSkill(skillId, level = '1') {
         const weaponInfoList = [];
@@ -79,7 +80,7 @@ export class WeaponSimData extends WeaponChunkData {
                 for (const castDelay of castDelays(effect, firstCast)) {
                     // battleskilleffect.lua:15 — arg_list.delay, seconds before this effect fires.
                     const delay = castDelay + (effect.arg_list.delay || 0);
-                    const castKey = `${weaponId}|${delay.toFixed(3)}`;
+                    const castKey = `${weaponId}|${delay.toFixed(3)}|${effect.volley || 1}`;
                     if (foundCasts.has(castKey)) continue;
                     foundCasts.add(castKey);
                     weaponInfoList.push({
@@ -124,13 +125,5 @@ export class WeaponSimData extends WeaponChunkData {
     getSkillName(skillId) {
         const templateData = this.skillTemplateData[skillId];
         return templateData?.name || this.allSkillData[skillId]?.name || `Skill ${skillId}`;
-    }
-
-    /**
-     * Unlike getSkillById, this also finds skills that are not in skill_weapon_data: cross-fleet trigger
-     * skills live only in the template.
-     */
-    getSkillTemplate(skillId) {
-        return this.skillTemplateData[skillId] || null;
     }
 }

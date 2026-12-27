@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { shipsFromSkills, findShips, requirementText } from '../../public/js/simulators/sim.weapon.list.js';
+import { shipsFromSkills, findShips, findSupports, requirementText } from '../../public/js/simulators/sim.weapon.list.js';
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../../public/data/sim/${name}.json`, import.meta.url), 'utf8'));
 const skills = read('skill_weapon_data'), templates = read('skill_data_template');
@@ -47,4 +47,14 @@ test('every requirement in the data has Korean text', () => {
     for (const { requirement } of Object.values(skills)) assert.doesNotMatch(requirementText(requirement), /[A-Za-z]/, requirement);
     assert.equal(requirementText('Default'), '');
     assert.equal(requirementText('Limit Break 3'), '한계돌파 3');
+});
+
+test('a support skill is found by 함순이, skill or faction, within its type', () => {
+    const rows = read('cross_fleet_skills');
+    const find = (query, type) => findSupports(rows, { query, type }).map((row) => row.skill_name.trim());
+    assert.equal(findSupports(rows).length, rows.length);
+    assert.equal(find('알자스').length, 2);
+    assert.deepEqual(find('알자스', 'buff'), ['감정 모듈 오작동 "임계 폭발"']);
+    assert.deepEqual(find('동결요새'), ['동결 요새']);
+    assert.ok(findSupports(rows, { query: '메탈 블러드' }).every((row) => row.faction === '메탈 블러드'));
 });

@@ -11652,7 +11652,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 }
             ]
         }
@@ -14619,7 +14620,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -14659,7 +14661,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -14703,7 +14706,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -14743,7 +14747,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -14804,7 +14809,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -14858,7 +14864,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -25644,7 +25651,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -27226,7 +27234,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 }
             ]
         }
@@ -40149,7 +40158,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -40176,7 +40186,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -40227,7 +40238,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -40254,7 +40266,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -40335,7 +40348,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -40362,7 +40376,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -40413,7 +40428,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -40440,7 +40456,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -54314,7 +54331,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -54365,7 +54383,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 },
                 {
                     "arg_list": {
@@ -58804,7 +58823,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFire"
+                    "type": "BattleSkillFire",
+                    "volley": 2
                 }
             ]
         }
@@ -125433,7 +125453,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "volley": 2
                 }
             ]
         },
@@ -125477,7 +125498,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandom",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "volley": 2
                 }
             ]
         }
@@ -125710,7 +125732,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "volley": 2
                 }
             ]
         },
@@ -125755,7 +125778,8 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "volley": 2
                 }
             ]
         }
