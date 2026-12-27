@@ -214,7 +214,7 @@ function renderTabs() {
         ['planner', '메뉴 계산기', 'event_note']
     ];
     byId('restaurant-tabs').innerHTML = tabs.map(([id, name, icon]) => `
-        <button type="button" class="restaurant-tab ${id === 'planner' ? 'planner-tab' : ''}" data-restaurant-id="${id}"
+        <button type="button" class="isl-tab restaurant-tab ${id === 'planner' ? 'planner-tab' : ''}" data-restaurant-id="${id}"
                 aria-pressed="${id === state.view}">
             <span class="material-symbols-outlined" aria-hidden="true">${icon}</span>
             ${escapeHtml(name)}

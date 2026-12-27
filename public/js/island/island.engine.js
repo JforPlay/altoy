@@ -155,7 +155,15 @@ function syncTabUi(tabName) {
         btn.classList.toggle('active', isActive);
         btn.setAttribute('aria-selected', String(isActive));
         btn.tabIndex = isActive ? 0 : -1;
+        if (isActive) centerInStrip(btn);
     });
+}
+
+/** On a phone the tabs are wider than the screen. Not `scrollIntoView`: it would move the page as well. */
+function centerInStrip(button) {
+    const strip = button.parentElement.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    button.parentElement.scrollLeft += (box.left + box.right - strip.left - strip.right) / 2;
 }
 
 function showError(message) {

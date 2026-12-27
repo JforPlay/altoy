@@ -199,8 +199,8 @@ function renderShops() {
         const name = escapeHtml(shop.name);
         const savedCount = Object.keys(state.presets[shop.id]).length;
         return `
-            <section class="planner-shop" data-restaurant-id="${shop.id}">
-                <header class="planner-shop-head">
+            <section class="isl-group planner-shop" data-restaurant-id="${shop.id}">
+                <header class="isl-group-head planner-shop-head">
                     <span class="material-symbols-outlined" aria-hidden="true">${RESTAURANT_ICONS[shop.id] || 'restaurant'}</span>
                     <h3 class="isl-title">${name}</h3>
                     <button type="button" class="btn btn-outline btn-sm" data-action="presets" aria-label="${name} 프리셋">

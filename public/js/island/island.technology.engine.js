@@ -221,8 +221,8 @@ function renderTree() {
         const techs = filterTechs(state.techs, { category: id });
         const { width, height, nodes, lines } = layoutTree(techs);
         return `
-            <section class="tech-group" data-category="${id}" style="order:${id * 2}" aria-label="${name}">
-                <header class="tech-group-head">
+            <section class="isl-group tech-group" data-category="${id}" style="order:${id * 2}" aria-label="${name}">
+                <header class="isl-group-head tech-group-head">
                     ${techArt(CATEGORY_ICONS[id] || techs[0].tech_icon, id, '')}
                     <h3 class="isl-title">${name}</h3>
                     <span class="tech-group-count"></span>

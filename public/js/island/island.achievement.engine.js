@@ -5,24 +5,19 @@
  */
 
 import { fetchJSON, loadPageData, escapeHtml, dataForToyUrl } from '../utils.js';
+import { itemFrame } from './island.ui.js';
 
 'use strict';
 
-const ACHIEVEMENT_ICONS = 'island/islandachievement';
 const ALL_GROUPS = 'all';
+const compactNumber = new Intl.NumberFormat('ko', { notation: 'compact', maximumFractionDigits: 1 });
 
-const state = {
-    groups: [],
-    series: [],
-    activeGroup: ALL_GROUPS
-};
+const byId = (id) => document.getElementById(id);
 
 async function init() {
-    const container = document.getElementById('achievement-list');
-
     const data = await loadPageData(
         () => fetchJSON('data/island/achievements.json'),
-        container,
+        byId('achievement-list'),
         {
             loadingMessage: '업적 데이터를 불러오는 중...',
             errorMessage: '업적 데이터를 불러오지 못했습니다.',
@@ -31,133 +26,105 @@ async function init() {
     );
     if (!data) return;
 
-    state.groups = data.groups || [];
-    state.series = data.series || [];
+    const groups = data.groups.map(group => ({ ...group, series: data.series.filter(series => series.group === group.id) }));
+    renderFilter(groups, data.series.length);
+    byId('achievement-list').innerHTML = groups.map(renderGroup).join('');
 
-    renderFilter();
-    renderGroups();
-    setupEventListeners();
-}
-
-function setupEventListeners() {
-    document.getElementById('achievement-filter')?.addEventListener('click', (e) => {
-        const chip = e.target.closest('.chip');
-        if (chip) setGroupFilter(chip.dataset.group);
+    byId('achievement-filter').addEventListener('click', (e) => {
+        const button = e.target.closest('.isl-tab');
+        if (button) showGroup(button.dataset.group);
     });
 }
 
-function setGroupFilter(group) {
-    state.activeGroup = group || ALL_GROUPS;
-
-    document.querySelectorAll('#achievement-filter .chip').forEach(chip => {
-        chip.classList.toggle('active', chip.dataset.group === state.activeGroup);
+function showGroup(group) {
+    byId('achievement-filter').querySelectorAll('.isl-tab').forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.group === group));
     });
-
-    document.querySelectorAll('#achievement-list .achv-group').forEach(section => {
-        section.hidden = state.activeGroup !== ALL_GROUPS
-            && section.dataset.group !== state.activeGroup;
+    byId('achievement-list').querySelectorAll('.achv-group').forEach(section => {
+        section.hidden = group !== ALL_GROUPS && section.dataset.group !== group;
     });
 }
 
-function achievementIconUrl(name) {
-    return dataForToyUrl(`${ACHIEVEMENT_ICONS}/${name}.webp`);
+const artUrl = (name) => dataForToyUrl(`island/islandachievement/${name}.webp`);
+
+/** 50,000,000 → 5000만: six stages have to fit in one row. */
+function shortNumber(value) {
+    return value < 10000 ? value.toLocaleString() : compactNumber.format(value);
 }
 
-function renderFilter() {
-    const container = document.getElementById('achievement-filter');
-    if (!container) return;
+/** What a category gives in all. Furniture is left out: a different piece in nearly every achievement. */
+function rewardTotals(series) {
+    const totals = new Map();
+    series.flatMap(({ stages }) => stages).forEach(({ award }) => {
+        if (award.kind === 'furniture') return;
+        const total = totals.get(award.icon) || { ...award, count: 0 };
+        total.count += award.count;
+        totals.set(award.icon, total);
+    });
+    // Characters last: they stand for themselves, the rest are sums.
+    return [...totals.values()].sort((a, b) => (a.kind === 'invitation') - (b.kind === 'invitation'));
+}
 
-    const groupChips = state.groups.map(group => `
-        <button class="chip chip--icon" type="button" data-group="${escapeHtml(group.id)}">
-            <img src="${achievementIconUrl(group.icon)}" alt="" loading="lazy">
-            <span>${escapeHtml(group.name)}</span>
-            <span class="achv-chip-count">${group.series.length}</span>
+function renderFilter(groups, total) {
+    const button = (id, art, name, count) => `
+        <button type="button" class="isl-tab" data-group="${id}" aria-pressed="${id === ALL_GROUPS}">
+            ${art}${escapeHtml(name)} <small>${count}</small>
         </button>
-    `);
-
-    container.innerHTML = `
-        <button class="chip active" type="button" data-group="${ALL_GROUPS}">
-            <span>전체</span>
-            <span class="achv-chip-count">${state.series.length}</span>
-        </button>
-        ${groupChips.join('')}
     `;
+    byId('achievement-filter').innerHTML = [
+        button(ALL_GROUPS, '<span class="material-symbols-outlined" aria-hidden="true">emoji_events</span>', '전체', total),
+        ...groups.map(({ id, icon, name, series }) => button(id, `<img src="${artUrl(icon)}" alt="">`, name, series.length))
+    ].join('');
 }
 
-function renderGroups() {
-    const container = document.getElementById('achievement-list');
-    if (!container) return;
+const rewardFrame = ({ icon, name, rarity }) => itemFrame(dataForToyUrl(`${icon}.webp`), name, rarity);
 
-    const byGroup = new Map(state.groups.map(group => [group.id, []]));
-    state.series.forEach(series => byGroup.get(series.group)?.push(series));
-
-    container.innerHTML = state.groups
-        .map(group => renderGroup(group, byGroup.get(group.id) || []))
-        .join('');
-}
-
-function renderGroup(group, series) {
+function renderGroup({ id, icon, name, series }) {
     return `
-        <section class="achv-group" data-group="${escapeHtml(group.id)}">
-            <h2 class="achv-group-head">
-                <img class="achv-group-emblem" src="${achievementIconUrl(group.icon)}" alt="" loading="lazy">
-                <span class="achv-group-name">${escapeHtml(group.name)}</span>
-                <span class="badge badge--count">${series.length}</span>
-            </h2>
-            <div class="achv-series-list">${series.map(renderSeries).join('')}</div>
+        <section class="isl-group achv-group" data-group="${id}">
+            <header class="isl-group-head achv-group-head">
+                <img class="achv-emblem" src="${artUrl(icon)}" alt="">
+                <div class="isl-headline">
+                    <h3 class="isl-title">${escapeHtml(name)}</h3>
+                    <p class="isl-facts">업적 ${series.length}개</p>
+                </div>
+                <div class="achv-totals">
+                    <span>보상 합계</span>
+                    ${rewardTotals(series).map(award => `
+                        <span title="${escapeHtml(`${award.name} ×${award.count.toLocaleString()}`)}">${rewardFrame(award)}${award.kind === 'invitation' ? '' : `<b>${shortNumber(award.count)}</b>`}</span>
+                    `).join('')}
+                </div>
+            </header>
+            ${series.map(renderSeries).join('')}
         </section>
     `;
 }
 
-function renderCorrectable(shipped, corrected) {
-    const text = escapeHtml(shipped);
-    if (!corrected) return text;
-    return `<s class="achv-wrong">${text}</s>`
-        + `<span class="achv-arrow" aria-hidden="true">→</span>`
-        + `<span class="achv-right">${escapeHtml(corrected)}</span>`;
-}
-
 function renderSeries(series) {
-    // The KR client ships series 2/3/4 with rotated name/desc text. Both the as-shipped and the real string
-    // are rendered, so the page still matches the client.
-    const fix = series.correction;
-    const note = series.note
-        ? `<span class="badge badge--warning achv-note" title="${escapeHtml(series.note)}">표기 오류</span>`
-        : '';
-
+    // The KR client ships series 2/3/4 with rotated name/desc text. The real one leads, and the shipped one stays
+    // on the page, so that it can be found from what the game shows.
+    const { name, desc } = series.correction || series;
     return `
         <article class="achv-series">
-            <header class="achv-series-head">
-                <h3 class="achv-series-name">${renderCorrectable(series.name, fix?.name)}</h3>
-                ${note}
-                <p class="achv-series-desc">${renderCorrectable(series.desc, fix?.desc)}</p>
+            <header>
+                <h4>${escapeHtml(name)}</h4>
+                <p>${escapeHtml(desc).replace('N', '<b>N</b>')}</p>
+                ${series.correction ? `<p class="achv-shipped"><span class="badge badge--warning">표기 오류</span> 게임 표기: ${escapeHtml(series.name)} · ${escapeHtml(series.desc)}</p>` : ''}
             </header>
             <ol class="achv-stages">${series.stages.map(renderStage).join('')}</ol>
         </article>
     `;
 }
 
-function renderStage(stage) {
-    const award = stage.award;
-    const count = award.count > 1
-        ? `<span class="achv-award-count">×${escapeHtml(award.count.toLocaleString())}</span>`
-        : '';
-    const title = stage.correct_text
-        ? `${stage.text} → ${stage.correct_text}`
-        : stage.text;
-
+function renderStage({ stage, num, text, correct_text: correctText, award }) {
+    const count = award.count > 1 ? ` <b>×${shortNumber(award.count)}</b>` : '';
     return `
-        <li class="achv-stage" title="${escapeHtml(title)}">
-            <img class="achv-stage-medal" src="${achievementIconUrl(`achv_stage_${stage.stage}`)}"
-                 alt="${escapeHtml(stage.stage)}단계" loading="lazy">
-            <span class="achv-stage-num">${escapeHtml(stage.num.toLocaleString())}</span>
-            <div class="achv-award" data-rarity="${escapeHtml(award.rarity)}">
-                <img class="achv-award-icon" src="${dataForToyUrl(`${award.icon}.webp`)}" alt="" loading="lazy">
-                <span class="achv-award-name">${escapeHtml(award.name)}</span>
-                ${count}
-            </div>
+        <li class="achv-stage" title="${escapeHtml(`${correctText || text}: ${award.name} ×${award.count.toLocaleString()}`)}">
+            ${rewardFrame(award)}
+            <span class="achv-target"><img src="${artUrl(`achv_stage_${stage}`)}" alt="${stage}단계">${shortNumber(num)}</span>
+            <span class="achv-award">${escapeHtml(award.name.replace(/^아일랜드 /, ''))}${count}</span>
         </li>
     `;
 }
 
-export { init };
+export { init, rewardTotals, shortNumber };
