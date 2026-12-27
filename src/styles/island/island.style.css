@@ -181,7 +181,9 @@ button.chain-link:focus-visible,
 .tech-check:focus-visible,
 .tech-tab:focus-visible,
 .calc-link:focus-visible,
-.calc-sort:focus-visible {
+.isl-sort:focus-visible,
+.planner-slot:focus-visible,
+.picker-option:focus-visible {
     outline: 3px solid color-mix(in srgb, var(--island-accent) 70%, transparent);
     outline-offset: 2px;
 }

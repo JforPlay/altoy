@@ -65,11 +65,6 @@
         "global": "window.ResourceModule"
       },
       {
-        "id": "global-assignment:public/js/island/island.restaurant.engine.js:window.RestaurantModule",
-        "path": "public/js/island/island.restaurant.engine.js",
-        "global": "window.RestaurantModule"
-      },
-      {
         "id": "global-assignment:public/js/story-viewer/story-viewer.engine.js:window.StoryViewer",
         "path": "public/js/story-viewer/story-viewer.engine.js",
         "global": "window.StoryViewer"

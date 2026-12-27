@@ -46,6 +46,20 @@ export function renderFacts(facts, trailingHtml = '') {
     return parts.join('<span class="sep"></span>');
 }
 
+/** Column heads that sort: `columns` is `{ key: label }`, the click handler reads `[data-sort]`. */
+export function sortHeads(columns, { sort, isDescending }) {
+    return Object.entries(columns).map(([key, label]) => {
+        const isOn = key === sort;
+        const order = key === 'name' ? ['ㄱ-ㅎ', 'ㅎ-ㄱ'] : ['낮은순', '높은순'];
+        return `
+            <button type="button" class="isl-sort ${isOn ? 'is-on' : ''}" data-sort="${key}" aria-pressed="${isOn}"
+                    title="${label} 정렬${isOn ? ` (${order[Number(isDescending)]})` : ''}">
+                ${label}${isOn ? `<span class="material-symbols-outlined" aria-hidden="true">${isDescending ? 'arrow_downward' : 'arrow_upward'}</span>` : ''}
+            </button>
+        `;
+    }).join('');
+}
+
 export function section(title, bodyHtml, extraClass = '') {
     return `
         <section class="isl-section ${extraClass}">

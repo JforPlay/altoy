@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Modal from '../components/Modal.astro';
 
 import '../styles/island/island.style.css';
 import '../styles/island/island.shared.css';
@@ -13,13 +14,7 @@ import '../styles/island/island.resource.modal.css';
 import '../styles/island/island.resource.costs.css';
 import '../styles/island/island.resource.responsive.css';
 import '../styles/island/island.resource.forest.css';
-import '../styles/island/island.restaurant.base.css';
-import '../styles/island/island.restaurant.controls.css';
-import '../styles/island/island.restaurant.menu.css';
-import '../styles/island/island.restaurant.comparison.css';
-import '../styles/island/island.restaurant.responsive.css';
-import '../styles/island/island.restaurant.modal.css';
-import '../styles/island/island.restaurant.planner.css';
+import '../styles/island/island.restaurant.style.css';
 import '../styles/island/island.season-calc.style.css';
 import '../styles/island/island.achievement.style.css';
 
@@ -196,59 +191,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             </section>
 
             <section class="tab-content" id="tab-restaurant">
-                <div class="restaurant-tabs-container">
-                    <div class="restaurant-tabs" id="restaurant-tabs">
-                        <div class="page-status page-status-loading">
-                            <div class="spinner"></div>
-                            <p class="page-status-msg">레스토랑을 불러오는 중...</p>
-                        </div>
-                    </div>
-                </div>
+                <div class="restaurant-tabs" id="restaurant-tabs" role="group" aria-label="레스토랑"></div>
 
-                <div class="restaurant-controls">
-                    <div class="rank-selector-container">
-                        <div id="rank-selector">
+                <div id="restaurant-sales">
+                    <section class="isl-detail sales-settings" id="restaurant-settings"></section>
+                    <div class="menu-split">
+                        <div class="isl-list isl-table scroll-styled" id="restaurant-menu-list">
                             <div class="page-status page-status-loading">
                                 <div class="spinner"></div>
-                                <p class="page-status-msg">등급을 불러오는 중...</p>
+                                <p class="page-status-msg">메뉴를 불러오는 중...</p>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="event-toggles-container">
-                        <div id="event-toggles">
-                            <div class="page-status page-status-loading">
-                                <div class="spinner"></div>
-                                <p class="page-status-msg">이벤트를 불러오는 중...</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="shipgirl-selector-container">
-                        <div id="shipgirl-1-selector">
-                            <div class="page-status page-status-loading">
-                                <div class="spinner"></div>
-                                <p class="page-status-msg">함순이를 불러오는 중...</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="shipgirl-selector-container">
-                        <div id="shipgirl-2-selector">
-                            <div class="page-status page-status-loading">
-                                <div class="spinner"></div>
-                                <p class="page-status-msg">함순이를 불러오는 중...</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="restaurant-menu-container">
-                    <div class="restaurant-menu-list card-grid" id="restaurant-menu-list">
-                        <div class="page-status page-status-loading">
-                            <div class="spinner"></div>
-                            <p class="page-status-msg">메뉴를 불러오는 중...</p>
-                        </div>
+                        <main class="isl-detail scroll-styled" id="restaurant-detail" hidden></main>
                     </div>
                 </div>
 
@@ -292,7 +246,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
                         </button>
                     </div>
 
-                    <div class="isl-list calc-list scroll-styled" id="season-calc-list">
+                    <div class="isl-list isl-table calc-list scroll-styled" id="season-calc-list">
                         <div class="page-status page-status-loading">
                             <div class="spinner"></div>
                             <p class="page-status-msg">아이템을 불러오는 중...</p>
@@ -330,27 +284,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </div>
     </div>
 
-    <div id="confirm-modal" class="recipe-modal hidden">
-        <div class="modal-overlay"></div>
-        <div class="modal-container confirm-modal-container">
-            <div class="modal-header">
-                <h3>
-                    <span class="material-symbols-outlined">warning</span>
-                    확인
-                </h3>
-                <button class="btn btn-close" id="confirm-modal-close" type="button" aria-label="Close">
-                    <span class="material-symbols-outlined">close</span>
-                </button>
-            </div>
-            <div class="modal-content scroll-styled">
-                <p id="confirm-message" class="confirm-message">진행하시겠습니까?</p>
-                <div class="confirm-actions">
-                    <button id="confirm-btn-cancel" class="btn btn-secondary" type="button">취소</button>
-                    <button id="confirm-btn-ok" class="btn btn-primary" type="button">확인</button>
-                </div>
-            </div>
-        </div>
-    </div>
+    <Modal id="planner-menu-modal" title="메뉴 선택" maxWidth="47rem">
+        <div id="planner-menu-body"></div>
+    </Modal>
+
+    <Modal id="planner-preset-modal" title="프리셋">
+        <div id="planner-preset-body"></div>
+    </Modal>
 
     <script is:inline type="module" src={`${base}/js/island/island.script.js`}></script>
 </Layout>

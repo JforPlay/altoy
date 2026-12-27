@@ -1,7 +1,7 @@
 import {
     loadPageData, renderStatus, getStorageItem, setStorageItem, debounce, escapeHtml, dataForToyUrl
 } from '../utils.js';
-import { itemFrame, itemImg, renderFacts, statusBadge } from './island.ui.js';
+import { itemFrame, itemImg, renderFacts, sortHeads, statusBadge } from './island.ui.js';
 import { getItemSeason, getSeasonThematicName, renderSeasonBadge, windowStatus } from './island.season-map.js';
 import { autoFigures, categoryNames } from './island.resource.render.js';
 import { findRecipeCategoryById } from './island.resource.tree.js';
@@ -206,20 +206,9 @@ function renderRewards() {
 }
 
 function figure(label, value, minimumFractionDigits = 0) {
-    if (value === null) return '<span class="calc-figure is-empty"></span>';
+    if (value === null) return '<span class="isl-figure is-empty"></span>';
     const text = `${value > 0 ? '+' : ''}${value.toLocaleString(undefined, { minimumFractionDigits, maximumFractionDigits: 2 })}`;
-    return `<span class="calc-figure ${value < 0 ? 'is-loss' : ''}"><span class="calc-label">${label}</span> <b>${text}</b></span>`;
-}
-
-function sortButton([key, label]) {
-    const isOn = key === state.sort;
-    const order = key === 'name' ? ['ㄱ-ㅎ', 'ㅎ-ㄱ'] : ['낮은순', '높은순'];
-    return `
-        <button type="button" class="calc-sort ${isOn ? 'is-on' : ''}" data-sort="${key}" aria-pressed="${isOn}"
-                title="${label} 정렬${isOn ? ` (${order[Number(state.isDescending)]})` : ''}">
-            ${label}${isOn ? `<span class="material-symbols-outlined" aria-hidden="true">${state.isDescending ? 'arrow_downward' : 'arrow_upward'}</span>` : ''}
-        </button>
-    `;
+    return `<span class="isl-figure ${value < 0 ? 'is-loss' : ''}"><span class="isl-label">${label}</span> <b>${text}</b></span>`;
 }
 
 function renderList() {
@@ -236,8 +225,8 @@ function renderList() {
     }
 
     container.innerHTML = `
-        <div class="calc-columns" role="group" aria-label="정렬">
-            ${Object.entries(SORT_COLUMNS).map(sortButton).join('')}
+        <div class="isl-columns" role="group" aria-label="정렬">
+            ${sortHeads(SORT_COLUMNS, state)}
             <span aria-hidden="true">수량</span><span aria-hidden="true">합계</span>
         </div>
         ${items.map(item => {
@@ -254,7 +243,7 @@ function renderList() {
                     ${renderSeasonBadge(item.id)}
                 </span>
                 <span class="isl-row-meta">
-                    <span class="calc-figure"><b>${item.pt_num.toLocaleString()}</b><span class="calc-label"> Pt</span></span>
+                    <span class="isl-figure"><b>${item.pt_num.toLocaleString()}</b><span class="isl-label"> Pt</span></span>
                     ${figure('순수익', item.gain)}
                     ${figure('분당', item.perMinute, 2)}
                 </span>

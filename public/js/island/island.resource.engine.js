@@ -275,14 +275,9 @@ function selectRecipeFromTree(recipeId) {
 }
 
 async function viewInRestaurant(recipeId) {
-    if (!window.IslandEngine?.loadModule) return;
-
     await window.IslandEngine.loadModule('restaurant');
-
-    const restaurants = window.RestaurantModule?.getRestaurantsForRecipe?.(recipeId) || [];
-    if (restaurants.length > 0) {
-        window.RestaurantModule.navigateToMenu(recipeId);
-    }
+    const { navigateToMenu } = await import('./island.restaurant.engine.js');
+    navigateToMenu(recipeId);
 }
 
 function showRelatedRecipes(recipeId, direction) {

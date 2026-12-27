@@ -36,8 +36,7 @@ const TAB_MODULE_MAP = {
     },
     'restaurant': {
         key: 'restaurant',
-        load: () => import('./island.restaurant.engine.js'),
-        module: () => window.RestaurantModule
+        load: () => import('./island.restaurant.engine.js')
     },
     'season-calc': {
         key: 'seasonCalc',

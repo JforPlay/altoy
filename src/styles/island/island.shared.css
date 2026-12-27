@@ -222,6 +222,142 @@ button.chain-link {
     padding: 1px 6px;
 }
 
+/* A list that is a table: `.isl-list.isl-table` with `--isl-columns`, heads from `sortHeads` (island.ui.js). */
+.isl-table {
+    container-type: inline-size;
+}
+
+/* Column heads that sort. In a narrow list they are only a row of sort buttons. */
+.isl-columns {
+    position: sticky;
+    top: -6px;
+    z-index: 1;
+    display: flex;
+    padding: 0 0.125rem;
+    margin-top: -6px;
+    border-bottom: 1px solid var(--island-hair);
+    background: var(--island-surface);
+    font-size: var(--island-text-xs);
+    font-weight: 600;
+    color: var(--island-text-tertiary);
+}
+
+.isl-columns > span {
+    display: none;
+}
+
+.isl-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0.6875rem 0.625rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.isl-sort .material-symbols-outlined {
+    font-size: 0.875rem;
+}
+
+.isl-sort:hover {
+    color: var(--island-text-primary);
+}
+
+.isl-sort.is-on {
+    color: var(--island-accent);
+    font-weight: 700;
+}
+
+.isl-table .isl-row {
+    padding-block: 0.4375rem;
+}
+
+.isl-table .isl-row-name {
+    white-space: normal;
+    word-break: keep-all;
+}
+
+.isl-table .isl-row-name .badge {
+    font-size: 0.65625rem;
+    padding: 1px 6px;
+}
+
+.isl-table .isl-row-meta {
+    flex-wrap: wrap;
+    gap: 0 0.625rem;
+}
+
+.isl-figure {
+    white-space: nowrap;
+}
+
+.isl-figure b {
+    font-weight: 600;
+    color: var(--island-text-secondary);
+}
+
+.isl-figure.is-loss b {
+    color: var(--island-danger);
+}
+
+/* Wide enough for one line per item: the figures become columns under a head that stays in view. */
+@container (min-width: 640px) {
+    .isl-columns,
+    .isl-table .isl-row {
+        display: grid;
+        grid-template-columns: var(--isl-columns);
+        column-gap: 0.875rem;
+    }
+
+    .isl-columns {
+        align-items: center;
+        padding: 0 0.75rem;
+        text-align: right;
+    }
+
+    .isl-columns > span {
+        display: block;
+    }
+
+    /* The arrow goes on the left, so the label stays over the figures' right edge. */
+    .isl-sort {
+        flex-direction: row-reverse;
+        padding-inline: 0;
+    }
+
+    .isl-columns > :first-child {
+        grid-column: 1 / 3;
+        flex-direction: row;
+        justify-self: start;
+    }
+
+    .isl-table .isl-row-icon {
+        grid-row: 1;
+    }
+
+    .isl-table .isl-row-meta {
+        display: contents;
+    }
+
+    .isl-table .isl-figure {
+        font-size: var(--island-text-sm);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .isl-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
 .isl-detail {
     background: var(--island-surface);
     border: 1px solid var(--island-border);

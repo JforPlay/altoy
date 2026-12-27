@@ -62,6 +62,15 @@ export const EVENT_BONUSES = {
     food_review: { name: '메탈 블러드 사절 방문', bonus: 0.30 }
 };
 
+/** Material Symbols names by restaurant id. */
+export const RESTAURANT_ICONS = {
+    601: 'rice_bowl',
+    602: 'local_drink',
+    603: 'lunch_dining',
+    604: 'outdoor_grill',
+    901: 'local_cafe'
+};
+
 let state;
 
 export function setup(stateRef) {
@@ -170,12 +179,33 @@ export function calculateSalesCount(itemId, rank = 'silver', events = []) {
     return result;
 }
 
+const SORT_VALUES = {
+    price: (row) => row.finalSellPrice,
+    cost: (row) => row.cost,
+    profit: (row) => row.profit,
+    // A range counts by its middle.
+    sales: (row) => row.salesCount.min + row.salesCount.max,
+    total: (row) => row.profit * (row.salesCount.min + row.salesCount.max)
+};
+
+/** `menus` are `{ itemId, formulaId }`; a row adds its figures. `sort` is `name` or a key of `SORT_VALUES`. */
+export function listMenus(menus, { rank, events = [], sort = 'total', isDescending = true }) {
+    const direction = isDescending ? -1 : 1;
+    const byName = (a, b) => a.itemName.localeCompare(b.itemName, 'ko');
+    const compare = sort === 'name' ? byName : (a, b) => SORT_VALUES[sort](a) - SORT_VALUES[sort](b);
+
+    return menus
+        .map(menu => ({ ...menu, ...calculateProfit(menu.itemId, menu.formulaId, rank, events) }))
+        .filter(row => row.itemName)
+        .sort((a, b) => direction * compare(a, b) || SORT_VALUES.total(b) - SORT_VALUES.total(a) || byName(a, b));
+}
+
 /** The running event's bonus: the same rate raises the price and the sales influence. */
 function getEventBonus(events) {
     return EVENT_BONUSES[events[0]]?.bonus || 0;
 }
 
-const hasSecondShipgirl = (rank) => rank === 'gold' || rank === 'diamond';
+export const hasSecondShipgirl = (rank) => rank === 'gold' || rank === 'diamond';
 
 function getMainAttrFactor(rank) {
     let factor = ATTRIBUTE_RANK_VALUES[state.shipgirl1Attr.main] || 0;

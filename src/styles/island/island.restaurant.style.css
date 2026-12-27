@@ -1,0 +1,676 @@
+/* One colour per restaurant, on the tab, the planner card and the name in the full list. */
+[data-restaurant-id="601"] { --shop-color: var(--island-danger); }
+[data-restaurant-id="602"] { --shop-color: var(--accent-teal); }
+[data-restaurant-id="603"] { --shop-color: var(--accent-amber); }
+[data-restaurant-id="604"] { --shop-color: var(--accent-pink); }
+[data-restaurant-id="901"] { --shop-color: var(--accent-purple); }
+
+.restaurant-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.restaurant-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4375rem;
+    height: 42px;
+    padding: 0 1rem;
+    border: 1px solid var(--island-border);
+    border-radius: var(--island-radius-md);
+    background: var(--island-surface);
+    color: var(--island-text-secondary);
+    font-family: inherit;
+    font-size: var(--island-text-base);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.restaurant-tab .material-symbols-outlined {
+    font-size: 1.25rem;
+    color: var(--shop-color, var(--island-accent));
+}
+
+.restaurant-tab:hover {
+    background: var(--island-surface-hover);
+}
+
+.restaurant-tab[aria-pressed="true"] {
+    border-color: var(--shop-color, var(--island-accent));
+    background: color-mix(in srgb, var(--shop-color, var(--island-accent)) 20%, var(--island-surface));
+    color: var(--island-text-primary);
+}
+
+/* Another tool, not one more restaurant. */
+.planner-tab {
+    margin-left: auto;
+}
+
+/* What every figure below depends on. */
+.sales-settings {
+    display: grid;
+    grid-template-columns: auto minmax(180px, 260px) minmax(0, 1fr);
+    gap: 1rem 2rem;
+    min-height: 0;
+    margin-bottom: 1.25rem;
+    padding: 1.125rem 1.625rem;
+}
+
+.sales-label {
+    margin: 0 0 0.625rem;
+    font-size: var(--island-text-xs);
+    font-weight: 700;
+    color: var(--island-text-secondary);
+}
+
+.rank-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 5rem);
+    gap: 0.375rem;
+}
+
+.rank-btn {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0 0.4375rem;
+    border: 2px solid transparent;
+    border-radius: var(--island-radius-md);
+    background: none;
+    color: var(--island-text-secondary);
+    font-family: inherit;
+    font-size: var(--island-text-xs);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rank-btn:hover {
+    background: var(--island-surface-hover);
+}
+
+.rank-btn[aria-pressed="true"] {
+    border-color: var(--island-accent);
+    background: var(--island-accent-light);
+    color: var(--island-text-primary);
+}
+
+.sales-stats {
+    width: 100%;
+    max-width: 680px;
+    border-spacing: 0.3125rem 0.25rem;
+    border-collapse: separate;
+    table-layout: fixed;
+}
+
+.sales-stats th,
+.sales-stats td {
+    padding: 0;
+    font-size: var(--island-text-xs);
+    font-weight: 600;
+    text-align: center;
+    color: var(--island-text-secondary);
+}
+
+.sales-stats tr > :first-child {
+    width: 4.25rem;
+    text-align: left;
+}
+
+.sales-stats small {
+    display: none;
+    font-size: 0.65625rem;
+    font-weight: 500;
+    color: var(--island-text-secondary);
+}
+
+.sales-stats tr:has(select:disabled) small {
+    display: block;
+}
+
+.sales-stats select {
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    border: 0;
+    font-family: inherit;
+    text-align-last: center;
+    appearance: none;
+    cursor: pointer;
+}
+
+.sales-stats select:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.sales-stats option {
+    background: var(--island-surface);
+    color: var(--island-text-primary);
+}
+
+.menu-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 312px;
+    align-items: start;
+    gap: 1.25rem;
+}
+
+#restaurant-menu-list {
+    --isl-columns: 50px minmax(0, 1fr) 4rem 3.5rem 4.5rem 4.5rem 8rem;
+    /* The 12 menus of the largest restaurant without scrolling. */
+    max-height: 860px;
+}
+
+.menu-row {
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+}
+
+.menu-row .isl-row-icon {
+    width: 50px;
+    height: 50px;
+}
+
+.menu-row + .menu-row::before {
+    left: 74px;
+}
+
+.menu-row .isl-row-name small {
+    display: inline-block;
+    margin-left: 0.25rem;
+    padding: 1px 6px;
+    border-radius: var(--island-radius-sm);
+    background: color-mix(in srgb, var(--shop-color) 22%, transparent);
+    font-size: 0.65625rem;
+    font-weight: 600;
+}
+
+.menu-total {
+    grid-area: 1 / 3 / span 2;
+    font-size: var(--island-text-base);
+    font-weight: 700;
+    text-align: right;
+    color: var(--island-text-primary);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+@container (min-width: 640px) {
+    .menu-row .menu-total {
+        grid-area: auto;
+    }
+}
+
+/* The price and the cost are in the detail; a narrow row keeps what they come to. */
+@container (max-width: 639.98px) {
+    .menu-row .is-minor {
+        display: none;
+    }
+
+    #restaurant-menu-list .isl-sort {
+        padding-inline: 0.4375rem;
+    }
+}
+
+#restaurant-detail,
+.planner-needs {
+    min-height: 0;
+    padding: 1.25rem;
+}
+
+#restaurant-detail .isl-section + .isl-section,
+.planner-needs .isl-section + .isl-section {
+    padding-top: 1rem;
+}
+
+#restaurant-detail .isl-head {
+    padding-bottom: 0;
+}
+
+#restaurant-detail .isl-head-art {
+    width: 80px;
+    height: 80px;
+}
+
+#restaurant-detail .isl-section-head,
+.planner-needs .isl-section-head {
+    margin-bottom: 0.5rem;
+}
+
+#restaurant-detail .isl-title,
+.planner-needs > .isl-title {
+    font-size: var(--island-text-xl);
+}
+
+#restaurant-detail [data-action="recipe"] {
+    width: 100%;
+    margin-top: 1rem;
+}
+
+.menu-line {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.3125rem 0;
+    font-size: var(--island-text-sm);
+    color: var(--island-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.menu-line small {
+    font-size: var(--island-text-xs);
+    color: var(--island-text-secondary);
+}
+
+.menu-line b {
+    margin-left: auto;
+    color: var(--island-text-primary);
+    white-space: nowrap;
+}
+
+.menu-rank {
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    margin: 0 -0.5rem;
+    border-radius: var(--island-radius-md);
+}
+
+.menu-rank img {
+    width: 25px;
+    height: 28px;
+}
+
+.menu-rank.is-current {
+    background: var(--island-accent-light);
+    font-weight: 600;
+    color: var(--island-text-primary);
+}
+
+.menu-note {
+    margin: 0.625rem 0 0;
+    font-size: var(--island-text-xs);
+    color: var(--island-text-secondary);
+}
+
+.menu-note b {
+    color: var(--island-text-secondary);
+}
+
+.planner-layout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 312px;
+    align-items: start;
+    gap: 1rem 1.25rem;
+}
+
+.planner-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: var(--island-text-sm);
+    color: var(--island-text-secondary);
+}
+
+.planner-bar p {
+    margin: 0;
+}
+
+.planner-bar .btn {
+    flex-shrink: 0;
+}
+
+.planner-shops {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 1rem;
+    min-width: 0;
+}
+
+.planner-shop {
+    min-width: 0;
+    border: 1px solid color-mix(in srgb, var(--shop-color) 45%, transparent);
+    border-radius: var(--island-radius-xl);
+    background: var(--island-surface);
+    overflow: hidden;
+}
+
+.planner-shop-head {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.625rem 0.75rem 0.625rem 1rem;
+    background: color-mix(in srgb, var(--shop-color) 20%, transparent);
+}
+
+.planner-shop-head .isl-title {
+    font-size: var(--island-text-lg);
+}
+
+.planner-shop-head > .material-symbols-outlined {
+    color: var(--shop-color);
+}
+
+.planner-shop-head .btn {
+    margin-left: auto;
+    background: var(--island-surface);
+}
+
+.planner-slots {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.planner-shop .planner-slots {
+    padding: 0.875rem 0.875rem 0.625rem;
+}
+
+.planner-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    min-height: 136px;
+    padding: 0.625rem 0.25rem;
+    border: 1px solid var(--island-hair);
+    border-radius: var(--island-radius-md);
+    background: none;
+    color: var(--island-text-primary);
+    font-family: inherit;
+    font-size: var(--island-text-xs);
+    font-weight: 600;
+    line-height: 1.3;
+    word-break: keep-all;
+    cursor: pointer;
+}
+
+.planner-slot:hover {
+    background: var(--island-surface-hover);
+}
+
+.planner-slot[aria-pressed="true"] {
+    border-color: var(--island-accent);
+    box-shadow: 0 0 0 1px var(--island-accent);
+}
+
+.planner-slot.is-empty {
+    justify-content: center;
+    border-style: dashed;
+    border-color: color-mix(in srgb, var(--island-text-tertiary) 55%, transparent);
+    color: var(--island-text-secondary);
+}
+
+.planner-slot .item-frame {
+    width: 76px;
+    height: 76px;
+}
+
+.planner-slot .badge,
+.picker-name .badge {
+    padding: 1px 5px;
+    font-size: 0.625rem;
+}
+
+.planner-quantity {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0 0.875rem 0.875rem;
+    font-size: var(--island-text-xs);
+    font-weight: 600;
+    color: var(--island-text-secondary);
+}
+
+.planner-quantity > :first-child {
+    margin-right: auto;
+}
+
+.planner-quantity .btn {
+    height: 34px;
+    padding: 0 0.5rem;
+}
+
+.planner-count {
+    width: 4rem;
+    height: 34px;
+    padding: 0 0.5rem;
+    font-family: inherit;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.planner-needs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+    gap: 0.75rem 0.375rem;
+    text-align: center;
+}
+
+.planner-needs-grid > div {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.125rem;
+    font-size: 0.6875rem;
+    line-height: 1.25;
+    word-break: keep-all;
+    color: var(--island-text-secondary);
+}
+
+.planner-needs-grid .item-frame {
+    width: 44px;
+    height: 44px;
+}
+
+.planner-needs-grid b {
+    font-size: var(--island-text-base);
+    color: var(--island-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.picker-target {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0.875rem 0 0.625rem;
+    font-size: var(--island-text-base);
+}
+
+.picker-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 0.5rem;
+}
+
+.picker-option {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--island-hair);
+    border-radius: var(--island-radius-md);
+    background: none;
+    color: var(--island-text-primary);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.picker-option:hover {
+    background: var(--highlight-subtle);
+    border-color: var(--island-text-tertiary);
+}
+
+.picker-option[aria-pressed="true"] {
+    border-color: var(--island-accent);
+    background: var(--island-accent-light);
+}
+
+.picker-option > .item-frame {
+    grid-row: 1 / span 2;
+    width: 58px;
+    height: 58px;
+}
+
+.picker-name {
+    font-size: var(--island-text-sm);
+    font-weight: 600;
+    word-break: keep-all;
+}
+
+.picker-needs,
+.preset-menus {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.1875rem;
+}
+
+.picker-needs .item-frame {
+    width: 22px;
+    height: 22px;
+}
+
+.preset-row {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    min-height: 40px;
+    padding: 0.625rem 0;
+    border-top: 1px solid var(--island-hair);
+}
+
+.preset-menus {
+    font-size: var(--island-text-sm);
+    color: var(--island-text-secondary);
+}
+
+.preset-menus .item-frame {
+    width: 38px;
+    height: 38px;
+}
+
+.preset-menus span:last-child {
+    margin-left: 0.375rem;
+}
+
+.preset-actions {
+    display: flex;
+    gap: 0.375rem;
+}
+
+/* Beside the list: in view while the page scrolls. 6rem: it ends above the scroll-to-top button. */
+@media (min-width: 1025px) {
+    #restaurant-detail,
+    .planner-needs {
+        position: sticky;
+        top: calc(var(--navbar-height, 64px) + 1rem);
+        max-height: max(20rem, 100svh - var(--navbar-height, 64px) - 6rem);
+        overflow-y: auto;
+        box-sizing: border-box;
+    }
+}
+
+@media (max-width: 1280px) {
+    .menu-split,
+    .planner-layout-grid {
+        grid-template-columns: minmax(0, 1fr) 274px;
+        column-gap: 1rem;
+    }
+}
+
+@media (max-width: 1024px) {
+    .sales-settings {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .sales-settings > :last-child {
+        grid-column: 1 / -1;
+    }
+
+    .sales-stats {
+        max-width: none;
+    }
+
+    .menu-split,
+    .planner-layout-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #restaurant-menu-list {
+        max-height: min(60svh, 560px);
+    }
+}
+
+@media (max-width: 768px) {
+    .restaurant-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.375rem;
+    }
+
+    .restaurant-tab {
+        gap: 0.25rem;
+        padding: 0 0.25rem;
+        font-size: var(--island-text-xs);
+    }
+
+    .restaurant-tab .material-symbols-outlined {
+        font-size: 1.0625rem;
+    }
+
+    .planner-tab {
+        grid-column: 1 / -1;
+        margin: 0;
+    }
+
+    .sales-settings {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 1rem;
+    }
+
+    .rank-buttons {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    #restaurant-menu-list {
+        max-height: 420px;
+    }
+
+    .planner-slot {
+        min-height: 112px;
+    }
+
+    .planner-slot .item-frame {
+        width: 58px;
+        height: 58px;
+    }
+}
+
+@media (max-width: 480px) {
+    .sales-stats {
+        border-spacing: 0.25rem;
+    }
+
+    .sales-stats tr > :first-child {
+        width: 3rem;
+    }
+
+    .preset-row {
+        grid-template-columns: 1.5rem minmax(0, 1fr);
+    }
+
+    .preset-actions {
+        grid-column: 2;
+    }
+}

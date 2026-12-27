@@ -26,7 +26,7 @@ test('순수익 in the calculator is the number the 자원 tab shows', async ({ 
 
     // 매화 향낭 is the fixture because its 매화 are only gathered.
     const card = page.locator('.calc-item', { hasText: '매화 향낭' });
-    const net = (await card.locator('.calc-figure').nth(1).locator('b').innerText()).trim();
+    const net = (await card.locator('.isl-figure').nth(1).locator('b').innerText()).trim();
     expect(net).toMatch(/^[+-]\d/);
     await card.locator('.calc-link').click();
     const footer = page.locator('#recipe-detail tfoot tr').first().locator('td').last();

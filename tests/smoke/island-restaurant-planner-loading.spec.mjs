@@ -31,7 +31,7 @@ async function openSavedRestaurantTab(page) {
     });
     await page.goto(ISLAND_PATH, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#restaurant-tabs .restaurant-tab').first()).toBeVisible();
-    await expect(page.locator('#restaurant-menu-list .menu-card').first()).toBeVisible();
+    await expect(page.locator('#restaurant-menu-list .menu-row').first()).toBeVisible();
 }
 
 async function openPlannerTab(page) {
@@ -53,9 +53,6 @@ test('R21: saved restaurant restoration excludes planner until first use and reu
 
     expect(requested, 'normal restaurant view must not fetch the planner module').toEqual([]);
     await expect(page.locator('#restaurant-planner-view')).toBeHidden();
-    expect(await page.evaluate(() => (
-        Object.hasOwn(window.RestaurantModule.state(), 'plannerPlan')
-    ))).toBe(false);
 
     const firstPlannerResponse = page.waitForResponse((response) => (
         isPlannerRequest(new URL(response.url())) && response.ok()
@@ -64,9 +61,13 @@ test('R21: saved restaurant restoration excludes planner until first use and reu
     await firstPlannerResponse;
 
     expect(requested).toHaveLength(1);
-    expect(await page.evaluate(() => (
-        Object.hasOwn(window.RestaurantModule.state(), 'plannerPlan')
-    ))).toBe(true);
+
+    await page.locator('.planner-slot').first().click();
+    await page.locator('#planner-menu-modal .picker-option').first().click();
+    await page.keyboard.press('Escape');
+    // The dialog moved on to the next empty slot, so the focus comes back there.
+    await expect(page.locator('.planner-slot').nth(1)).toBeFocused();
+    await expect(page.locator('.planner-needs-grid b').first()).toHaveText('15');
     await expectNoDocumentOverflow(page);
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -74,7 +75,7 @@ test('R21: saved restaurant restoration excludes planner until first use and reu
     await expectNoDocumentOverflow(page);
 
     await page.locator('.restaurant-tab:not(.planner-tab)').first().click();
-    await expect(page.locator('#restaurant-menu-list .menu-card').first()).toBeVisible();
+    await expect(page.locator('#restaurant-menu-list .menu-row').first()).toBeVisible();
     await openPlannerTab(page);
     await page.waitForTimeout(250);
 
