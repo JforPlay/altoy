@@ -19,6 +19,31 @@ test('a multi-digit quantity can be typed in one go and moves the total', async 
     await expect(total).not.toHaveText('0');
 });
 
+test('an edit after a Drive download keeps what was downloaded', async ({ page }) => {
+    await seedFuse(page);
+    await page.addInitScript(() => localStorage.setItem('island-active-tab', 'season-calc'));
+    await page.goto(PAGE_CATALOG.find(({ key }) => key === 'ISLAND').path, { waitUntil: 'domcontentloaded' });
+
+    const quantities = page.locator('.calc-quantity');
+    await quantities.first().fill('12');
+    const [first, second] = await page.locator('.calc-item').evaluateAll(rows => rows.slice(0, 2).map(row => row.dataset.itemId));
+
+    // What drive-sync.engine.js does for each key it writes.
+    await page.evaluate((downloaded) => {
+        for (const [key, newValue] of Object.entries(downloaded)) {
+            localStorage.setItem(key, newValue);
+            window.dispatchEvent(new StorageEvent('storage', { key, newValue, storageArea: localStorage }));
+        }
+    }, { 'island-season-quantities': JSON.stringify({ [second]: 3 }), 'island-season-owned-points': '500' });
+
+    await expect(quantities.first()).toHaveValue('');
+    await expect(quantities.nth(1)).toHaveValue('3');
+    await expect(page.locator('#calc-owned-points')).toHaveValue('500');
+
+    await quantities.first().fill('7');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('island-season-quantities')))).toEqual({ [first]: 7, [second]: 3 });
+});
+
 test('순수익 in the calculator is the number the 자원 tab shows', async ({ page }) => {
     await seedFuse(page);
     await page.addInitScript(() => localStorage.setItem('island-active-tab', 'season-calc'));

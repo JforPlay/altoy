@@ -51,8 +51,7 @@ async function init(sharedData) {
     state.items = sharedData.items;
     state.season = openSeason(sharedData.seasons, Date.now());
     state.rewards = seasonRewards(state.season, state.items);
-    state.ownedPoints = toCount(getStorageItem(OWNED_POINTS_KEY, '0'));
-    state.quantities = loadQuantities();
+    loadSaved();
 
     const recipes = window.ResourceModule.getRecipeIndex();
     state.ptItems = Object.values(state.items).filter(item => item.pt_num > 0).map(item => {
@@ -74,6 +73,11 @@ async function init(sharedData) {
     renderList();
     renderProgress();
     setupEventListeners();
+}
+
+function loadSaved() {
+    state.ownedPoints = toCount(getStorageItem(OWNED_POINTS_KEY, '0'));
+    state.quantities = loadQuantities();
 }
 
 function loadQuantities() {
@@ -134,6 +138,15 @@ function setupEventListeners() {
         if (!confirm('모든 수량을 초기화하시겠습니까?')) return;
         state.quantities = {};
         setStorageItem(QUANTITIES_KEY, '{}');
+        renderList();
+        renderProgress();
+    });
+
+    // Another tab, or a Drive download in this one: the next edit would write the old numbers over it.
+    window.addEventListener('storage', (e) => {
+        if (e.key !== QUANTITIES_KEY && e.key !== OWNED_POINTS_KEY) return;
+        loadSaved();
+        renderSeason();
         renderList();
         renderProgress();
     });
