@@ -222,7 +222,7 @@ function renderStats() {
         <div class="character-level">
             <label for="character-level">레벨 <b id="character-level-value"></b></label>
             <p class="isl-facts" id="character-level-facts"></p>
-            <input type="range" id="character-level" min="1" max="${MAX_LEVEL}" value="${state.level}">
+            <input type="range" class="isl-slider" id="character-level" min="1" max="${MAX_LEVEL}" value="${state.level}">
         </div>
         ${renderSegments('강화 단계', 'enhancement', ENHANCEMENTS.map((name, i) => [i, name]))}
         <table class="character-stats">

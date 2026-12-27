@@ -257,14 +257,14 @@ button.chain-link {
     background: var(--island-surface-hover);
 }
 
-.isl-tab[aria-pressed="true"] {
+.isl-tab:is([aria-pressed="true"], [aria-current="page"]) {
     border-color: var(--tone, var(--island-accent));
     background: color-mix(in srgb, var(--tone, var(--island-accent)) 20%, var(--island-surface));
     color: var(--island-text-primary);
 }
 
 .isl-group {
-    border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tone, var(--island-accent)) 45%, transparent);
     border-radius: var(--island-radius-xl);
     background: var(--island-surface);
     overflow: hidden;
@@ -273,7 +273,7 @@ button.chain-link {
 .isl-group-head {
     display: flex;
     align-items: center;
-    background: color-mix(in srgb, var(--tone) 20%, transparent);
+    background: color-mix(in srgb, var(--tone, var(--island-accent)) 20%, transparent);
 }
 
 /* A list that is a table: `.isl-list.isl-table` with `--isl-columns`, heads from `sortHeads` (island.ui.js). */
@@ -363,7 +363,7 @@ button.chain-link {
     .isl-columns,
     .isl-table .isl-row {
         display: grid;
-        grid-template-columns: var(--isl-columns);
+        grid-template-columns: var(--isl-columns, none);
         column-gap: 0.875rem;
     }
 
@@ -759,4 +759,64 @@ button.chain-link:hover {
     .isl-node {
         gap: 0.5rem;
     }
+}
+
+/* `--level` runs from 0 to 1. The fill ends under the middle of the 26px thumb. */
+.isl-slider {
+    --fill: calc(13px + (100% - 26px) * var(--level, 0));
+
+    width: 100%;
+    height: 36px;
+    margin: 0;
+    appearance: none;
+    background: none;
+    outline: none;
+    cursor: pointer;
+}
+
+/* The two engines need separate rules: one unknown selector drops the whole list. */
+.isl-slider::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(to right,
+        var(--island-accent) var(--fill),
+        color-mix(in srgb, var(--island-text-tertiary) 35%, transparent) var(--fill));
+}
+
+.isl-slider::-moz-range-track {
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(to right,
+        var(--island-accent) var(--fill),
+        color-mix(in srgb, var(--island-text-tertiary) 35%, transparent) var(--fill));
+}
+
+.isl-slider::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -9px;
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    border: 4px solid var(--island-accent);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--island-surface), 0 2px 6px var(--overlay-heavy);
+}
+
+.isl-slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    border: 4px solid var(--island-accent);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 2px var(--island-surface), 0 2px 6px var(--overlay-heavy);
+}
+
+.isl-slider:is(:hover, :focus-visible)::-webkit-slider-thumb {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--island-accent) 45%, transparent);
+}
+
+.isl-slider:is(:hover, :focus-visible)::-moz-range-thumb {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--island-accent) 45%, transparent);
 }

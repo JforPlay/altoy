@@ -1,0 +1,31 @@
+---
+/** The list beside the stage (`setupPicker` in sim.ui.js): a column, or below 1025px a sheet that `SimStage pick` opens. */
+interface Props {
+    /** What the rows are: 함순이. */
+    label: string;
+    placeholder: string;
+    filterLabel: string;
+    /** [value, label]; '' = all. */
+    filters: [string, string][];
+}
+const { label, placeholder, filterLabel, filters } = Astro.props;
+---
+
+<aside id="pick-panel" class="sim-panel" popover aria-label={`${label} 고르기`}>
+    <div class="sim-panel-search">
+        <div class="filter-field grow">
+            <input type="search" id="pick-search" class="search-input" placeholder={placeholder} aria-label={placeholder} autocomplete="off" />
+            <span class="material-symbols-outlined filter-field-icon" aria-hidden="true">search</span>
+        </div>
+        <button class="btn btn-icon sim-panel-close" type="button" popovertarget="pick-panel" popovertargetaction="hide" aria-label="목록 닫기">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+    </div>
+    <div id="pick-filter" class="btn-group" role="group" aria-label={filterLabel}>
+        {filters.map(([value, text]) => (
+            <button class:list={['btn btn-secondary btn-sm', { 'is-active': !value }]} data-value={value} type="button" aria-pressed={String(!value)}>{text}</button>
+        ))}
+    </div>
+    <p id="pick-count" class="sim-count" role="status"></p>
+    <div id="pick-list" class="isl-list scroll-styled" role="group" aria-label={label}></div>
+</aside>

@@ -1,350 +1,158 @@
-import { getUrlParam, setUrlParams, resolveUrl, showElement, hideElement, createImgElement, DATA_FOR_TOY_BASE } from '../utils.js';
-import { SimulationEngine } from './sim.engine.common.js';
+import { createImgElement, DATA_FOR_TOY_BASE, getUrlParam, loadPageData, resolveUrl, setUrlParams, showElement } from '../utils.js';
 import { AircraftSimData } from './sim.aircraft.data.js';
-import { launchPlanes } from './sim.weapon.fire.js';
+import { findPlanes, planesFromEquips, topGrade } from './sim.aircraft.list.js';
+import { SimulationEngine } from './sim.engine.common.js';
 import {
-    SIM_DEFAULT_SPEED,
-    SIM_GAME_COORDS,
-    SIM_TARGET_FPS,
-    buildWeaponCard,
-    makeClickableCard,
-    populateChoicesOrSelect,
-    registerDefaultBattleEntities,
-    renderLevelToggle,
-    renderPlaceholder,
-    setPressed,
-    stageElements,
-    startStage
+    SIM_DEFAULT_SPEED, SIM_GAME_COORDS, SIM_TARGET_FPS,
+    createElement, markChoice, registerDefaultBattleEntities, renderFactLine, renderWeaponRows, setupPicker, stageElements, startStage,
 } from './sim.ui.js';
+import { launchPlanes } from './sim.weapon.fire.js';
 
-const EQUIP_ICON_BASE = `${DATA_FOR_TOY_BASE}/equips`;
-
-const RARITY_COLORS = {
-    2: 'var(--rarity-n)', 3: 'var(--rarity-r)', 4: 'var(--rarity-sr)',
-    5: 'var(--rarity-ssr)', 6: 'var(--rarity-ur)',
-};
+const equipIcon = (grade) => `${DATA_FOR_TOY_BASE}/equips/${grade.icon}.webp`;
 
 document.addEventListener('DOMContentLoaded', async () => {
+    const byId = (id) => document.getElementById(id);
     const { container, entities, visualLog, fireButton } = stageElements();
-    const aircraftSelect = document.getElementById('aircraft-select');
-    const weaponCardsContainer = document.getElementById('weapon-cards-container');
-    const aircraftInfoCard = document.getElementById('aircraft-info-card');
-    const levelToggleContainer = document.getElementById('level-toggle-container');
-
-    let currentLevelIndex = 0;
-    let currentEquipId = null;
-    let activeAircraft = [];
-    let displayToken = 0;
-    let fireToken = 0;
-    const typeFilterButtons = [];
+    const gradeBox = byId('plane-grades');
+    const slider = byId('plane-level');
+    const weaponBox = byId('weapon-cards-container');
 
     const simEngine = new SimulationEngine({
-        container,
-        gameCoords: SIM_GAME_COORDS,
-        targetFps: SIM_TARGET_FPS,
-        gSpeed: SIM_DEFAULT_SPEED,
-        visualLog
+        container, gameCoords: SIM_GAME_COORDS, targetFps: SIM_TARGET_FPS, gSpeed: SIM_DEFAULT_SPEED, visualLog,
     });
-
-    const aircraftSimData = new AircraftSimData(simEngine);
+    const data = new AircraftSimData(simEngine);
+    // `level` is what was picked; a plane that stops earlier shows its last one.
+    const state = { plane: null, grade: null, level: 0 };
+    const shownLevel = () => Math.min(state.level, data.getMaxLevelIndex(state.grade.id));
+    const launchers = () => data.getWeaponIdsForLevel(state.grade.id, shownLevel());
+    let flying = [];
+    let weaponToken = 0;
+    let fireToken = 0;
 
     registerDefaultBattleEntities(simEngine, entities);
-
-    let choicesInstance;
-    let allDeduped = [];
-
-    try {
-        await aircraftSimData.loadData();
-    } catch (error) {
-        renderPlaceholder(weaponCardsContainer, '함재기 데이터를 불러올 수 없습니다. 잠시 후 다시 시도하세요.', 'error');
-        fireButton.disabled = true;
-        return;
-    }
     startStage(simEngine);
-    allDeduped = aircraftSimData.getDeduplicatedList();
-    populateAircraftSelector();
-    initTypeFilter();
-
-    if (aircraftSelect) {
-        aircraftSelect.addEventListener('change', async (e) => {
-            currentLevelIndex = 0;
-            await updateAircraftDisplay(e.target.value);
-        });
-    }
-
-    fireButton.addEventListener('click', async () => {
-        activeAircraft.forEach(a => a.destroy());
-        activeAircraft = [];
-        simEngine.clearBullets();
-        if (currentEquipId) await fireAircraft(currentEquipId);
-        else simEngine.logToScreen('No aircraft selected.', 'error');
+    await loadPageData(() => data.loadData(), byId('detail-status'), {
+        loadingMessage: '함재기 데이터를 불러오는 중...',
+        errorMessage: '함재기 데이터를 불러올 수 없습니다.',
+        contextLabel: 'Aircraft simulator',
     });
 
-    const equipIdFromUrl = getUrlParam('equip');
-    if (equipIdFromUrl) {
-        if (choicesInstance) choicesInstance.setChoiceByValue(equipIdFromUrl);
-        await updateAircraftDisplay(equipIdFromUrl);
-    } else {
-        const selectedId = choicesInstance?.getValue(true);
-        if (selectedId && selectedId !== 'none') await updateAircraftDisplay(selectedId);
+    const planes = planesFromEquips(data.equipList);
+    const linkedId = getUrlParam('equip');
+    const linkedPlane = planes.find((plane) => plane.grades.some((grade) => grade.id === linkedId));
+    selectPlane(linkedPlane || planes[0], linkedPlane && linkedId);
+    setupPicker({
+        find: ({ query, filter }) => findPlanes(planes, { query, type: filter }),
+        rowParts: (plane) => {
+            const grade = topGrade(plane);
+            return {
+                icon: createImgElement(equipIcon(grade), '', { className: `sim-frame rarity-${grade.rarity}` }),
+                name: plane.name,
+                sub: `${plane.type} · ${plane.nation}`,
+                badge: createElement('span', `badge rarity-badge rarity-${grade.rarity}`, grade.rarity),
+            };
+        },
+        countText: (n) => `함재기 ${n}종`,
+        isPicked: (plane) => plane === state.plane,
+        onPick: (plane) => selectPlane(plane),
+    });
+    showElement('plane-detail');
+    fireButton.disabled = false;
+
+    gradeBox.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-value]');
+        if (button) selectGrade(button.dataset.value);
+    });
+    slider.addEventListener('input', () => {
+        state.level = Number(slider.value);
+        renderLevel();
+    });
+    fireButton.addEventListener('click', fire);
+
+    function selectPlane(plane, gradeId) {
+        state.plane = plane;
+        byId('plane-name').textContent = plane.name;
+        byId('plane-origin').textContent = `${plane.type} · ${plane.nation}`;
+        gradeBox.parentElement.classList.toggle('hidden', plane.grades.length < 2);
+        gradeBox.replaceChildren(...plane.grades.map((grade) => {
+            const button = createElement('button', 'btn btn-secondary btn-sm', grade.label);
+            button.type = 'button';
+            button.dataset.value = grade.id;
+            return button;
+        }));
+        selectGrade(gradeId || topGrade(plane).id);
     }
 
-    function populateAircraftSelector(filterType = null) {
-        if (!aircraftSelect) return;
-        if (allDeduped.length === 0) allDeduped = aircraftSimData.getDeduplicatedList();
+    function selectGrade(gradeId) {
+        const grade = state.plane.grades.find(({ id }) => id === gradeId);
+        state.grade = grade;
+        setUrlParams({ equip: grade.id }, { replace: true });
+        markChoice(gradeBox, grade.id);
 
-        const filtered = filterType
-            ? allDeduped.filter(e => e.type_name === filterType)
-            : allDeduped;
-
-        const groups = {};
-        for (const equip of filtered) {
-            const typeName = equip.type_name || '기타';
-            if (!groups[typeName]) groups[typeName] = [];
-            groups[typeName].push({ value: String(equip.id), label: equip.name });
-        }
-
-        const typeOrder = ['전투기', '뇌격기', '폭격기', '수상기', '대잠기'];
-        const choiceGroups = typeOrder
-            .filter(t => groups[t])
-            .map(t => ({ label: t, choices: groups[t] }));
-
-        for (const t of Object.keys(groups)) {
-            if (!typeOrder.includes(t)) {
-                choiceGroups.push({ label: t, choices: groups[t] });
-            }
-        }
-
-        const firstEquip = filtered[0];
-        choicesInstance = populateChoicesOrSelect(aircraftSelect, choiceGroups, {
-            choicesConfig: {
-                searchEnabled: true,
-                itemSelectText: '선택',
-                shouldSort: false,
-                searchPlaceholderValue: '함재기 검색...',
-                noResultsText: '검색 결과 없음',
-                placeholder: false,
-            },
-            firstValue: firstEquip ? String(firstEquip.id) : null,
-            destroyExisting: choicesInstance,
-        });
-
-        return firstEquip ? String(firstEquip.id) : null;
+        byId('plane-art').src = equipIcon(grade);
+        byId('plane-art').className = `sim-art sim-frame rarity-${grade.rarity}`;
+        byId('plane-rarity').textContent = grade.rarity;
+        byId('plane-rarity').className = `badge rarity-badge rarity-${grade.rarity}`;
+        byId('plane-link').href = resolveUrl(`equip/equip-viewer?equip=${grade.id}`);
+        slider.max = data.getMaxLevelIndex(grade.id);
+        slider.value = shownLevel();
+        renderLevel();
     }
 
-    function initTypeFilter() {
-        const container = document.getElementById('type-filter');
-        if (!container) return;
+    async function renderLevel() {
+        byId('plane-level-value').textContent = `+${shownLevel()}`;
+        slider.style.setProperty('--level', shownLevel() / (Number(slider.max) || 1));
 
-        const typeOrder = ['전투기', '뇌격기', '폭격기', '수상기', '대잠기'];
-        const availableTypes = new Set(allDeduped.map(e => e.type_name));
-
-        const makeFilterBtn = (label, filterType, isInitial) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = `type-filter-btn${isInitial ? ' active' : ''}`;
-            btn.textContent = label;
-            btn.setAttribute('aria-pressed', String(isInitial));
-            btn.addEventListener('click', async () => {
-                setActiveFilterBtn(btn);
-                const selectedId = populateAircraftSelector(filterType);
-                currentLevelIndex = 0;
-                if (selectedId) await updateAircraftDisplay(selectedId);
-            });
-            container.appendChild(btn);
-            typeFilterButtons.push(btn);
-        };
-
-        makeFilterBtn('전체', null, true);
-        for (const type of typeOrder) {
-            if (availableTypes.has(type)) makeFilterBtn(type, type, false);
-        }
-    }
-
-    function setActiveFilterBtn(activeBtn) {
-        for (const btn of typeFilterButtons) setPressed(btn, btn === activeBtn);
-    }
-
-    async function updateAircraftDisplay(equipId) {
-        if (!equipId || equipId === 'none') {
-            renderPlaceholder(weaponCardsContainer, '함재기를 선택하여 무기 정보를 확인하세요.');
-            hideElement(aircraftInfoCard);
-            levelToggleContainer.replaceChildren();
-            currentEquipId = null;
-            return;
-        }
-
-        const token = ++displayToken;
-        currentEquipId = equipId;
-        setUrlParams({ equip: equipId }, { replace: true });
-
-        const equipLite = aircraftSimData.equipList.find(e => String(e.id) === String(equipId));
-
+        const token = ++weaponToken;
+        weaponBox.setAttribute('aria-busy', 'true');
+        let failed = false;
         try {
-            await aircraftSimData.ensureAircraftWeaponsLoaded(equipId, currentLevelIndex);
+            await data.ensureAircraftWeaponsLoaded(state.grade.id, shownLevel());
         } catch (error) {
             console.error('Weapon data load failed', error);
-            if (token === displayToken) renderPlaceholder(weaponCardsContainer, '무기 데이터를 불러올 수 없습니다. 함재기를 다시 선택하세요.', 'error');
-            return;
+            failed = true;
         }
-        if (token !== displayToken) return;
+        if (token !== weaponToken) return;
+        weaponBox.removeAttribute('aria-busy');
 
-        updateAircraftInfoCard(equipId, equipLite);
-        updateLevelToggle(equipId);
-        await updateWeaponCards(equipId);
-    }
-
-    function updateAircraftInfoCard(equipId, equipLite) {
-        const meta = document.getElementById('aircraft-meta');
-        if (!equipLite) {
-            hideElement(aircraftInfoCard);
-            return;
-        }
-
-        const iconUrl = equipLite.icon ? `${EQUIP_ICON_BASE}/${equipLite.icon}.webp` : '';
-        const rarityColor = RARITY_COLORS[equipLite.rarity] || 'var(--text-muted)';
-
-        const weaponIds = aircraftSimData.getWeaponIdsForLevel(equipId, currentLevelIndex);
-        const aircraftData = weaponIds.length > 0 ? aircraftSimData.getAircraftTemplate(weaponIds[0]) : null;
-
-        const fragment = document.createDocumentFragment();
-        const header = document.createElement('div');
-        header.className = 'skill-header';
-        header.id = 'equip-link';
-        if (iconUrl) {
-            header.appendChild(createImgElement(iconUrl, '', { className: 'skill-icon aircraft-equip-icon' }));
-        }
-        const headerText = document.createElement('div');
-        const name = document.createElement('div');
-        name.className = 'skill-name';
-        name.textContent = equipLite.name;
-        const sub = document.createElement('div');
-        sub.className = 'sim-muted-text';
-        sub.textContent = `${equipLite.type_name} · ${equipLite.nation_name || ''}`;
-        headerText.append(name, sub);
-        const rarity = document.createElement('span');
-        rarity.className = 'badge ammo-badge aircraft-rarity-badge';
-        rarity.style.background = rarityColor;
-        rarity.textContent = equipLite.rarity_name;
-        header.append(headerText, rarity);
-        fragment.appendChild(header);
-
-        if (aircraftData) {
-            const stats = document.createElement('div');
-            stats.className = 'weapon-stats aircraft-stats';
-            const statRows = [
-                ['항속', aircraftData.speed],
-                ['회피', aircraftData.dodge],
-                ['회피한계', aircraftData.dodge_limit],
-                ['충돌 데미지', aircraftData.crash_DMG],
-                ['탑재 무장', aircraftData.weapon_ID ? `${aircraftData.weapon_ID.length}개` : null],
-            ];
-            for (const [label, value] of statRows) {
-                if (value == null) continue;
-                const item = document.createElement('div');
-                item.className = 'stat-item';
-                const labelEl = document.createElement('span');
-                labelEl.className = 'stat-label';
-                labelEl.textContent = label;
-                const valueEl = document.createElement('span');
-                valueEl.className = 'stat-value';
-                valueEl.textContent = value;
-                item.append(labelEl, valueEl);
-                stats.appendChild(item);
-            }
-            fragment.appendChild(stats);
-        }
-
-        const moreInfo = document.createElement('div');
-        moreInfo.className = 'more-info';
-        moreInfo.textContent = '클릭하여 장비 정보 보기 →';
-        fragment.appendChild(moreInfo);
-
-        meta.replaceChildren(fragment);
-        showElement(aircraftInfoCard);
-
-        makeClickableCard(aircraftInfoCard, {
-            onActivate: () => { window.location.href = resolveUrl(`equip/equip-viewer?equip=${equipId}`); },
-            ariaLabel: `${equipLite.name} 장비 정보 보기`,
+        const squads = failed ? [] : launchers().map((id) => data.getAircraftTemplate(id)).filter(Boolean);
+        renderFactLine(byId('plane-facts'), [
+            ['항속', squads[0]?.speed], ['회피', squads[0]?.dodge], ['회피 한계', squads[0]?.dodge_limit], ['충돌 데미지', squads[0]?.crash_DMG],
+        ].filter(([, value]) => value != null));
+        // The interceptors of a plane carry the same guns as its strike.
+        const carried = [...new Set(squads.flatMap((squad) => squad.weapon_ID || []))];
+        renderWeaponRows(weaponBox, byId('weapon-title'), carried.map((id) => ({ weaponId: String(id) })), {
+            failed,
+            bulletData: simEngine.allBulletData,
+            barrageData: simEngine.allBarrageData,
+            getWeapon: (id) => data.getWeaponById(id),
         });
     }
 
-    function updateLevelToggle(equipId) {
-        const maxLevel = aircraftSimData.getMaxLevelIndex(equipId);
-        if (maxLevel <= 0) {
-            levelToggleContainer.replaceChildren();
-            return;
-        }
-
-        if (currentLevelIndex > maxLevel) currentLevelIndex = maxLevel;
-
-        const levelLabel = `+${currentLevelIndex}`;
-        const isMax = currentLevelIndex === maxLevel;
-        renderLevelToggle(levelToggleContainer, levelLabel, isMax, async () => {
-            currentLevelIndex = (currentLevelIndex + 1) % (maxLevel + 1);
-            await updateAircraftDisplay(currentEquipId);
-        });
-    }
-
-    async function updateWeaponCards(equipId) {
-        const weaponIds = aircraftSimData.getWeaponIdsForLevel(equipId, currentLevelIndex);
-        if (weaponIds.length === 0) {
-            renderPlaceholder(weaponCardsContainer, '무기 데이터가 없습니다.');
-            return;
-        }
-
-        const cards = [];
-        let weaponIndex = 1;
-
-        for (const wid of weaponIds) {
-            const aircraftData = aircraftSimData.getAircraftTemplate(wid);
-            if (!aircraftData?.weapon_ID) continue;
-
-            for (const subWid of aircraftData.weapon_ID) {
-                const weapon = aircraftSimData.getWeaponById(subWid);
-                if (!weapon) continue;
-                cards.push(buildWeaponCard(weapon, { weaponId: subWid }, weaponIndex++, true, {
-                    bulletData: simEngine.allBulletData,
-                    barrageData: simEngine.allBarrageData
-                }));
-            }
-        }
-
-        if (cards.length === 0) {
-            renderPlaceholder(weaponCardsContainer, '무기 데이터를 불러올 수 없습니다.');
-            return;
-        }
-
-        weaponCardsContainer.replaceChildren(...cards);
-    }
-
-    async function fireAircraft(equipId) {
-        const weaponIds = aircraftSimData.getWeaponIdsForLevel(equipId, currentLevelIndex);
-        if (weaponIds.length === 0) {
-            simEngine.logToScreen('No weapon data for this aircraft.', 'error');
-            return;
-        }
+    async function fire() {
+        flying.forEach((plane) => plane.destroy());
+        flying = [];
+        simEngine.clearBullets();
 
         const token = ++fireToken;
-        await aircraftSimData.ensureAircraftWeaponsLoaded(equipId, currentLevelIndex);
+        const ids = launchers();
+        try {
+            await data.ensureAircraftWeaponsLoaded(state.grade.id, shownLevel());
+        } catch {
+            return; // the panel already says so
+        }
         if (token !== fireToken) return;
 
-        const equipLite = aircraftSimData.equipList.find(e => String(e.id) === String(equipId));
-        simEngine.logToScreen(`Launching: ${equipLite?.name || equipId} (+${currentLevelIndex})`);
-
-        let armed = false;
-        for (const wid of weaponIds) {
-            const aircraftData = aircraftSimData.getAircraftTemplate(wid);
-            if (!aircraftData?.weapon_ID) continue;
-
-            armed = launchPlanes(simEngine, {
+        const armed = ids.map((id) => {
+            const aircraftData = data.getAircraftTemplate(id);
+            return aircraftData?.weapon_ID && launchPlanes(simEngine, {
                 aircraftData,
-                launcher: aircraftSimData.getWeaponById(wid),
+                launcher: data.getWeaponById(id),
                 from: () => simEngine.getEntityGamePos('mainfleet'),
-                getWeapon: (id) => aircraftSimData.getWeaponById(id),
-                onLaunch: (plane) => activeAircraft.push(plane),
-            }) || armed;
-        }
-        if (!armed) simEngine.logToScreen('대공 무장만 있는 함재기라 수상 목표에는 발사하지 않습니다.');
+                getWeapon: (weaponId) => data.getWeaponById(weaponId),
+                onLaunch: (plane) => flying.push(plane),
+            });
+        });
+        if (!armed.some(Boolean)) simEngine.logToScreen('대공 무장만 있는 함재기라 수상 목표에는 발사하지 않습니다.');
     }
 });

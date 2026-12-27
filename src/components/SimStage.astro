@@ -1,0 +1,49 @@
+---
+/** The stage and its control bar (`stageElements` / `startStage` in sim.ui.js). The slot adds controls to the bar. */
+interface Props {
+    /** Until something is picked. */
+    fireDisabled?: boolean;
+    /** Label of the button that opens the SimPicker sheet. */
+    pick?: string;
+}
+const { fireDisabled = false, pick } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const SPEEDS = ['0.5', '1', '2', '3'];
+---
+
+<div id="simulation-container">
+    <div id="player-area"></div>
+    <div id="vanguard"><img src={`${base}/assets/img/vanguard_chibi.webp`} alt="vanguard"></div>
+    <div id="mainfleet"><img src={`${base}/assets/img/mainfleet_chibi.webp`} alt="mainfleet"></div>
+    <div id="enemy"><img src={`${base}/assets/img/enemy_chibi.webp`} alt="enemy"></div>
+    <div id="visual-log"></div>
+</div>
+
+<div class="playback-bar">
+    <button id="fire-button" class="btn btn-primary" type="button" disabled={fireDisabled}>
+        <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
+        발사
+    </button>
+    <button id="pause-button" class="btn btn-icon" title="일시정지" type="button" aria-label="일시정지" aria-pressed="false">
+        <span class="material-symbols-outlined">pause</span>
+    </button>
+    <div class="btn-group" role="group" aria-label="재생 속도">
+        {SPEEDS.map((speed) => (
+            <button class:list={['btn btn-secondary btn-sm speed-btn', { 'is-active': speed === '1' }]} data-speed={speed} type="button" aria-pressed={String(speed === '1')}>{speed}x</button>
+        ))}
+    </div>
+    <div class="sim-choice">
+        <span aria-hidden="true">적 위치</span>
+        <div id="enemy-position" class="btn-group" role="group" aria-label="적 위치">
+            <button class="btn btn-secondary btn-sm" data-value="top" type="button">상단</button>
+            <button class="btn btn-secondary btn-sm" data-value="center" type="button">중앙</button>
+        </div>
+    </div>
+    {pick && (
+        <button class="btn btn-secondary sim-panel-open" type="button" popovertarget="pick-panel">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            {pick}
+        </button>
+    )}
+    <slot />
+</div>

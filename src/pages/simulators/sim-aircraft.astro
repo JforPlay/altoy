@@ -1,89 +1,74 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import SimNav from '../../components/SimNav.astro';
+import SimPicker from '../../components/SimPicker.astro';
+import SimStage from '../../components/SimStage.astro';
 import '../../styles/common.css';
+import '../../styles/rarity.css';
 import '../../styles/simulators/sim.common.layout.css';
 import '../../styles/simulators/sim.common.canvas.css';
 import '../../styles/simulators/sim.common.content.css';
-import '../../styles/simulators/sim.common.shipgirl.css';
 import '../../styles/simulators/sim.common.weapon.css';
-import '../../styles/simulators/sim.common.choices.css';
-import '../../styles/simulators/sim.common.modal.css';
 import '../../styles/simulators/sim.common.responsive.css';
+import '../../styles/island/island.shared.css';
+import '../../styles/simulators/sim.page.css';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const TYPES: [string, string][] = [['', '전체'], ['전투기', '전투'], ['뇌격기', '뇌격'], ['폭격기', '폭격'], ['수상기', '수상'], ['초계기', '초계']];
 ---
 
 <Layout title="함재기 시뮬레이터" theme="accent" {base}>
-    <Fragment slot="head">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/styles/choices.min.css" integrity="sha384-uLFsUvpIOC9MdzZeDr7vuIUG6LgTaguBn469csIwzNIG9N9TFVoYgM4Ov5PG1V1l" crossorigin="anonymous" />
-    </Fragment>
+    <div class="sim-page sim-page--split">
+        <SimNav title="함재기 시뮬레이터" current="sim-aircraft" />
 
-    <div class="sim-page">
-        <header class="sim-header">
-            <div class="header-title-container page-header-title">
-                <span class="material-symbols-outlined header-icon">flight</span>
-                <h1>함재기 시뮬레이터</h1>
-            </div>
-        </header>
-
-        <div id="simulation-container">
-            <div id="fps-display">FPS: --</div>
-            <div id="player-area"></div>
-            <div id="vanguard">
-                <img src={`${base}/assets/img/vanguard_chibi.webp`} alt="vanguard">
-            </div>
-            <div id="mainfleet">
-                <img src={`${base}/assets/img/mainfleet_chibi.webp`} alt="mainfleet">
-            </div>
-            <div id="enemy">
-                <img src={`${base}/assets/img/enemy_chibi.webp`} alt="enemy">
-            </div>
-            <div id="visual-log"></div>
-        </div>
-
-        <div class="playback-bar">
-            <button id="fire-button" class="btn btn-primary" type="button">
-                <span class="material-symbols-outlined">play_arrow</span>
-                발사
-            </button>
-            <div class="btn-group" role="group" aria-label="재생 속도">
-                <button class="btn btn-secondary btn-sm speed-btn" data-speed="0.5" type="button" aria-pressed="false">0.5x</button>
-                <button class="btn btn-secondary btn-sm speed-btn is-active" data-speed="1" type="button" aria-pressed="true">1x</button>
-                <button class="btn btn-secondary btn-sm speed-btn" data-speed="2" type="button" aria-pressed="false">2x</button>
-                <button class="btn btn-secondary btn-sm speed-btn" data-speed="3" type="button" aria-pressed="false">3x</button>
-            </div>
-            <button id="pause-button" class="btn btn-icon" title="일시정지" type="button" aria-label="일시정지" aria-pressed="false">
-                <span class="material-symbols-outlined">pause</span>
-            </button>
-            <div class="bar-separator"></div>
-            <button id="enemy-toggle" class="btn btn-secondary" type="button" aria-pressed="false">적 위치: 상단</button>
-            <div id="level-toggle-container"></div>
-        </div>
-
-        <div class="sim-content">
-            <div class="sim-sidebar">
-                <div class="card selector-card">
-                    <div class="card-header">
-                        <h3>함재기 선택</h3>
-                    </div>
-                    <div id="type-filter" class="type-filter-bar"></div>
-                    <select id="aircraft-select"></select>
-                </div>
-
-                <div id="aircraft-info-card" class="card hidden">
-                    <div id="aircraft-meta"></div>
-                </div>
-            </div>
+        <div class="isl-split">
+            <SimPicker label="함재기" placeholder="함재기, 진영 검색" filterLabel="종류" filters={TYPES} />
 
             <div class="sim-main">
-                <div id="weapon-cards-container">
-                    <div class="card placeholder-card">
-                        <p>함재기를 선택하여 무기 정보를 확인하세요.</p>
+                <SimStage fireDisabled pick="함재기 고르기" />
+
+                <section class="isl-detail" aria-label="함재기 정보">
+                    <div id="detail-status"></div>
+                    <div id="plane-detail" class="hidden">
+                        <div class="isl-head">
+                            <img id="plane-art" class="sim-art" alt="" />
+                            <div class="isl-headline">
+                                <h2 id="plane-name" class="isl-title"></h2>
+                                <p class="isl-facts">
+                                    <span id="plane-rarity"></span>
+                                    <span id="plane-origin"></span>
+                                </p>
+                            </div>
+                            <a id="plane-link" class="btn btn-secondary btn-sm">
+                                장비 정보
+                                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                            </a>
+                        </div>
+
+                        <div class="sim-controls">
+                            <div class="sim-choice">
+                                <span aria-hidden="true">등급</span>
+                                <div id="plane-grades" class="btn-group" role="group" aria-label="등급"></div>
+                            </div>
+                            <div class="sim-choice sim-level">
+                                <label for="plane-level">강화</label>
+                                <input id="plane-level" class="isl-slider" type="range" min="0" value="0" />
+                                <output id="plane-level-value" for="plane-level"></output>
+                            </div>
+                        </div>
+
+                        <div class="sim-skill-info">
+                            <p id="plane-facts" class="isl-facts"></p>
+                        </div>
+
+                        <div class="isl-section">
+                            <div class="isl-section-head"><h4 id="weapon-title">무기</h4><span class="rule"></span></div>
+                            <div id="weapon-cards-container"></div>
+                        </div>
                     </div>
-                </div>
+                </section>
             </div>
         </div>
     </div>
 
-    <script is:inline src="https://cdn.jsdelivr.net/npm/choices.js@11.2.4/public/assets/scripts/choices.min.js" integrity="sha384-0dGX4oSRqvcKtSNa5YGzTI3pkW4p3uoor1Izx0R5/7emRjiR619oCIBVnvM9k3tj" crossorigin="anonymous"></script>
     <script is:inline type="module" src={`${base}/js/simulators/sim.aircraft.main.js`}></script>
 </Layout>

@@ -1,414 +1,135 @@
-import { debounce, fetchJSON, getUrlParam, shipgirlInfoUrl, setUrlParams, showElement, hideElement, setupModal, openModal, closeModal, createImgElement, shipIconUrl } from '../utils.js';
+import { createImgElement, getUrlParam, loadPageData, setUrlParams, shipgirlInfoUrl, shipIconUrl, showElement } from '../utils.js';
 import { createWeaponSim } from './sim.weapon.controller.js';
-import {
-    buildWeaponCard,
-    createMetaRow,
-    makeClickableCard,
-    populateChoicesOrSelect,
-    renderLevelToggle,
-    renderPlaceholder,
-    stageElements,
-    startStage
-} from './sim.ui.js';
+import { findShips, requirementText, shipsFromSkills } from './sim.weapon.list.js';
 import { formatSkillDesc } from './sim.weapon.stats.js';
+import { createElement, markChoice, renderFactLine, renderWeaponRows, setupPicker, stageElements, startStage } from './sim.ui.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
+    const byId = (id) => document.getElementById(id);
     const { fireButton, ...stage } = stageElements();
-    const skillSelect = document.getElementById('skill-select');
-    const weaponCardsContainer = document.getElementById('weapon-cards-container');
-    const shipgirlCard = document.getElementById('shipgirl-card');
-    const skillInfoCard = document.getElementById('skill-info-card');
-    const levelToggleContainer = document.getElementById('level-toggle-container');
-    const shipBrowseBtn = document.getElementById('ship-browse-btn');
-
-    let currentSkillLevel = '1';
-    let classGroupsData = null;
-    let displayToken = 0;
+    const skillTabs = byId('skill-tabs');
+    const weaponBox = byId('weapon-cards-container');
 
     const sim = createWeaponSim(stage);
-    const simEngine = sim.simEngine;
-    const weaponSimData = sim.data;
+    const { simEngine, data } = sim;
+    const state = { ship: null, skillId: null, level: '1' };
+    let weaponToken = 0;
 
-    let choicesInstance;
-
-    try {
-        await weaponSimData.loadData();
-    } catch (error) {
-        renderPlaceholder(weaponCardsContainer, '스킬 데이터를 불러올 수 없습니다. 잠시 후 다시 시도하세요.', 'error');
-        fireButton.disabled = true;
-        shipBrowseBtn.disabled = true;
-        return;
-    }
     startStage(simEngine);
-    populateSkillSelector();
-    initShipBrowseModal();
-    setupModal('class-group-modal', { closeOnEscape: true, closeOnBackdrop: true, restoreFocus: true });
-
-    if (skillSelect) {
-        skillSelect.addEventListener('change', async (e) => {
-            currentSkillLevel = '1';
-            await updateSkillDisplay(e.target.value);
-        });
-    }
-
-    fireButton.addEventListener('click', async () => {
-        sim.clearActiveFire();
-        const selectedSkillId = getSelectedSkillId();
-        if (selectedSkillId && selectedSkillId !== 'none') await sim.fireSkill(selectedSkillId, currentSkillLevel);
-        else simEngine.logToScreen("No skill selected to fire.", "error");
+    await loadPageData(() => data.loadData(), byId('detail-status'), {
+        loadingMessage: '스킬 데이터를 불러오는 중...',
+        errorMessage: '스킬 데이터를 불러올 수 없습니다.',
+        contextLabel: 'Weapon simulator',
     });
 
-    const skillIdFromUrl = getUrlParam('skill_id');
-    if (skillIdFromUrl) {
-        if (choicesInstance) choicesInstance.setChoiceByValue(skillIdFromUrl);
-        await updateSkillDisplay(skillIdFromUrl);
-    } else {
-        const selectedSkillId = choicesInstance?.getValue(true);
-        if (selectedSkillId && selectedSkillId !== 'none') await updateSkillDisplay(selectedSkillId);
+    const ships = shipsFromSkills(data.getAllSkills(), (id) => data.getSkillName(id));
+    const urlSkillId = getUrlParam('skill_id');
+    const linkedShip = ships.find((ship) => ship.skills.some((skill) => skill.id === urlSkillId));
+    selectShip(linkedShip || ships[0], linkedShip && urlSkillId);
+    markChoice(byId('skill-level'), state.level);
+    showElement('ship-detail');
+    fireButton.disabled = false;
+
+    const picker = setupPicker({
+        find: ({ query, filter }) => findShips(ships, { query, position: filter }),
+        rowParts: ({ ship, skill }) => ({
+            icon: createImgElement(shipIconUrl(ship.shipyard), ''),
+            name: ship.name,
+            sub: skill?.name || [ship.position, ship.className].filter(Boolean).join(' · '),
+            badge: createElement('span', 'badge badge--neutral', `스킬 ${ship.skills.length}`),
+        }),
+        countText: (n) => `함순이 ${n}명`,
+        isPicked: ({ ship }) => ship === state.ship,
+        onPick: ({ ship, skill }) => selectShip(ship, skill?.id),
+    });
+    skillTabs.addEventListener('click', (event) => {
+        const tab = event.target.closest('[data-value]');
+        if (tab) selectSkill(tab.dataset.value);
+    });
+    byId('skill-level').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-value]');
+        if (!button) return;
+        state.level = button.dataset.value;
+        markChoice(event.currentTarget, state.level);
+        renderWeapons();
+    });
+    byId('ship-class').addEventListener('click', () => picker.search(state.ship.className));
+    fireButton.addEventListener('click', () => {
+        sim.clearActiveFire();
+        // The panel already says so when the weapons did not load.
+        sim.fireSkill(state.skillId, state.level).catch(() => {});
+    });
+
+    function selectShip(ship, skillId) {
+        state.ship = ship;
+        byId('ship-art').src = ship.shipyard;
+        byId('ship-name').textContent = ship.name;
+        byId('ship-position').textContent = ship.position;
+        byId('ship-class').textContent = ship.className || '';
+        byId('ship-class').hidden = !ship.className;
+        byId('ship-link').href = shipgirlInfoUrl(ship.name);
+        skillTabs.replaceChildren(...ship.skills.map(buildSkillTab));
+        selectSkill(skillId || ship.skills[0].id);
     }
 
-    function initShipBrowseModal() {
-        setupModal('ship-browse-modal', {
-            closeOnEscape: true,
-            closeOnBackdrop: true,
-            restoreFocus: true
-        });
-
-        shipBrowseBtn.addEventListener('click', () => {
-            populateShipBrowseList();
-            openModal('ship-browse-modal');
-        });
-
-        const searchInput = document.getElementById('ship-search-input');
-        searchInput.addEventListener('input', debounce(() => {
-            filterShipBrowseList(searchInput.value);
-        }, 200));
-
-        document.getElementById('ship-browse-list')?.addEventListener('click', (event) => {
-            const item = event.target.closest('.ship-grid-item');
-            if (!item) return;
-            filterSkillsByShip(item.dataset.ship);
-            closeModal('ship-browse-modal');
-        });
+    function buildSkillTab(skill) {
+        const tab = createElement('button', 'sim-skill');
+        tab.type = 'button';
+        tab.dataset.value = skill.id;
+        const text = createElement('span', 'sim-skill-text');
+        text.append(createElement('b', '', skill.name));
+        const note = [requirementText(data.getSkillById(skill.id).requirement), skill.isSupport && '지원 탄막'].filter(Boolean).join(' · ');
+        if (note) text.append(createElement('small', '', note));
+        tab.append(createImgElement(skill.icon, ''), text);
+        return tab;
     }
 
-    function getShipIconUrl(shipName) {
-        const allSkills = weaponSimData.getAllSkills();
-        for (const skillId in allSkills) {
-            const s = allSkills[skillId];
-            if (s?.name === shipName && s.shipyard) {
-                return shipIconUrl(s.shipyard);
-            }
-        }
-        return '';
+    function selectSkill(skillId) {
+        state.skillId = skillId;
+        setUrlParams({ skill_id: skillId });
+        markChoice(skillTabs, skillId);
+
+        const skill = data.getSkillById(skillId);
+        const facts = [['ID', skillId]];
+        if (skill.trigger_cd != null) facts.unshift(['발동 쿨타임', `${skill.trigger_cd}초`]);
+        renderFactLine(byId('skill-facts'), facts);
+        byId('skill-desc').textContent = skill.desc
+            ? formatSkillDesc(skill.desc, { descGetAdd: skill.desc_get_add, descGet: skill.desc_get })
+            : '';
+        renderWeapons();
     }
 
-    function populateShipBrowseList() {
-        const container = document.getElementById('ship-browse-list');
-        const fragment = document.createDocumentFragment();
-        for (const name of getUniqueShipNames()) {
-            const iconUrl = getShipIconUrl(name);
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'ship-grid-item';
-            button.dataset.ship = name;
-            if (iconUrl) button.appendChild(createImgElement(iconUrl, '', { className: 'ship-grid-icon' }));
-            const label = document.createElement('span');
-            label.textContent = name;
-            button.appendChild(label);
-            fragment.appendChild(button);
-        }
-        container.replaceChildren(fragment);
-    }
-
-    function filterShipBrowseList(query) {
-        const items = document.querySelectorAll('.ship-grid-item');
-        const q = query.toLowerCase();
-        items.forEach(item => {
-            const match = item.textContent.toLowerCase().includes(q);
-            item.style.display = match ? '' : 'none';
-        });
-    }
-
-    function getUniqueShipNames() {
-        const allSkills = weaponSimData.getAllSkills();
-        const names = new Set();
-        for (const skillId in allSkills) {
-            const name = allSkills[skillId]?.name;
-            if (name) names.add(name);
-        }
-        return [...names].sort();
-    }
-
-    function filterSkillsByShip(shipName) {
-        if (!choicesInstance) return;
-        const allSkills = weaponSimData.getAllSkills();
-        for (const skillId in allSkills) {
-            if (allSkills[skillId]?.name === shipName) {
-                choicesInstance.setChoiceByValue(skillId);
-                skillSelect.dispatchEvent(new Event('change'));
-                break;
-            }
-        }
-    }
-
-    function populateSkillSelector() {
-        if (!skillSelect) return;
-        const allSkills = weaponSimData.getAllSkills();
-
-        const groups = {};
-        const groupIcons = {};
-        for (const skillId in allSkills) {
-            const skillData = allSkills[skillId];
-            const shipName = skillData?.name || '알 수 없음';
-            if (!groups[shipName]) {
-                groups[shipName] = [];
-                if (skillData?.shipyard) {
-                    groupIcons[shipName] = shipIconUrl(skillData.shipyard);
-                }
-            }
-            const skillName = weaponSimData.getSkillName(skillId);
-            const isCF = allSkills[skillId]?.cross_fleet;
-            groups[shipName].push({ value: skillId, label: isCF ? `${skillName} (지원 탄막)` : skillName });
-        }
-
-        const choiceGroups = Object.keys(groups).sort().map(shipName => ({
-            label: shipName,
-            choices: groups[shipName]
-        }));
-
-        const firstSkillId = Object.keys(allSkills)[0];
-        choicesInstance = populateChoicesOrSelect(skillSelect, choiceGroups, {
-            choicesConfig: {
-                searchEnabled: true,
-                itemSelectText: '선택',
-                shouldSort: false,
-                searchPlaceholderValue: '함순이 또는 스킬 검색...',
-                noResultsText: '검색 결과 없음',
-                placeholder: false,
-            },
-            firstValue: firstSkillId,
-        });
-
-        const headings = skillSelect.closest('.choices')?.querySelectorAll('.choices__heading');
-        headings?.forEach(heading => {
-            const iconUrl = groupIcons[heading.textContent.trim()];
-            if (iconUrl) heading.prepend(createImgElement(iconUrl, '', { className: 'group-icon' }));
-        });
-    }
-
-    function hasMultipleLevels(skill) {
-        if (!skill) return false;
-        return !!(skill['1']?.effect_list && skill['10']?.effect_list);
-    }
-
-    function getSelectedSkillId() {
-        return choicesInstance ? choicesInstance.getValue(true) : skillSelect.value;
-    }
-
-    async function updateSkillDisplay(skillId) {
-        if (skillId === 'none' || !skillId) {
-            renderPlaceholder(weaponCardsContainer, '스킬을 선택하여 무기 정보를 확인하세요.');
-            hideElement(shipgirlCard);
-            hideElement(skillInfoCard);
-            levelToggleContainer.replaceChildren();
-            return;
-        }
-
-        const token = ++displayToken;
-        const skill = weaponSimData.getSkillById(skillId);
-        if (!skill) return;
-
+    async function renderWeapons() {
+        const token = ++weaponToken;
+        weaponBox.setAttribute('aria-busy', 'true');
+        let failed = false;
         try {
-            await weaponSimData.ensureSkillWeaponsLoaded(skillId, currentSkillLevel);
+            await data.ensureSkillWeaponsLoaded(state.skillId, state.level);
         } catch (error) {
             console.error('Weapon data load failed', error);
-            if (token === displayToken) renderPlaceholder(weaponCardsContainer, '무기 데이터를 불러올 수 없습니다. 스킬을 다시 선택하세요.', 'error');
-            return;
+            failed = true;
         }
-        if (token !== displayToken) return;
-        setUrlParams({ skill_id: skillId }, { replace: true });
+        if (token !== weaponToken) return;
+        weaponBox.removeAttribute('aria-busy');
 
-        updateShipgirlCard(skill, skillId);
-
-        updateSkillInfoCard(skill, skillId);
-
-        updateLevelToggle(skillId);
-
-        await updateWeaponCards(skillId);
-    }
-
-    function updateShipgirlCard(skill, skillId) {
-        const skillWeaponData = weaponSimData.getAllSkills()[skillId];
-        const shipName = skillWeaponData?.name || '알 수 없음';
-        const className = skillWeaponData?.class_name;
-
-        const nodes = [];
-        if (skill.shipyard) {
-            nodes.push(createImgElement(skill.shipyard, '', { className: 'shipyard-icon' }));
-        }
-        const name = document.createElement('div');
-        name.className = 'ship-name';
-        name.textContent = shipName;
-        nodes.push(name);
-        if (className) {
-            const shipClass = document.createElement('div');
-            shipClass.className = 'ship-class';
-            shipClass.textContent = className;
-            nodes.push(shipClass);
-        }
-        const moreInfo = document.createElement('div');
-        moreInfo.className = 'more-info';
-        moreInfo.textContent = className ? '클릭하여 동급 함순이 보기 →' : '클릭하여 함순이 정보 보기 →';
-        nodes.push(moreInfo);
-
-        shipgirlCard.replaceChildren(...nodes);
-        makeClickableCard(shipgirlCard, {
-            onActivate: className
-                ? () => openClassGroupModal(className, shipName)
-                : () => { window.location.href = shipgirlInfoUrl(shipName); },
-            ariaLabel: `${shipName} 정보 보기`,
+        renderWeaponRows(weaponBox, byId('weapon-title'), failed ? [] : shownWeapons(), {
+            failed,
+            bulletData: simEngine.allBulletData,
+            barrageData: simEngine.allBarrageData,
+            getWeapon: (id) => data.getWeaponById(id),
         });
-        showElement(shipgirlCard);
     }
 
-    async function loadClassGroups() {
-        if (!classGroupsData) {
-            classGroupsData = await fetchJSON('data/sim/class_groups.json');
-        }
-        return classGroupsData;
-    }
-
-    async function openClassGroupModal(className, currentShipName) {
-        const groups = await loadClassGroups();
-        const ships = groups?.[className];
-        if (!ships || ships.length === 0) {
-            window.location.href = shipgirlInfoUrl(currentShipName);
-            return;
-        }
-
-        document.getElementById('class-group-title').textContent = className;
-        const container = document.getElementById('class-group-list');
-        const fragment = document.createDocumentFragment();
-        for (const s of ships) {
-            const iconUrl = shipIconUrl(s.shipyard);
-            const link = document.createElement('a');
-            link.href = shipgirlInfoUrl(s.name);
-            link.className = `ship-grid-item${s.name === currentShipName ? ' class-group-current' : ''}`;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            if (iconUrl) link.appendChild(createImgElement(iconUrl, '', { className: 'ship-grid-icon' }));
-            const label = document.createElement('span');
-            label.textContent = s.name;
-            link.appendChild(label);
-            fragment.appendChild(link);
-        }
-        container.replaceChildren(fragment);
-
-        openModal('class-group-modal');
-    }
-
-    function updateSkillInfoCard(skill, skillId) {
-        const skillName = weaponSimData.getSkillName(skillId);
-        const skillMeta = document.getElementById('skill-meta');
-        const fragment = document.createDocumentFragment();
-        if (skill.icon) {
-            const header = document.createElement('div');
-            header.className = 'skill-header';
-            const text = document.createElement('div');
-            const name = document.createElement('div');
-            name.className = 'skill-name';
-            name.textContent = skillName;
-            const id = document.createElement('div');
-            id.className = 'sim-muted-text';
-            id.textContent = `ID: ${skillId}`;
-            text.append(name, id);
-            header.append(createImgElement(skill.icon, '', { className: 'skill-icon' }), text);
-            fragment.appendChild(header);
-        }
-
-        fragment.append(
-            createMetaRow('포지션', skill.position || '없음'),
-            createMetaRow('레벨', currentSkillLevel)
-        );
-
-        if (skill.trigger_cd != null) {
-            const cond = skill.trigger_condition ? ` (${skill.trigger_condition})` : '';
-            fragment.appendChild(createMetaRow('발동 쿨타임', `${skill.trigger_cd}초${cond}`));
-        }
-
-        if (skill.requirement) {
-            fragment.appendChild(createMetaRow('요구사항', skill.requirement));
-        }
-
-        if (skill.desc) {
-            const desc = document.createElement('div');
-            desc.className = 'skill-desc';
-            desc.textContent = formatSkillDesc(skill.desc, {
-                descGetAdd: skill.desc_get_add,
-                descGet: skill.desc_get,
+    /**
+     * An aircraft launcher's own `damage` is a placeholder and must not be shown: its bombs and torpedoes are
+     * listed instead. Some launchers (다이호 彩云 61016, recon) have none: their attack is their own barrage.
+     */
+    function shownWeapons() {
+        return data.getWeaponIdsFromSkill(state.skillId, state.level)
+            .filter((info, i, all) => all.findIndex((o) => o.weaponId === info.weaponId) === i)
+            .flatMap((info) => {
+                const carried = simEngine.getAircraft(info.weaponId)?.weapon_ID;
+                return carried?.length ? carried.map((id) => ({ weaponId: String(id) })) : [info];
             });
-            fragment.appendChild(desc);
-        }
-
-        skillMeta.replaceChildren(fragment);
-        showElement(skillInfoCard);
     }
-
-    function updateLevelToggle(skillId) {
-        const skill = weaponSimData.getSkillById(skillId);
-        if (!hasMultipleLevels(skill)) {
-            levelToggleContainer.replaceChildren();
-            return;
-        }
-
-        const isLevel10 = currentSkillLevel === '10';
-        renderLevelToggle(levelToggleContainer, `Lv.${isLevel10 ? '10' : '1'}`, isLevel10, async () => {
-            currentSkillLevel = currentSkillLevel === '1' ? '10' : '1';
-            await updateSkillDisplay(skillId);
-        });
-    }
-
-    async function updateWeaponCards(skillId) {
-        const weaponInfoList = weaponSimData.getWeaponIdsFromSkill(skillId, currentSkillLevel)
-            .filter((info, i, all) => all.findIndex((o) => o.weaponId === info.weaponId) === i);
-        if (weaponInfoList.length === 0) {
-            renderPlaceholder(weaponCardsContainer, '무기 데이터가 없습니다.');
-            return;
-        }
-
-        // An aircraft launcher's own `damage` is a placeholder and must not be shown: card its sub-weapons
-        // (bombs / torpedoes) instead.
-        const displayWeapons = [];
-        for (const info of weaponInfoList) {
-            const aircraftData = simEngine.getAircraft(info.weaponId);
-            // Some launchers (다이호 彩云 61016, recon) have an empty weapon_ID: their attack is the launcher's
-            // own barrage, so its own card is shown.
-            if (aircraftData?.weapon_ID?.length) {
-                for (const subWid of aircraftData.weapon_ID) {
-                    const subWeapon = weaponSimData.getWeaponById(subWid);
-                    if (subWeapon) displayWeapons.push({ weapon: subWeapon, info: { weaponId: String(subWid) } });
-                }
-            } else {
-                const weapon = weaponSimData.getWeaponById(info.weaponId);
-                if (weapon) displayWeapons.push({ weapon, info });
-            }
-        }
-
-        if (displayWeapons.length === 0) {
-            renderPlaceholder(weaponCardsContainer, '무기 데이터를 불러올 수 없습니다.');
-            return;
-        }
-
-        const showNumber = displayWeapons.length > 1;
-        const cards = displayWeapons.map(({ weapon, info }, i) =>
-            buildWeaponCard(weapon, info, i + 1, showNumber, {
-                bulletData: simEngine.allBulletData,
-                barrageData: simEngine.allBarrageData,
-            })
-        );
-
-        weaponCardsContainer.replaceChildren(...cards);
-    }
-
 });

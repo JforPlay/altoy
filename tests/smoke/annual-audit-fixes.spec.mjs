@@ -142,9 +142,31 @@ test('child story: a visit story shows its category in the title', async ({ page
     await expect(page.locator('#story-title')).toHaveText(/^동료방문 - ./);
 });
 
+test('weapon sim: a link opens her skill, and all her skills are there to pick', async ({ page }) => {
+    await open(page, 'SIM_WEAPON', '?skill_id=29102');
+    await expect(page.locator('#pick-list .isl-row.active')).toContainText('벨파스트');
+    await expect(page.locator('#pick-list .isl-row.active')).toBeInViewport();
+    await expect(page.locator('#skill-tabs button')).toHaveCount(5);
+    await expect(page.locator('#skill-tabs [aria-pressed="true"]')).toHaveAttribute('data-value', '29102');
+    await page.locator('#skill-tabs button').first().click();
+    await expect(page).toHaveURL(/skill_id=4101/);
+});
+
+test('weapon sim: on a phone the list is a sheet that closes on a pick', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'SIM_WEAPON');
+    await expect(page.locator('#pick-panel')).toBeHidden();
+    await page.locator('.sim-panel-open').click();
+    await page.locator('#pick-search').fill('멜로딕');
+    await expect(page.locator('#pick-list .isl-row')).toHaveCount(1);
+    await page.locator('#pick-list .isl-row').click();
+    await expect(page.locator('#pick-panel')).toBeHidden();
+    await expect(page.locator('#skill-tabs [aria-pressed="true"]')).toContainText('멜로딕');
+});
+
 test('weapon sim: a speed picked while paused waits for 재생', async ({ page }) => {
     await open(page, 'SIM_WEAPON');
-    await expect(page.locator('#skill-select option').first()).toBeAttached(); // filled after the controls are wired
+    await expect(page.locator('#pick-list .isl-row').first()).toBeVisible(); // filled after the controls are wired
     const pause = page.locator('#pause-button');
     await pause.click();
     await page.locator('.speed-btn[data-speed="2"]').click();
@@ -158,11 +180,25 @@ test('weapon sim: a failed weapon file says so and the next skill still loads', 
     await open(page, 'SIM_WEAPON', '?skill_id=112130');
     await expect(page.locator('#weapon-cards-container')).toContainText('불러올 수 없습니다');
     fail = false;
-    await page.evaluate(() => {
-        const select = document.getElementById('skill-select');
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-    await expect(page.locator('#skill-info-card')).toBeVisible();
+    await page.locator('#skill-tabs button').first().click();
+    await expect(page.locator('#weapon-cards-container li').first()).toBeVisible();
+});
+
+test('aircraft sim: a link opens that grade, and the grade and level are picked directly', async ({ page }) => {
+    await open(page, 'SIM_AIRCRAFT', '?equip=17220');
+    await expect(page.locator('#pick-list .isl-row.active')).toContainText('F4U 콜세어');
+    await expect(page.locator('#plane-grades [aria-pressed="true"]')).toHaveText('R T2');
+    const ids = page.locator('.sim-weapon-head small');
+    await expect(ids.first()).toBeVisible();
+    const atZero = await ids.allTextContents();
+    await page.locator('#plane-level').fill('5');
+    await expect(page.locator('#plane-level-value')).toHaveText('+5');
+    await expect.poll(() => ids.allTextContents()).not.toEqual(atZero);
+    await page.locator('#plane-grades button').last().click();
+    await expect(page).toHaveURL(/equip=17240/);
+    await expect(page.locator('#plane-level-value')).toHaveText('+5');
+    await page.locator('#fire-button').click();
+    await expect(page.locator('.aircraft-entity').first()).toBeVisible();
 });
 
 test('bgm misc: moving the volume in one tab does not reload the other', async ({ context }) => {
@@ -209,14 +245,13 @@ test('island: one restaurant event at a time', async ({ page }) => {
         }
     });
     await open(page, 'ISLAND');
-    const picks = page.locator('.event-checkbox');
-    await expect(picks.first()).toBeAttached();
-    await expect(page.locator('.event-checkbox:checked')).toHaveCount(1);
-    await page.locator('.event-checkbox-label').nth(1).click();
-    await expect(page.locator('.event-checkbox:checked')).toHaveCount(1);
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('island-restaurant-events')).length)).toBe(1);
-    await page.locator('.event-checkbox-label').first().click();
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('island-restaurant-events')).length)).toBe(0);
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('island-restaurant-events')));
+    const pick = page.locator('#restaurant-event');
+    await expect(pick).toHaveValue('food_review'); // an old save with several events: the last one it knows
+    await pick.selectOption('health_day');
+    await expect.poll(saved).toEqual(['health_day']);
+    await pick.selectOption('');
+    await expect.poll(saved).toEqual([]);
 });
 
 test('secretary story: boot skips the story file and a deep link still opens one', async ({ page }) => {

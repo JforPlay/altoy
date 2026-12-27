@@ -1,4 +1,4 @@
-import { debounce, setupFpsDisplay } from '../utils.js';
+import { debounce, renderInBatches, renderStatus } from '../utils.js';
 import { computeBarrageStats, computeBeamStats, weaponCooldownSeconds } from './sim.weapon.stats.js';
 
 export const SIM_GAME_COORDS = {
@@ -14,6 +14,8 @@ const AMMO_TYPE_NAMES = {
     6: '삼식탄', 7: '반철갑탄(SAP탄)', 8: '자성식', 9: '격발식', 10: '없음', 11: '미사일',
 };
 
+const NO_AMMO = 10;
+
 const BULLET_TYPE_NAMES = {
     1: '포탄', 2: '폭탄', 3: '어뢰', 4: '직격', 5: '파편',
     6: '대공', 7: '대함', 9: '이펙트', 10: '빔', 11: '중력장',
@@ -25,18 +27,6 @@ function createElement(tag, className, text = null) {
     if (className) element.className = className;
     if (text !== null) element.textContent = String(text);
     return element;
-}
-
-function setPressed(button, isPressed) {
-    if (!button) return;
-    button.classList.toggle('active', isPressed);
-    button.setAttribute('aria-pressed', String(isPressed));
-}
-
-function renderPlaceholder(container, message, type = 'placeholder') {
-    const card = createElement('div', `card placeholder-card sim-${type}-card`);
-    card.appendChild(createElement('p', '', message));
-    container.replaceChildren(card);
 }
 
 function registerDefaultBattleEntities(simEngine, elements, options = {}) {
@@ -119,194 +109,195 @@ function setupPauseButton(simEngine, pauseButton) {
     });
 }
 
-function setupEnemyToggle(simEngine, enemyToggle, playerAreaElement) {
-    function sync() {
-        const isCentered = simEngine.getEntityState('enemy', 'centered');
-        enemyToggle.textContent = isCentered ? '적 위치: 중앙' : '적 위치: 상단';
-        enemyToggle.classList.toggle('centered', isCentered);
-        enemyToggle.setAttribute('aria-pressed', String(isCentered));
+/** Fills in the picked button of a `.btn-group` whose buttons carry `data-value`. */
+function markChoice(group, value) {
+    for (const button of group.querySelectorAll('[data-value]')) {
+        const isOn = button.dataset.value === String(value);
+        button.classList.toggle('is-active', isOn);
+        button.setAttribute('aria-pressed', String(isOn));
+    }
+}
+
+const LIST_BATCH = 60;
+
+/**
+ * The list of SimPicker.astro. find({ query, filter }) gives the entries, rowParts(entry) what a row shows. Call it once
+ * something is picked: the list opens on that row. Returns search(text), which empties the filter too.
+ */
+function setupPicker({ find, rowParts, countText, isPicked, onPick }) {
+    const [panel, search, filters, count, list] = ['panel', 'search', 'filter', 'count', 'list']
+        .map((part) => document.getElementById(`pick-${part}`));
+    const entryOf = new WeakMap();
+    let filter = '';
+
+    function markRow(row) {
+        const isOn = isPicked(entryOf.get(row));
+        row.classList.toggle('active', isOn);
+        row.setAttribute('aria-pressed', String(isOn));
     }
 
-    enemyToggle.type = 'button';
+    function buildRow(entry) {
+        const { icon, name, sub, badge } = rowParts(entry);
+        const row = createElement('button', 'isl-row');
+        row.type = 'button';
+        icon.classList.add('isl-row-icon');
+        const meta = createElement('span', 'isl-row-meta');
+        meta.append(createElement('span', 'isl-row-sub', sub), badge);
+        row.append(icon, createElement('span', 'isl-row-name', name), meta);
+        entryOf.set(row, entry);
+        markRow(row);
+        return row;
+    }
+
+    function scrollToPicked() {
+        const row = list.querySelector('.active');
+        list.scrollTop = row ? row.offsetTop - list.offsetTop - list.clientHeight / 3 : 0;
+    }
+
+    function render() {
+        const found = find({ query: search.value, filter });
+        count.textContent = found.length ? countText(found.length) : '검색 결과가 없습니다.';
+        renderInBatches(list, found, (entry) => list.append(buildRow(entry)), {
+            root: list, batch: Math.max(LIST_BATCH, found.findIndex(isPicked) + 10),
+        });
+        scrollToPicked();
+    }
+
+    function setFilter(value) {
+        filter = value;
+        markChoice(filters, filter);
+        render();
+    }
+
+    // An open sheet would stay on top of the page when a turned phone or tablet gets the two columns.
+    const isSheet = window.matchMedia('(max-width: 1024px)');
+    isSheet.addEventListener('change', () => panel.hidePopover());
+    panel.addEventListener('toggle', scrollToPicked); // a closed sheet has no height to scroll
+    search.addEventListener('input', debounce(render, 150));
+    filters.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-value]');
+        if (button) setFilter(button.dataset.value);
+    });
+    list.addEventListener('click', (event) => {
+        const row = event.target.closest('.isl-row');
+        if (!row) return;
+        onPick(entryOf.get(row));
+        list.querySelectorAll('.isl-row').forEach(markRow);
+        panel.hidePopover();
+    });
+    render();
+
+    return {
+        search(text) {
+            search.value = text;
+            setFilter('');
+            if (isSheet.matches) panel.showPopover();
+        },
+    };
+}
+
+/** [label, value] pairs as one line of facts. */
+function renderFactLine(box, facts) {
+    box.replaceChildren(...facts.flatMap(([label, value], i) => {
+        const fact = createElement('span', '', `${label} `);
+        fact.append(createElement('b', '', value));
+        return i ? [createElement('span', 'sep'), fact] : [fact];
+    }));
+}
+
+/** `infos` as numbered rows, or one line that says why there are none. */
+function renderWeaponRows(box, title, infos, { bulletData, barrageData, failed, getWeapon }) {
+    const weapons = failed ? [] : infos.map((info) => ({ info, weapon: getWeapon(info.weaponId) })).filter(({ weapon }) => weapon);
+    title.textContent = weapons.length ? `무기 ${weapons.length}종` : '무기';
+    if (!weapons.length) {
+        renderStatus(box, failed ? '무기 데이터를 불러올 수 없습니다. 다시 선택하세요.' : '무기 데이터가 없습니다.', failed ? 'error' : 'empty', { compact: true });
+        return;
+    }
+    const rows = createElement('ol', 'sim-weapons');
+    rows.append(...weapons.map(({ weapon, info }, i) => buildWeaponRow(weapon, info, i + 1, { bulletData, barrageData })));
+    box.replaceChildren(rows);
+}
+
+function setupEnemyPosition(simEngine, group, playerAreaElement) {
+    const sync = () => markChoice(group, simEngine.getEntityState('enemy', 'centered') ? 'center' : 'top');
     sync();
-    enemyToggle.addEventListener('click', () => {
-        const currentState = simEngine.getEntityState('enemy', 'centered');
-        simEngine.setEntityState('enemy', 'centered', !currentState);
+    group.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-value]');
+        if (!button) return;
+        simEngine.setEntityState('enemy', 'centered', button.dataset.value === 'center');
         sync();
         simEngine.updateLayoutAndScale(playerAreaElement);
     });
 }
 
-function renderLevelToggle(container, label, isActive, onClick) {
-    if (!label) {
-        container.replaceChildren();
-        return null;
-    }
-
-    const button = createElement('button', `btn btn-secondary${isActive ? ' is-active' : ''}`, label);
-    button.id = 'level-toggle';
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(isActive));
-    button.addEventListener('click', onClick);
-    container.replaceChildren(button);
-    return button;
-}
-
-function makeClickableCard(element, { onActivate, ariaLabel }) {
-    element.setAttribute('role', 'button');
-    element.setAttribute('tabindex', '0');
-    if (ariaLabel) element.setAttribute('aria-label', ariaLabel);
-    element.onclick = onActivate;
-    element.onkeydown = (event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        onActivate();
-    };
-}
-
-function createMetaRow(label, value) {
-    const row = createElement('div', 'skill-meta-row');
-    row.append(
-        createElement('span', 'meta-label', label),
-        createElement('span', 'meta-value', value)
-    );
-    return row;
-}
-
-function populateChoicesOrSelect(selectEl, choiceGroups, options = {}) {
-    const { choicesConfig = {}, firstValue = null, destroyExisting = null } = options;
-    if (destroyExisting) destroyExisting.destroy();
-    selectEl.replaceChildren();
-
-    let instance = null;
-    if (typeof Choices === 'undefined') {
-        for (const group of choiceGroups) {
-            const optgroup = document.createElement('optgroup');
-            optgroup.label = group.label;
-            for (const choice of group.choices) {
-                const option = document.createElement('option');
-                option.value = choice.value;
-                option.textContent = choice.label;
-                optgroup.appendChild(option);
-            }
-            selectEl.appendChild(optgroup);
-        }
-    } else {
-        instance = new Choices(selectEl, { choices: choiceGroups, ...choicesConfig });
-        instance.dropdown.element.classList.add('scroll-styled');
-    }
-
-    if (firstValue !== null && firstValue !== undefined) {
-        if (instance) instance.setChoiceByValue(String(firstValue));
-        else selectEl.value = String(firstValue);
-    }
-    return instance;
-}
-
-function createStatItem(label, value) {
-    const item = createElement('div', 'stat-item');
-    const valueEl = createElement('span', 'stat-value');
-    if (value instanceof Node) valueEl.appendChild(value);
-    else valueEl.textContent = String(value);
-    item.append(createElement('span', 'stat-label', label), valueEl);
+/** [label, value, note?, 'good' | 'bad'?] */
+function buildFigure([label, value, note, tone]) {
+    const item = createElement('div', `sim-figure${tone ? ` is-${tone}` : ''}`);
+    const amount = createElement('dd', '', value);
+    if (note) amount.append(' ', createElement('small', '', note));
+    item.append(createElement('dt', '', label), amount);
     return item;
 }
 
-function buildArmorRow(damageType) {
-    const row = createElement('div', 'armor-row');
-    // damage_type values are damage multipliers (e.g. 1.25, 0.85), shown as percent.
-    [['경장', damageType[0]], ['중장', damageType[1]], ['중장갑', damageType[2]]].forEach(([label, value]) => {
-        const chip = createElement('div', 'armor-chip');
-        chip.append(createElement('span', 'armor-label', label), document.createTextNode(`${Math.round(value * 100)}%`));
-        row.appendChild(chip);
-    });
+/** One weapon as one row: what it is, its figures, how it fires, and how many shells or beams come out. */
+function buildWeaponRow(weapon, weaponInfo, index, { bulletData, barrageData }) {
+    const bullet = bulletData[weapon.bullet_ID?.[0]] || {};
+    const beam = weaponInfo.mounted && computeBeamStats(weapon, { barrageData, bulletData }, weaponInfo.buffTime);
+    const barrage = beam ? null : computeBarrageStats(weapon, { barrageData });
+    const wait = (weaponInfo.delay || 0) + (beam?.wait || 0);
+
+    const head = createElement('div', 'sim-weapon-head');
+    head.append(createElement('span', 'sim-weapon-no', index), createElement('b', '', BULLET_TYPE_NAMES[bullet.type] || '일반'));
+    if (AMMO_TYPE_NAMES[bullet.ammo_type] && Number(bullet.ammo_type) !== NO_AMMO) {
+        const ammo = createElement('span', 'badge ammo-badge', AMMO_TYPE_NAMES[bullet.ammo_type]);
+        ammo.style.background = `var(--ammo-color-${bullet.ammo_type})`;
+        head.append(ammo);
+    }
+    head.append(createElement('small', '', `#${weaponInfo.weaponId}`));
+
+    // The weapon's own reload, not how often the skill fires: a skill's weapon does not wait for it.
+    const reload = weaponCooldownSeconds(weapon.reload_max);
+    const range = weapon.range || bullet.range;
+    const figures = createElement('dl', 'sim-figures');
+    figures.append(...[
+        ['데미지', weapon.damage || '-', weapon.corrected && weapon.corrected !== 100 ? `×${weapon.corrected}%` : ''],
+        // Damage multipliers (1.25, 0.85) per armor.
+        ...['경장', '중장', '중장갑'].map((label, i) => {
+            const rate = bullet.damage_type?.[i];
+            return rate != null && [label, `${Math.round(rate * 100)}%`, '', rate > 1 ? 'good' : rate < 1 ? 'bad' : ''];
+        }),
+        range && ['사거리', range],
+        bullet.pierce_count && ['관통', bullet.pierce_count],
+        reload != null && ['장전', `${reload.toFixed(2)}s`],
+    ].filter(Boolean).map(buildFigure));
+
+    const facts = beam ? [
+        ['지속', `${beam.duration}s`],
+        ['타격 간격', `${beam.interval}s`],
+        wait && ['발동 딜레이', `${wait.toFixed(2)}s`],
+    ] : barrage && [
+        ['연사', `${barrage.waves}회 × ${barrage.bulletsPerWave}발`],
+        barrage.delay && ['탄 간격', `${barrage.delay}s`],
+        barrage.seniorDelay && ['연사 간격', `${barrage.seniorDelay}s`],
+        barrage.scatterAngle && ['산포각', `${barrage.scatterAngle}°`],
+        barrage.patternCount > 1 && ['탄막 패턴', `${barrage.patternCount}개`],
+        wait && ['발동 딜레이', `${wait.toFixed(2)}s`],
+    ];
+
+    const row = createElement('li', 'sim-weapon');
+    row.append(head, figures);
+    if (facts) {
+        const line = createElement('p', 'sim-weapon-facts');
+        line.append(...facts.filter(Boolean).map(([label, value]) => {
+            const fact = createElement('span', '', `${label} `);
+            fact.append(createElement('b', '', value));
+            return fact;
+        }));
+        const total = createElement('p', 'sim-weapon-total', beam ? '빔 ' : '총 ');
+        total.append(createElement('b', '', beam ? `${beam.count}개` : `${barrage.totalBullets}발`));
+        row.append(line, total);
+    }
     return row;
-}
-
-function buildBarrageRows(weapon, weaponInfo, dataStores) {
-    const beam = weaponInfo.mounted && computeBeamStats(weapon, dataStores, weaponInfo.buffTime);
-    const stats = beam || computeBarrageStats(weapon, dataStores);
-    if (!stats) return null;
-
-    const wrap = createElement('div', 'barrage-rows');
-    const addRow = (cls, label, value) => {
-        const row = createElement('div', cls);
-        row.append(createElement('span', 'stat-label', label), createElement('span', 'stat-value', value));
-        wrap.appendChild(row);
-    };
-
-    if (beam) {
-        addRow('barrage-row', '지속 시간', `${beam.duration}s`);
-        addRow('barrage-row', '타격 간격', `${beam.interval}s`);
-        const wait = weaponInfo.delay + beam.wait;
-        if (wait) addRow('barrage-row', '발동 딜레이', `${wait.toFixed(2)}s`);
-        addRow('barrage-total', '빔 개수', `${beam.count}개`);
-        return wrap;
-    }
-
-    addRow('barrage-row', '연사 횟수', `${stats.waves}회`);
-    addRow('barrage-row', '1연사당 발수', `${stats.bulletsPerWave}발`);
-    if (stats.delay) addRow('barrage-row', '탄 간격', `${stats.delay}s`);
-    if (stats.seniorDelay) addRow('barrage-row', '연사 간격', `${stats.seniorDelay}s`);
-    if (stats.scatterAngle) addRow('barrage-row', '산포각', `${stats.scatterAngle}°`);
-    if (weaponInfo.delay) addRow('barrage-row', '발동 딜레이', `${weaponInfo.delay.toFixed(2)}s`);
-    if (stats.patternCount > 1) addRow('barrage-row', '탄막 패턴', `${stats.patternCount}개`);
-    addRow('barrage-total', '총 발사 수', `${stats.totalBullets}발`);
-    return wrap;
-}
-
-function buildWeaponCard(weapon, weaponInfo, index, showNumber, dataStores) {
-    const firstBulletId = weapon.bullet_ID?.[0];
-    const bulletInfo = firstBulletId ? dataStores.bulletData[firstBulletId] : null;
-    const rawAmmoType = Number(bulletInfo?.ammo_type || 0);
-    const ammoType = AMMO_TYPE_NAMES[rawAmmoType] ? rawAmmoType : 10;
-    const ammoName = AMMO_TYPE_NAMES[ammoType];
-    const bulletType = bulletInfo?.type || 0;
-    const bulletTypeName = BULLET_TYPE_NAMES[bulletType] || '일반';
-
-    // The weapon's own reload, not how often the skill fires: skill-fired weapons bypass reload
-    // (BattleSkillFire). The skill's trigger cooldown is on the skill-info card.
-    const reloadSeconds = weaponCooldownSeconds(weapon.reload_max);
-    const range = weapon.range || bulletInfo?.range || '-';
-    const damage = weapon.damage || '-';
-    const corrected = weapon.corrected ? ` (×${weapon.corrected}%)` : '';
-    const pierce = bulletInfo?.pierce_count || '-';
-
-    const card = createElement('div', 'weapon-card');
-    const header = createElement('div', 'weapon-card-header');
-    const title = createElement('div', 'weapon-card-title', showNumber ? `무기 ${index}` : '무기 정보');
-    const ammoBadge = createElement('span', 'badge ammo-badge', ammoName);
-    ammoBadge.style.background = `var(--ammo-color-${ammoType})`;
-    title.append(document.createTextNode(' '), ammoBadge);
-    header.append(title, createElement('span', 'weapon-card-id', weaponInfo.weaponId));
-
-    let reloadValue = '-';
-    if (reloadSeconds != null) {
-        reloadValue = createElement('span');
-        reloadValue.append(
-            document.createTextNode(`${reloadSeconds.toFixed(2)}s`),
-            createElement('span', 'stat-sub', `reload ${weapon.reload_max}`)
-        );
-    }
-
-    const stats = createElement('div', 'weapon-stats');
-    stats.append(
-        createStatItem('탄종', bulletTypeName),
-        createStatItem('데미지', `${damage}${corrected}`),
-        createStatItem('장전', reloadValue),
-        createStatItem('사거리', range),
-        createStatItem('관통', pierce),
-    );
-
-    const damageType = bulletInfo?.damage_type;
-    if (Array.isArray(damageType) && damageType.length >= 3) {
-        stats.appendChild(buildArmorRow(damageType));
-    }
-
-    card.append(header, stats);
-    const rows = buildBarrageRows(weapon, weaponInfo, dataStores);
-    if (rows) card.appendChild(rows);
-    return card;
 }
 
 function stageElements() {
@@ -324,21 +315,19 @@ function startStage(simEngine) {
     const layout = () => simEngine.updateLayoutAndScale(playerArea);
     layout();
     window.addEventListener('resize', debounce(layout, 150));
-    setupFpsDisplay(document.getElementById('fps-display'));
     setupSpeedControls(simEngine);
     setupPauseButton(simEngine, document.getElementById('pause-button'));
-    setupEnemyToggle(simEngine, document.getElementById('enemy-toggle'), playerArea);
+    setupEnemyPosition(simEngine, document.getElementById('enemy-position'), playerArea);
 }
 
 export {
-    buildWeaponCard,
-    createMetaRow,
-    makeClickableCard,
-    populateChoicesOrSelect,
-    renderLevelToggle,
-    renderPlaceholder,
+    createElement,
+    buildWeaponRow,
+    markChoice,
     registerDefaultBattleEntities,
-    setPressed,
+    renderFactLine,
+    renderWeaponRows,
+    setupPicker,
     stageElements,
     startStage
 };

@@ -25,16 +25,13 @@ export class WeaponSimData extends WeaponChunkData {
 
     async loadData() {
         try {
-            this.simEngine.logToScreen('Loading skill data...');
             [this.allSkillData, this.skillTemplateData] = await Promise.all([
                 fetchJSONWithCache('data/sim/skill_weapon_data.json'),
                 fetchJSONWithCache('data/sim/skill_data_template.json'),
                 this.loadIndex()
             ]);
-            this.simEngine.logToScreen(`Skill data loaded (${Object.keys(this.allSkillData).length} skills, ${this.chunkIndex.totalWeapons} weapons in ${this.chunkIndex.chunkCount} chunks)`);
         } catch (error) {
             console.error('Error loading weapon simulation data:', error);
-            this.simEngine.logToScreen(`Error: ${error.message}`, 'error');
             throw error;
         }
     }

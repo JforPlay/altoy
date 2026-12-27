@@ -24,8 +24,6 @@ export class WeaponChunkData {
     async ensureWeapons(weaponIds) {
         const ids = weaponIds.flatMap((id) => [id, ...(this.simEngine.getAircraft(id)?.weapon_ID || [])]);
         const chunks = [...new Set(ids.map((id) => this.chunkIndex?.weaponToChunk[id]).filter((n) => n !== undefined))];
-        const missing = chunks.filter((n) => !this._chunks.has(n)).length;
-        if (missing) this.simEngine.logToScreen(`Loading ${missing} weapon chunk(s)...`);
         await Promise.all(chunks.map((n) => this._loadChunk(n)));
     }
 

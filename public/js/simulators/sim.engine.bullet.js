@@ -12,6 +12,23 @@ const BULLET_TYPE_CLASSES = {
     9: 'effect-bullet',      // EFFECT
 };
 
+// Bombs whose model is a column of light standing on the spot, by modle_ID. Only the model's own file shows this.
+const LIGHT_COLUMNS = new Set(['aersasi_jiguang', 'bisimai_jiguang', 'luna_jiguang', 'jinshi_lvguang_bullet', 'zuozhiya_bingzhuang']);
+const LIGHT_COLUMN_WIDTH = 10;
+
+/** What a shell looks like: its classes and its size in game units. */
+export function bulletLook({ type, modle_ID, velocity, cld_box: [length, width], extra_param }) {
+    if (LIGHT_COLUMNS.has(modle_ID)) {
+        return { classes: ['space-laser-column', 'is-attack'], length: LIGHT_COLUMN_WIDTH, width: LIGHT_COLUMN_WIDTH, light: true };
+    }
+    // A bomb thrown in from the side of the sky (알자스's arrows) flies like a shell. Its own box is a placeholder, so it
+    // gets the size those arrows have as plain shells. A slower one just drops, and one without a model stays a mark.
+    if (type === 2 && extra_param?.dropOffset && extra_param.offsetY && velocity >= 5 && modle_ID !== 'None') {
+        return { classes: [], length: Math.max(length, 7), width: Math.max(width, 2) };
+    }
+    return { classes: BULLET_TYPE_CLASSES[type] ? [BULLET_TYPE_CLASSES[type]] : [], length, width };
+}
+
 export class BulletEngine {
     constructor(options) {
         this.container = options.container;
@@ -169,9 +186,11 @@ export class BulletEngine {
             });
         if (!unit) return;
 
-        const element = this._createBulletElement(bulletInfo);
-        const baseWidth = bulletInfo.cld_box[0] * this.scale;
-        const baseHeight = bulletInfo.cld_box[1] * this.scale;
+        const look = bulletLook(bulletInfo);
+        const element = document.createElement('div');
+        element.className = ['bullet', bulletInfo.modle_ID, ...look.classes].filter(Boolean).join(' ');
+        const baseWidth = look.length * this.scale;
+        const baseHeight = look.width * this.scale;
         Object.assign(element.style, {
             width: `${baseWidth}px`,
             height: `${baseHeight}px`,
@@ -180,18 +199,9 @@ export class BulletEngine {
         });
         this.container.appendChild(element);
 
-        this._worldViews.set(unit, { element, bulletInfo, baseWidth, baseHeight, shadowEl: null });
+        this._worldViews.set(unit, { element, bulletInfo, baseWidth, baseHeight, light: look.light, shadowEl: null });
         this._renderWorldBullet(unit);
         this._ensureWorldLoop();
-        return element;
-    }
-
-    _createBulletElement(bulletInfo) {
-        const element = document.createElement('div');
-        element.className = 'bullet';
-        if (bulletInfo.modle_ID) element.classList.add(bulletInfo.modle_ID);
-        const typeClass = BULLET_TYPE_CLASSES[bulletInfo.type];
-        if (typeClass) element.classList.add(typeClass);
         return element;
     }
 
@@ -280,6 +290,13 @@ export class BulletEngine {
         }
 
         const { baseWidth: w, baseHeight: h } = view;
+        if (view.light) {   // stands on the water, fading over the second half of its time
+            Object.assign(view.element.style, {
+                left: `${screenPos.x - w / 2}px`, top: `${screenPos.y - h / 2}px`,
+                opacity: Math.max(0, Math.min(1, 2 - 2 * unit.timeElapsed / unit.explodeTime)),
+            });
+            return;
+        }
         const altitudeOffset = Math.max(0, unit.altitude - BULLET_HEIGHT) * this.scale;   // sea level draws flat
 
         view.element.style.left = `${screenPos.x - w / 2}px`;

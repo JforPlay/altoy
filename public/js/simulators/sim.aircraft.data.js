@@ -12,7 +12,6 @@ export class AircraftSimData extends WeaponChunkData {
 
     async loadData() {
         try {
-            this.simEngine.logToScreen('Loading aircraft data...');
             const [equipLite, equipFull] = await Promise.all([
                 fetchJSONWithCache('data/equip/equip_data_lite.json'),
                 fetchJSONWithCache('data/equip/equip_data_full.json'),
@@ -20,22 +19,10 @@ export class AircraftSimData extends WeaponChunkData {
             ]);
             this.equipList = Object.values(equipLite).filter((e) => AIRCRAFT_EQUIP_TYPES.has(e.type));
             this.equipFullData = equipFull;
-            this.simEngine.logToScreen(`Aircraft data loaded (${this.equipList.length} aircraft equipment)`);
         } catch (error) {
             console.error('Error loading aircraft simulation data:', error);
-            this.simEngine.logToScreen(`Error: ${error.message}`, 'error');
             throw error;
         }
-    }
-
-    getDeduplicatedList() {
-        const byName = {};
-        for (const equip of this.equipList) {
-            if (!byName[equip.name] || equip.rarity > byName[equip.name].rarity) {
-                byName[equip.name] = equip;
-            }
-        }
-        return Object.values(byName).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
     }
 
     getEquipFull(equipId) {

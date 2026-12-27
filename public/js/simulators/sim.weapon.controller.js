@@ -33,7 +33,6 @@ export function createWeaponSim({ container, entities, visualLog }) {
         const weaponInfoList = data.getWeaponIdsFromSkill(skillId, level);
         if (token !== fireToken) return;
 
-        simEngine.logToScreen(`Firing: ${data.getSkillName(skillId)} (Lv.${level})`);
         weaponInfoList.forEach((weaponInfo) => fireWeapon(weaponInfo, skill.position));
     }
 

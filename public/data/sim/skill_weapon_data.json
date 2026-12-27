@@ -124875,7 +124875,9 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetNil",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "quota": 2,
+                    "time": 8
                 }
             ]
         },
@@ -124899,7 +124901,9 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetNil",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "quota": 2,
+                    "time": 8
                 }
             ]
         }
@@ -125089,7 +125093,9 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "quota": 9,
+                    "time": 0.2
                 }
             ]
         },
@@ -125113,7 +125119,9 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "quota": 9,
+                    "time": 0.2
                 }
             ]
         }
@@ -125227,7 +125235,9 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "quota": 6,
+                    "time": 0.6
                 }
             ]
         },
@@ -125251,7 +125261,9 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "quota": 6,
+                    "time": 0.6
                 }
             ]
         }
@@ -126537,7 +126549,9 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "quota": 8,
+                    "time": 0.2
                 }
             ]
         },
@@ -126561,7 +126575,9 @@
                     "casterAniEffect": "",
                     "targetAniEffect": "",
                     "target_choise": "TargetHarmRandomByWeight",
-                    "type": "BattleSkillFireSupport"
+                    "type": "BattleSkillFireSupport",
+                    "quota": 8,
+                    "time": 0.2
                 }
             ]
         }
