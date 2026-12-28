@@ -1,9 +1,9 @@
 import { fetchJSON, resolveUrl, dataForToyUrl, createImgElement, makeKeyboardActivatable } from '../utils.js';
 
-// Last id_2 with a hand-made card in assets/img/; raise it when a card is drawn. The game has no per-group
-// cover to extract: the client composes its own (worldmediacollectionfilegrouplayer.lua, OnUpdateFileGroup).
-// Groups above it fall back to the game's title banner, keyed by `t` (name_abbreviate).
-const LAST_CARD_ID = 190;
+// Last id_2 with a card in assets/img/. The game ships no finished card: the client composes one from a background,
+// the title strip and the number, and WSL build_world_file_cards.py does the same. Run it for a new group, then raise
+// this. Groups above it fall back to the game's title banner, keyed by `t` (name_abbreviate).
+const LAST_CARD_ID = 501;
 
 document.addEventListener('DOMContentLoaded', () => {
     const galleryContainer = document.getElementById('gallery-container');
@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
             galleryItem.className = 'gallery-item';
             galleryItem.setAttribute('aria-pressed', 'false');
             const groupId = Number(itemData.id_2);
-            const isCard = Number.isNaN(groupId) || groupId <= LAST_CARD_ID; // hanazuki is hand-made too
+            const isCard = Number.isNaN(groupId) || groupId <= LAST_CARD_ID; // hanazuki has its own picture
             const art = isCard
                 ? resolveUrl(`assets/img/${itemData.id_2}.webp`)
                 : (itemData.t ? dataForToyUrl(`collectionfiletitle/${itemData.t}.webp`) : '');
