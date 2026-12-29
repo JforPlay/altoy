@@ -1,0 +1,199 @@
+/** Passives with a condition: who has to be in the fleet, where the ship stands, what it carries. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { evalGate, KNOWN_GATE_KEYS } from '../../public/js/engine/damage/battle-sim.gates.js';
+import {
+  passiveStates, setup, resolvePassiveBuffs, sumCritBonuses,
+} from '../../public/js/simulators/fleet-sim.calc.js';
+import { _applyCritBonuses } from '../../public/js/simulators/fleet-sim.damage.js';
+import { state as real } from './real-fleet.mjs';
+
+/** A fleet of six, me in slot 3: [함종, 진영, tags, slot]. */
+const member = ([shipType, nationality, tags, slot]) => ({ shipType, nationality, tags: new Set(tags), slot });
+const FLEET = [[5, 1, ['BB-55'], 0], [6, 2, [], 2], [2, 1, ['Indy'], 3], [1, 4, [], 4], [1, 1, ['Portland'], 5]].map(member)
+  .map((m, i) => ({ ...m, formation: ['onFlagShip', 'onUpperConsort', 'onLeader', 'onCenter', 'onRear'][i] }));
+const unit = { fleet: FLEET, slot: 3, formation: 'onLeader', shipType: 2, nationality: 1, allyCount: 6 };
+const read = (gate, u = unit) => evalGate(gate, u, new Set(['Indy']));
+const target = (tokens, args) => read({ check_target: tokens, minTargetNumber: 1, ...args });
+
+test('a fleet condition counts the ships of the fleet', () => {
+  assert.equal(target(['TargetAllHelp', 'TargetShipTag'], { ship_tag_list: ['Portland'] }), true);
+  assert.equal(target(['TargetAllHelp', 'TargetShipTag'], { ship_tag_list: ['QE'] }), false);
+  assert.equal(target(['TargetAllHelp', 'TargetNationality'], { nationality: 1, minTargetNumber: 3 }), true);
+  assert.equal(target(['TargetAllHelp', 'TargetNationality'], { nationality: 1, minTargetNumber: 4 }), false);
+  assert.equal(target(['TargetAllHelp', 'TargetNationality'], { nationality: [2, 4], minTargetNumber: 2 }), true);
+  assert.equal(target('TargetNationalityFriendly', { nationality: 4 }), true);
+  assert.equal(target(['TargetShipTypeFriendly'], { ship_type_list: [6, 7] }), true);
+  assert.equal(target(['TargetShipTypeFriendly'], { ship_type_list: [8] }), false);
+  assert.equal(target(['TargetAllHelp'], { minTargetNumber: 5 }), true);
+  assert.equal(target(['TargetAllHelp'], { minTargetNumber: 5, exceptCaster: true }), false);
+  assert.equal(target(['TargetAllHelp', 'TargetShipTag'], { ship_tag_list: ['Indy'], exceptCaster: true }), false);
+});
+
+test('a condition on one ship, one row or one post reads just that', () => {
+  assert.equal(target(['TargetSelf', 'TargetNationality'], { nationality: 1 }), true);
+  assert.equal(target(['TargetSelf', 'TargetNationality'], { nationality: 2 }), false);
+  assert.equal(target(['TargetSelf', 'TargetPlayerVanguardFleet']), true);
+  assert.equal(target(['TargetPlayerMainFleet', 'TargetShipType'], { ship_type_list: [1] }), false);
+  assert.equal(target(['TargetPlayerVanguardFleet', 'TargetShipType'], { ship_type_list: [1], minTargetNumber: 2 }), true);
+  assert.equal(target(['TargetPlayerFlagShip', 'TargetShipTag'], { ship_tag_list: ['BB-55'] }), true);
+  const at = (fleetPos, nationality) => target(['TargetFleetIndex', 'TargetNationalityFriendly'], { fleetPos, nationality });
+  assert.deepEqual([at('Leader', 1), at('Leader', 4), at('Center', 4), at('UpperConsort', 2)], [true, false, true, true]);
+  assert.equal(read({ posts: ['onLeader'] }), true);
+  assert.equal(read({ posts: ['onCenter', 'onRear'] }), false);
+});
+
+test('what the fleet cannot answer is unknown, and a lone-ship unit reads as before', () => {
+  assert.equal(target(['TargetAllHelp', 'TargetRandom']), 'unknown');
+  assert.equal(target(['TargetAllHelp', 'TargetAttrCompare'], { attrCompare: 'a<b' }), 'unknown');
+  const { fleet, ...alone } = unit;
+  assert.ok(fleet);
+  assert.equal(read({ check_target: ['TargetAllHelp', 'TargetShipTag'], minTargetNumber: 1, ship_tag_list: ['Portland'] }, alone), false);
+});
+
+// ---- the passive lane
+
+const ship = (gid, over = {}) => ({ gid, type: 2, nationality: 1, tag_list: [], skill: { 100: {} }, ...over });
+const withRows = (rows, over = {}) => setup({
+  passiveSkillData: { 100: { name: 'x', target_mode: 'self', target_types: [], levels: { 1: rows }, ...over } },
+  shipData: [], spWeaponData: null,
+});
+const ATK = { attr: 'cannonPower', value: 1500, type: 'ratio' };
+const NEEDS_INDY = { check_target: ['TargetAllHelp', 'TargetShipTag'], minTargetNumber: 1, ship_tag_list: ['Indy'] };
+
+test('a passive applies only while its condition holds, and any one of several is enough', () => {
+  const me = ship(1);
+  const indy = ship(2, { tag_list: ['Indy'], skill: {} });
+  const count = (fleet) => resolvePassiveBuffs(me, fleet, 3).length;
+  withRows([{ ...ATK, gates: [NEEDS_INDY] }]);
+  assert.equal(count([null, null, null, me, null, null]), 0);
+  assert.equal(count([null, null, null, me, indy, null]), 1);
+  withRows([{ ...ATK, gates: [NEEDS_INDY, { posts: ['onLeader'] }] }]);
+  assert.equal(count([null, null, null, me, null, null]), 1);
+  assert.equal(count([null, null, null, indy, me, null]), 0, 'slot 3 is asked for, and it holds the other ship');
+});
+
+test('the condition is read on the ship that has the skill, not on the one that gets the buff', () => {
+  const flagshipOnly = { ...ATK, gates: [{ posts: ['onFlagShip'] }] };
+  withRows([flagshipOnly], { target_mode: 'fleet' });
+  const nagato = ship(1);
+  const other = ship(2, { skill: {} });
+  assert.equal(resolvePassiveBuffs(other, [nagato, other, null, null, null, null], 1).length, 1);
+  assert.equal(resolvePassiveBuffs(other, [other, nagato, null, null, null, null], 0).length, 0);
+});
+
+test('a condition nobody can check leaves the buff out and says so', () => {
+  const me = ship(1);
+  const fleet = [null, null, null, me, null, null];
+  withRows([{ ...ATK, gates: [{ check_target: ['TargetAllHelp', 'TargetRandom'], minTargetNumber: 1 }] }]);
+  assert.equal(resolvePassiveBuffs(me, fleet, 3).length, 0);
+  assert.deepEqual([...passiveStates(fleet, 3)], [['100', 'unknown']]);
+  withRows([{ ...ATK, gates: [NEEDS_INDY] }]);
+  assert.deepEqual([...passiveStates(fleet, 3)], [['100', false]]);
+  withRows([ATK, { ...ATK, gates: [NEEDS_INDY] }]);
+  assert.deepEqual([...passiveStates(fleet, 3)], [['100', true]]);
+});
+
+test('a clause has its own recipients: a tag, the leader, or a row without the caster', () => {
+  const me = ship(1);
+  const plain = ship(2, { skill: {} });
+  const queen = ship(3, { skill: {}, tag_list: ['QE'] });
+  const gets = (row, fleet) => fleet.map((s, i) => (s && resolvePassiveBuffs(s, fleet, i).length ? i : -1)).filter((i) => i >= 0);
+  const where = (row, fleet) => { withRows([{ ...ATK, ...row }], { target_mode: 'fleet' }); return gets(row, fleet); };
+  assert.deepEqual(where({ tags: ['QE'] }, [queen, plain, null, me, null, null]), [0]);
+  assert.deepEqual(where({ target: 'leader' }, [queen, null, null, null, plain, me]), [4]);
+  assert.deepEqual(where({ target: 'vanguard_except_self' }, [queen, null, null, me, plain, null]), [4]);
+});
+
+// ---- crit
+
+const WEAPONS = () => ({
+  gun: { equipSlot: 0, weaponType: 23, attackAttribute: 'cannon' },
+  second: { equipSlot: 1, weaponType: 2, attackAttribute: 'cannon' },
+  torpedo: { equipSlot: 1, weaponType: 3, attackAttribute: 'torpedo' },
+  plane: { equipSlot: 2, attackAttribute: 'air', plane: true },
+  barrage: { weaponType: 1, attackAttribute: 'cannon' },
+});
+const crit = (buffs) => {
+  const w = WEAPONS();
+  _applyCritBonuses(Object.values(w), sumCritBonuses(buffs));
+  return Object.fromEntries(Object.entries(w).filter(([, d]) => d.critRate || d.critDamage).map(([k, d]) => [k, [d.critRate, d.critDamage]]));
+};
+
+test('a crit bonus reaches the shots it names', () => {
+  const row = { attr: 'cri', value: 0.2, type: 'flat', skill: '1' };
+  assert.deepEqual(Object.keys(crit([{ ...row, by: 'bullet', slots: [1] }])), ['gun']);
+  assert.deepEqual(Object.keys(crit([{ ...row, by: 'bullet' }])), ['gun', 'second', 'torpedo', 'barrage']);
+  assert.deepEqual(Object.keys(crit([{ ...row, by: 'bullet', slots: [-1] }])), ['barrage']);
+  assert.deepEqual(Object.keys(crit([{ ...row, by: 'torpedo' }])), ['torpedo']);
+  assert.deepEqual(Object.keys(crit([{ ...row, by: 'plane' }])), ['plane']);
+  assert.deepEqual(Object.keys(crit([row])), ['gun', 'second', 'torpedo', 'plane', 'barrage']);
+  assert.deepEqual(crit([{ ...row, by: 'bullet', slots: [1] }, { ...row, attr: 'criDamage', value: 0.5, by: 'bullet', slots: [1] }]).gun, [0.2, 0.5]);
+});
+
+test('철갑탄 effects do not stack: the largest counts', () => {
+  const shell = (skill, value) => ({ attr: 'criDamage', value, type: 'flat', by: 'bullet', slots: [1], skill });
+  assert.deepEqual(crit([shell('6190', 0.15), shell('6200', 0.25)]).gun, [0, 0.25]);
+  assert.deepEqual(crit([shell('6200', 0.25), shell('11150', 0.3)]).gun, [0, 0.55]);
+});
+
+// ---- the committed data
+
+const by = (name) => real.shipData.find((s) => s.name === name);
+const rowsOf = (id) => Object.values(real.passiveSkillData[id].levels).at(-1);
+
+test('every condition in the data uses keys evalGate knows', () => {
+  // evalGate silently PASSES a key that is in neither of its lists.
+  const keys = new Set(Object.values(real.passiveSkillData).flatMap((s) => Object.values(s.levels).flat())
+    .flatMap((r) => r.gates || []).flatMap(Object.keys));
+  assert.deepEqual([...keys].filter((k) => !KNOWN_GATE_KEYS.has(k)), []);
+  assert.ok(keys.has('posts') && keys.has('ship_tag_list') && keys.has('label'));
+});
+
+test('a condition on gear reads what the ship wears', () => {
+  setup(real);
+  const buffs = (name, slot, equips) => {
+    const cfg = { gid: by(name).gid, equips: equips.map((id) => id && { id, level: 0 }) };
+    const place = (v) => [0, 1, 2, 3, 4, 5].map((i) => (i === slot ? v : null));
+    return resolvePassiveBuffs(by(name), place(by(name)), slot, place(cfg)).map((b) => `${b.skill} ${b.attr}`);
+  };
+  const [CL_GUN, DIVE_BOMBER, HAMMER_OF_ANSHAN] = [12140, 19040, 3300];
+  // 엠덴 15510: a CL gun in slot 2. 프리드리히 18240: 「내구도 30% 이하」, and HP is pinned at 100%.
+  assert.ok(buffs('엠덴', 3, [null, CL_GUN]).includes('15510 proficiencyRatio'));
+  assert.ok(!buffs('엠덴', 3, [CL_GUN]).includes('15510 proficiencyRatio'));
+  assert.ok(!buffs('프리드리히 데어 그로세', 0, []).includes('18240 proficiencyRatio'));
+  // 아퀼라 14380: 폭격기 in slot 2, for the damage and for the airstrike time.
+  assert.deepEqual(buffs('아퀼라', 0, [null, DIVE_BOMBER]).filter((b) => b.startsWith('14380')),
+    ['14380 damageRatioBullet', '14380 weaponReloadRatio']);
+  assert.deepEqual(buffs('아퀼라', 0, [DIVE_BOMBER]).filter((b) => b.startsWith('14380')), []);
+  // 사신의 인 6480: 안샨급 only.
+  assert.ok(buffs('안샨', 3, [null, null, null, HAMMER_OF_ANSHAN]).includes('6480 slotDamageRatio'));
+  assert.ok(!buffs('엠덴', 3, [null, null, null, HAMMER_OF_ANSHAN]).includes('6480 slotDamageRatio'));
+});
+
+test('gear can ask what its wearer is, and how near the enemy stands', () => {
+  setup(real);
+  const [SEIRAN, AWAKENING_ORB, TEMPESTA_FLAG] = [39300, 89240, 150020];
+  const buffs = (name, slot, id) => {
+    const at = (v) => [0, 1, 2, 3, 4, 5].map((i) => (i === slot ? v : null));
+    const cfg = { gid: by(name).gid, equips: [null, null, null, { id, level: 0 }] };
+    return resolvePassiveBuffs(by(name), at(by(name)), slot, at(cfg)).map((b) => b.skill);
+  };
+  assert.ok(buffs('이13', 3, SEIRAN).includes('6370'), '잠수항모');
+  assert.ok(!buffs('엔터프라이즈', 0, SEIRAN).includes('6370'));
+  assert.ok(buffs('호노카', 0, AWAKENING_ORB).includes('6720'), 'DOA 콜라보');
+  assert.ok(!buffs('네바다', 0, AWAKENING_ORB).includes('6720'));
+  // 「반경 거리 20 이내에 적함」: no row stands that near, so this is a plain no.
+  const flag = { gid: by('엠덴').gid, equips: [{ id: TEMPESTA_FLAG, level: 0 }] };
+  assert.equal(passiveStates([null, null, null, by('엠덴')], 3, [null, null, null, flag]).get('60440'), false);
+});
+
+test('비스마르크: 주포 always crits, and 티르피츠 alone gets the +40%', () => {
+  assert.ok(rowsOf('12120').some((r) => r.attr === 'cri' && r.value === 1 && r.slots.includes(1)));
+  const tirpitz = by('티르피츠');
+  const gneisenau = by('그나이제나우');
+  const fleet = [by('비스마르크'), tirpitz, gneisenau, null, null, null];
+  const plus40 = (s, slot) => resolvePassiveBuffs(s, fleet, slot).some((b) => b.skill === '12140' && b.value === 0.4);
+  setup(real);
+  assert.deepEqual([plus40(tirpitz, 1), plus40(gneisenau, 2)], [true, false]);
+});

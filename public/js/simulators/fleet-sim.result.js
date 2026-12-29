@@ -166,6 +166,14 @@ export function conditionsSummary(tgt, target) {
         target?.antiAir != null ? `대공 ${fmt(target.antiAir)}` : ''].filter(Boolean).join(' · ');
 }
 
+/** One 치명 figure for the table, or a range: a crit bonus can reach only some of the weapons. */
+export function critLabel(perWeapon) {
+    const rates = perWeapon.filter((w) => w.critRate != null).map((w) => Math.round(w.critRate * 100));
+    if (!rates.length) return '';
+    const [low, high] = [Math.min(...rates), Math.max(...rates)];
+    return `치명 ${low === high ? low : `${low}~${high}`}%`;
+}
+
 export function excludedItems(result, shipName) {
     const items = [];
     const boss = result.target?.unmodeledBuffs || 0;
@@ -174,6 +182,7 @@ export function excludedItems(result, shipName) {
         const what = [
             s.unmodeledBarrages ? `발동 조건 미구현 탄막 ${s.unmodeledBarrages}개` : '',
             s.inactiveBarrages ? `발동하지 않는 탄막 ${s.inactiveBarrages}개` : '',
+            s.uncheckedPassives ? `조건을 확인할 수 없는 패시브 ${s.uncheckedPassives}개` : '',
             s.unmodeledDots ? `지속 피해 ${s.unmodeledDots}개` : '',
             s.perWeapon.some((w) => w.excluded) ? '사거리 밖 무기' : '',
             s.unmodeledSpEffect ? '특수장비 고유 효과' : '',

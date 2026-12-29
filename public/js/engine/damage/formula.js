@@ -10,7 +10,7 @@ import {
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
-export function computeAccuracy(attacker, target) {
+export function computeAccuracy(attacker, target, critBonus = 0) {
   const lvlDiff = attacker.level - target.level;
   const atkRating = Math.max(attacker.accuracy, 0);
   const luckDelta = attacker.luck - (target.luck ?? 0) + lvlDiff;
@@ -22,7 +22,8 @@ export function computeAccuracy(attacker, target) {
       HIT_FLOOR, 1,
     ),
     critRate: clamp(
-      DFT_CRIT_RATE + atkRating / (atkRating + target.evasion + CRIT_DENOM_PAD) + luckDelta * LUCK_CRIT_FACTOR,
+      DFT_CRIT_RATE + atkRating / (atkRating + target.evasion + CRIT_DENOM_PAD) + luckDelta * LUCK_CRIT_FACTOR
+        + critBonus,
       0, 1,
     ),
   };
@@ -67,8 +68,8 @@ export function computeHitDamage(attacker, weapon, target) {
 
   const ammoMod = 1 + (weapon.ammoDamageRatio ?? 0) - (target.ammoReduce ?? 0);
 
-  const { levelAdv, hitRate, critRate } = computeAccuracy(attacker, target);
-  const critMult = DFT_CRIT_EFFECT;
+  const { levelAdv, hitRate, critRate } = computeAccuracy(attacker, target, weapon.critRate);
+  const critMult = Math.max(1, DFT_CRIT_EFFECT + (weapon.critDamage ?? 0));
   const critEV = 1 + critRate * (critMult - 1);
 
   const armorReduce = target.armorReduce ?? 0;

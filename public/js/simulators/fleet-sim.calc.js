@@ -2,13 +2,16 @@ import { getStorageItem } from '../utils.js';
 import { DEVICE_EQUIP_TYPES, statTableKey } from '../ship-stat-table.js';
 import {
     getShipByGid, getEquipFullById, getWeaponProperty, getSPWeaponById, getEffectiveShipType,
-    mergeWeaponWithBase,
+    getDedicatedSPWeapon, getEquipById, mergeWeaponWithBase,
 } from './fleet-sim.data.js';
 import {
     TECH_STAT_BY_ATTR_ID, shipTypeTechCaps, shipTypeTechFromProgress, effectiveShipTypeTech,
 } from './fleet-sim.tech.js';
 import { liveSkillIds, spSkillUpgradePairs, applySPSkillUpgrade } from './fleet-sim.skills.js';
 import { HULL_LOCKED_WEAPONS } from '../engine/damage/constants.js';
+import { TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
+import { evalGate } from '../engine/damage/battle-sim.gates.js';
+import { unitTags } from '../engine/damage/targets.js';
 
 let state;
 
@@ -379,27 +382,31 @@ function _nationTechBonuses() {
 const MAIN_SLOTS = 3;
 
 /**
- * The FIRST OCCUPIED main-fleet slot, not slot 0: battlefleetvo.lua appendMainUnit flags the first unit
- * appended to `_mainList`, which is built from occupied slots.
+ * The trigger battledataproxy.lua TirggerBattleStartBuffs raises on the ship in `slot`, or null. Both rows
+ * count OCCUPIED slots, so a gap moves everyone up: 주력 1/2/3 = 기함 / 상단 / 하단 요함; 선봉 first = 리더, last of 2+ =
+ * 후미, middle of 3.
  */
-function _flagshipSlot(allFleetShips) {
-    for (let i = 0; i < MAIN_SLOTS; i++) if (allFleetShips[i]) return i;
-    return -1;
+export function formationTrigger(fleet, slot) {
+    const main = slot < MAIN_SLOTS;
+    const row = [0, 1, 2].map((i) => (main ? i : i + MAIN_SLOTS)).filter((i) => fleet[i]);
+    const at = row.indexOf(slot);
+    if (at < 0) return null;
+    if (main) return ['onFlagShip', 'onUpperConsort', 'onLowerConsort'][at];
+    if (at === 0) return 'onLeader';
+    return at === row.length - 1 ? 'onRear' : 'onCenter';
 }
 
-/**
- * The game's TargetPlayerVanguardFleet / TargetPlayerMainFleet / TargetPlayerFlagShip tokens
- * (battletargetchoise.lua).
- */
+/** The game's TargetPlayerVanguardFleet / MainFleet / FlagShip / LeaderShip tokens (battletargetchoise.lua). */
 function _modeCoversSlot(mode, slot, allFleetShips) {
     if (slot < 0) return false;
     if (mode === 'vanguard') return slot >= MAIN_SLOTS;
     if (mode === 'main') return slot < MAIN_SLOTS;
-    if (mode === 'flagship') return slot === _flagshipSlot(allFleetShips);
+    if (mode === 'flagship') return formationTrigger(allFleetShips, slot) === 'onFlagShip';
+    if (mode === 'leader') return formationTrigger(allFleetShips, slot) === 'onLeader';
     return false;
 }
 
-const POSITIONAL_MODES = new Set(['vanguard', 'main', 'flagship']);
+const POSITIONAL_MODES = new Set(['vanguard', 'main', 'flagship', 'leader']);
 
 /** ship.lua getEquipmentSkillEffects: a 특수장비 installs this passive at every enhancement level. */
 const spEffectId = (cfg) => getSPWeaponById(cfg?.spWeapon?.id)?.effect_id;
@@ -416,12 +423,10 @@ const _equipLevel = (eq) => {
 
 /**
  * Gear skills whose record holds only part of what the gear does:
- * 60380 정예 항공 정비 만쥬: the airstrike time, not its 피해 +4%
  * 6780 연장 406mm 주포 Mk4: the slower reload, which starts at the 4th salvo, not its 주포 +10%
  * 6450 381mm Model1934: the 주포 +10%, not the reload +30% on every third salvo
- * 6480 사신의 인: the 주포 +16%, not that it needs an 안샨급
  */
-const HALF_READ_GEAR_SKILLS = new Set([60380, 6780, 6450, 6480]);
+const HALF_READ_GEAR_SKILLS = new Set([6780, 6450]);
 
 /** battleunitdatafunction.lua GetEquipSkill. Every one of these buffs has `stack: 1`: a second copy adds nothing. */
 const _gearSkillIds = (cfg) => (cfg?.equips || [])
@@ -436,6 +441,62 @@ export function livePassiveIds(ship, cfg) {
     );
     const worn = [spEffectId(cfg), ..._gearSkillIds(cfg)].filter((id) => id && state.passiveSkillData[id]);
     return [...ids, ...new Set(worn.map(String))];
+}
+
+/** What a ship brings to a condition: the loadout, the hull and its tags. */
+export function gateUnit(ship, cfg) {
+    const equips = (cfg?.equips || []).map((e) => getEquipById(e?.id));
+    const dedicated = getDedicatedSPWeapon(ship.gid);
+    const shipType = getEffectiveShipType(ship, cfg?.retrofit !== false && !!ship.retrofit);
+    return {
+        equipIds: equips.map((e) => Number(e?.id ?? 0)),
+        equipTypes: equips.map((e) => e?.type ?? 0),
+        equipLabels: equips.map((e) => e?.label || []),
+        nationality: ship.nationality,
+        shipType,
+        spEquipped: !!dedicated && Number(cfg?.spWeapon?.id) === Number(dedicated.id),
+        tags: unitTags(shipType, ship.nationality, ship.tag_list),
+    };
+}
+
+/** `gateUnit` of one slot plus the fleet around it. A group without rows (잠수함대, 지원함대) has no posts. */
+function _fleetUnit(allFleetShips, slot, slotConfigs, positional) {
+    const fleet = allFleetShips.flatMap((ship, i) => {
+        if (!ship) return [];
+        const unit = gateUnit(ship, slotConfigs?.[i]);
+        const formation = positional ? formationTrigger(allFleetShips, i) : null;
+        return [{ ...unit, slot: i, formation, tags: new Set(unit.tags) }];
+    });
+    return {
+        ...fleet.find((m) => m.slot === slot), fleet,
+        enemyDistances: positional ? TRACE_DISTANCES[slot < MAIN_SLOTS ? 'main' : 'vanguard'] : null,
+    };
+}
+
+/** true | false | 'unknown' for a row's conditions: any one that holds is enough. */
+function _rowState(row, unit) {
+    if (!row.gates) return true;
+    const read = row.gates.map((g) => evalGate(g, unit, unit.tags));
+    if (read.includes(true)) return true;
+    return read.every((r) => r === false) ? false : 'unknown';
+}
+
+/**
+ * Every live passive of one ship: true = at least one row counts, false = no condition holds, 'unknown' = a row is
+ * left out because its condition cannot be checked.
+ */
+export function passiveStates(allFleetShips, slot, slotConfigs = null) {
+    const ship = allFleetShips[slot];
+    const out = new Map();
+    if (!ship?.skill || !state.passiveSkillData) return out;
+    const unit = _fleetUnit(allFleetShips, slot, slotConfigs, true);
+    for (const id of livePassiveIds(ship, slotConfigs?.[slot]).map(String)) {
+        const rows = state.passiveSkillData[id] && _getMaxLevelBuffs(state.passiveSkillData[id]);
+        if (!rows) continue;
+        const read = rows.map((row) => _rowState(row, unit));
+        out.set(id, read.includes('unknown') ? 'unknown' : read.includes(true));
+    }
+    return out;
 }
 
 /**
@@ -453,6 +514,7 @@ export function resolvePassiveBuffs(targetShip, allFleetShips, targetSlot = -1, 
         if (!memberShip || !memberShip.skill) continue;
 
         const isSelf = targetSlot >= 0 ? slot === targetSlot : memberShip.gid === targetShip.gid;
+        let unit = null;        // most ships have no conditions
 
         for (const skillId of livePassiveIds(memberShip, slotConfigs?.[slot])) {
             const passiveSkill = state.passiveSkillData[String(skillId)];
@@ -463,10 +525,14 @@ export function resolvePassiveBuffs(targetShip, allFleetShips, targetSlot = -1, 
 
             for (const buff of levelBuffs) {
                 if (!_clauseApplies(buff, passiveSkill, targetShip, targetSlot, allFleetShips, isSelf)) continue;
+                if (buff.gates) {
+                    unit ??= _fleetUnit(allFleetShips, slot, slotConfigs, targetSlot >= 0);
+                    if (_rowState(buff, unit) !== true) continue;
+                }
                 buffs.push({
                     attr: buff.attr, value: buff.value, type: buff.type, src: buff.src,
                     skill: String(skillId), wtype: buff.wtype, slots: buff.slots,
-                    labels: buff.labels, gates: buff.gates,
+                    labels: buff.labels, by: buff.by,
                 });
             }
         }
@@ -483,28 +549,31 @@ export const UNEVALUABLE_SHIP_TAGS = new Set([
 /**
  * Per CLAUSE, not per skill: the skill-level `target_mode` / `target_types` are the BROADEST of its clauses
  * (키어사지's 펑셔널 기믹 BOOST buffs herself and, separately, every carrier). The extractor omits a clause's own
- * values only when they equal the skill's.
+ * values only when they equal the skill's. A 'self' clause never reads the skill's: its own say what the ship herself
+ * has to be (세이란 6370: 잠수항모).
  */
 function _clauseApplies(buff, skill, targetShip, targetSlot, allFleetShips, isSelf) {
-    const mode = buff.target || skill.target_mode;
+    const [mode, exceptSelf] = (buff.target || skill.target_mode).split(/(?=_except_self$)/);
 
-    if (mode === 'self') return isSelf;
-    if (mode === 'fleet_except_self') { if (isSelf) return false; }
-    else if (POSITIONAL_MODES.has(mode)) {
+    const self = mode === 'self';
+    const shared = self ? {} : skill;
+
+    if (self ? !isSelf : exceptSelf && isSelf) return false;
+    if (POSITIONAL_MODES.has(mode)) {
         if (!_modeCoversSlot(mode, targetSlot, allFleetShips)) return false;
-    } else if (mode !== 'fleet') {
+    } else if (!self && mode !== 'fleet') {
         return false;               // unknown mode — never guess a recipient
     }
 
-    const types = buff.types || skill.target_types;
+    const types = buff.types || shared.target_types;
     if (types && types.length > 0 && !types.includes(targetShip.type)) return false;
 
     // The skill-level value is the UNION over every clause. An empty `nats` is a real answer (this clause is
     // unfiltered, 소유즈 17600) and must not fall back to it.
-    const nats = buff.nats || skill.target_nationality;
+    const nats = buff.nats || shared.target_nationality;
     if (nats && nats.length > 0 && !nats.includes(targetShip.nationality)) return false;
 
-    const stags = skill.target_ship_tags;
+    const stags = buff.tags || shared.target_ship_tags;
     if (stags && stags.length > 0
         && !stags.some((t) => UNEVALUABLE_SHIP_TAGS.has(t))
         && !stags.some((t) => (targetShip.tag_list || []).includes(t))) return false;
@@ -520,10 +589,15 @@ function _clauseApplies(buff, skill, targetShip, targetSlot, allFleetShips, isSe
  * 15460 뤼초: 주포 대미지 10% 증가
  * 902100 다시는 울지 않아 (특수장비): 주포 준비 기간 10% 단축, 주포 대미지 15% 감소
  * 6310 호밍 비컨 (장비): 공중 지원 딜레이 시간 4% 단축
+ * 60380 정예 항공 정비 만쥬 (장비): 항공 공격 장전 시간 4% 증가
+ * 6480 사신의 인 (장비): 안샨급 주포 대미지 16% 증가
+ * 14380 아퀼라: 폭격기 in slot 2, 항공 공격 준비 시간 10% 단축
  * Kept OUT: 퍼시어스's 항공 reload (its free opening airstrike is not modelled), 비스마르크's 부포 -35% (that 부포 never
  * reaches the boss).
  */
-const PERMANENT_WEAPON_MOD_SKILLS = new Set(['152340', '18350', '19350', '15460', '902100', '6310']);
+const PERMANENT_WEAPON_MOD_SKILLS = new Set([
+    '152340', '18350', '19350', '15460', '902100', '6310', '60380', '6480', '14380',
+]);
 
 /**
  * `weaponReloadRatio` scales ONE weapon class's own reload_max (by `weapon_property.type`), NOT the 장전 stat;
@@ -732,6 +806,16 @@ function _getFleetTechBonusForShip(shipType, fleetTechBonuses) {
     }
 
     return combined;
+}
+
+/** 91식, 1식, 6CRH 철갑탄: the game keeps the best one (cast `group` 6190; 6960 removes the other two). */
+const AP_SHELL_SKILLS = new Set(['6190', '6200', '6960']);
+
+/** Crit rows as they are, for `_applyCritBonuses`: which shots one reaches depends on the weapon. */
+export function sumCritBonuses(buffs) {
+    const rows = (buffs || []).filter((b) => b.attr === 'cri' || b.attr === 'criDamage');
+    const best = Math.max(...rows.filter((b) => AP_SHELL_SKILLS.has(b.skill)).map((b) => b.value));
+    return rows.filter((b) => !AP_SHELL_SKILLS.has(b.skill) || b.value === best);
 }
 
 function _getMaxLevelBuffs(passiveSkill) {

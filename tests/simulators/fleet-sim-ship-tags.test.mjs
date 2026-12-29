@@ -7,6 +7,14 @@ const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const ships = read('../../public/data/ship_info_data.json');
 const passives = read('../../public/data/sim/fleet_sim_passive_skills.json');
 const graph = read('../../public/data/sim/fleet_sim_graph.json');
+const equips = Object.values(read('../../public/data/equip/equip_data_full.json'));
+const spWeapons = Object.values(read('../../public/data/sim/spweapon_data.json').weapons);
+/** Every skill a ship, a piece of gear or a 특수장비 brings in; the rest of the file is inner steps. */
+const live = new Set([
+    ...ships.flatMap((s) => Object.keys(s.skill || {})),
+    ...equips.flatMap((e) => (e.levels || []).flatMap((l) => (l.skill_id || []).map(([id]) => id))),
+    ...spWeapons.flatMap((w) => [w.effect_id, ...(w.skill_upgrade || []).map(([, id]) => id)]),
+].map(String));
 
 const staticTags = new Set(ships.flatMap((s) => s.tag_list || []));
 
@@ -46,7 +54,7 @@ const SETTLED_ABSENT = new Set(['danyaokuifa']);
 
 test('every tag a passive gate demands is answerable, or listed as one that is not', () => {
     const orphans = [];
-    for (const [id, skill] of Object.entries(passives)) {
+    for (const [id, skill] of Object.entries(passives).filter(([key]) => live.has(key))) {
         const tags = skill.target_ship_tags || [];
         if (!tags.length) continue;
         if (tags.some((t) => staticTags.has(t))) continue;
@@ -57,6 +65,16 @@ test('every tag a passive gate demands is answerable, or listed as one that is n
     // A new entry here is a live buff about to be silently zeroed. Decide what the tag
     // means before adding it to UNEVALUABLE_SHIP_TAGS — the list is not a mute button.
     assert.deepEqual(orphans, []);
+});
+
+test('the conditions on a tag no ship starts with are the reviewed ones', () => {
+    // The gate reads these as absent, which is right for the start of a battle: 제공권 and 탄약 are fine, 타슈켄트's
+    // weapon is not out yet, no smoke (소브라지텔니), no enemy within 40 (프린츠 모리츠).
+    const battleOnly = new Set(Object.entries(passives).filter(([key]) => live.has(key))
+        .flatMap(([, s]) => Object.values(s.levels).flat())
+        .flatMap((r) => r.gates || []).flatMap((g) => g.ship_tag_list || []).filter((t) => !staticTags.has(t)));
+    assert.deepEqual([...battleOnly].sort(),
+        ['AirDominance_lower', 'Moritz-40E', 'Tashkentexclusiveweapon', 'danyaokuifa', 'smokeboom']);
 });
 
 test('the unevaluable list stays pinned to what the data still cannot answer', () => {

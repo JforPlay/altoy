@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs';
 
 const passive = JSON.parse(readFileSync(
     new URL('../../public/data/sim/fleet_sim_passive_skills.json', import.meta.url), 'utf8'));
-const maxLevel = (r) => r.levels[Object.keys(r.levels).sort((a, b) => +a - +b).pop()];
+/** The top level with each row's own recipients written out: a row leaves out what equals the skill's. */
+const maxLevel = (r) => r.levels[Object.keys(r.levels).sort((a, b) => +a - +b).pop()]
+    .map((a) => ({ types: r.target_types, nats: r.target_nationality || [], ...a }));
 
 test('소유즈 17600: the carrier 주는 피해 clause carries no nationality', () => {
     const r = passive['17600'];
@@ -37,8 +39,7 @@ test('13230 성재의 Z keeps BOTH nationalities on one clause', () => {
 
 test('the set of records whose scope actually moves is the reviewed one', () => {
     // Ratchet: check an entry against its KR text before moving this list, a change means a buff reaches
-    // different ships. A subset assert cannot work: the skill-level union is accumulated on the direct path
-    // only, so it is NOT a superset of the per-clause values.
+    // different ships.
     const same = (x, y) => JSON.stringify([...x].sort()) === JSON.stringify([...y].sort());
     const moved = new Set();
     for (const [id, r] of Object.entries(passive)) {
@@ -52,6 +53,5 @@ test('the set of records whose scope actually moves is the reviewed one', () => 
         }
     }
     assert.deepEqual([...moved].sort(),
-        ['13240', '13620', '14060', '14402', '150460', '152890', '152900', '16880', '17190',
-            '17600'].sort());
+        ['12140', '12490', '13240', '13620', '151580', '17600', '6720', '8874'].sort());
 });

@@ -93,6 +93,15 @@ test('a weapon carrying none of them is unchanged', () => {
   assert.equal(computeHitDamage(attacker, cannon, { ...lightTgt, tags: ['T_5', 'N_99'] }).expectedHit, bare);
 });
 
+test('a crit bonus adds to the rate inside its 0-1 limit, and to the ×1.5', () => {
+  const plain = computeHitDamage(attacker, cannon, lightTgt);
+  const both = computeHitDamage(attacker, { ...cannon, critRate: 0.2, critDamage: 0.5 }, lightTgt);
+  assert.ok(approx(both.critRate, plain.critRate + 0.2, 1e-9));
+  assert.equal(both.critMult, 2);
+  assert.ok(approx(both.expectedHit / plain.expectedHit, (1 + both.critRate) / (1 + plain.critRate * 0.5), 1e-9));
+  assert.equal(computeHitDamage(attacker, { ...cannon, critRate: 1 }, lightTgt).critRate, 1);
+});
+
 test('airResistPierce adds to the mitigation and shares its cap', () => {
   const air = { ...cannon, attackAttribute: 'air' };
   const tgt = { ...lightTgt, antiAir: 386 };      // 소류·META Tier 15

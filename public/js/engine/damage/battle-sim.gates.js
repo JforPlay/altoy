@@ -10,7 +10,7 @@ export const KNOWN_GATE_KEYS = new Set([
   'nationality', 'hpUpperBound', 'hpLowerBound', 'hpOutInterval', 'hpSigned',
   'check_spweapon', 'exceptCaster', 'streakRange', 'effectAttachData', 'armor_type',
   'weapon_group',
-  'group', 'bulletTrigger',
+  'group', 'bulletTrigger', 'posts', 'range',
 ]);
 
 /**
@@ -26,11 +26,8 @@ const UNKNOWN_KEYS = [
   // onFoeAircraftDying (battlebuffeffect.lua): the shot-down aircraft must be inside the fleet's AA weapon
   // range, which is spatial state.
   'inside',
-  // TargetFleetIndex's slot selector (battletargetchoise.lua): usually ANOTHER ship, and UnitCtx knows only
-  // this unit's own post (`formation`).
-  'fleetPos',
 ];
-for (const k of UNKNOWN_KEYS) KNOWN_GATE_KEYS.add(k);
+for (const k of [...UNKNOWN_KEYS, 'fleetPos']) KNOWN_GATE_KEYS.add(k);
 
 const ENEMY_TOKENS = new Set([
   'TargetAllHarm', 'TargetHarm', 'TargetHarmRandom', 'TargetHarmNearest',
@@ -54,9 +51,52 @@ function _matchCount(a, unit, tags) {
   return Math.max(0, (unit.allyCount || 1) - (a.exceptCaster ? 1 : 0));
 }
 
+/**
+ * battletargetchoise.lua, token by token: each one starts the list or narrows what the token before it left.
+ * `null` = a token the composition cannot answer. `unit.fleet` holds the occupied slots in order.
+ */
+function _fleetCount(a, unit) {
+  const inFleet = (list) => list || unit.fleet;
+  const allies = (list) => inFleet(list).filter((m) => !a.exceptCaster || m.slot !== unit.slot);
+  const types = arr(a.ship_type_list);
+  const nations = arr(a.nationality);
+  const wanted = arr(a.ship_tag_list).map(String);
+  const main = (m) => m.slot < 3;
+  const at = (post) => unit.fleet.filter((m) => m.formation === `on${post}`);
+  const STEPS = {
+    TargetSelf: () => unit.fleet.filter((m) => m.slot === unit.slot),
+    TargetAllHelp: allies,
+    TargetNationality: (list) => inFleet(list).filter((m) => nations.includes(m.nationality)),
+    TargetNationalityFriendly: (list) => (list || allies()).filter((m) => nations.includes(m.nationality)),
+    TargetShipType: (list) => inFleet(list).filter((m) => types.includes(m.shipType)),
+    TargetShipTypeFriendly: (list) => (list || allies()).filter((m) => types.includes(m.shipType)),
+    TargetShipTag: (list) => inFleet(list).filter((m) => wanted.some((t) => m.tags.has(t))),
+    TargetPlayerVanguardFleet: (list) => inFleet(list).filter((m) => !main(m)),
+    TargetPlayerMainFleet: (list) => inFleet(list).filter(main),
+    TargetPlayerFlagShip: () => at('FlagShip'),
+    TargetPlayerLeaderShip: () => at('Leader'),
+    TargetFleetIndex: () => at(a.fleetPos),
+  };
+  let list;
+  for (const token of arr(a.check_target)) {
+    if (!STEPS[token]) return null;
+    list = STEPS[token](list);
+  }
+  return list.length;
+}
+
+/**
+ * With `unit.fleet` a `check_target` counts the real fleet (the passive lane). Without it only the ship itself
+ * is known (the barrage sim).
+ */
 export function evalGate(a, unit, tags) {
   if (!a) return true;
   for (const k of UNKNOWN_KEYS) if (a[k] != null) return 'unknown';
+  // TargetFleetIndex's slot selector: usually ANOTHER ship, and a lone unit knows only its own post.
+  if (a.fleetPos != null && !unit.fleet) return 'unknown';
+
+  // The 진형 post the ship has to hold (`formationTrigger`).
+  if (a.posts && !a.posts.includes(unit.formation)) return false;
 
   if (a.check_spweapon && !unit.spEquipped) return false;
 
@@ -113,7 +153,8 @@ export function evalGate(a, unit, tags) {
     const armor = tokens.includes('TargetShipArmor') && tokens.includes('TargetSelf')
       && a.armor_type != null && unit.targetArmor != null;
     if (!headCount && !armor && tokens.some((t) => ENEMY_TOKENS.has(t))) return 'unknown';
-    const n = headCount ? 1 : _matchCount(a, unit, tags);
+    const n = headCount ? 1 : unit.fleet && !armor ? _fleetCount(a, unit) : _matchCount(a, unit, tags);
+    if (n === null) return 'unknown';
     if (n < (a.minTargetNumber || 0)) return false;
     if (a.maxTargetNumber != null && n > a.maxTargetNumber) return false;
     return true;

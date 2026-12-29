@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { barrageHitShare, hitsPerBullet, splitShellHits } from '../../public/js/engine/damage/bullet-hits.js';
-import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, effectiveProficiency, weaponEvents, activeBarrageSkillIds, cadenceLabel, resolveBarrageDescriptors, attachedSPBarrageIds, formationTrigger } from '../../public/js/simulators/fleet-sim.damage.js';
+import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, effectiveProficiency, weaponEvents, activeBarrageSkillIds, cadenceLabel, resolveBarrageDescriptors, attachedSPBarrageIds } from '../../public/js/simulators/fleet-sim.damage.js';
+import { formationTrigger } from '../../public/js/simulators/fleet-sim.calc.js';
 import { mergeWeaponWithBase } from '../../public/js/simulators/fleet-sim.data.js';
 import { hasFateSimulation } from '../../public/js/simulators/fleet-sim.skills.js';
 

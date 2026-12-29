@@ -1,6 +1,7 @@
 import { showElement, hideElement, IMG_FALLBACKS, resolveUrl, escapeHtml, renderStatus } from '../utils.js';
 import {
-    fmt, kindBarHTML, maxDpsOf, buildPanelHTML, buildStripHTML, buildConditionsHTML, conditionsSummary, excludedItems,
+    fmt, kindBarHTML, maxDpsOf, buildPanelHTML, buildStripHTML, buildConditionsHTML, conditionsSummary, critLabel,
+    excludedItems,
 } from './fleet-sim.result.js';
 import { configLabel, refreshCardPop, keepFocus } from './fleet-sim.card-menu.js';
 import { getShipByGid, getShipForSlot, getEquipById, getEquipIconUrl, getRarityBgUrl, getShipPortraitUrl, getSlotName, getSPWeaponIconUrl, getMetaBoss } from './fleet-sim.data.js';
@@ -10,7 +11,7 @@ import {
     calculateShipStats,
     calculateFleetTechBonuses,
     resolvePassiveBuffs,
-    livePassiveIds,
+    passiveStates,
     computeHighlights,
     SHIPTYPE_TECH_KEY,
     spRandomRolls,
@@ -515,18 +516,18 @@ function _renderPassiveSkills(fleetShips) {
     for (const [slot, ship] of fleetShips.entries()) {
         if (!ship || !ship.skill || !state.passiveSkillData) continue;
 
-        for (const skillId of livePassiveIds(ship, state.ships[slot])) {
-            const passiveData = state.passiveSkillData[String(skillId)];
-            if (!passiveData) continue;
+        for (const [skillId, applies] of passiveStates(fleetShips, slot, state.ships)) {
+            const passiveData = state.passiveSkillData[skillId];
 
             // Two ships can wear the same gear, and each has its own effect.
-            const key = passiveData.target_mode === 'self' ? `${slot}:${skillId}` : skillId;
+            const key = passiveData.target_mode === 'self' ? `${slot}:${skillId}` : `${skillId}:${applies}`;
             if (seenSkillIds.has(key)) continue;
             seenSkillIds.add(key);
             skillEntries.push({
                 id: skillId,
                 name: passiveData.name || `스킬 ${skillId}`,
-                targetMode: passiveData.target_mode || '',
+                target: passiveData.target_mode === 'self' ? '자신' : '함대',
+                applies,
                 ownerName: ship.name,
             });
         }
@@ -546,14 +547,14 @@ function _renderPassiveSkills(fleetShips) {
     const frag = document.createDocumentFragment();
 
     for (const entry of skillEntries) {
-        const targetLabel = entry.targetMode === 'self' ? '자신' : '함대';
         const item = document.createElement('div');
         item.className = 'passive-skill-item';
         const name = document.createElement('span');
         name.textContent = entry.name;
         const value = document.createElement('span');
         value.className = 'passive-skill-value';
-        value.textContent = `${entry.ownerName} (${targetLabel})`;
+        const note = { false: '조건 미충족', unknown: '조건 확인 불가' }[entry.applies];
+        value.textContent = `${entry.ownerName} (${note ?? entry.target})`;
         item.append(name, value);
         frag.appendChild(item);
     }
@@ -633,6 +634,9 @@ function _buildWeaponBreakdownHTML(shipResult) {
         + (shipResult.inactiveBarrages
         ? `<p class="dmg-unmodeled-note">현재 편성에서 발동하지 않는 탄막 ${shipResult.inactiveBarrages}개는 제외되었습니다.</p>`
         : '')
+        + (shipResult.uncheckedPassives
+        ? `<p class="dmg-unmodeled-note">조건을 확인할 수 없는 패시브 ${shipResult.uncheckedPassives}개는 제외되었습니다.</p>`
+        : '')
         + (shipResult.unmodeledDots
         ? `<p class="dmg-unmodeled-note">계산에 필요한 값이 없는 지속 피해 ${shipResult.unmodeledDots}개는 제외되었습니다.</p>`
         : '')
@@ -642,10 +646,10 @@ function _buildWeaponBreakdownHTML(shipResult) {
         + (shipResult.unmodeledSpEffect
         ? '<p class="dmg-unmodeled-note">장착한 특수장비의 고유 효과는 계산에 포함되지 않았습니다.</p>'
         : '');
-    // Hit and crit come from the ship's stats, not the weapon, so one figure covers the table.
+    // Hit comes from the ship's stats, not the weapon, so one figure covers the table.
     const rated = shipResult.perWeapon.find((w) => w.hitRate != null);
     const line = [`일격 ${fmt(shipResult.oneShotExpected)}`, `${winLabel}초 누적 ${fmt(shipResult.total)}`,
-        ...(rated ? [`명중 ${Math.round(rated.hitRate * 100)}%`, `치명 ${Math.round(rated.critRate * 100)}%`] : [])].join(' · ');
+        ...(rated ? [`명중 ${Math.round(rated.hitRate * 100)}%`, critLabel(shipResult.perWeapon)] : [])].join(' · ');
     return `<table class="dmg-weapon-table">
         <thead><tr>
             <th>무기</th><th>일격</th><th>주기</th><th title="${escapeHtml(winLabel)}초 동안의 발사(살보) 횟수">횟수</th><th>DPS</th>

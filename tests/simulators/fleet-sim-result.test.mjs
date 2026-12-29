@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    critLabel,
     damageByKind, requiredDps, verdictOf, excludedItems, kindBarHTML, buildPanelHTML,
 } from '../../public/js/simulators/fleet-sim.result.js';
 
@@ -37,6 +38,12 @@ test('excluded items name the boss gap once and each ship that lost something', 
         perShip: [{ ref: 1, perWeapon: [row({ excluded: true })], inactiveBarrages: 1 }, { ref: 2, perWeapon: [row({})] }],
     }, (ref) => `S${ref}`);
     assert.deepEqual(items, ['조건부로 발동하는 보스 스킬 2개', 'S1 · 발동하지 않는 탄막 1개, 사거리 밖 무기']);
+});
+
+test('치명 is one figure, or a range once a bonus reaches only some weapons', () => {
+    assert.equal(critLabel([row({ critRate: 0.31 }), row({ critRate: 0.31 }), row({ critRate: null })]), '치명 31%');
+    assert.equal(critLabel([row({ critRate: 1 }), row({ critRate: 0.31 })]), '치명 31~100%');
+    assert.equal(critLabel([row({ critRate: null })]), '');
 });
 
 test('a ship with no result still gets a labelled, empty bar', () => {

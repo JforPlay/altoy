@@ -120,9 +120,24 @@ test('호밍 비컨 shortens the airstrike by 4%, on the card and in the damage 
   near(await skillRatio(6310, { 0: slot }, ({ rows }) => rows('엔터프라이즈').find((w) => !w.cadence && w.reloadInterval > 10).reloadInterval), 0.96);
 });
 
+test('정예 항공 정비 만쥬: the airstrike hits 4% harder and takes 4% longer', async () => {
+  const slots = { 0: config('엔터프라이즈', [null, null, null, 3940]) };
+  const planes = (key) => ({ rows }) => rows('엔터프라이즈').find((w) => !w.cadence && w.reloadInterval > 10)[key];
+  near(await skillRatio(60380, slots, planes('oneSalvoExpected')), 1.04);
+  near(await skillRatio(60380, slots, planes('reloadInterval')), 1.04);
+});
+
+test('철갑탄 raises the 주포 through its crits, and two kinds count as the better one', async () => {
+  const [SHELL_91, SHELL_1] = [580, 600];
+  const gun = async (...aux) => row((await run({ 0: config('네바다', [null, null, null, ...aux]) })).rows('네바다'), '주포');
+  assert.equal((await gun()).critMult, 1.5);
+  assert.equal((await gun(SHELL_91)).critMult, 1.65);
+  assert.equal((await gun(SHELL_91, SHELL_1)).critMult, 1.75);
+});
+
 test('a gear skill the data holds only half of is left out whole', () => {
-  // 정예 항공 정비 만쥬, 연장 406mm Mk4, 381mm Model1934, 사신의 인
-  for (const [gear, skill] of [[3940, '60380'], [14520, '6780'], [95040, '6450'], [3300, '6480']]) {
+  // 연장 406mm Mk4, 381mm Model1934
+  for (const [gear, skill] of [[14520, '6780'], [95040, '6450']]) {
     assert.ok(state.passiveSkillData[skill], `${skill} has a record`);
     assert.ok(!livePassiveIds(by('네바다'), config('네바다', [gear])).includes(skill), `${skill} is not applied`);
   }

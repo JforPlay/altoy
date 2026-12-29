@@ -10,20 +10,18 @@ import { runBattleSim } from '../engine/damage/battle-sim.js';
 import { dotApplyChance, dotTickDamage, settleBurns } from '../engine/damage/dot.js';
 import { defaultWindow } from './fleet-sim.saves.js';
 import { weaponCycleInterval } from '../engine/damage/reload.js';
-import { unitTags } from '../engine/damage/targets.js';
-import { evalGate } from '../engine/damage/battle-sim.gates.js';
 import {
     BATTLE_START_DELAY, calculateAirAssistReloadMax, calculateReloadTime, computeAccuracy,
     computeClearCheck, makeMetaTarget, makeTarget, simulateFleet,
 } from '../engine/damage/index.js';
 import {
-    getAircraftTemplate, getBarrage, getBullet, getDedicatedSPWeapon, getDot, getEffectiveShipType,
-    getEquipById, getGraph, getMetaBoss, getSPWeaponById, getShipForSlot, getWeaponProperty,
-    mergeWeaponWithBase,
+    getAircraftTemplate, getBarrage, getBullet, getDot, getEffectiveShipType, getGraph,
+    getMetaBoss, getSPWeaponById, getShipForSlot, getWeaponProperty, mergeWeaponWithBase,
 } from './fleet-sim.data.js';
 import {
-    calculateFleetTechBonuses, calculateShipStats, equipDamageBuffs, getShipBaseList,
-    resolvePassiveBuffs, slotLabel, slotLaunchers, sumDamageBuffs, sumWeaponModifiers, unmodeledSpEffect,
+    calculateFleetTechBonuses, calculateShipStats, equipDamageBuffs, formationTrigger, gateUnit, getShipBaseList,
+    passiveStates, resolvePassiveBuffs, slotLabel, slotLaunchers, sumCritBonuses, sumDamageBuffs, sumWeaponModifiers,
+    unmodeledSpEffect,
 } from './fleet-sim.calc.js';
 import { applySPSkillUpgrade, liveSkillIds, spSkillUpgradePairs } from './fleet-sim.skills.js';
 
@@ -510,6 +508,7 @@ function _hiveOrdnance(launcher, stats, deps) {
             // AddCDTimer(GetReloadTime()) flat, with no initial_over_heat test and no preload_count path into
             // it.
             startsOnCooldown: true,
+            plane: true,
             preloadShare: 0,
             label: deps.label || '항공기',
         } });
@@ -582,9 +581,8 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
  * `stats.reload`. `cycleExtra` is deliberately untouched: no reload modifier scales the firing animation. 숙련도
  * filters mirror `calcEnhancement` (battlebuffaddproficiency.lua).
  */
-export function _applyWeaponModifiers(weapons, mods, equipLabels = [], unit = null) {
+export function _applyWeaponModifiers(weapons, mods, equipLabels = []) {
     if (!mods) return;
-    const tags = new Set(unit?.tags || []);
     for (const d of weapons) {
         const reload = mods.reloadByWeaponType[d.weaponType];
         if (reload) d.reloadMax = Math.max(0, d.reloadMax * (1 + reload));
@@ -595,9 +593,23 @@ export function _applyWeaponModifiers(weapons, mods, equipLabels = [], unit = nu
         for (const p of mods.proficiency || []) {
             if (p.slots && !p.slots.includes(d.equipSlot + 1)) continue;
             if (p.labels && !p.labels.every((t) => labels.includes(t))) continue;
-            if (p.gates && !p.gates.some((g) => evalGate(g, unit, tags) === true)) continue;
             d.potential = Math.max(0, (d.potential ?? 1) + p.value);
         }
+    }
+}
+
+/** battleconst.lua EquipmentType: the types whose shells raise onTorpedoWeaponBulletCreate. */
+const TORPEDO_TYPES = new Set([3, 16, 27]);
+
+/** `by` names the event a crit bonus hangs on, `slots` the 1-based weapon index, -1 for whatever a skill fires. */
+export function _applyCritBonuses(weapons, bonuses) {
+    for (const d of weapons) {
+        const index = d.equipSlot == null ? -1 : d.equipSlot + 1;
+        const reach = bonuses.filter((b) => (!b.slots || b.slots.includes(index)) && (!b.by || (d.plane
+            ? b.by === 'plane' : b.by === 'bullet' || (b.by === 'torpedo' && TORPEDO_TYPES.has(d.weaponType)))));
+        const sum = (attr) => reach.reduce((n, b) => n + (b.attr === attr ? b.value : 0), 0);
+        d.critRate = sum('cri');
+        d.critDamage = sum('criDamage');
     }
 }
 
@@ -615,34 +627,24 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     const dropSecondary = fleetSlot < MAIN_SLOTS && !hasSecondaryReach(ship, useRetrofit, slotConfig.fate !== false);
     const { weapons, fired, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary,
         damageBuffs?.weaponMods?.reloadByWeaponType.airAssist);
-    const equipRecords = (slotConfig.equips || []).map((e) => getEquipById(e?.id));
-    const equipLabels = equipRecords.map((e) => e?.label || []);
-    const dedicated = getDedicatedSPWeapon(ship.gid);
-    const spEquipped = !!dedicated && Number(slotConfig.spWeapon?.id) === Number(dedicated.id);
     const unit = {
-        equipIds: equipRecords.map((e) => Number(e?.id ?? 0)),
-        equipTypes: equipRecords.map((e) => e?.type ?? 0),
-        equipLabels,
-        nationality: ship.nationality,
-        shipType,
-        spEquipped,
+        ...gateUnit(ship, slotConfig),
         // battleconst.lua UltimateBonus.GunnerCountMod, on a max-star GNR hull.
         barrageCounterMod: ship.lb_bonus === 'GNR' ? 2 : 1,
         allyCount: 6,
         ...battle,
         enemyDistances: TRACE_DISTANCES[fleetSlot < MAIN_SLOTS ? 'main' : 'vanguard'],
-        tags: unitTags(shipType, ship.nationality, ship.tag_list),
     };
     // BEFORE the barrage block: weaponEvents spaces a weapon's salvos by its own reloadMax, so a barrage
     // triggered by 주포 발사 would otherwise be paced against the unmodified cadence.
-    _applyWeaponModifiers(weapons, damageBuffs && damageBuffs.weaponMods, equipLabels, unit);
+    _applyWeaponModifiers(weapons, damageBuffs && damageBuffs.weaponMods, unit.equipLabels);
 
     const graph = getGraph();
     const inGraph = (id) => !!graph?.b?.[String(id)];
     const liveBarrageIds = activeBarrageSkillIds(ship, useRetrofit, slotConfig.fate !== false,
         spSkillUpgradePairs(slotConfig.spWeapon, getSPWeaponById), graph);
     const ownIds = expandBarrageSkillIds(ship, liveBarrageIds, inGraph);
-    const skillIds = ownIds.concat(spEquipped ? attachedSPBarrageIds(ship, ownIds, graph) : []);
+    const skillIds = ownIds.concat(unit.spEquipped ? attachedSPBarrageIds(ship, ownIds, graph) : []);
     const airInterval = airReloadMax > 0
         ? calculateReloadTime(airReloadMax, stats.reload) : 0;
     const row = fleetSlot < MAIN_SLOTS ? 'main' : 'vanguard';
@@ -695,23 +697,9 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
             d.tagDamageRatio = damageBuffs.byTag;
             d.ammoDamageRatio = damageBuffs.byAmmo?.[d.ammoType] || 0;
         }
+        _applyCritBonuses(all, damageBuffs.crit || []);
     }
     return { weapons: all, burns, unmodeled, inactive, unmodeledDots };
-}
-
-/**
- * The trigger battledataproxy.lua TirggerBattleStartBuffs raises on the ship in `slot`, or null. Both rows
- * count OCCUPIED slots, so a gap moves everyone up: 주력 1/2/3 = 기함 / 상단 / 하단 요함; 선봉 first = 리더, last of 2+ =
- * 후미, middle of 3.
- */
-export function formationTrigger(fleet, slot) {
-    const main = slot < MAIN_SLOTS;
-    const row = [0, 1, 2].map((i) => (main ? i : i + MAIN_SLOTS)).filter((i) => fleet[i]);
-    const at = row.indexOf(slot);
-    if (at < 0) return null;
-    if (main) return ['onFlagShip', 'onUpperConsort', 'onLowerConsort'][at];
-    if (at === 0) return 'onLeader';
-    return at === row.length - 1 ? 'onRear' : 'onCenter';
 }
 
 export function hasSecondaryReach(ship, useRetrofit, useFate = true) {
@@ -809,7 +797,8 @@ export async function simulateFleetDamage(ships, targetOpts) {
         const { weapons, burns, unmodeled, inactive, unmodeledDots } =
             resolveShipWeapons(slot, ship, stats, window, damageBuffs, i, hitRate,
                 { formation: formationTrigger(fleetShips, i), targetArmor: target.armorType });
-        barrageGapsByRef.set(slot.gid, { unmodeled, inactive, unmodeledDots, spEffect: unmodeledSpEffect(slot) });
+        barrageGapsByRef.set(slot.gid, { unmodeled, inactive, unmodeledDots, spEffect: unmodeledSpEffect(slot),
+            passives: [...passiveStates(fleetShips, i, slots).values()].filter((s) => s === 'unknown').length });
         engineShips.push({ ref: slot.gid, profile, weapons, burns });
     }
 
@@ -841,6 +830,7 @@ export async function simulateFleetDamage(ships, targetOpts) {
         s.inactiveBarrages = gaps.inactive || 0;
         s.unmodeledDots = gaps.unmodeledDots || 0;
         s.unmodeledSpEffect = !!gaps.spEffect;
+        s.uncheckedPassives = gaps.passives || 0;
     }
     return { ...sim, target, clearCheck, timeLimit: limit };
 }
@@ -859,6 +849,7 @@ function _computeStatsForSlot(slot, slotIndex, fleetShips, techBonuses, slots) {
         damageBuffs: {
             ...sumDamageBuffs([...passiveBuffs, ...equipDamageBuffs(slot)]),
             weaponMods: sumWeaponModifiers(passiveBuffs),
+            crit: sumCritBonuses(passiveBuffs),
         },
     };
 }
