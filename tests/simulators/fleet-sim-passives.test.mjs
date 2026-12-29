@@ -84,23 +84,6 @@ test('sumDamageBuffs keeps damage multipliers apart by attribute', () => {
     assert.equal(out.air, 0);
 });
 
-test('a shared aura does NOT stack — the largest wins, not the sum', () => {
-    // 공습 선도's own text: 「동일 스킬 효과는 중첩되지 않음」. Two carriers granting buff 1080 contribute 15%, not 30%; `src`
-    // makes them the same aura.
-    const out = sumDamageBuffs([
-        { attr: 'damageRatioBullet', value: 0.15, src: 1080 },
-        { attr: 'damageRatioBullet', value: 0.108, src: 1080 },
-    ]);
-    assert.equal(out.bullet, 0.15);
-
-    const mixed = sumDamageBuffs([
-        { attr: 'damageRatioBullet', value: 0.15, src: 1080 },
-        { attr: 'damageRatioBullet', value: 0.1, src: 2000 },
-        { attr: 'damageRatioBullet', value: 0.05 },
-    ]);
-    assert.equal(Math.round(mixed.bullet * 100) / 100, 0.3);
-});
-
 test('the indexed damage families collect by their own suffix', () => {
     const out = sumDamageBuffs([
         { attr: 'damageToArmorRateEnhance_1', value: 0.15 },
@@ -122,12 +105,15 @@ test('the indexed damage families collect by their own suffix', () => {
     assert.equal(out.bullet, 0);
 });
 
-test('the aura rule covers the indexed families too', () => {
-    const out = sumDamageBuffs([
-        { attr: 'DMG_TAG_EHC_T_5', value: 0.15, src: 1080 },
-        { attr: 'DMG_TAG_EHC_T_5', value: 0.108, src: 1080 },
-    ]);
-    assert.equal(out.byTag.T_5, 0.15);
+test('a shared aura from two carriers does NOT stack: the larger one counts', () => {
+    // 공습 선도's own text: 「동일 스킬 효과는 중첩되지 않음」. `src` 1080 makes them the same aura.
+    const aura = (value) => ['damageRatioBullet', 'DMG_TAG_EHC_T_5'].map((attr) => ({ attr, value, type: 'flat', src: 1080 }));
+    withTable(table([['7001', 'fleet', aura(0.15)], ['7002', 'fleet', aura(0.108)]]));
+    const fleet = [ship(1, 7, ['7001']), ship(2, 7, ['7002']), null, null, null, null];
+    for (const slot of [0, 1]) {
+        const out = sumDamageBuffs(resolvePassiveBuffs(fleet[slot], fleet, slot));
+        assert.deepEqual([out.bullet, out.byTag.T_5], [0.15, 0.15]);
+    }
 });
 
 test('an unknown target mode is dropped rather than guessed at', () => {
@@ -180,16 +166,4 @@ test('a multi-tag gate matches on any one of them, and no gate still reaches eve
     assert.deepEqual(attrs(resolvePassiveBuffs(essex, fleet, 0)), ['airPower', 'loadSpeed']);
     assert.deepEqual(attrs(resolvePassiveBuffs(yorktown, fleet, 1)), ['airPower', 'loadSpeed']);
     assert.deepEqual(attrs(resolvePassiveBuffs(other, fleet, 2)), ['loadSpeed']);
-});
-
-test('an unevaluable tag leaves the clause unchanged rather than zeroing it', () => {
-    withTable(table([
-        ['102020', 'fleet', [{ attr: 'cannonPower', value: 3000, type: 'ratio' }],
-            { target_ship_tags: ['Bilibili'] }],
-        ['2190', 'fleet', [{ attr: 'damageRatioBullet', value: 0.15, type: 'flat' }],
-            { target_ship_tags: ['danyaokuifa'] }],
-    ]));
-    const caster = ship(1, 1, ['102020', '2190'], 1, ['Z-Class']);
-    const fleet = [caster, null, null, null, null, null];
-    assert.deepEqual(attrs(resolvePassiveBuffs(caster, fleet, 0)), ['cannonPower']);
 });

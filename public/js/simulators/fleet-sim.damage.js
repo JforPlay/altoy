@@ -20,8 +20,8 @@ import {
 } from './fleet-sim.data.js';
 import {
     calculateFleetTechBonuses, calculateShipStats, equipDamageBuffs, formationTrigger, gateUnit, getShipBaseList,
-    passiveStates, resolvePassiveBuffs, slotLabel, slotLaunchers, sumCritBonuses, sumDamageBuffs, sumWeaponModifiers,
-    unmodeledSpEffect,
+    passiveStates, resolvePassiveBuffs, scopedDamageBuffs, slotLabel, slotLaunchers, sumCritBonuses, sumDamageBuffs,
+    sumWeaponModifiers, unmodeledSpEffect,
 } from './fleet-sim.calc.js';
 import { applySPSkillUpgrade, liveSkillIds, spSkillUpgradePairs } from './fleet-sim.skills.js';
 
@@ -601,12 +601,27 @@ export function _applyWeaponModifiers(weapons, mods, equipLabels = []) {
 /** battleconst.lua EquipmentType: the types whose shells raise onTorpedoWeaponBulletCreate. */
 const TORPEDO_TYPES = new Set([3, 16, 27]);
 
-/** `by` names the event a crit bonus hangs on, `slots` the 1-based weapon index, -1 for whatever a skill fires. */
+/** `by` names the event a bonus hangs on, `slots` the 1-based weapon index, -1 for whatever a skill fires. */
+const _reachesShot = (b, d) => (!b.slots || b.slots.includes(d.equipSlot == null ? -1 : d.equipSlot + 1))
+    && (!b.by || (d.plane ? b.by === 'plane' : b.by === 'bullet' || (b.by === 'torpedo' && TORPEDO_TYPES.has(d.weaponType))));
+
+export function _applyDamageBuffs(weapons, shipWide) {
+    for (const d of weapons) {
+        const near = (shipWide.scoped || []).filter((b) => _reachesShot(b, d)).map(({ by, ...b }) => b);
+        const sums = near.length ? sumDamageBuffs(near, shipWide) : shipWide;
+        // Both are damageRatioBullet in the Lua, so they land on the same term. A barrage descriptor has
+        // no slotIndex and picks up only the ship-wide half.
+        d.damageRatio = (sums.bullet || 0) + (d.slotDamageRatio || 0);
+        d.attrDamageRatio = { cannon: sums.cannon, torpedo: sums.torpedo, air: sums.air }[d.attackAttribute] || 0;
+        d.armorDamageRatio = sums.byArmor;
+        d.tagDamageRatio = sums.byTag;
+        d.ammoDamageRatio = sums.byAmmo?.[d.ammoType] || 0;
+    }
+}
+
 export function _applyCritBonuses(weapons, bonuses) {
     for (const d of weapons) {
-        const index = d.equipSlot == null ? -1 : d.equipSlot + 1;
-        const reach = bonuses.filter((b) => (!b.slots || b.slots.includes(index)) && (!b.by || (d.plane
-            ? b.by === 'plane' : b.by === 'bullet' || (b.by === 'torpedo' && TORPEDO_TYPES.has(d.weaponType)))));
+        const reach = bonuses.filter((b) => _reachesShot(b, d));
         const sum = (attr) => reach.reduce((n, b) => n + (b.attr === attr ? b.value : 0), 0);
         d.critRate = sum('cri');
         d.critDamage = sum('criDamage');
@@ -687,16 +702,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         }
     }
     if (damageBuffs) {
-        const byAttr = { cannon: damageBuffs.cannon, torpedo: damageBuffs.torpedo, air: damageBuffs.air };
-        for (const d of all) {
-            // Both are damageRatioBullet in the Lua, so they land on the same term. A barrage descriptor has
-            // no slotIndex and picks up only the ship-wide half.
-            d.damageRatio = (damageBuffs.bullet || 0) + (d.slotDamageRatio || 0);
-            d.attrDamageRatio = byAttr[d.attackAttribute] || 0;
-            d.armorDamageRatio = damageBuffs.byArmor;
-            d.tagDamageRatio = damageBuffs.byTag;
-            d.ammoDamageRatio = damageBuffs.byAmmo?.[d.ammoType] || 0;
-        }
+        _applyDamageBuffs(all, damageBuffs);
         _applyCritBonuses(all, damageBuffs.crit || []);
     }
     return { weapons: all, burns, unmodeled, inactive, unmodeledDots };
@@ -848,6 +854,7 @@ function _computeStatsForSlot(slot, slotIndex, fleetShips, techBonuses, slots) {
         stats: res.stats,
         damageBuffs: {
             ...sumDamageBuffs([...passiveBuffs, ...equipDamageBuffs(slot)]),
+            scoped: scopedDamageBuffs(passiveBuffs),
             weaponMods: sumWeaponModifiers(passiveBuffs),
             crit: sumCritBonuses(passiveBuffs),
         },

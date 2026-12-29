@@ -3,9 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evalGate, KNOWN_GATE_KEYS } from '../../public/js/engine/damage/battle-sim.gates.js';
 import {
-  calculateShipStats, passiveStates, setup, resolvePassiveBuffs, sumCritBonuses,
+  calculateShipStats, passiveStates, scopedDamageBuffs, setup, resolvePassiveBuffs, sumCritBonuses, sumDamageBuffs, sumWeaponModifiers,
 } from '../../public/js/simulators/fleet-sim.calc.js';
-import { _applyCritBonuses } from '../../public/js/simulators/fleet-sim.damage.js';
+import { _applyCritBonuses, _applyDamageBuffs } from '../../public/js/simulators/fleet-sim.damage.js';
 import { state as real } from './real-fleet.mjs';
 
 /** A fleet of six, me in slot 3: [함종, 진영, tags, slot]. */
@@ -103,6 +103,68 @@ test('a clause has its own recipients: a tag, the leader, or a row without the c
   assert.deepEqual(where({ tags: ['QE'] }, [queen, plain, null, me, null, null]), [0]);
   assert.deepEqual(where({ target: 'leader' }, [queen, null, null, null, plain, me]), [4]);
   assert.deepEqual(where({ target: 'vanguard_except_self' }, [queen, null, null, me, plain, null]), [4]);
+});
+
+test('a ship holds one copy of a buff, whoever gives it: the best one counts', () => {
+  const [me, ally] = [ship(1), ship(2)];
+  const values = (rows, fleet) => { withRows(rows, { target_mode: 'fleet' }); return resolvePassiveBuffs(me, fleet, 3).map((b) => b.value); };
+  const both = [ally, null, null, me, null, null];
+  assert.deepEqual(values([{ ...ATK, src: 101 }], both), [1500]);
+  assert.deepEqual(values([{ ...ATK, src: 101 }, { ...ATK, src: 101, value: 800 }, { ...ATK, src: 102, value: 500 }], both), [1500, 500]);
+  assert.deepEqual(values([{ ...ATK, src: 101 }, { ...ATK, src: 101, value: -400 }], both), [1500, -400]);
+  const crit = { attr: 'cri', value: 0.1, type: 'flat', src: 101 };
+  assert.deepEqual(values([{ ...crit, by: 'bullet', slots: [1] }, { ...crit, by: 'bullet', slots: [2] }], both), [0.1, 0.1]);
+});
+
+test('a stacking buff from several ships adds up to its limit', () => {
+  const [me, ally] = [ship(1), ship(2)];
+  withRows([{ ...ATK, value: 500, src: 101, most: 1500 }], { target_mode: 'fleet' });
+  const value = (...fleet) => resolvePassiveBuffs(me, fleet, 3).map((b) => b.value);
+  assert.deepEqual(value(null, null, null, me, null, null), [500]);
+  assert.deepEqual(value(ally, null, null, me, null, null), [1000]);
+  assert.deepEqual(value(ally, ally, ally, me, ally, null), [1500]);
+});
+
+test('a condition on the receiver is read on the receiver', () => {
+  const [me, french] = [ship(1), ship(2, { skill: {}, nationality: 4 })];
+  withRows([{ ...ATK, needs: [{ check_target: ['TargetSelf', 'TargetNationality'], minTargetNumber: 1, nationality: 4 }] }], { target_mode: 'fleet' });
+  const fleet = [null, null, null, me, french, null];
+  assert.deepEqual([3, 4].map((i) => resolvePassiveBuffs(fleet[i], fleet, i).length), [0, 1]);
+});
+
+test('a buff for one hull type goes by what the ship is after 개장', () => {
+  const battleship = ship(1, { type: 5, retrofit: { type: 10 } });
+  const gets = (types, retrofit) => { withRows([{ ...ATK, target: 'fleet', types }]); return resolvePassiveBuffs(battleship, [battleship], 0, [{ retrofit }]).length; };
+  assert.deepEqual([gets([10], true), gets([5], true), gets([10], false), gets([5], false)], [1, 0, 0, 1]);
+});
+
+test('a tag handed out at the start counts for the conditions that ask for it', () => {
+  const [me, ally] = [ship(1), ship(2, { skill: {}, nationality: 7 })];
+  const asks = { check_target: ['TargetAllHelp', 'TargetShipTag'], minTargetNumber: 1, ship_tag_list: ['VOLGASN'] };
+  const russian = { check_target: ['TargetSelf', 'TargetNationality'], minTargetNumber: 1, nationality: 7 };
+  withRows([{ attr: 'tag', value: 'VOLGASN', target: 'flagship', needs: [russian] }, { ...ATK, gates: [asks] }]);
+  const got = (flagship) => {
+    const fleet = [flagship, null, null, me, null, null];
+    return [resolvePassiveBuffs(me, fleet, 3).map((b) => b.attr), passiveStates(fleet, 3).get('100')];
+  };
+  assert.deepEqual(got(ally), [['cannonPower'], true]);
+  assert.deepEqual(got(ship(3, { skill: {} })), [[], false]);
+});
+
+test('a damage bonus for some shots stays off the others', () => {
+  const rows = [{ attr: 'damageRatioBullet', value: 0.1 }, { attr: 'damageRatioBullet', value: 0.15, by: 'torpedo' },
+    { attr: 'damageRatioByAmmoType_3', value: 0.12, by: 'bullet', slots: [1] }, { attr: 'cri', value: 1, by: 'bullet' }];
+  assert.deepEqual([sumDamageBuffs(rows).bullet, sumDamageBuffs(rows).byAmmo], [0.1, {}]);
+  const [gun, torpedo, bomb] = [{ equipSlot: 0, weaponType: 1, ammoType: 3 }, { equipSlot: 1, weaponType: 16, ammoType: 5 }, { equipSlot: 0, plane: true, ammoType: 3 }];
+  _applyDamageBuffs([gun, torpedo, bomb], { ...sumDamageBuffs(rows), scoped: scopedDamageBuffs(rows) });
+  assert.deepEqual([gun, torpedo, bomb].map((d) => [d.damageRatio, d.ammoDamageRatio]), [[0.1, 0.12], [0.25, 0], [0.1, 0]]);
+});
+
+test('a buff for one post reaches the ship that stands there', () => {
+  const [me, other] = [ship(1), ship(2, { skill: {} })];
+  const fleet = [other, null, other, me, other, other];
+  const where = (target) => { withRows([{ ...ATK, target }]); return fleet.flatMap((s, i) => (s && resolvePassiveBuffs(s, fleet, i).length ? [i] : [])); };
+  assert.deepEqual(['flagship', 'upper', 'lower', 'leader', 'center', 'rear'].map(where), [[0], [2], [], [3], [4], [5]]);
 });
 
 test('a condition inside a condition: both have to hold', () => {
@@ -227,6 +289,15 @@ test('비스마르크: 주포 always crits, and 티르피츠 alone gets the +40%
   const plus40 = (s, slot) => resolvePassiveBuffs(s, fleet, slot).some((b) => b.skill === '12140' && b.value === 0.4);
   setup(real);
   assert.deepEqual([plus40(tirpitz, 1), plus40(gneisenau, 2)], [true, false]);
+});
+
+test('비스마르크: a 경순 gun in the 부포 slot costs her 35% there', () => {
+  setup(real);
+  const ship = by('비스마르크');
+  const gun = (type) => ({ id: Object.values(real.equipFullData).find((e) => e.type === type).id, level: 0 });
+  const mods = (type) => sumWeaponModifiers(resolvePassiveBuffs(ship, [ship, null, null, null, null, null], 0,
+    [{ gid: ship.gid, equips: [null, gun(type)] }])).damageBySlot;
+  assert.deepEqual([mods(2), mods(1)], [{ 2: -0.35 }, {}]);
 });
 
 const lineup = (...names) => names.map((n) => n && by(n));

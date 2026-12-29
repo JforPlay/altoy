@@ -401,17 +401,17 @@ export function formationTrigger(fleet, slot) {
     return at === row.length - 1 ? 'onRear' : 'onCenter';
 }
 
-/** The game's TargetPlayerVanguardFleet / MainFleet / FlagShip / LeaderShip tokens (battletargetchoise.lua). */
-function _modeCoversSlot(mode, slot, allFleetShips) {
-    if (slot < 0) return false;
-    if (mode === 'vanguard') return slot >= MAIN_SLOTS;
-    if (mode === 'main') return slot < MAIN_SLOTS;
-    if (mode === 'flagship') return formationTrigger(allFleetShips, slot) === 'onFlagShip';
-    if (mode === 'leader') return formationTrigger(allFleetShips, slot) === 'onLeader';
-    return false;
-}
+const POST_OF_MODE = {
+    flagship: 'onFlagShip', upper: 'onUpperConsort', lower: 'onLowerConsort',
+    leader: 'onLeader', center: 'onCenter', rear: 'onRear',
+};
 
-const POSITIONAL_MODES = new Set(['vanguard', 'main', 'flagship', 'leader']);
+/** Every recipient but "self" and "fleet". A group without rows (잠수함대, 지원함대) has no posts and no rows. */
+const PLACES = {
+    vanguard: (unit) => unit.formation && unit.slot >= MAIN_SLOTS,
+    main: (unit) => unit.formation && unit.slot < MAIN_SLOTS,
+    ...Object.fromEntries(Object.entries(POST_OF_MODE).map(([mode, post]) => [mode, (unit) => unit.formation === post])),
+};
 
 /** ship.lua getEquipmentSkillEffects: a 특수장비 installs this passive at every enhancement level. */
 const spEffectId = (cfg) => getSPWeaponById(cfg?.spWeapon?.id)?.effect_id;
@@ -464,24 +464,40 @@ export function gateUnit(ship, cfg) {
     };
 }
 
-/** `gateUnit` of one slot plus the fleet around it. A group without rows (잠수함대, 지원함대) has no posts. */
-function _fleetUnit(allFleetShips, slot, slotConfigs, positional) {
-    const fleet = allFleetShips.flatMap((ship, i) => {
-        if (!ship) return [];
-        const unit = gateUnit(ship, slotConfigs?.[i]);
-        const formation = positional ? formationTrigger(allFleetShips, i) : null;
-        return [{ ...unit, slot: i, formation, tags: new Set(unit.tags) }];
+/** [skill id, skill, row] for every row of a ship's live passives. */
+function _liveRows(ship, cfg) {
+    if (!ship?.skill) return [];
+    return livePassiveIds(ship, cfg).map(String).flatMap((id) => {
+        const skill = state.passiveSkillData[id];
+        return ((skill && _getMaxLevelBuffs(skill)) || []).map((row) => [id, skill, row]);
     });
-    return {
-        ...fleet.find((m) => m.slot === slot), fleet,
-        enemyDistances: positional ? TRACE_DISTANCES[slot < MAIN_SLOTS ? 'main' : 'vanguard'] : null,
-    };
 }
 
-/** true | false | 'unknown' for a row's conditions: any one that holds is enough. A list has to hold as a whole. */
-function _rowState(row, unit) {
-    if (!row.gates) return true;
-    const read = row.gates.map((gate) => {
+/**
+ * `gateUnit` of every occupied slot, with the tags the fleet's passives hand out at the start (볼가 15340, the gear
+ * 열정의 μ티켓): the conditions read those too.
+ */
+function _fleetUnits(allFleetShips, slotConfigs, positional) {
+    const fleet = allFleetShips.flatMap((ship, slot) => (ship ? [{
+        ...gateUnit(ship, slotConfigs?.[slot]), slot,
+        formation: positional ? formationTrigger(allFleetShips, slot) : null,
+        enemyDistances: positional ? TRACE_DISTANCES[slot < MAIN_SLOTS ? 'main' : 'vanguard'] : null,
+        rows: _liveRows(ship, slotConfigs?.[slot]),
+    }] : []));
+    for (const unit of fleet) Object.assign(unit, { fleet, tags: new Set(unit.tags) });
+    for (const giver of fleet) {
+        for (const [, skill, row] of giver.rows) {
+            if (row.attr !== 'tag' || _rowState(row.gates, giver) !== true) continue;
+            for (const unit of fleet) if (_reaches(row, skill, giver, unit)) unit.tags.add(row.value);
+        }
+    }
+    return fleet;
+}
+
+/** true | false | 'unknown' for a row's `gates` or `needs`: any one that holds is enough. A list has to hold as a whole. */
+function _rowState(gates, unit) {
+    if (!gates) return true;
+    const read = gates.map((gate) => {
         const parts = [gate].flat().map((g) => evalGate(g, unit, unit.tags));
         return parts.includes(false) ? false : parts.every((p) => p === true) || 'unknown';
     });
@@ -498,17 +514,34 @@ const _stacks = (row, unit) => (row.stack
  * left out because its condition cannot be checked.
  */
 export function passiveStates(allFleetShips, slot, slotConfigs = null) {
-    const ship = allFleetShips[slot];
     const out = new Map();
-    if (!ship?.skill || !state.passiveSkillData) return out;
-    const unit = _fleetUnit(allFleetShips, slot, slotConfigs, true);
-    for (const id of livePassiveIds(ship, slotConfigs?.[slot]).map(String)) {
-        const rows = state.passiveSkillData[id] && _getMaxLevelBuffs(state.passiveSkillData[id]);
-        if (!rows) continue;
-        const read = rows.map((row) => _rowState(row, unit));
-        out.set(id, read.includes('unknown') ? 'unknown' : read.includes(true));
+    if (!state.passiveSkillData) return out;
+    const unit = _fleetUnits(allFleetShips, slotConfigs, true).find((u) => u.slot === slot);
+    for (const [id, , row] of unit?.rows || []) {
+        if (row.attr === 'tag') continue;
+        const read = _rowState(row.gates, unit);
+        const was = out.get(id);
+        out.set(id, [read, was].includes('unknown') ? 'unknown' : read || !!was);
     }
     return out;
+}
+
+/**
+ * A ship holds one copy of a buff, whoever gives it, and a buff that stacks adds up to `most` (battleunit.lua AddBuff).
+ * `src` names the buff, or the group of buffs of which only the best counts. Bonuses and penalties are kept apart
+ * (battlebuffaddattr.lua UpdateAttrAdd).
+ */
+function _oneCopyEach(rows) {
+    const held = new Map();
+    for (const { src, most, ...row } of rows) {
+        const { attr, type, from, by, wtype, slots, labels, value } = row;
+        const key = src == null ? row : [src, attr, type, from, by, wtype, slots, labels, value > 0].join('|');
+        const was = held.get(key);
+        if (!was) { held.set(key, { row, most: Math.abs(most) }); continue; }
+        was.most = Math.max(was.most, Math.abs(most));
+        was.row.value = Math.sign(value) * Math.min(was.most, Math.abs(was.row.value + value));
+    }
+    return [...held.values()].map((h) => h.row);
 }
 
 /**
@@ -519,97 +552,44 @@ export function passiveStates(allFleetShips, slot, slotConfigs = null) {
 export function resolvePassiveBuffs(targetShip, allFleetShips, targetSlot = -1, slotConfigs = null) {
     if (!targetShip || !allFleetShips || !state.passiveSkillData) return [];
 
-    const buffs = [];
-
-    for (let slot = 0; slot < allFleetShips.length; slot++) {
-        const memberShip = allFleetShips[slot];
-        if (!memberShip || !memberShip.skill) continue;
-
-        const isSelf = targetSlot >= 0 ? slot === targetSlot : memberShip.gid === targetShip.gid;
-        let unit = null;        // most ships have no conditions
-
-        for (const skillId of livePassiveIds(memberShip, slotConfigs?.[slot])) {
-            const passiveSkill = state.passiveSkillData[String(skillId)];
-            if (!passiveSkill) continue;
-
-            const levelBuffs = _getMaxLevelBuffs(passiveSkill);
-            if (!levelBuffs) continue;
-
-            for (const buff of levelBuffs) {
-                if (!_clauseApplies(buff, passiveSkill, targetShip, targetSlot, allFleetShips, isSelf)) continue;
-                if (buff.gates) {
-                    unit ??= _fleetUnit(allFleetShips, slot, slotConfigs, targetSlot >= 0);
-                    if (_rowState(buff, unit) !== true) continue;
-                }
-                buffs.push({
-                    attr: buff.attr, value: buff.value * _stacks(buff, unit), type: buff.type, src: buff.src,
-                    skill: String(skillId), wtype: buff.wtype, slots: buff.slots,
-                    labels: buff.labels, by: buff.by, from: buff.from,
-                });
-            }
-        }
-    }
-
-    return buffs;
-}
-
-export const UNEVALUABLE_SHIP_TAGS = new Set([
-    'Bilibili', 'P3_Harmony', 'QE_supplicate', 'dadan', 'danyaochongzu',
-    'keluoladuogai', 'noSeydlitz',
-]);
-
-/**
- * Per CLAUSE, not per skill: the skill-level `target_mode` / `target_types` are the BROADEST of its clauses
- * (키어사지's 펑셔널 기믹 BOOST buffs herself and, separately, every carrier). The extractor omits a clause's own
- * values only when they equal the skill's. A 'self' clause never reads the skill's: its own say what the ship herself
- * has to be (세이란 6370: 잠수항모).
- */
-function _clauseApplies(buff, skill, targetShip, targetSlot, allFleetShips, isSelf) {
-    const [mode, exceptSelf] = (buff.target || skill.target_mode).split(/(?=_except_self$)/);
-
-    const self = mode === 'self';
-    const shared = self ? {} : skill;
-
-    if (self ? !isSelf : exceptSelf && isSelf) return false;
-    if (POSITIONAL_MODES.has(mode)) {
-        if (!_modeCoversSlot(mode, targetSlot, allFleetShips)) return false;
-    } else if (!self && mode !== 'fleet') {
-        return false;               // unknown mode — never guess a recipient
-    }
-
-    const types = buff.types || shared.target_types;
-    if (types && types.length > 0 && !types.includes(targetShip.type)) return false;
-
-    // The skill-level value is the UNION over every clause. An empty `nats` is a real answer (this clause is
-    // unfiltered, 소유즈 17600) and must not fall back to it.
-    const nats = buff.nats || shared.target_nationality;
-    if (nats && nats.length > 0 && !nats.includes(targetShip.nationality)) return false;
-
-    const stags = buff.tags || shared.target_ship_tags;
-    if (stags && stags.length > 0
-        && !stags.some((t) => UNEVALUABLE_SHIP_TAGS.has(t))
-        && !stags.some((t) => (targetShip.tag_list || []).includes(t))) return false;
-
-    return true;
+    const positional = targetSlot >= 0;
+    const fleet = _fleetUnits(allFleetShips, slotConfigs, positional);
+    const receiver = fleet.find((u) => (positional ? u.slot === targetSlot : allFleetShips[u.slot].gid === targetShip.gid));
+    if (!receiver) return [];
+    return _oneCopyEach(fleet.flatMap((giver) => giver.rows
+        .filter(([, skill, row]) => row.attr !== 'tag' && _rowState(row.gates, giver) === true && _reaches(row, skill, giver, receiver))
+        .map(([skill, , row]) => ({
+            attr: row.attr, value: row.value * _stacks(row, giver), type: row.type, src: row.src,
+            most: row.most ?? row.value * (row.stack || 1),
+            skill, wtype: row.wtype, slots: row.slots, labels: row.labels, by: row.by, from: row.from,
+        }))));
 }
 
 /**
- * An ALLOWLIST, read off each skill's KR text: most of these records cut only the first salvo(s), and a
- * removal edge the config walk cannot see ends them.
- * 152340 괴츠 폰 베를리힝겐: 주포 장전 시간 50% 단축 AND that slot's 피해 -45%, never one without the other
- * 18350 / 19350 샹파뉴: 주포 장전 속도 40% 감소
- * 15460 뤼초: 주포 대미지 10% 증가
- * 902100 다시는 울지 않아 (특수장비): 주포 준비 기간 10% 단축, 주포 대미지 15% 감소
- * 6310 호밍 비컨 (장비): 공중 지원 딜레이 시간 4% 단축
- * 60380 정예 항공 정비 만쥬 (장비): 항공 공격 장전 시간 4% 증가
- * 6480 사신의 인 (장비): 안샨급 주포 대미지 16% 증가
- * 14380 아퀼라: 폭격기 in slot 2, 항공 공격 준비 시간 10% 단축
- * Kept OUT: 퍼시어스's 항공 reload (its free opening airstrike is not modelled), 비스마르크's 부포 -35% (that 부포 never
- * reaches the boss).
+ * Does this row reach `receiver`? Per CLAUSE, not per skill: the skill-level `target_mode` / `target_types` are the
+ * BROADEST of its clauses (키어사지's 펑셔널 기믹 BOOST buffs herself and, separately, every carrier). The extractor omits a
+ * clause's own values only when they equal the skill's, so an empty `nats` is a real answer (소유즈 17600).
  */
-const PERMANENT_WEAPON_MOD_SKILLS = new Set([
-    '152340', '18350', '19350', '15460', '902100', '6310', '60380', '6480', '14380',
-]);
+function _reaches(row, skill, giver, receiver) {
+    const [mode, exceptSelf] = (row.target || skill.target_mode).split(/(?=_except_self$)/);
+    if (_rowState(row.needs, receiver) !== true) return false;
+    if (mode === 'self') return giver === receiver;
+    if (exceptSelf && giver === receiver) return false;
+    if (mode !== 'fleet' && !PLACES[mode]?.(receiver)) return false;      // an unknown mode too: never guess a recipient
+
+    const among = (wanted, has) => !wanted?.length || wanted.some(has);
+    return among(row.types || skill.target_types, (t) => t === receiver.shipType)
+        && among(row.nats || skill.target_nationality, (n) => n === receiver.nationality)
+        && among(row.tags || skill.target_ship_tags, (t) => receiver.tags.has(String(t)));
+}
+
+/**
+ * One-weapon bonuses of a ship's skill the page holds only one side of, so they do not count:
+ * 13410 퍼시어스: 항공 준비 시간 +90%, without the free opening airstrike
+ * 152990 시노프: 주포 장전 시간 +25%, without the extra 주포 포좌
+ * 17890 콘고(μ장비), 110190 / 110210 유우야키: earned step by step during the battle
+ */
+const HALF_READ_SKILLS = new Set(['13410', '152990', '17890', '110190', '110210']);
 
 /**
  * `weaponReloadRatio` scales ONE weapon class's own reload_max (by `weapon_property.type`), NOT the 장전 stat;
@@ -622,7 +602,7 @@ export function sumWeaponModifiers(buffs) {
     const proficiency = [];
     for (const b of buffs || []) {
         if (b.attr === 'proficiencyRatio') { proficiency.push(b); continue; }
-        if (!PERMANENT_WEAPON_MOD_SKILLS.has(b.skill)) continue;
+        if (HALF_READ_SKILLS.has(b.skill)) continue;
         if (b.attr === 'weaponReloadRatio') {
             reloadByWeaponType[b.wtype] = (reloadByWeaponType[b.wtype] || 0) + b.value;
         } else if (b.attr === 'slotDamageRatio') {
@@ -648,14 +628,10 @@ const INDEXED_DAMAGE_BUCKET = [
     ['DMG_TAG_EHC_', 'byTag'],
 ];
 
-/**
- * Not ship stats: never sum these into 화력/항공 (battleformulas.lua:156, :124-128). `src` marks a clause
- * projected by a shared aura buff (BattleBuffField): those do NOT stack, so two carriers granting it
- * contribute the larger, not the sum.
- */
-export function sumDamageBuffs(buffs) {
-    const out = { bullet: 0, cannon: 0, air: 0, torpedo: 0, byArmor: {}, byAmmo: {}, byTag: {} };
-    const bySrc = new Map();
+/** Not ship stats: never sum these into 화력/항공 (battleformulas.lua:156, :124-128). Added to `start` when given. */
+export function sumDamageBuffs(buffs, start = {}) {
+    const out = { bullet: 0, cannon: 0, air: 0, torpedo: 0, ...start,
+        byArmor: { ...start.byArmor }, byAmmo: { ...start.byAmmo }, byTag: { ...start.byTag } };
     const land = (attr, value) => {
         const flat = FLAT_DAMAGE_KEY[attr];
         if (flat) { out[flat] += value; return; }
@@ -666,18 +642,12 @@ export function sumDamageBuffs(buffs) {
             return;
         }
     };
-    const known = (attr) => !!FLAT_DAMAGE_KEY[attr]
-        || INDEXED_DAMAGE_BUCKET.some(([prefix]) => attr.startsWith(prefix));
-    for (const b of buffs || []) {
-        if (!b.attr || !known(b.attr)) continue;
-        const value = b.value || 0;
-        if (b.src == null) { land(b.attr, value); continue; }
-        const k = `${b.src}:${b.attr}`;
-        if (!(bySrc.get(k) >= value)) bySrc.set(k, value);
-    }
-    for (const [k, v] of bySrc) land(k.slice(k.indexOf(':') + 1), v);
+    for (const b of buffs || []) if (b.attr && !b.by) land(b.attr, b.value || 0);
     return out;
 }
+
+/** The damage bonuses that reach some of the shots only: `_applyDamageBuffs` adds each to the weapons it names. */
+export const scopedDamageBuffs = (buffs) => (buffs || []).filter((b) => b.by && !['cri', 'criDamage'].includes(b.attr));
 
 export function computeHighlights(allStats) {
     if (!allStats || allStats.length === 0) return {};

@@ -1,20 +1,20 @@
 /**
  * `weaponReloadRatio` + `wtype` (weapon_property.type: 23 전함 주포, 16 어뢰, "airAssist")
  * `slotDamageRatio` + `slots` (1-based equip index)
- * A MATCHED PAIR: honouring only the reload half reports 괴츠 ~1.8x too high. Most emitted entries cut only the
- * first salvo, hence the allowlist.
+ * A MATCHED PAIR: honouring only the reload half reports 괴츠 ~1.8x too high.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setup, resolvePassiveBuffs, sumWeaponModifiers, sumDamageBuffs } from '../../public/js/simulators/fleet-sim.calc.js';
 
-const PASSIVES = JSON.parse(readFileSync(new URL('../../public/data/sim/fleet_sim_passive_skills.json', import.meta.url), 'utf8'));
-const SHIPS = JSON.parse(readFileSync(new URL('../../public/data/ship_info_data.json', import.meta.url), 'utf8'));
+const read = (path) => JSON.parse(readFileSync(new URL(`../../public/data/${path}`, import.meta.url), 'utf8'));
+const PASSIVES = read('sim/fleet_sim_passive_skills.json');
+const SHIPS = read('ship_info_data.json');
 const shipList = Array.isArray(SHIPS) ? SHIPS : Object.values(SHIPS);
 const byName = (name) => shipList.find((s) => s.name === name);
 
-/** 괴츠 폰 베를리힝겐 — the worked example, and the only ship carrying BOTH halves. */
+/** 괴츠 폰 베를리힝겐 — the worked example. */
 const GOETZ_SKILL = '152340';
 const BB_MAIN_GUN = 23;      // weapon_property.type
 const MAIN_GUN_SLOT = 1;     // 1-based equip index, the game's own numbering
@@ -27,8 +27,8 @@ test('괴츠 152340 emits BOTH halves of the pair at max level', () => {
     const reload = rows.filter((r) => r.attr === 'weaponReloadRatio');
     const damage = rows.filter((r) => r.attr === 'slotDamageRatio');
 
-    assert.deepEqual(reload, [{ attr: 'weaponReloadRatio', value: -0.5, type: 'flat', wtype: BB_MAIN_GUN }]);
-    assert.deepEqual(damage, [{ attr: 'slotDamageRatio', value: -0.45, type: 'flat', slots: [MAIN_GUN_SLOT] }]);
+    assert.deepEqual(reload, [{ src: 152342, attr: 'weaponReloadRatio', value: -0.5, type: 'flat', wtype: BB_MAIN_GUN }]);
+    assert.deepEqual(damage, [{ src: 152343, attr: 'slotDamageRatio', value: -0.45, type: 'flat', slots: [MAIN_GUN_SLOT] }]);
 });
 
 test('그 스킬은 괴츠의 것 — the roster still pins the pair to her', () => {
@@ -63,33 +63,56 @@ test('the two attrs never leak into the stat total or the flat damage ratio', ()
     }
 });
 
-test('the allowlist gates consumption — an un-allowlisted skill emits but never applies', () => {
-    // 상 마르티뉴 17200 is the counter-example the allowlist exists for: its -80%
-    // is real in the config and lasts exactly one salvo in the fight.
-    const rows = topLevel(PASSIVES['17200']).filter((r) => r.attr === 'weaponReloadRatio');
-    assert.equal(rows.length, 1, 'expected 17200 to still carry its emitted reload cut');
-    assert.equal(rows[0].value, -0.8);
-
-    setup({ passiveSkillData: PASSIVES });
-    const ship = byName('상 마르티뉴');
-    assert.ok(ship, '상 마르티뉴 missing from the roster');
-    const mods = sumWeaponModifiers(resolvePassiveBuffs(ship, fleetOf(ship), 0));
-    assert.deepEqual(mods.reloadByWeaponType, {}, '17200 must not reach the descriptors');
+test('a bonus that ends with the first salvo is not in the data', () => {
+    // 상 마르티뉴 17200: its -80% is real in the config and lasts exactly one salvo in the fight.
+    assert.deepEqual((PASSIVES['17200'] ? topLevel(PASSIVES['17200']) : []).filter((r) => r.attr === 'weaponReloadRatio'), []);
 });
 
-test('every allowlisted skill still resolves to a weapon-scoped row', () => {
-    // The allowlist is private to calc.js on purpose, so drive it the way the sim does: a fleet of one, per
-    // owning ship.
+test('울리히 폰 후텐 has both halves too, but only as a consort', () => {
+    setup({ passiveSkillData: PASSIVES });
+    const ulrich = byName('울리히 폰 후텐');
+    const mods = (fleet) => sumWeaponModifiers(resolvePassiveBuffs(ulrich, fleet, fleet.indexOf(ulrich)));
+    const as = (...fleet) => [mods(fleet).reloadByWeaponType[BB_MAIN_GUN], mods(fleet).damageBySlot[MAIN_GUN_SLOT]];
+    assert.deepEqual(as(byName('후드'), ulrich, null, null, null, null), [-0.5, -0.45]);
+    assert.deepEqual(as(ulrich, byName('후드'), null, null, null, null), [undefined, undefined]);
+});
+
+test('a skill read only in part does not reach the weapons', () => {
+    setup({ passiveSkillData: PASSIVES });
+    for (const skill of ['13410', '152990', '17890', '110190', '110210']) {
+        const rows = topLevel(PASSIVES[skill]).map((r) => ({ ...r, skill }));
+        assert.ok(rows.some((r) => ['weaponReloadRatio', 'slotDamageRatio'].includes(r.attr)), `${skill} has nothing to leave out`);
+        const mods = sumWeaponModifiers(rows);
+        assert.deepEqual([mods.reloadByWeaponType, mods.damageBySlot], [{}, {}], skill);
+    }
+});
+
+test('every skill that changes one weapon has been read against its KR text', () => {
+    // A new id here: does it last the whole battle, and does the data hold both its good and its bad half? If not it
+    // belongs in HALF_READ_SKILLS or, for gear, HALF_READ_GEAR_SKILLS (fleet-sim.calc.js).
+    const live = new Set([
+        ...shipList.flatMap((s) => Object.keys(s.skill || {})),
+        ...Object.values(read('equip/equip_data_full.json')).flatMap((e) => (e.levels || []).flatMap((l) => (l.skill_id || []).map(([id]) => id))),
+        ...Object.values(read('sim/spweapon_data.json').weapons).flatMap((w) => [w.effect_id, ...(w.skill_upgrade || []).map(([, id]) => id)]),
+    ].map(String));
+    const found = Object.keys(PASSIVES).filter((id) => live.has(id)
+        && topLevel(PASSIVES[id]).some((r) => ['weaponReloadRatio', 'slotDamageRatio'].includes(r.attr)));
+    assert.deepEqual(found.sort((a, b) => a - b), ['6310', '6450', '6480', '6780', '12120', '13260', '13410', '14380', '15060',
+        '15460', '17890', '18350', '19350', '60380', '105090', '110190', '110210', '111150', '151230', '152340', '152990', '902100', '1011330']);
+});
+
+test('the permanent ones reach the weapons', () => {
     const expected = {
         152340: { reload: { [BB_MAIN_GUN]: -0.5 }, damage: { [MAIN_GUN_SLOT]: -0.45 } },
         18350: { reload: { [BB_MAIN_GUN]: -0.4 }, damage: {} },
         19350: { reload: { [BB_MAIN_GUN]: -0.4 }, damage: {} },
         15460: { reload: {}, damage: { [MAIN_GUN_SLOT]: 0.1 } },
+        151230: { reload: {}, damage: { [MAIN_GUN_SLOT]: 0.08 } },
     };
     setup({ passiveSkillData: PASSIVES });
     for (const [skillId, want] of Object.entries(expected)) {
         const owner = shipList.find((s) => skillId in (s.skill || {}));
-        assert.ok(owner, `no ship carries allowlisted skill ${skillId}`);
+        assert.ok(owner, `no ship carries skill ${skillId}`);
         const mods = sumWeaponModifiers(resolvePassiveBuffs(owner, fleetOf(owner), 0));
         assert.deepEqual(mods.reloadByWeaponType, want.reload, `${skillId} reload`);
         assert.deepEqual(mods.damageBySlot, want.damage, `${skillId} damage`);
