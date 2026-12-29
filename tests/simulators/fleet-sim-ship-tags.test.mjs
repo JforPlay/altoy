@@ -69,12 +69,14 @@ test('every tag a passive gate demands is answerable, or listed as one that is n
 
 test('the conditions on a tag no ship starts with are the reviewed ones', () => {
     // The gate reads these as absent, which is right for the start of a battle: 제공권 and 탄약 are fine, 타슈켄트's
-    // weapon is not out yet, no smoke (소브라지텔니), no enemy within 40 (프린츠 모리츠).
+    // weapon is not out yet, no smoke (소브라지텔니), no enemy within 40 (프린츠 모리츠). VOLGASN (볼가) is the one that is
+    // not right: a 노스 유니온 flagship or leader gets it at the start, and it stands for all three stacks. Without it
+    // she gets one per 선봉 ship, the same for a full row.
     const battleOnly = new Set(Object.entries(passives).filter(([key]) => live.has(key))
         .flatMap(([, s]) => Object.values(s.levels).flat())
-        .flatMap((r) => r.gates || []).flatMap((g) => g.ship_tag_list || []).filter((t) => !staticTags.has(t)));
+        .flatMap((r) => (r.gates || []).flat()).flatMap((g) => g.ship_tag_list || []).filter((t) => !staticTags.has(t)));
     assert.deepEqual([...battleOnly].sort(),
-        ['AirDominance_lower', 'Moritz-40E', 'Tashkentexclusiveweapon', 'danyaokuifa', 'smokeboom']);
+        ['AirDominance_lower', 'Moritz-40E', 'Tashkentexclusiveweapon', 'VOLGASN', 'danyaokuifa', 'smokeboom']);
 });
 
 test('the unevaluable list stays pinned to what the data still cannot answer', () => {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evalGate, KNOWN_GATE_KEYS } from '../../public/js/engine/damage/battle-sim.gates.js';
 import {
-  passiveStates, setup, resolvePassiveBuffs, sumCritBonuses,
+  calculateShipStats, passiveStates, setup, resolvePassiveBuffs, sumCritBonuses,
 } from '../../public/js/simulators/fleet-sim.calc.js';
 import { _applyCritBonuses } from '../../public/js/simulators/fleet-sim.damage.js';
 import { state as real } from './real-fleet.mjs';
@@ -105,6 +105,34 @@ test('a clause has its own recipients: a tag, the leader, or a row without the c
   assert.deepEqual(where({ target: 'vanguard_except_self' }, [queen, null, null, me, plain, null]), [4]);
 });
 
+test('a condition inside a condition: both have to hold', () => {
+  const me = ship(1);
+  const indy = ship(2, { tag_list: ['Indy'], skill: {} });
+  const atMostTwo = { check_target: ['TargetAllHelp'], maxTargetNumber: 2 };
+  withRows([{ ...ATK, gates: [[atMostTwo, NEEDS_INDY]] }]);
+  const applies = (...others) => passiveStates([null, null, null, me, ...others], 3).get('100');
+  assert.deepEqual([applies(null, null), applies(indy, null), applies(indy, ship(3))], [false, true, false]);
+  const nobodyKnows = { check_target: ['TargetAllHelp', 'TargetRandom'], minTargetNumber: 1 };
+  withRows([{ ...ATK, gates: [[nobodyKnows, NEEDS_INDY]] }]);
+  assert.deepEqual([applies(null, null), applies(indy, null)], [false, 'unknown']);
+});
+
+test('a stacking buff grows with each matching ship, up to its limit', () => {
+  const me = ship(1);
+  const [ally, foreign] = [ship(2, { skill: {} }), ship(3, { skill: {}, nationality: 4 })];
+  const perShip = { check_target: 'TargetNationalityFriendly', minTargetNumber: 1, nationality: 1 };
+  const value = (fleet, gate = perShip) => {
+    withRows([{ ...ATK, value: 500, stack: 3, gates: [gate] }]);
+    return resolvePassiveBuffs(me, fleet, 3).map((b) => b.value);
+  };
+  assert.deepEqual(value([foreign, null, null, me, null, null]), [500]);
+  assert.deepEqual(value([ally, null, null, me, foreign, null]), [1000]);
+  assert.deepEqual(value([ally, ally, ally, me, ally, null]), [1500]);
+  assert.deepEqual(value([foreign, null, null, me, null, null], { ...perShip, exceptCaster: true }), []);
+  // The count comes from the last condition of a chain.
+  assert.deepEqual(value([ally, null, null, me, foreign, null], [{ check_target: ['TargetAllHelp'], minTargetNumber: 3 }, perShip]), [1000]);
+});
+
 // ---- crit
 
 const WEAPONS = () => ({
@@ -145,9 +173,12 @@ const rowsOf = (id) => Object.values(real.passiveSkillData[id].levels).at(-1);
 test('every condition in the data uses keys evalGate knows', () => {
   // evalGate silently PASSES a key that is in neither of its lists.
   const keys = new Set(Object.values(real.passiveSkillData).flatMap((s) => Object.values(s.levels).flat())
-    .flatMap((r) => r.gates || []).flatMap(Object.keys));
+    .flatMap((r) => (r.gates || []).flat()).flatMap(Object.keys));
   assert.deepEqual([...keys].filter((k) => !KNOWN_GATE_KEYS.has(k)), []);
   assert.ok(keys.has('posts') && keys.has('ship_tag_list') && keys.has('label'));
+  // A stacking row counts the ships of its one condition.
+  const growing = Object.values(real.passiveSkillData).flatMap((s) => Object.values(s.levels).flat()).filter((r) => r.stack);
+  assert.ok(growing.length > 100 && growing.every((r) => r.gates.length === 1 && [r.gates[0]].flat().at(-1).check_target));
 });
 
 test('a condition on gear reads what the ship wears', () => {
@@ -196,4 +227,43 @@ test('비스마르크: 주포 always crits, and 티르피츠 alone gets the +40%
   const plus40 = (s, slot) => resolvePassiveBuffs(s, fleet, slot).some((b) => b.skill === '12140' && b.value === 0.4);
   setup(real);
   assert.deepEqual([plus40(tirpitz, 1), plus40(gneisenau, 2)], [true, false]);
+});
+
+const lineup = (...names) => names.map((n) => n && by(n));
+const from = (skill, fleet, slot) => Object.fromEntries(resolvePassiveBuffs(fleet[slot], fleet, slot)
+  .filter((b) => b.skill === skill).map((b) => [b.attr, b.value]));
+
+test('buffs that grow with each ally, on real fleets', () => {
+  setup(real);
+  // 에식스 11650: 항공 +5% per 이글 유니온 carrier, herself included.
+  assert.equal(from('151480', lineup('에식스', '엔터프라이즈', '일러스트리어스', null, null, null), 0).airPower, 1000);
+  // 프린스 오브 웨일즈 10540: three 이글 유니온 ships at most, and she is not one.
+  const pow = (...others) => from('10540', lineup(...others.slice(0, 2), '프린스 오브 웨일즈', ...others.slice(2)), 2).cannonPower;
+  assert.equal(pow('엔터프라이즈', null, '포틀랜드', null, null), 2000);
+  assert.equal(pow(null, null, null, null, null), undefined);
+  // 키로프·META 801030: five stacks at once in a fleet of one or two, else one per other ship.
+  const kirov = (...others) => from('801030', lineup(null, null, null, '키로프·META', ...others), 3).cannonPower;
+  assert.deepEqual([kirov(), kirov('포틀랜드'), kirov('포틀랜드', '엠덴')], [2500, 2500, 1000]);
+  // 클레오파트라 151280: 크리티컬율 +8% per 선봉 ship.
+  assert.equal(from('151280', lineup('네바다', null, null, '클레오파트라', '엠덴', null), 3).cri, 0.16);
+});
+
+test('에밀 베르탱 5061: only destroyers beside her, one or two', () => {
+  setup(real);
+  const on = (...others) => passiveStates(lineup(null, null, null, '에밀 베르탱', ...others), 3).get('5061');
+  assert.deepEqual([on('안샨', '푸슌'), on('안샨'), on('안샨', '엠덴'), on()], [true, true, false, false]);
+});
+
+test('노스캐롤라이나 10990: her 포격 grows by a share of her 대공', () => {
+  setup(real);
+  const ship = by('노스캐롤라이나');
+  const slot = { gid: ship.gid, level: 125, equips: [] };
+  const plain = calculateShipStats(slot, null, [], ship);
+  const share = resolvePassiveBuffs(ship, [ship], 0).filter((b) => b.skill === '10990');
+  const { stats, breakdown } = calculateShipStats(slot, null, share, ship);
+  const gain = plain.stats.antiair * 0.3;
+  assert.ok(Math.abs(stats.firepower - plain.stats.firepower - gain) <= 1, `${stats.firepower} vs ${plain.stats.firepower} + ${gain}`);
+  assert.equal(stats.antiair, plain.stats.antiair);
+  assert.equal(breakdown.firepower.buffFlat, Math.floor(gain), 'no "30%" beside a 포격 that did not grow by 30%');
+  assert.equal(breakdown.firepower.buffRatio, 0);
 });

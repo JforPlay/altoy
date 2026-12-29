@@ -10,7 +10,7 @@ import {
 import { liveSkillIds, spSkillUpgradePairs, applySPSkillUpgrade } from './fleet-sim.skills.js';
 import { HULL_LOCKED_WEAPONS } from '../engine/damage/constants.js';
 import { TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
-import { evalGate } from '../engine/damage/battle-sim.gates.js';
+import { evalGate, fleetCount } from '../engine/damage/battle-sim.gates.js';
 import { unitTags } from '../engine/damage/targets.js';
 
 let state;
@@ -248,8 +248,12 @@ export function calculateShipStats(slotConfig, fleetTechBonuses, fleetPassiveBuf
                 stats[statKey] += buff.value;
                 breakdown[statKey].buffFlat += buff.value;
             } else if (buff.type === 'ratio') {
-                const ratioAdd = buff.value * baseAttrStats[statKey] * 0.0001;
+                const ratioAdd = buff.value * baseAttrStats[BATTLE_ATTR_TO_STAT[buff.from] ?? statKey] * 0.0001;
                 stats[statKey] += ratioAdd;
+                if (buff.from) {        // a percentage of another stat says nothing beside this one
+                    breakdown[statKey].buffFlat += ratioAdd;
+                    continue;
+                }
                 breakdown[statKey].buffRatio += ratioAdd;
                 breakdown[statKey].buffRatioPercent += buff.value * 0.01;
             }
@@ -258,6 +262,7 @@ export function calculateShipStats(slotConfig, fleetTechBonuses, fleetPassiveBuf
 
     for (const key of ALL_STAT_KEYS) {
         stats[key] = calcFloor(stats[key]);
+        breakdown[key].buffFlat = calcFloor(breakdown[key].buffFlat);
         breakdown[key].buffRatio = calcFloor(breakdown[key].buffRatio);
         breakdown[key].aux = calcFloor(breakdown[key].aux);
     }
@@ -473,13 +478,20 @@ function _fleetUnit(allFleetShips, slot, slotConfigs, positional) {
     };
 }
 
-/** true | false | 'unknown' for a row's conditions: any one that holds is enough. */
+/** true | false | 'unknown' for a row's conditions: any one that holds is enough. A list has to hold as a whole. */
 function _rowState(row, unit) {
     if (!row.gates) return true;
-    const read = row.gates.map((g) => evalGate(g, unit, unit.tags));
+    const read = row.gates.map((gate) => {
+        const parts = [gate].flat().map((g) => evalGate(g, unit, unit.tags));
+        return parts.includes(false) ? false : parts.every((p) => p === true) || 'unknown';
+    });
     if (read.includes(true)) return true;
     return read.every((r) => r === false) ? false : 'unknown';
 }
+
+/** battleunit.lua SetBuffStack: one stack per ship the row's (only) condition finds, `row.stack` at most. */
+const _stacks = (row, unit) => (row.stack
+    ? Math.min(row.stack, fleetCount([row.gates[0]].flat().at(-1), unit)) : 1);
 
 /**
  * Every live passive of one ship: true = at least one row counts, false = no condition holds, 'unknown' = a row is
@@ -530,9 +542,9 @@ export function resolvePassiveBuffs(targetShip, allFleetShips, targetSlot = -1, 
                     if (_rowState(buff, unit) !== true) continue;
                 }
                 buffs.push({
-                    attr: buff.attr, value: buff.value, type: buff.type, src: buff.src,
+                    attr: buff.attr, value: buff.value * _stacks(buff, unit), type: buff.type, src: buff.src,
                     skill: String(skillId), wtype: buff.wtype, slots: buff.slots,
-                    labels: buff.labels, by: buff.by,
+                    labels: buff.labels, by: buff.by, from: buff.from,
                 });
             }
         }

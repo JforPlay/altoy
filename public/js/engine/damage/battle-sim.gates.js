@@ -55,7 +55,7 @@ function _matchCount(a, unit, tags) {
  * battletargetchoise.lua, token by token: each one starts the list or narrows what the token before it left.
  * `null` = a token the composition cannot answer. `unit.fleet` holds the occupied slots in order.
  */
-function _fleetCount(a, unit) {
+export function fleetCount(a, unit) {
   const inFleet = (list) => list || unit.fleet;
   const allies = (list) => inFleet(list).filter((m) => !a.exceptCaster || m.slot !== unit.slot);
   const types = arr(a.ship_type_list);
@@ -153,7 +153,7 @@ export function evalGate(a, unit, tags) {
     const armor = tokens.includes('TargetShipArmor') && tokens.includes('TargetSelf')
       && a.armor_type != null && unit.targetArmor != null;
     if (!headCount && !armor && tokens.some((t) => ENEMY_TOKENS.has(t))) return 'unknown';
-    const n = headCount ? 1 : unit.fleet && !armor ? _fleetCount(a, unit) : _matchCount(a, unit, tags);
+    const n = headCount ? 1 : unit.fleet && !armor ? fleetCount(a, unit) : _matchCount(a, unit, tags);
     if (n === null) return 'unknown';
     if (n < (a.minTargetNumber || 0)) return false;
     if (a.maxTargetNumber != null && n > a.maxTargetNumber) return false;
