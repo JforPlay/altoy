@@ -409,14 +409,33 @@ export function unmodeledSpEffect(cfg) {
     return !!id && !state.passiveSkillData?.[id];
 }
 
+const _equipLevel = (eq) => {
+    const levels = eq && getEquipFullById(eq.id)?.levels;
+    return levels && levels[Math.min(Math.max(0, eq.level || 0), levels.length - 1)];
+};
+
+/**
+ * Gear skills whose record holds only part of what the gear does:
+ * 60380 정예 항공 정비 만쥬: the airstrike time, not its 피해 +4%
+ * 6780 연장 406mm 주포 Mk4: the slower reload, which starts at the 4th salvo, not its 주포 +10%
+ * 6450 381mm Model1934: the 주포 +10%, not the reload +30% on every third salvo
+ * 6480 사신의 인: the 주포 +16%, not that it needs an 안샨급
+ */
+const HALF_READ_GEAR_SKILLS = new Set([60380, 6780, 6450, 6480]);
+
+/** battleunitdatafunction.lua GetEquipSkill. Every one of these buffs has `stack: 1`: a second copy adds nothing. */
+const _gearSkillIds = (cfg) => (cfg?.equips || [])
+    .flatMap((eq) => (_equipLevel(eq)?.skill_id || []).map(([id]) => id))
+    .filter((id) => !HALF_READ_GEAR_SKILLS.has(id));
+
 export function livePassiveIds(ship, cfg) {
     const ids = applySPSkillUpgrade(
         liveSkillIds(ship, cfg?.retrofit !== false, cfg?.fate !== false),
         spSkillUpgradePairs(cfg?.spWeapon, getSPWeaponById),
         (id) => !!state.passiveSkillData[String(id)],
     );
-    const effect = spEffectId(cfg);
-    return effect && state.passiveSkillData[effect] ? [...ids, String(effect)] : ids;
+    const worn = [spEffectId(cfg), ..._gearSkillIds(cfg)].filter((id) => id && state.passiveSkillData[id]);
+    return [...ids, ...new Set(worn.map(String))];
 }
 
 /**
@@ -500,16 +519,16 @@ function _clauseApplies(buff, skill, targetShip, targetSlot, allFleetShips, isSe
  * 18350 / 19350 샹파뉴: 주포 장전 속도 40% 감소
  * 15460 뤼초: 주포 대미지 10% 증가
  * 902100 다시는 울지 않아 (특수장비): 주포 준비 기간 10% 단축, 주포 대미지 15% 감소
+ * 6310 호밍 비컨 (장비): 공중 지원 딜레이 시간 4% 단축
  * Kept OUT: 퍼시어스's 항공 reload (its free opening airstrike is not modelled), 비스마르크's 부포 -35% (that 부포 never
  * reaches the boss).
  */
-const PERMANENT_WEAPON_MOD_SKILLS = new Set(['152340', '18350', '19350', '15460', '902100']);
+const PERMANENT_WEAPON_MOD_SKILLS = new Set(['152340', '18350', '19350', '15460', '902100', '6310']);
 
 /**
  * `weaponReloadRatio` scales ONE weapon class's own reload_max (by `weapon_property.type`), NOT the 장전 stat;
- * `slotDamageRatio` is a damageRatioBullet on one 1-based EQUIP SLOT. `airAssist` reload mods are
- * deliberately not read: no allowlisted skill has one. `proficiency` is returned unsummed, because its
- * filters name the loadout.
+ * `slotDamageRatio` is a damageRatioBullet on one 1-based EQUIP SLOT. The `airAssist` key scales the whole
+ * airstrike. `proficiency` is returned unsummed, because its filters name the loadout.
  */
 export function sumWeaponModifiers(buffs) {
     const reloadByWeaponType = {};
@@ -519,7 +538,6 @@ export function sumWeaponModifiers(buffs) {
         if (b.attr === 'proficiencyRatio') { proficiency.push(b); continue; }
         if (!PERMANENT_WEAPON_MOD_SKILLS.has(b.skill)) continue;
         if (b.attr === 'weaponReloadRatio') {
-            if (typeof b.wtype !== 'number') continue;      // 'airAssist' — see above
             reloadByWeaponType[b.wtype] = (reloadByWeaponType[b.wtype] || 0) + b.value;
         } else if (b.attr === 'slotDamageRatio') {
             for (const slot of b.slots || []) {
@@ -697,10 +715,7 @@ function _getEquipStatBonuses(equipId, enhanceLevel) {
 
 export function equipDamageBuffs(slotConfig) {
     let antiSiren = 0;
-    for (const eq of slotConfig?.equips || []) {
-        const levels = eq && getEquipFullById(eq.id)?.levels;
-        if (levels) antiSiren += levels[Math.min(Math.max(0, eq.level || 0), levels.length - 1)]?.anti_siren || 0;
-    }
+    for (const eq of slotConfig?.equips || []) antiSiren += _equipLevel(eq)?.anti_siren || 0;
     return antiSiren ? [{ attr: 'DMG_TAG_EHC_N_99', value: antiSiren / 10000, type: 'flat' }] : [];
 }
 
@@ -776,7 +791,7 @@ function _calculateReloads(ship, slotConfig, reloadStat, weaponMods = null) {
         rows.push({
             slot: airSlot,
             label: '항공',
-            seconds: _reloadFormula(avg * AIR_ASSIST_RELOAD_RATIO, reloadStat),
+            seconds: _reloadFormula(avg * AIR_ASSIST_RELOAD_RATIO * (1 + (weaponMods?.reloadByWeaponType.airAssist || 0)), reloadStat),
         });
     }
 

@@ -516,12 +516,13 @@ function _renderPassiveSkills(fleetShips) {
         if (!ship || !ship.skill || !state.passiveSkillData) continue;
 
         for (const skillId of livePassiveIds(ship, state.ships[slot])) {
-            if (seenSkillIds.has(skillId)) continue;
-
             const passiveData = state.passiveSkillData[String(skillId)];
             if (!passiveData) continue;
 
-            seenSkillIds.add(skillId);
+            // Two ships can wear the same gear, and each has its own effect.
+            const key = passiveData.target_mode === 'self' ? `${slot}:${skillId}` : skillId;
+            if (seenSkillIds.has(key)) continue;
+            seenSkillIds.add(key);
             skillEntries.push({
                 id: skillId,
                 name: passiveData.name || `스킬 ${skillId}`,

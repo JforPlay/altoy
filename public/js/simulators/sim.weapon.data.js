@@ -36,6 +36,16 @@ export class WeaponSimData extends WeaponChunkData {
         }
     }
 
+    /** 지원 탄막 fires about thirty skills: its own slice of the two tables above (split_simulator_data.mjs). */
+    async loadSupportData() {
+        const [{ skills, templates }] = await Promise.all([
+            fetchJSONWithCache('data/sim/weapon_chunks/cross_fleet.json'),
+            this.loadIndex()
+        ]);
+        this.allSkillData = skills;
+        this.skillTemplateData = templates;
+    }
+
     async ensureSkillWeaponsLoaded(skillId, level = '1') {
         await this.ensureWeapons(this.getWeaponIdsFromSkill(skillId, level).map((info) => info.weaponId));
     }

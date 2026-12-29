@@ -8,9 +8,11 @@ import {
 } from './sim.ui.js';
 import { launchPlanes } from './sim.weapon.fire.js';
 
+const planeIconUrl = (grade) => `${DATA_FOR_TOY_BASE}/equips/${grade.icon}.webp`;
+
 /** The plane on the game's own rarity tile, as in the equipment viewer (rarity 2 = N = bg1). */
 function setPlaneIcon(img, grade) {
-    img.src = `${DATA_FOR_TOY_BASE}/equips/${grade.icon}.webp`;
+    img.src = planeIconUrl(grade);
     img.style.backgroundImage = `url("${DATA_FOR_TOY_BASE}/weaponframes/bg${grade.rank - 1}.webp")`;
 }
 
@@ -156,6 +158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 from: () => simEngine.getEntityGamePos('mainfleet'),
                 getWeapon: (weaponId) => data.getWeaponById(weaponId),
                 onLaunch: (plane) => flying.push(plane),
+                fallbackIcon: planeIconUrl(state.grade),
             });
         });
         if (!armed.some(Boolean)) simEngine.logToScreen('대공 무장만 있는 함재기라 수상 목표에는 발사하지 않습니다.');

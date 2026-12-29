@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // By faction, as the catalog comes.
     const [rows] = await loadPageData(() => Promise.all([
         fetchJSONWithCache('data/sim/cross_fleet_skills.json'),
-        sim.data.loadData(),
+        sim.data.loadSupportData(),
     ]), byId('detail-status'), {
         loadingMessage: '지원 스킬 데이터를 불러오는 중...',
         errorMessage: '지원 스킬 데이터를 불러올 수 없습니다.',

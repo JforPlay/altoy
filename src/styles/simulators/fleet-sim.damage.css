@@ -152,6 +152,16 @@
 }
 
 @media (min-width: 1280px) {
+  /* Both for the time before the script runs: _fitDrawer sets the real height inline, and the panel is open by
+     default. */
+  .fs-body {
+    min-height: 100svh;
+  }
+
+  .fs-body:has(.fleet-grid:not([data-view])) .fs-drawer {
+    width: var(--drawer-w);
+  }
+
   .fs-drawer {
     overflow: hidden;
   }

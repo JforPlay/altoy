@@ -30,6 +30,7 @@ export class AircraftEntity {
         this.targetX = options.targetX;
         this.targetY = options.targetY;
         this.iconUrl = options.iconUrl;
+        this.fallbackIcon = options.fallbackIcon;
 
         this.x = options.startX;
         this.y = options.startY;
@@ -69,6 +70,16 @@ export class AircraftEntity {
             img.alt = modelId || '';
             img.draggable = false;
             img.className = 'aircraft-icon';
+            // Some models have no picture: the equipment's own, else the marker the stylesheet draws.
+            img.onerror = () => {
+                if (this.fallbackIcon) {
+                    img.src = this.fallbackIcon;
+                    this.fallbackIcon = null;
+                    return;
+                }
+                img.parentElement?.classList.remove('has-icon');
+                img.remove();
+            };
             this.element.appendChild(img);
             this.element.classList.add('has-icon');
         }

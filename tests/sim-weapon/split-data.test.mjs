@@ -107,3 +107,28 @@ test('the equip file names every skill a 특수장비 upgrades', () => {
     assert.ok(ids.length > 400);
     for (const id of ids) assert.deepEqual(skills[id], full.skills[id], `skill ${id}`);
 });
+
+test('the 지원 탄막 file holds every skill its page fires, exactly as the full tables do', async () => {
+    const whole = new WeaponSimData(engine);
+    whole.allSkillData = read('sim/skill_weapon_data.json');
+    whole.skillTemplateData = full.skills;
+    const slim = new WeaponSimData(engine);
+    slim.loadIndex = async () => {};
+    globalThis.window ??= { location: { pathname: '/' } };
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url) => {
+        assert.match(String(url), /weapon_chunks\/cross_fleet\.json/);
+        return new Response(JSON.stringify(files['cross_fleet.json']));
+    };
+    try { await slim.loadSupportData(); } finally { globalThis.fetch = realFetch; }
+
+    const ids = read('sim/cross_fleet_skills.json').flatMap((row) => row.fs_skill_id.map(String));
+    assert.ok(ids.length > 20);
+    for (const id of ids) {
+        assert.deepEqual(slim.getSkillById(id), whole.getSkillById(id), `skill ${id}`);
+        for (const level of ['1', '10']) {
+            assert.deepEqual(slim.getWeaponIdsFromSkill(id, level), whole.getWeaponIdsFromSkill(id, level));
+        }
+    }
+    assert.ok(JSON.stringify(files['cross_fleet.json']).length < 100_000);
+});

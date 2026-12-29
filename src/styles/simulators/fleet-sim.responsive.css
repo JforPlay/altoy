@@ -102,6 +102,11 @@
     --portrait: 4.5rem;
   }
 
+  /* 간편 is the default here: the empty cards have its height before the script says so. */
+  .fleet-grid:not([data-view]) :is(.ship-card--empty, .ship-card-add) {
+    min-height: 5rem;
+  }
+
   .fleet-grid .equip-slots-grid {
     gap: 0.25rem;
   }

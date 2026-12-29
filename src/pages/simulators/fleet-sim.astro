@@ -75,7 +75,7 @@ const SCOPES = [
                 {SCOPES.map(({ scope, tabs, rows }) => (
                     <div data-scope-panel={scope} class:list={{ hidden: scope !== 'main' }}>
                         {tabs && <div class="fleet-tabs" id="sub-fleet-tabs"></div>}
-                        <div class="fleet-grid" data-view="full">
+                        <div class="fleet-grid">
                             {rows.map(({ id, title, slots, span }) => (
                                 <section class:list={['fleet-section', { 'fleet-section--span': span }]}>
                                     <h2 class="fleet-section-title">{title}</h2>

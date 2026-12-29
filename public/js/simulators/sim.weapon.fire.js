@@ -53,7 +53,7 @@ const ANTI_AIR = 4;
  * battlehiveunit.lua SingleFire: the shotgun emitter unless the skill names another. Returns whether the
  * planes carry anything to fire at a ship.
  */
-export function launchPlanes(simEngine, { aircraftData, launcher, from, getWeapon, onLaunch, emitter, delay = 0 }) {
+export function launchPlanes(simEngine, { aircraftData, launcher, from, getWeapon, onLaunch, emitter, delay = 0, fallbackIcon }) {
     const weapons = (aircraftData.weapon_ID || [])
         .map((id) => ({ id, weapon: getWeapon(id) }))
         .filter(({ weapon }) => weapon && weapon.type !== ANTI_AIR);
@@ -69,7 +69,7 @@ export function launchPlanes(simEngine, { aircraftData, launcher, from, getWeapo
                 const enemy = simEngine.getEntityGameCoords('enemy');
                 const plane = new AircraftEntity({
                     engine: simEngine, aircraftData, weapons, startX, startY, rows: PLANE_ROWS,
-                    targetX: enemy.x, targetY: enemy.y, launchAngle: shot.angle, launchTime: LAUNCH_TIME,
+                    targetX: enemy.x, targetY: enemy.y, launchAngle: shot.angle, launchTime: LAUNCH_TIME, fallbackIcon,
                 });
                 plane.onFireWeapon = (id) => firePlaneWeapon(simEngine, getWeapon(id), () => ({ x: plane.x, y: plane.y }));
                 onLaunch(plane);

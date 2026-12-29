@@ -30,6 +30,8 @@
   z-index: 10;
   filter: drop-shadow(0 4px 8px var(--overlay-medium));
 }
+/* The script places them; before that they are full size in a corner. */
+:is(#vanguard, #mainfleet, #enemy):not([style]) { visibility: hidden; }
 #vanguard { aspect-ratio: 226 / 178; }
 #mainfleet { aspect-ratio: 253 / 195; }
 #enemy { aspect-ratio: 300 / 369; }

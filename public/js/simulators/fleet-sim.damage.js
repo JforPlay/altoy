@@ -521,7 +521,7 @@ function _hiveOrdnance(launcher, stats, deps) {
  * `airReloadMax` is 0 when the ship has no hive. Derive it from the hives, never from a produced descriptor:
  * an ASW plane is a real hive whose ordnance is anti-sub, so it yields none.
  */
-function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary) {
+function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary, airReloadRatio = 0) {
     const equips = slotConfig.equips || [];
     const deps = {
         getBarrage,
@@ -572,7 +572,7 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
         fired.push(..._oncePerWeapon(resolved));
     }
 
-    const airReloadMax = calculateAirAssistReloadMax(hiveReloads);
+    const airReloadMax = calculateAirAssistReloadMax(hiveReloads) * (1 + airReloadRatio);
     for (const d of air) d.reloadMax = airReloadMax;
     return { weapons: surface.concat(air), fired, airReloadMax };
 }
@@ -613,7 +613,8 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     const prof = effectiveProficiency(ship, useRetrofit);
     const preload = ship.preload_count || [];
     const dropSecondary = fleetSlot < MAIN_SLOTS && !hasSecondaryReach(ship, useRetrofit, slotConfig.fate !== false);
-    const { weapons, fired, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary);
+    const { weapons, fired, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary,
+        damageBuffs?.weaponMods?.reloadByWeaponType.airAssist);
     const equipRecords = (slotConfig.equips || []).map((e) => getEquipById(e?.id));
     const equipLabels = equipRecords.map((e) => e?.label || []);
     const dedicated = getDedicatedSPWeapon(ship.gid);

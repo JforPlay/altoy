@@ -3,6 +3,7 @@
  * (git-ignored):
  * chunk_index.json, chunk_XXX.json: weapon and aircraft simulators
  * planes.json: aircraft simulator, what a plane launches at each level
+ * cross_fleet.json: 지원 탄막, the skills its catalog fires
  * equips.json: equipment pages
  * equip_skins.json: equipment-skin preview
  * fleet_sim.json: fleet simulator
@@ -71,11 +72,12 @@ export function buildFiles() {
     const levelWeapons = (list) => list.flatMap((e) => (e.levels || []).flatMap((l) => l.weapon_id || []));
 
     const fired = [];
+    const weaponSkills = read('sim/skill_weapon_data.json');
     (function collect(node) {
         if (!node || typeof node !== 'object') return;
         if (node.arg_list?.weapon_id) fired.push(node.arg_list.weapon_id);
         Object.values(node).forEach(collect);
-    })(read('sim/skill_weapon_data.json'));
+    })(weaponSkills);
     const planes = equips.filter((e) => AIRCRAFT_EQUIP_TYPES.has(e.type));
     const reachable = [...new Set(withPayload([...fired, ...levelWeapons(planes)]).map(Number))]
         .filter((id) => weaponTable[id])
@@ -93,6 +95,10 @@ export function buildFiles() {
     files['chunk_index.json'] = { chunkCount, weaponToChunk, totalWeapons: reachable.length };
 
     files['planes.json'] = Object.fromEntries(planes.map((e) => [e.id, (e.levels || []).map((l) => l.weapon_id || [])]));
+
+    const supports = read('sim/cross_fleet_skills.json').flatMap((row) => row.fs_skill_id);
+    const pick = (table) => Object.fromEntries(supports.filter((id) => table[id]).map((id) => [id, table[id]]));
+    files['cross_fleet.json'] = { skills: pick(weaponSkills), templates: pick(skillTable) };
 
     const equipWeapons = levelWeapons(equips);
     const equipSkills = equips.flatMap((e) => (e.levels || [])

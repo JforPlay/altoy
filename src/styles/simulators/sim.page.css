@@ -23,8 +23,10 @@
   --island-transition: all var(--transition-fast);
 }
 
+/* The footer stays below the screen, so it does not jump while the panel fills. */
 .sim-page--split {
   max-width: 100rem;
+  min-height: 100svh;
 }
 
 /* Its border counts, or it is wider than the panels under it. */
@@ -183,6 +185,7 @@
 .sim-art {
   width: 84px;
   height: auto;
+  aspect-ratio: auto 3 / 4;
   border-radius: var(--radius-md);
 }
 
@@ -193,6 +196,7 @@
 
 /* An equipment picture; the script sets the rarity tile behind it. */
 .sim-frame {
+  aspect-ratio: auto 1;
   background: center / cover no-repeat;
 }
 

@@ -4,6 +4,13 @@
   padding: 0 var(--spacing-md) var(--spacing-xl);
 }
 
+/* Until the icon font arrives the icon's name is laid out as text, several times as wide. */
+.sim-page .material-symbols-outlined {
+  width: 1em;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 .sim-header {
   background: var(--card-bg);
   border-radius: var(--radius-lg);

@@ -72,7 +72,10 @@ export function keepFocus(root, write) {
     const next = attrs && root.querySelector(attrs);
     if (!next) return;
     next.focus({ preventScroll: true });
-    if (typed !== null) next.value = typed;
+    if (typed === null) return;
+    // Only a changed value moves the caret to the end, and the new field already holds this one.
+    next.value = '';
+    next.value = typed;
 }
 
 /** Document coordinates, so the panel scrolls with the card it belongs to. */

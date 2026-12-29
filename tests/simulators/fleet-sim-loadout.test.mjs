@@ -77,3 +77,53 @@ test('the back row counts only what reaches the boss', async () => {
   assert.ok(getEquipFullById(clGun));
   assert.deepEqual(await excluded('베아른', [null, null, clGun]), [], 'her skill gives the gun range 80');
 });
+
+const TBM_VT18 = 18180;        // +3% to battleships
+const BEACON = 680;            // airstrike time -4%
+const TEMPESTA_INVITE = 150840; // 숙련도 +5% on the main guns of a 템페스타 ship
+
+/** One figure with the gear's skill over the same figure without it: the gear's own stats cancel out. */
+async function skillRatio(skillId, slots, figure) {
+  const counted = figure(await run(slots));
+  const record = state.passiveSkillData[skillId];
+  assert.ok(record, `${skillId} has a record`);
+  delete state.passiveSkillData[skillId];
+  try { return counted / figure(await run(slots)); } finally { state.passiveSkillData[skillId] = record; }
+}
+const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-6, `${message ?? ''} ${actual}`);
+
+test('a gear skill raises the damage of the ship that wears it, and of no other', async () => {
+  const slots = { 0: config('엔터프라이즈', [null, null, TBM_VT18]), 1: config('네바다') };
+  near(await skillRatio(6803, slots, ({ ship }) => ship('엔터프라이즈').oneShotExpected), 1.03);
+  near(await skillRatio(6803, slots, ({ ship }) => ship('네바다').oneShotExpected), 1);
+});
+
+test('a gear skill with a faction condition works for that faction only', async () => {
+  const BB_GUN = 14000;
+  const gun = (name) => skillRatio(60940, { 0: config(name, [BB_GUN, null, null, TEMPESTA_INVITE]) },
+    ({ rows }) => row(rows(name), '주포').oneSalvoExpected);
+  assert.ok(await gun('상 마르티뉴') > 1.03);
+  near(await gun('네바다'), 1);
+});
+
+test('two copies of a gear count its skill once', () => {
+  const ids = livePassiveIds(by('엔터프라이즈'), config('엔터프라이즈', [null, null, null, BEACON, BEACON]));
+  assert.deepEqual(ids.filter((id) => id === '6310'), ['6310']);
+});
+
+test('호밍 비컨 shortens the airstrike by 4%, on the card and in the damage panel', async () => {
+  const slot = config('엔터프라이즈', [null, null, null, BEACON]);
+  const air = (rows) => rows.find((w) => w.label === '함재기' || w.label === '항공');
+  const ship = by('엔터프라이즈');
+  const card = (buffs) => air(calculateShipStats(slot, null, buffs, ship).reloads).seconds;
+  assert.ok(Math.abs(card(resolvePassiveBuffs(ship, [ship], 0, [slot])) / card([]) - 0.96) < 0.001);
+  near(await skillRatio(6310, { 0: slot }, ({ rows }) => rows('엔터프라이즈').find((w) => !w.cadence && w.reloadInterval > 10).reloadInterval), 0.96);
+});
+
+test('a gear skill the data holds only half of is left out whole', () => {
+  // 정예 항공 정비 만쥬, 연장 406mm Mk4, 381mm Model1934, 사신의 인
+  for (const [gear, skill] of [[3940, '60380'], [14520, '6780'], [95040, '6450'], [3300, '6480']]) {
+    assert.ok(state.passiveSkillData[skill], `${skill} has a record`);
+    assert.ok(!livePassiveIds(by('네바다'), config('네바다', [gear])).includes(skill), `${skill} is not applied`);
+  }
+});

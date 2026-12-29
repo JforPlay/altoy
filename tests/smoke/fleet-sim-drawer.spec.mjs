@@ -57,10 +57,13 @@ test('editing 제한 시간 recalculates without losing the caret', async ({ pag
     await addShip(page, 0);
     await page.locator('.fs-rows summary', { hasText: '타겟 조건' }).click();
     const limit = page.locator('[data-action="dmg-window"]');
-    await limit.fill('60');
-    await expect(page.locator('#sum-conditions')).toContainText('60초');
+    await limit.fill('');
+    await limit.pressSequentially('12');
+    await expect(page.locator('#sum-conditions')).toContainText('12초');
     await expect(limit).toBeFocused();
-    await expect(limit).toHaveValue('60');
+    // The figures were redrawn under the field: the next digit still goes at the end.
+    await limit.press('0');
+    await expect(limit).toHaveValue('120');
 });
 
 test('removing the last ship clears the figures', async ({ page }) => {
