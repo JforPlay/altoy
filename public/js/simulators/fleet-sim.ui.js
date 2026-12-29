@@ -133,7 +133,7 @@ function _renderGroup(offset, slots, techBonuses, positional) {
     const ships = slots.map((s, i) => (s && s.gid ? getShipForSlot(s.gid, offset + i) : null));
     const results = slots.map((slotConfig, i) => (ships[i]
         ? calculateShipStats(slotConfig, techBonuses,
-            resolvePassiveBuffs(ships[i], ships, positional ? i : -1, slots), ships[i])
+            resolvePassiveBuffs(ships[i], ships, positional ? i : -1, slots, offset === 6), ships[i])
         : null));
     const highlights = computeHighlights(results.map((r) => (r ? r.stats : null)));
     results.forEach((r, i) => _renderCard(offset + i, r, highlights));

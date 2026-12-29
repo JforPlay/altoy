@@ -135,10 +135,41 @@ test('철갑탄 raises the 주포 through its crits, and two kinds count as the 
   assert.equal((await gun(SHELL_91, SHELL_1)).critMult, 1.75);
 });
 
-test('a gear skill the data holds only half of is left out whole', () => {
-  // 연장 406mm Mk4, 381mm Model1934
+test('two guns hit harder and reload slower as the salvos go by', async () => {
+  // 괴츠 reloads in half the time, so she gets past the 4th salvo
+  const GOETZ = '괴츠 폰 베를리힝겐';
+  const gun = async (id) => row((await run({ 0: config(GOETZ, [id]) })).rows(GOETZ), '주포');
   for (const [gear, skill] of [[14520, '6780'], [95040, '6450']]) {
-    assert.ok(state.passiveSkillData[skill], `${skill} has a record`);
-    assert.ok(!livePassiveIds(by('네바다'), config('네바다', [gear])).includes(skill), `${skill} is not applied`);
+    const on = await gun(gear);
+    const kept = state.passiveSkillData[skill];
+    delete state.passiveSkillData[skill];
+    const off = await gun(gear);
+    state.passiveSkillData[skill] = kept;
+    near(on.oneSalvoExpected / off.oneSalvoExpected, 0.65 / 0.55);      // 괴츠's own -45%, and the gun's +10%
+    assert.equal(on.reloadInterval, off.reloadInterval, 'the first reload is the normal one');
+    assert.ok(on.salvoCount < off.salvoCount, `${skill}: ${on.salvoCount} < ${off.salvoCount}`);
   }
+});
+
+test('a shot the skill makes a certain crit always crits, and no other shot does', async () => {
+  const rates = async (slot, name) => (await run({ [slot]: config(name) })).rows(name).map((w) => [w.label, w.critRate]);
+  // 워스파이트 casts a crit buff beside the shot, 아스카 holds one for that shot's own index
+  for (const [slot, name, skill] of [[0, '워스파이트', '절대 명중의 숙녀·改'], [3, '아스카', '쌍도추참']]) {
+    const all = await rates(slot, name);
+    const sure = all.filter(([, rate]) => rate === 1).map(([label]) => label);
+    assert.deepEqual([...new Set(sure)], [`탄막 · ${skill}`], JSON.stringify(all));
+    assert.ok(all.length > sure.length);
+  }
+});
+
+test('a 주포 that starts loaded is loaded whole: its mounts are the shells of one salvo', async () => {
+  // 스트라스부르: two mounts, preload_count 1. The gun reloads as one (parallel_max 1), so nothing of it opens reloading.
+  const gun = async (name, slot) => {
+    const ship = state.shipData.find((s) => s.name === name);
+    const fleet = Array.from({ length: 6 }, (_, i) => (i === slot ? { gid: ship.gid, level: 125, equips: [null, null, null, null, null] } : null));
+    const { perShip } = await simulateFleetDamage(fleet, { kind: 'preset', presetKey: 'heavy', window: 10 });
+    return perShip[0].perWeapon[0].salvoCount;
+  };
+  assert.equal(await gun('스트라스부르', 0), 2);       // at 0, and one half reload later
+  assert.equal(await gun('후드', 0), 0);
 });

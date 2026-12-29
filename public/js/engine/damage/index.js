@@ -1,6 +1,6 @@
 import { computeHitDamage } from './formula.js';
 import { computeSalvo } from './salvo.js';
-import { calculateReloadTime, weaponCycleInterval } from './reload.js';
+import { calculateReloadTime, openingReload, reloadStretch, weaponCycleInterval } from './reload.js';
 import { rollUpWeapon } from './timeline.js';
 
 export { computeHitDamage, computeAccuracy } from './formula.js';
@@ -21,7 +21,8 @@ function rollSchedule(s, t) {
     return { salvoCount, total, dps: t > 0 ? total / t : 0 };
   }
   return rollUpWeapon(s.expectedSalvo, s.cycle, {
-    initialDelay: s.initialDelay, window: t, coolStart: s.coolStart, preloadShare: s.preloadShare,
+    initialDelay: s.initialDelay, window: t, coolStart: s.coolStart, preloadShare: s.preloadShare, stretch: s.stretch,
+    readySalvos: s.readySalvos,
   });
 }
 
@@ -43,9 +44,8 @@ export function simulateAttacker(attacker, weapons, target, opts = {}) {
     const salvo = isDot ? { expectedSalvo: w.tickDamage } : computeSalvo(hit, w.bulletsPerSalvo);
     const isBarrage = w.activations != null;
     const reloadInterval = isBarrage ? 0 : calculateReloadTime(w.reloadMax, attacker.reload);
-    // cycleExtra is a fixed time NOT scaled by the reload stat; `reloadInterval` stays raw for display. A
-    // weapon that opens reloading fires one RAW reload in, with no salvo firing time (battleweaponunit.lua
-    // InitialCD passes GetReloadTime() alone); `preloadShare` is the mounts that skip it.
+    // cycleExtra is a fixed time NOT scaled by the reload stat; `reloadInterval` stays raw for display.
+    // `preloadShare` is the mounts that skip the opening cooldown.
     const schedule = isBarrage
       ? {
           expectedSalvo: salvo.expectedSalvo,
@@ -56,8 +56,10 @@ export function simulateAttacker(attacker, weapons, target, opts = {}) {
           expectedSalvo: salvo.expectedSalvo,
           cycle: weaponCycleInterval(w, attacker.reload),
           initialDelay: w.initialDelay ?? 0,
-          coolStart: w.startsOnCooldown ? reloadInterval : 0,
+          coolStart: openingReload(w, attacker.reload),
           preloadShare: w.preloadShare ?? 0,
+          stretch: reloadStretch(w, attacker.reload),
+          readySalvos: w.readySalvos,
         };
     if (!w.excluded) schedules.push(schedule);
     const roll = rollSchedule(schedule, timeWindow);

@@ -255,9 +255,9 @@ test('a condition on gear reads what the ship wears', () => {
   assert.ok(buffs('엠덴', 3, [null, CL_GUN]).includes('15510 proficiencyRatio'));
   assert.ok(!buffs('엠덴', 3, [CL_GUN]).includes('15510 proficiencyRatio'));
   assert.ok(!buffs('프리드리히 데어 그로세', 0, []).includes('18240 proficiencyRatio'));
-  // 아퀼라 14380: 폭격기 in slot 2, for the damage and for the airstrike time.
+  // 아퀼라 14380: 폭격기 in slot 2, for the damage, the airstrike time and the one that is ready at the start.
   assert.deepEqual(buffs('아퀼라', 0, [null, DIVE_BOMBER]).filter((b) => b.startsWith('14380')),
-    ['14380 damageRatioBullet', '14380 weaponReloadRatio']);
+    ['14380 damageRatioBullet', '14380 weaponReloadRatio', '14380 airstrikeReady']);
   assert.deepEqual(buffs('아퀼라', 0, [DIVE_BOMBER]).filter((b) => b.startsWith('14380')), []);
   // 사신의 인 6480: 안샨급 only.
   assert.ok(buffs('안샨', 3, [null, null, null, HAMMER_OF_ANSHAN]).includes('6480 slotDamageRatio'));
@@ -279,6 +279,21 @@ test('gear can ask what its wearer is, and how near the enemy stands', () => {
   // 「반경 거리 20 이내에 적함」: no row stands that near, so this is a plain no.
   const flag = { gid: by('엠덴').gid, equips: [{ id: TEMPESTA_FLAG, level: 0 }] };
   assert.equal(passiveStates([null, null, null, by('엠덴')], 3, [null, null, null, flag]).get('60440'), false);
+});
+
+test('플래셔 leads the 잠수함대, or brings a second 가토급', () => {
+  setup(real);
+  const [FLASHER, GATO, OTHER] = ['플래셔', '데이스', '노틸러스'].map(by);
+  const got = (fleet, sub = true) => fleet.filter((s) => s && resolvePassiveBuffs(s, fleet, -1, null, sub)
+    .some((b) => b.skill === '17420' && b.attr === 'torpedoPower')).map((s) => s.name);
+  assert.deepEqual(got([FLASHER, OTHER, null]), ['플래셔']);
+  assert.deepEqual(got([null, FLASHER, OTHER]), ['플래셔'], 'the first ship leads, wherever the gap is');
+  assert.deepEqual(got([OTHER, FLASHER, null]), []);
+  assert.deepEqual(got([OTHER, FLASHER, GATO]), ['플래셔', '데이스']);
+  assert.deepEqual(got([FLASHER, OTHER, null], false), [], '지원함대 has no flagship');
+  // The three posts are no 주력 or 전열.
+  withRows([{ ...ATK, target: 'main' }], { target_mode: 'fleet' });
+  assert.equal(resolvePassiveBuffs(ship('a'), [ship('a'), null, null], -1, null, true).length, 0);
 });
 
 test('비스마르크: 주포 always crits, and 티르피츠 alone gets the +40%', () => {

@@ -16,6 +16,17 @@ export function calculateAirAssistReloadMax(reloadMaxValues) {
   return (sum / reloadMaxValues.length) * AIR_ASSIST_RELOAD_RATIO;
 }
 
+/**
+ * The opening cooldown, 0 for a weapon that starts ready. It is the RAW reload, with no salvo-firing time
+ * (battleweaponunit.lua InitialCD passes GetReloadTime() alone).
+ */
+export const openingReload = (weapon, reloadStat) => (weapon.startsOnCooldown
+  ? calculateReloadTime(weapon.reloadMax + (weapon.reloadAfter?.(0) ?? 0), reloadStat) : 0);
+
+/** `stretch` for `salvoTimes`: `reloadAfter(n)` is the change of `reloadMax` once n salvos are out, 0 = the opening cooldown. */
+export const reloadStretch = (weapon, reloadStat) =>
+  weapon.reloadAfter && ((n) => calculateReloadTime(weapon.reloadAfter(n), reloadStat));
+
 export function weaponCycleInterval(weapon, reloadStat) {
   return calculateReloadTime(weapon.reloadMax, reloadStat) + (weapon.cycleExtra ?? 0);
 }

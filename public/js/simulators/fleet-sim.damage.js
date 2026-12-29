@@ -9,9 +9,10 @@ import { barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DIS
 import { runBattleSim } from '../engine/damage/battle-sim.js';
 import { dotApplyChance, dotTickDamage, settleBurns } from '../engine/damage/dot.js';
 import { defaultWindow } from './fleet-sim.saves.js';
-import { weaponCycleInterval } from '../engine/damage/reload.js';
+import { openingReload, reloadStretch, weaponCycleInterval } from '../engine/damage/reload.js';
+import { salvoTimes } from '../engine/damage/timeline.js';
 import {
-    BATTLE_START_DELAY, calculateAirAssistReloadMax, calculateReloadTime, computeAccuracy,
+    BATTLE_START_DELAY, calculateAirAssistReloadMax, computeAccuracy,
     computeClearCheck, makeMetaTarget, makeTarget, simulateFleet,
 } from '../engine/damage/index.js';
 import {
@@ -100,7 +101,9 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
     // carries it, no 부포 or 구축·경순·중순 주포 does.
     const startsOnCooldown = weapon.initial_over_heat === 1;
     const preloaded = PRELOADABLE_TYPES.has(weapon.type) ? (deps.preloadCount || 0) : 0;
-    const preloadShare = mountCount > 0 ? Math.min(preloaded, mountCount) / mountCount : 0;
+    // A 전함 주포 is one weapon however many mounts it has: they are the shells of one salvo, and load as one.
+    const units = weapon.type === 23 ? 1 : mountCount;
+    const preloadShare = units > 0 ? Math.min(preloaded, units) / units : 0;
 
     return _volleyParts(weapon, bullet, deps).map(({ bullet: b, hits }) => ({ weapon, d: {
         attackAttribute,
@@ -161,24 +164,25 @@ const salvoTriggers = (weaponType) => SALVO_TRIGGERS.get(weaponType) || GUN_SALV
 
 /**
  * ONE event per salvo, carrying every name it raises: one per name would fire an edge listing two of them
- * twice. Air events carry `slot: 1` because the KR-text gate emits that; keep the two alike.
+ * twice. Air events carry `slot: 1` because the KR-text gate emits that; keep the two alike. `air` is the airstrike
+ * as a weapon, null without one.
  * ponytail: coolStart / preloadShare are ignored, so a preloaded mount's first salvo sits at initialDelay
  * like every other. Revisit only if a fixture needs it.
  */
-export function weaponEvents(descriptors, reloadStat, window, airstrikeInterval) {
+export function weaponEvents(descriptors, reloadStat, window, air = null) {
     const out = [];
     for (const d of descriptors) {
         if (d.slotIndex == null) continue;
         const interval = weaponCycleInterval(d, reloadStat);
         if (!(interval > 0)) continue;
         const names = salvoTriggers(d.weaponType);
-        for (let t = d.initialDelay ?? 0; t <= window; t += interval) {
+        for (const t of salvoTimes(interval, d.initialDelay ?? 0, window, reloadStretch(d, reloadStat))) {
             out.push({ t, names, slot: d.slotIndex + 1, attr: d.attackAttribute });
         }
     }
-    if (airstrikeInterval > 0) {
-        const names = ['onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady'];
-        for (let t = airstrikeInterval; t <= window; t += airstrikeInterval) out.push({ t, names, slot: 1, attr: 'air' });
+    const strike = ['onAllInStrike', 'onAllInStrikeSteady'];
+    for (const { t, reloaded } of air ? _salvoTimes(air, reloadStat, window) : []) {
+        out.push({ t, names: reloaded ? [...strike, 'onAirAssistReady'] : strike, slot: 1, attr: 'air' });
     }
     return out;
 }
@@ -305,6 +309,7 @@ export function resolveBarrageDescriptors(skillIds, deps) {
                 d.activations = row.activations;
                 d.activationWindow = deps.simCtx?.window ?? 0;
                 d.cadence = cadenceLabel(row);
+                d.sureCrit = row.sureCrit;
                 // An effect-only weapon fired but damages nothing: no row, and no
                 // 미구현 note either: only the burn it may attach.
                 if (d.bulletsPerSalvo) descriptors.push(d);
@@ -381,15 +386,14 @@ function _weaponBurns(weapon, d, shots, name, deps, aimed) {
     return burns;
 }
 
-/** The salvos `countSalvosWithPreload` counts, with the share of the mounts in each. */
+/** The salvos `rollUpWeapon` counts, with the share of the mounts in each; `reloaded` = not one of the `readySalvos`. */
 function _salvoTimes(d, reload, window) {
     const cycle = weaponCycleInterval(d, reload);
-    const cool = d.startsOnCooldown ? calculateReloadTime(d.reloadMax, reload) : 0;
+    const cool = openingReload(d, reload);
     const ready = cool > 0 ? d.preloadShare ?? 0 : 1;
-    const out = [];
-    if (!(cycle > 0)) return out;
+    const out = Array.from({ length: d.readySalvos || 0 }, () => ({ t: 0, mounts: 1 }));
     for (const [start, mounts] of [[0, ready], [cool, 1 - ready]]) {
-        for (let t = start; mounts > 0 && t <= window; t += cycle) out.push({ t, mounts });
+        if (mounts > 0) out.push(...salvoTimes(cycle, start, window, reloadStretch(d, reload)).map((t) => ({ t, mounts, reloaded: true })));
     }
     return out;
 }
@@ -502,7 +506,7 @@ function _hiveOrdnance(launcher, stats, deps) {
             bulletsPerSalvo: barrageExpansion * mountCount,
             damageType: bullet.damage_type,
             ammoType: bullet.ammo_type,
-            reloadMax: 0,       // the caller fills in the combined air-assist reload
+            reloadMax: 0,       // the caller fills in the airstrike's
             initialDelay: 0,
             // The air assist ALWAYS opens on cooldown: BattleAllInStrike.InitialCD calls
             // AddCDTimer(GetReloadTime()) flat, with no initial_over_heat test and no preload_count path into
@@ -520,7 +524,7 @@ function _hiveOrdnance(launcher, stats, deps) {
  * `airReloadMax` is 0 when the ship has no hive. Derive it from the hives, never from a produced descriptor:
  * an ASW plane is a real hive whose ordnance is anti-sub, so it yields none.
  */
-function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary, airReloadRatio = 0) {
+function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary) {
     const equips = slotConfig.equips || [];
     const deps = {
         getBarrage,
@@ -571,7 +575,7 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
         fired.push(..._oncePerWeapon(resolved));
     }
 
-    const airReloadMax = calculateAirAssistReloadMax(hiveReloads) * (1 + airReloadRatio);
+    const airReloadMax = calculateAirAssistReloadMax(hiveReloads);
     for (const d of air) d.reloadMax = airReloadMax;
     return { weapons: surface.concat(air), fired, airReloadMax };
 }
@@ -584,8 +588,18 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
 export function _applyWeaponModifiers(weapons, mods, equipLabels = []) {
     if (!mods) return;
     for (const d of weapons) {
-        const reload = mods.reloadByWeaponType[d.weaponType];
-        if (reload) d.reloadMax = Math.max(0, d.reloadMax * (1 + reload));
+        const kind = d.plane ? 'airAssist' : d.weaponType;
+        const steps = (mods.reloadSteps || []).filter((s) => s.wtype === kind);
+        const raw = d.reloadMax;
+        const reload = mods.reloadByWeaponType[kind];
+        if (reload) d.reloadMax = Math.max(0, raw * (1 + reload));
+        if (steps.length) {
+            const lasting = d.reloadMax;
+            // The opening cooldown is a weapon's first reload, unless every mount starts loaded.
+            const opening = d.startsOnCooldown && !(d.preloadShare >= 1) ? 1 : 0;
+            d.reloadAfter = (n) => Math.max(-lasting, raw * steps.reduce((sum, s) => sum + s.change(n, n + opening), 0));
+        }
+        if (d.plane && mods.readyAirstrikes) d.readySalvos = mods.readyAirstrikes;
         const slotRatio = d.slotIndex != null ? mods.damageBySlot[d.slotIndex + 1] : undefined;
         if (slotRatio) d.slotDamageRatio = slotRatio;
         if (d.equipSlot == null) continue;
@@ -623,7 +637,7 @@ export function _applyCritBonuses(weapons, bonuses) {
     for (const d of weapons) {
         const reach = bonuses.filter((b) => _reachesShot(b, d));
         const sum = (attr) => reach.reduce((n, b) => n + (b.attr === attr ? b.value : 0), 0);
-        d.critRate = sum('cri');
+        d.critRate = sum('cri') + (d.sureCrit ? 1 : 0);
         d.critDamage = sum('criDamage');
     }
 }
@@ -640,8 +654,8 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     const prof = effectiveProficiency(ship, useRetrofit);
     const preload = ship.preload_count || [];
     const dropSecondary = fleetSlot < MAIN_SLOTS && !hasSecondaryReach(ship, useRetrofit, slotConfig.fate !== false);
-    const { weapons, fired, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary,
-        damageBuffs?.weaponMods?.reloadByWeaponType.airAssist);
+    const { weapons, fired, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary);
+    const air = airReloadMax > 0 ? { plane: true, reloadMax: airReloadMax, startsOnCooldown: true } : null;
     const unit = {
         ...gateUnit(ship, slotConfig),
         // battleconst.lua UltimateBonus.GunnerCountMod, on a max-star GNR hull.
@@ -652,7 +666,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     };
     // BEFORE the barrage block: weaponEvents spaces a weapon's salvos by its own reloadMax, so a barrage
     // triggered by 주포 발사 would otherwise be paced against the unmodified cadence.
-    _applyWeaponModifiers(weapons, damageBuffs && damageBuffs.weaponMods, unit.equipLabels);
+    _applyWeaponModifiers(air ? [...weapons, air] : weapons, damageBuffs && damageBuffs.weaponMods, unit.equipLabels);
 
     const graph = getGraph();
     const inGraph = (id) => !!graph?.b?.[String(id)];
@@ -660,8 +674,6 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         spSkillUpgradePairs(slotConfig.spWeapon, getSPWeaponById), graph);
     const ownIds = expandBarrageSkillIds(ship, liveBarrageIds, inGraph);
     const skillIds = ownIds.concat(unit.spEquipped ? attachedSPBarrageIds(ship, ownIds, graph) : []);
-    const airInterval = airReloadMax > 0
-        ? calculateReloadTime(airReloadMax, stats.reload) : 0;
     const row = fleetSlot < MAIN_SLOTS ? 'main' : 'vanguard';
     const burnDeps = { getBarrage, getBullet, getDot, stats, row, hitRate };
     const {
@@ -674,7 +686,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         getSkillName: (id) => graph?.b?.[String(id)]?.n || '',
         simCtx: {
             window,
-            events: weaponEvents(weapons, stats.reload, window, airInterval),
+            events: weaponEvents(weapons, stats.reload, window, air),
             unit,
         },
     });

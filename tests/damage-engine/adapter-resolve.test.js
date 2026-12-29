@@ -182,7 +182,7 @@ test('weaponEvents emits ONE event per salvo carrying every name that salvo rais
     { slotIndex: 1, weaponType: 3, reloadMax: 480, cycleExtra: 0, attackAttribute: 'torpedo' },
     { slotIndex: 2, weaponType: 2, reloadMax: 240, cycleExtra: 0, attackAttribute: 'cannon' },   // 부포
     { slotIndex: null, reloadMax: 240, cycleExtra: 0, attackAttribute: 'air' },
-  ], 150, 90, 12);
+  ], 150, 90, { plane: true, startsOnCooldown: true, reloadMax: 240 });
 
   const slot1 = events.filter((e) => e.slot === 1);
   const slot2 = events.filter((e) => e.slot === 2);
@@ -196,7 +196,7 @@ test('weaponEvents emits ONE event per salvo carrying every name that salvo rais
   assert.deepEqual(missile[0].names, ['onManualMissileFire', 'onManualMissileReady', 'onWeaponSteday']);
   const auto = weaponEvents([{ slotIndex: 0, weaponType: 32, reloadMax: 240, cycleExtra: 0, attackAttribute: 'torpedo' }], 150, 90, 0);
   assert.deepEqual(auto[0].names, ['onFire', 'onWeaponSteday']);
-  assert.equal(air.length, Math.floor(90 / 12), 'the airstrike opens one cycle in, never at t=0');
+  assert.equal(air.length, slot1.length - air.length - 1, 'the airstrike opens one cycle in, never at t=0');
   // slot 1 is what the KR-text acceptance gate emits for an air event; production and the gate must not
   // disagree about the event shape.
   assert.equal(air[0].slot, 1);

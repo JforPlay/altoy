@@ -276,7 +276,7 @@ class Sim {
     }
   }
 
-  record(buff, { weapon_id: weaponId, aim }, mass, trigger, ev, stated, statedAlt) {
+  record(buff, { weapon_id: weaponId, aim, cri }, mass, trigger, ev, stated, statedAlt) {
     if (weaponId == null) return;
     const root = buff.root;
     const counted = !!(ev && ev.countTarget != null);
@@ -284,7 +284,7 @@ class Sim {
     const k = `${root}|${weaponId}|${trig}`;
     let row = this.rows.get(k);
     if (!row) {
-      row = { skillId: root, weaponId, aimed: aim === 1, activations: 0, shots: [], trigger: trig, first: this.now,
+      row = { skillId: root, weaponId, aimed: aim === 1, sureCrit: cri === 1, activations: 0, shots: [], trigger: trig, first: this.now,
         _last: this.now, _gaps: 0, _n: 0, _burstGap: null,
         _burstAt: this.now, _burstId: buff.id, _burstKey: buff.key };
       if (counted) row.countTarget = ev.countTarget;

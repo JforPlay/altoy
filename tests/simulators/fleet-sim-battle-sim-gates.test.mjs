@@ -163,9 +163,12 @@ test('every gate key in the published graph is one evalGate knows about', () => 
     'delay', 'buff_id_list',
     // scales a BattleBuffCount threshold (the GNR max-star bonus), gates nothing
     'gunnerBonus',
-    'aim']);
+    // about the shot itself: aimed at its target, a certain crit
+    'aim', 'cri']);
   const fires = Object.fromEntries(graph.s['17970'].e.map((e) => [e.a.weapon_id, e.a.aim]));
   assert.deepEqual(fires, { 66150: undefined, 164500: 1 }, '콜로라도: 빅세븐 flies straight, the follow-up aims');
+  assert.deepEqual(graph.s['109090'].e.filter((e) => e.a.weapon_id).map((e) => e.a.cri), [1, undefined],
+    '파트리샤: only the 참격 of 홍염참 is a certain crit');
   const seen = new Set();
   for (const node of [...Object.values(graph.b), ...Object.values(graph.s)]) {
     for (const e of node.e) for (const k of Object.keys(e.a)) if (!CONTROL.has(k)) seen.add(k);

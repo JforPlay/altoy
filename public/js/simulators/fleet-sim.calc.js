@@ -406,10 +406,13 @@ const POST_OF_MODE = {
     leader: 'onLeader', center: 'onCenter', rear: 'onRear',
 };
 
-/** Every recipient but "self" and "fleet". A group without rows (잠수함대, 지원함대) has no posts and no rows. */
+/** battledataproxy.lua SubmarineStrike: the posts of a 잠수함대, by order. */
+const SUB_POSTS = ['onSubLeader', 'onUpperSubConsort', 'onLowerSubConsort'];
+
+/** Every recipient but "self" and "fleet". A group without rows (잠수함대, 지원함대) has no 주력 and no 전열. */
 const PLACES = {
-    vanguard: (unit) => unit.formation && unit.slot >= MAIN_SLOTS,
-    main: (unit) => unit.formation && unit.slot < MAIN_SLOTS,
+    vanguard: (unit) => unit.row === 'vanguard',
+    main: (unit) => unit.row === 'main',
     ...Object.fromEntries(Object.entries(POST_OF_MODE).map(([mode, post]) => [mode, (unit) => unit.formation === post])),
 };
 
@@ -426,17 +429,9 @@ const _equipLevel = (eq) => {
     return levels && levels[Math.min(Math.max(0, eq.level || 0), levels.length - 1)];
 };
 
-/**
- * Gear skills whose record holds only part of what the gear does:
- * 6780 연장 406mm 주포 Mk4: the slower reload, which starts at the 4th salvo, not its 주포 +10%
- * 6450 381mm Model1934: the 주포 +10%, not the reload +30% on every third salvo
- */
-const HALF_READ_GEAR_SKILLS = new Set([6780, 6450]);
-
 /** battleunitdatafunction.lua GetEquipSkill. Every one of these buffs has `stack: 1`: a second copy adds nothing. */
 const _gearSkillIds = (cfg) => (cfg?.equips || [])
-    .flatMap((eq) => (_equipLevel(eq)?.skill_id || []).map(([id]) => id))
-    .filter((id) => !HALF_READ_GEAR_SKILLS.has(id));
+    .flatMap((eq) => (_equipLevel(eq)?.skill_id || []).map(([id]) => id));
 
 export function livePassiveIds(ship, cfg) {
     const ids = applySPSkillUpgrade(
@@ -477,13 +472,18 @@ function _liveRows(ship, cfg) {
  * `gateUnit` of every occupied slot, with the tags the fleet's passives hand out at the start (볼가 15340, the gear
  * 열정의 μ티켓): the conditions read those too.
  */
-function _fleetUnits(allFleetShips, slotConfigs, positional) {
-    const fleet = allFleetShips.flatMap((ship, slot) => (ship ? [{
-        ...gateUnit(ship, slotConfigs?.[slot]), slot,
-        formation: positional ? formationTrigger(allFleetShips, slot) : null,
-        enemyDistances: positional ? TRACE_DISTANCES[slot < MAIN_SLOTS ? 'main' : 'vanguard'] : null,
-        rows: _liveRows(ship, slotConfigs?.[slot]),
-    }] : []));
+function _fleetUnits(allFleetShips, slotConfigs, positional, sub = false) {
+    const fleet = allFleetShips.flatMap((ship, slot) => {
+        if (!ship) return [];
+        const row = positional ? (slot < MAIN_SLOTS ? 'main' : 'vanguard') : null;
+        return [{
+            ...gateUnit(ship, slotConfigs?.[slot]), slot, row,
+            formation: positional ? formationTrigger(allFleetShips, slot) : null,
+            enemyDistances: TRACE_DISTANCES[row] ?? null,
+            rows: _liveRows(ship, slotConfigs?.[slot]),
+        }];
+    });
+    if (sub) fleet.forEach((unit, i) => { unit.formation = SUB_POSTS[i]; });
     for (const unit of fleet) Object.assign(unit, { fleet, tags: new Set(unit.tags) });
     for (const giver of fleet) {
         for (const [, skill, row] of giver.rows) {
@@ -547,13 +547,13 @@ function _oneCopyEach(rows) {
 /**
  * `allFleetShips` MUST be positional (6 entries, null for an empty slot): vanguard/main/flagship targeting
  * reads WHERE a ship sits, and a compacted list silently shifts ships between rows. Without `slotConfigs`, 개장
- * and 운명 both default on.
+ * and 운명 both default on. `targetSlot` -1 is a group without rows; `sub` says it is the 잠수함대, which has a flagship.
  */
-export function resolvePassiveBuffs(targetShip, allFleetShips, targetSlot = -1, slotConfigs = null) {
+export function resolvePassiveBuffs(targetShip, allFleetShips, targetSlot = -1, slotConfigs = null, sub = false) {
     if (!targetShip || !allFleetShips || !state.passiveSkillData) return [];
 
     const positional = targetSlot >= 0;
-    const fleet = _fleetUnits(allFleetShips, slotConfigs, positional);
+    const fleet = _fleetUnits(allFleetShips, slotConfigs, positional, sub);
     const receiver = fleet.find((u) => (positional ? u.slot === targetSlot : allFleetShips[u.slot].gid === targetShip.gid));
     if (!receiver) return [];
     return _oneCopyEach(fleet.flatMap((giver) => giver.rows
@@ -561,7 +561,7 @@ export function resolvePassiveBuffs(targetShip, allFleetShips, targetSlot = -1, 
         .map(([skill, , row]) => ({
             attr: row.attr, value: row.value * _stacks(row, giver), type: row.type, src: row.src,
             most: row.most ?? row.value * (row.stack || 1),
-            skill, wtype: row.wtype, slots: row.slots, labels: row.labels, by: row.by, from: row.from,
+            skill, wtype: row.wtype, first: row.first, slots: row.slots, labels: row.labels, by: row.by, from: row.from,
         }))));
 }
 
@@ -585,25 +585,48 @@ function _reaches(row, skill, giver, receiver) {
 
 /**
  * One-weapon bonuses of a ship's skill the page holds only one side of, so they do not count:
- * 13410 퍼시어스: 항공 준비 시간 +90%, without the free opening airstrike
  * 152990 시노프: 주포 장전 시간 +25%, without the extra 주포 포좌
- * 17890 콘고(μ장비), 110190 / 110210 유우야키: earned step by step during the battle
  */
-const HALF_READ_SKILLS = new Set(['13410', '152990', '17890', '110190', '110210']);
+const HALF_READ_SKILLS = new Set(['152990']);
+
+/**
+ * Skills that change a reload as salvos leave: the share added to the reload after the n-th one, 0 = the opening
+ * cooldown. The buff comes on `onChargeWeaponFire`, when that reload is already running, and stretches it
+ * (battleweaponunit.lua FlushReloadMax). Kept by hand: the data has no word for "after the 4th salvo" and holds their
+ * rows as if they always counted.
+ * 6780 연장 406mm 주포 Mk4, 6450 381mm Model1934, 17890 콘고(μ장비) (her buff ignores its second stack), 106160 루나
+ */
+const SALVO_RELOAD = {
+    6780: { wtype: 23, change: (n) => (n >= 4 ? 0.35 : 0) },
+    6450: { wtype: 23, change: (n) => (n % 3 === 2 ? 0.3 : 0) },
+    17890: { wtype: 23, change: (n) => (n >= 1 ? -0.1 : 0) },
+    106160: { wtype: 'airAssist', change: (n) => (n < 2 ? -0.5 : 0.5) },
+};
 
 /**
  * `weaponReloadRatio` scales ONE weapon class's own reload_max (by `weapon_property.type`), NOT the 장전 stat;
  * `slotDamageRatio` is a damageRatioBullet on one 1-based EQUIP SLOT. The `airAssist` key scales the whole
- * airstrike. `proficiency` is returned unsummed, because its filters name the loadout.
+ * airstrike. `proficiency` is returned unsummed, because its filters name the loadout. `reloadSteps` are the changes
+ * that do not last: SALVO_RELOAD, and the rows for the `first` reloads only (`change(n, nth)`: the reload after the
+ * n-th salvo is the weapon's nth). `readyAirstrikes` come on top at the start.
  */
 export function sumWeaponModifiers(buffs) {
     const reloadByWeaponType = {};
     const damageBySlot = {};
     const proficiency = [];
+    const live = new Set((buffs || []).map((b) => b.skill));
+    const reloadSteps = Object.keys(SALVO_RELOAD).filter((id) => live.has(id)).map((id) => SALVO_RELOAD[id]);
+    let readyAirstrikes = 0;
     for (const b of buffs || []) {
         if (b.attr === 'proficiencyRatio') { proficiency.push(b); continue; }
+        if (b.attr === 'airstrikeReady') { readyAirstrikes += b.value; continue; }
         if (HALF_READ_SKILLS.has(b.skill)) continue;
         if (b.attr === 'weaponReloadRatio') {
+            if (SALVO_RELOAD[b.skill]) continue;
+            if (b.first) {
+                reloadSteps.push({ wtype: b.wtype, change: (n, nth) => (nth <= b.first ? b.value : 0) });
+                continue;
+            }
             reloadByWeaponType[b.wtype] = (reloadByWeaponType[b.wtype] || 0) + b.value;
         } else if (b.attr === 'slotDamageRatio') {
             for (const slot of b.slots || []) {
@@ -611,7 +634,7 @@ export function sumWeaponModifiers(buffs) {
             }
         }
     }
-    return { reloadByWeaponType, damageBySlot, proficiency };
+    return { reloadByWeaponType, damageBySlot, proficiency, reloadSteps, readyAirstrikes };
 }
 
 const FLAT_DAMAGE_KEY = {

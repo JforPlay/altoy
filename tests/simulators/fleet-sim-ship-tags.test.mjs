@@ -52,11 +52,12 @@ test('a buff for ships with a tag can reach somebody, or is known to reach nobod
 test('the conditions on a tag no ship starts with are the reviewed ones', () => {
     // The gate reads these as absent, which is right for the start of a battle: 제공권 and 탄약 are fine (리버풀 has her
     // full-ammo bonus only on a first battle), no smoke (소브라지텔니, 쿠니베르티), no enemy near (프린츠 모리츠, 사이렌지
-    // 하루나), 로드니·META's two shadows still stand, BLACK★ROCK SHOOTER has not burst.
+    // 하루나), 로드니·META's two shadows still stand, BLACK★ROCK SHOOTER has not burst. Nobody in KR has `parallelMG`,
+    // so the 사격 통제 gear (6260, 6265) and 가스코뉴(μ장비) shorten one reload, not two.
     const battleOnly = new Set(Object.entries(passives).filter(([key]) => live.has(key))
         .flatMap(([, s]) => Object.values(s.levels).flat())
         .flatMap((r) => (r.gates || []).flat()).flatMap((g) => g.ship_tag_list || []).filter((t) => !staticTags.has(t) && !givenTags.has(String(t))));
     assert.deepEqual([...battleOnly].sort(),
         ['AirDominance_lower', 'BRS_burst', 'LowerShadowDead', 'Moritz-40E', 'SmokeboomVC', 'UpperShadowDead',
-            'chuncai_haipa', 'danyaochongzu', 'danyaokuifa', 'smokeboom']);
+            'chuncai_haipa', 'danyaochongzu', 'danyaokuifa', 'parallelMG', 'smokeboom']);
 });
