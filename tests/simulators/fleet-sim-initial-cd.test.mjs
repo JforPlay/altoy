@@ -1,11 +1,13 @@
 /**
  * battleweaponunit.lua InitialCD is a no-op unless `initial_over_heat == 1`; battleplayerunit.lua setWeapon
- * then exempts the first `preload_count[slot]` mounts of the manual/charge classes.
+ * then exempts the first `preload_count[slot]` weapons of the manual/charge classes. Those two classes reload through
+ * a queue (manualweaponqueue.lua): one at a time, `parallel_max` for the few that do more.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { countSalvos, countSalvosWithPreload } from '../../public/js/engine/damage/timeline.js';
+import { state } from './real-fleet.mjs';
+import { simulateFleetDamage } from '../../public/js/simulators/fleet-sim.damage.js';
 import { mergeWeaponWithBase } from '../../public/js/simulators/fleet-sim.data.js';
 
 const read = (p) => JSON.parse(readFileSync(new URL(`../../public/data/${p}`, import.meta.url), 'utf8'));
@@ -43,31 +45,57 @@ test('initial_over_heat splits the roster exactly along the classes players feel
     assert.equal(byType[10].hot, 0);
 });
 
-test('a preloaded mount fires at t=0 and the rest a full reload later', () => {
-    // preload_count [0,1,0] against 2 torpedo mounts: half the slot opens immediately, so the salvo count is
-    // legitimately fractional.
-    const laffey = shipByName('라피');
-    assert.deepEqual(laffey.preload_count, [0, 1, 0]);
-    assert.deepEqual(Object.values(laffey.base_list).pop(), [1, 2, 1]);
+const TORPEDO = 5;
+/** A ship alone: her row called `label`, `reloads` of its reloads (and a bit) after the fight starts. */
+async function shoot(name, label, reloads, equips = []) {
+    const ship = shipByName(name);
+    const slot = [1, 2, 3, 18, 19].includes(ship.type) ? 3 : 0;
+    const config = { gid: ship.gid, level: 125, equips: [0, 1, 2, 3, 4].map((i) => (equips[i] ? { id: equips[i], level: 10 } : null)) };
+    const fleet = [0, 1, 2, 3, 4, 5].map((i) => (i === slot ? config : null));
+    const row = async (window) => (await simulateFleetDamage(fleet, { kind: 'preset', presetKey: 'heavy', window }))
+        .perShip[0].perWeapon.find((w) => w.label === label && !w.cadence);
+    const { reloadInterval } = await row(60);
+    return row(2 + reloadInterval * reloads + 0.05);   // the first 2 seconds of a battle nobody fires
+}
 
-    const interval = 19.68, window = 90, cool = 19.68;
-    const ready = countSalvos(interval, 0, window);            // 5
-    const late = countSalvos(interval, cool, window);          // 4
-    assert.equal(ready, 5);
-    assert.equal(late, 4);
-    assert.equal(countSalvosWithPreload(interval, 0, cool, window, 0.5), 4.5);
+test('torpedo tubes reload one after another: one tube per reload, and the loaded ones on top', async () => {
+    const tubes = async (name, reloads) => {
+        const { mounts, salvoCount } = await shoot(name, '어뢰', reloads);
+        return [mounts, salvoCount];
+    };
+    // 라피: two tubes, one loaded. Checked in the game: one salvo per reload.
+    assert.deepEqual([shipByName('라피').preload_count[1], Object.values(shipByName('라피').base_list).pop()[1]], [1, 2]);
+    assert.deepEqual(await tubes('라피', 0), [1, 1]);
+    assert.deepEqual(await tubes('라피', 3), [1, 4]);
+    // 시마카제: two tubes, both loaded. 요르크: two, none loaded. 앵커리지: one, loaded.
+    assert.deepEqual(await tubes('시마카제', 0), [1, 2]);
+    assert.deepEqual(await tubes('시마카제', 3), [1, 5]);
+    assert.deepEqual(await tubes('요르크', 3), [1, 3]);
+    assert.deepEqual(await tubes('앵커리지', 3), [1, 4]);
 });
 
-test('no preload means the whole slot waits; full preload means none of it does', () => {
-    const interval = 20, window = 90, cool = 20;
-    assert.equal(countSalvosWithPreload(interval, 0, cool, window, 0), countSalvos(interval, cool, window));
-    assert.equal(countSalvosWithPreload(interval, 0, cool, window, 1), countSalvos(interval, 0, window));
-    assert.equal(countSalvosWithPreload(interval, 0, 0, window, 0), countSalvos(interval, 0, window));
+test('five ships reload two tubes at once', async () => {
+    const two = state.shipData.filter((s) => s.torpedo_lanes);
+    assert.deepEqual(two.map((s) => [s.name, s.torpedo_lanes]).sort(), [['꼬마 운젠', 2], ['시만토', 2], ['엠덴', 2], ['운젠', 2], ['타카하시', 2]]);
+    const { mounts, salvoCount } = await shoot('시만토', '어뢰', 3);
+    assert.deepEqual([mounts, salvoCount], [2, 3]);
+    assert.equal((await shoot('운젠', '어뢰', 3)).salvoCount, 4);   // both loaded: one salvo of two
+    // The page counts loaded tubes in whole salvos, and gives one queue one weapon slot.
+    for (const s of state.shipData) {
+        const slots = [1, 2, 3].filter((i) => (s[`equip_${i}`] || []).includes(TORPEDO));
+        assert.ok(slots.length < 2, `${s.name} takes torpedoes in two slots`);
+        for (const i of slots) assert.equal(((s.preload_count || [])[i - 1] || 0) % (s.torpedo_lanes || 1), 0, s.name);
+    }
 });
 
-test('the opening cooldown is the RAW reload, not the full fire cycle', () => {
-    // InitialCD passes GetReloadTime() alone — no salvo firing time, no 발사 후 경직 —
-    // so a weapon whose cycle is padded still opens after just its reload.
-    const cycle = 12, cool = 10, window = 90;
-    assert.equal(countSalvosWithPreload(cycle, 0, cool, window, 0), Math.floor((90 - 10) / 12) + 1);
+test('a queued weapon reloads from the moment it fires, an automatic one after its last shell', async () => {
+    const TRIPLE_406 = 14460;
+    const cycle = async (name, label, equips) => {
+        const row = await shoot(name, label, 10, equips);
+        return row.salvoCount;
+    };
+    // battlepointhitweaponunit.lua DoAttack hands the gun back to the queue at once: ten reloads, ten salvos.
+    assert.equal(await cycle('네바다', '주포', [TRIPLE_406]), 10);
+    // 라피's 주포 needs its firing time on top, so the eleventh does not fit.
+    assert.ok(await cycle('라피', '주포') < 11);
 });

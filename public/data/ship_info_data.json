@@ -123398,6 +123398,7 @@
             2,
             0
         ],
+        "torpedo_lanes": 2,
         "default_equip_list": [
             102,
             107,
@@ -123969,6 +123970,7 @@
             2,
             0
         ],
+        "torpedo_lanes": 2,
         "default_equip_list": [
             102,
             107,
@@ -143371,6 +143373,7 @@
             0,
             0
         ],
+        "torpedo_lanes": 2,
         "default_equip_list": [
             101,
             106,
@@ -143995,6 +143998,7 @@
             2,
             0
         ],
+        "torpedo_lanes": 2,
         "default_equip_list": [
             101,
             106,
@@ -153607,6 +153611,7 @@
             0,
             0
         ],
+        "torpedo_lanes": 2,
         "default_equip_list": [
             100,
             100,

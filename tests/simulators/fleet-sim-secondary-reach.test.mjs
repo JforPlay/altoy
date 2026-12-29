@@ -63,7 +63,7 @@ test('an excluded weapon keeps its row but leaves the ship total and the damage 
         attackAttribute: 'cannon', stat: 900, damage: 100, corrected: 100, ratio: 100,
         potential: 1, bulletsPerSalvo: 3, damageType: 1, ammoType: 1,
         reloadMax: 300, cycleExtra: 0, initialDelay: 0, startsOnCooldown: false,
-        preloadShare: 0, label: '주포',
+        label: '주포',
     };
     const secondary = { ...gun, reloadMax: 60, label: '부포' };
     const target = makeTarget('heavy');

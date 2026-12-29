@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countSalvos, countSalvosWithPreload, rollUpWeapon, salvoTimes } from '../../public/js/engine/damage/timeline.js';
+import { countSalvos, rollUpWeapon, salvoTimes } from '../../public/js/engine/damage/timeline.js';
 
 const approx = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
 
@@ -20,7 +20,7 @@ test('a reload that changes with the salvos fired', () => {
   assert.deepEqual(salvoTimes(10, 0, 50, slowerAfterTwo), [0, 10, 25, 40]);
   assert.deepEqual(salvoTimes(10, 3, 30), [3, 13, 23]);
   assert.equal(countSalvos(10, 0, 50, slowerAfterTwo), 4);
-  assert.equal(countSalvosWithPreload(10, 0, 10, 49, 0, slowerAfterTwo), 3);   // 10, 20, 35, not 50
+  assert.equal(rollUpWeapon(1, 10, { window: 49, coolStart: 10, stretch: slowerAfterTwo }).salvoCount, 3);   // 10, 20, 35, not 50
   assert.equal(rollUpWeapon(1, 10, { window: 50, stretch: slowerAfterTwo }).salvoCount, 4);
 });
 
@@ -31,6 +31,11 @@ test('rollUpWeapon: total = salvo × count, dps = total / window', () => {
   assert.ok(approx(r.dps, 16000 / 90));
 });
 
-test('rollUpWeapon: strikes that are ready at the start come on top', () => {
-  assert.equal(rollUpWeapon(10, 20, { window: 90, coolStart: 20, readySalvos: 2 }).salvoCount, 6);     // 0, 0, 20, 40, 60, 80
+test('rollUpWeapon: salvos that are ready at the start come on top, and the opening cooldown runs beside them', () => {
+  const count = (opts) => rollUpWeapon(10, 20, { window: 90, ...opts }).salvoCount;
+  assert.equal(count({}), 5);                                    // 0, 20, 40, 60, 80
+  assert.equal(count({ coolStart: 20 }), 4);
+  assert.equal(count({ coolStart: 20, readySalvos: 1 }), 5);
+  assert.equal(count({ coolStart: 20, readySalvos: 2 }), 6);     // 0, 0, 20, 40, 60, 80
+  assert.equal(rollUpWeapon(10, 20, { window: 10, coolStart: 20, readySalvos: 1 }).salvoCount, 1);
 });

@@ -67,7 +67,7 @@ test('the two attrs never leak into the stat total or the flat damage ratio', ()
 const modsOf = (...skills) => sumWeaponModifiers(skills.flatMap((skill) => topLevel(PASSIVES[skill]).map((r) => ({ ...r, skill }))));
 /** What a weapon's reload (1000) becomes after 0, 1, 2 ... salvos; 0 is the opening cooldown. */
 const reloads = (weapon, mods) => {
-    const w = { reloadMax: 1000, startsOnCooldown: true, preloadShare: 0, ...weapon };
+    const w = { reloadMax: 1000, startsOnCooldown: true, ...weapon };
     _applyWeaponModifiers([w], mods);
     return [0, 1, 2, 3, 4].map((n) => Math.round(w.reloadMax + (w.reloadAfter?.(n) ?? 0)));
 };
@@ -80,10 +80,9 @@ test('a reload that is shorter for the first salvos only', () => {
     assert.deepEqual(reloads(torpedo, modsOf('18270')), [300, 300, 1000, 1000, 1000]);   // 체셔 (운명): two
     assert.deepEqual(reloads(torpedo, modsOf('17200')), [1000, 1000, 1000, 1000, 1000]);
     assert.deepEqual(modsOf('17200').reloadByWeaponType, {}, 'the card shows the reload she has from then on');
-    // 스트라스부르's 주포 starts loaded, so her first reload is the one after the first salvo.
-    assert.deepEqual(reloads({ ...gun, preloadShare: 1 }, modsOf('150250')).slice(1), [500, 1000, 1000, 1000]);
-    // Two tubes, one of them loaded: the other finishes first and uses it up (맨체스터).
-    assert.deepEqual(reloads({ ...torpedo, preloadShare: 0.5 }, modsOf('16140')), [300, 1000, 1000, 1000, 1000]);
+    // A loaded gun or tube leaves at once, and the reload that starts then is the first (스트라스부르, 맨체스터).
+    assert.deepEqual(reloads({ ...gun, readySalvos: 1 }, modsOf('150250')), [500, 1000, 1000, 1000, 1000]);
+    assert.deepEqual(reloads({ ...torpedo, readySalvos: 1 }, modsOf('16140')), [300, 1000, 1000, 1000, 1000]);
 });
 
 test('shares of a reload add up, and it never goes below nothing', () => {
@@ -138,16 +137,17 @@ test('a skill read only in part does not reach the weapons', () => {
 });
 
 test('a 주포 reload that follows the salvos fired is no flat bonus', () => {
-    const after = (skill) => {
+    const after = (skill, over = {}) => {
         const mods = sumWeaponModifiers(topLevel(PASSIVES[skill]).map((r) => ({ ...r, skill })));
         assert.equal(mods.reloadByWeaponType[BB_MAIN_GUN], undefined, skill);
-        const gun = { weaponType: BB_MAIN_GUN, reloadMax: 1000 };
+        const gun = { weaponType: BB_MAIN_GUN, reloadMax: 1000, ...over };
         const secondary = { weaponType: 2, reloadMax: 1000 };
         _applyWeaponModifiers([gun, secondary], mods);
         assert.deepEqual([gun.reloadMax, secondary.reloadAfter], [1000, undefined], skill);
         return [1, 2, 3, 4, 5, 6].map(gun.reloadAfter);
     };
     assert.deepEqual(after('6780'), [0, 0, 0, 350, 350, 350]);          // 연장 406mm Mk4: from the 4th salvo on
+    assert.deepEqual(after('6780', { readySalvos: 1 }), [0, 0, 350, 350, 350, 350], 'the loaded salvo is one of the four');
     assert.deepEqual(after('6450'), [0, 300, 0, 0, 300, 0]);            // 381mm Model1934: every third reload
     assert.deepEqual(after('17890'), [-100, -100, -100, -100, -100, -100]);   // 콘고(μ장비): her second stack adds nothing
 });

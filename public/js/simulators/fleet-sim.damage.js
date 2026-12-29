@@ -91,19 +91,22 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
     const attackAttribute = attackAttributeKey(weapon.attack_attribute);
     if (!attackAttribute) return [];
 
-    const mountCount = deps.mountCount ?? 1;
+    // Queued weapons reload one at a time (manualweaponqueue.lua). For torpedoes that is one tube, `torpedoLanes` for the few
+    // ships that do more; the mounts of a 전함 주포 are the shells of one salvo.
+    const queued = QUEUED_TYPES.has(weapon.type);
+    const tubes = TUBE_TYPES.has(weapon.type);
+    const mountCount = tubes ? Math.min(deps.mountCount ?? 1, deps.torpedoLanes ?? 1) : deps.mountCount ?? 1;
 
-    const cycleExtra = deps.reloadMaxOverride != null
+    // A queued weapon goes back to the queue as it fires (MANUAL_WEAPON_FIRE), not after its last shell.
+    const cycleExtra = queued || deps.reloadMaxOverride != null
         ? 0
         : weaponSalvoDuration(weapon.barrage_ID, deps.getBarrage) + (weapon.auto_aftercast || 0);
 
     // battleweaponunit.lua InitialCD is a no-op unless `initial_over_heat == 1`: every 전함 주포 / 어뢰 / 미사일
     // carries it, no 부포 or 구축·경순·중순 주포 does.
     const startsOnCooldown = weapon.initial_over_heat === 1;
-    const preloaded = PRELOADABLE_TYPES.has(weapon.type) ? (deps.preloadCount || 0) : 0;
-    // A 전함 주포 is one weapon however many mounts it has: they are the shells of one salvo, and load as one.
-    const units = weapon.type === 23 ? 1 : mountCount;
-    const preloadShare = units > 0 ? Math.min(preloaded, units) / units : 0;
+    // ponytail: whole salvos only; a ship with two lanes and one loaded tube would need the half one.
+    const readySalvos = queued ? (deps.preloadCount || 0) / (tubes ? mountCount : 1) : 0;
 
     return _volleyParts(weapon, bullet, deps).map(({ bullet: b, hits }) => ({ weapon, d: {
         attackAttribute,
@@ -121,7 +124,7 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
         cycleExtra,
         initialDelay: 0,
         startsOnCooldown,
-        preloadShare,
+        readySalvos,
         label: deps.label || '무기',
     } }));
 }
@@ -152,6 +155,7 @@ const CHARGE_SALVO = ['onChargeWeaponFire', 'onChargeWeaponReady', 'onWeaponSted
 const MISSILE_SALVO = ['onManualMissileFire', 'onManualMissileReady', 'onWeaponSteday'];
 const TORPEDO_SALVO = ['onTorpedoWeaponFire', 'onWeaponSteday'];
 const GUN_SALVO = ['onFire', 'onWeaponSteday'];
+const AIR_SALVO = ['onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady'];
 const SALVO_TRIGGERS = new Map([
     [23, CHARGE_SALVO],   // POINT_HIT_AND_LOCK — 전함 주포
     [33, CHARGE_SALVO],   // MANUAL_METEOR
@@ -164,27 +168,17 @@ const salvoTriggers = (weaponType) => SALVO_TRIGGERS.get(weaponType) || GUN_SALV
 
 /**
  * ONE event per salvo, carrying every name it raises: one per name would fire an edge listing two of them
- * twice. Air events carry `slot: 1` because the KR-text gate emits that; keep the two alike. `air` is the airstrike
- * as a weapon, null without one.
- * ponytail: coolStart / preloadShare are ignored, so a preloaded mount's first salvo sits at initialDelay
- * like every other. Revisit only if a fixture needs it.
+ * twice. Each torpedo tube is a launch of its own. Air events carry `slot: 1` because the KR-text gate emits that; keep
+ * the two alike. `air` is the airstrike as a weapon, null without one.
  */
 export function weaponEvents(descriptors, reloadStat, window, air = null) {
-    const out = [];
-    for (const d of descriptors) {
-        if (d.slotIndex == null) continue;
-        const interval = weaponCycleInterval(d, reloadStat);
-        if (!(interval > 0)) continue;
-        const names = salvoTriggers(d.weaponType);
-        for (const t of salvoTimes(interval, d.initialDelay ?? 0, window, reloadStretch(d, reloadStat))) {
-            out.push({ t, names, slot: d.slotIndex + 1, attr: d.attackAttribute });
-        }
-    }
-    const strike = ['onAllInStrike', 'onAllInStrikeSteady'];
-    for (const { t, reloaded } of air ? _salvoTimes(air, reloadStat, window) : []) {
-        out.push({ t, names: reloaded ? [...strike, 'onAirAssistReady'] : strike, slot: 1, attr: 'air' });
-    }
-    return out;
+    const sources = descriptors.filter((d) => d.slotIndex != null).map((d) => ({
+        d, names: salvoTriggers(d.weaponType), slot: d.slotIndex + 1, attr: d.attackAttribute,
+        times: TUBE_TYPES.has(d.weaponType) ? d.mounts ?? 1 : 1,
+    }));
+    if (air) sources.push({ d: air, names: AIR_SALVO, slot: 1, attr: 'air', times: 1 });
+    return sources.flatMap(({ d, names, slot, attr, times }) => _salvoTimes(d, reloadStat, window).flatMap(({ t, reloaded }) =>
+        Array.from({ length: times }, () => ({ t, names: reloaded ? names : names.filter((n) => !n.endsWith('Ready')), slot, attr }))));
 }
 
 /**
@@ -339,7 +333,7 @@ const _oncePerWeapon = (resolved) =>
 
 /**
  * The burns one weapon's bullets attach, for `settleBurns`; `null` stands for one the sim cannot price.
- * shots: [{t, mass?: casts at t, mounts?: share of the mounts firing}]
+ * shots: [{t, mass?: casts at t}]
  * `barrage_ID` and `bullet_ID` are parallel, and a shell that splits attaches through whichever of its parts carry
  * the buff (삼식탄 34160).
  */
@@ -372,9 +366,9 @@ function _weaponBurns(weapon, d, shots, name, deps, aimed) {
                     group: attach.group_level ?? 1,
                     tickDamage,
                     label: name ? `지속 피해 · ${name}` : '지속 피해',
-                    landings: shots.map(({ t, mass = 1, mounts: firing = 1 }) => {
+                    landings: shots.map(({ t, mass = 1 }) => {
                         const p = dotApplyChance({
-                            rant: attach.rant, bullets: part.hits * mounts * firing,
+                            rant: attach.rant, bullets: part.hits * mounts,
                             hitRate: deps.hitRate ?? 1, hitIgnore: !!attach.hit_ignore,
                         });
                         return { t, p: mass > 1 ? 1 - (1 - p) ** mass : mass * p };
@@ -386,16 +380,13 @@ function _weaponBurns(weapon, d, shots, name, deps, aimed) {
     return burns;
 }
 
-/** The salvos `rollUpWeapon` counts, with the share of the mounts in each; `reloaded` = not one of the `readySalvos`. */
+/** The salvos `rollUpWeapon` counts; `reloaded` = not one of the `readySalvos`. */
 function _salvoTimes(d, reload, window) {
-    const cycle = weaponCycleInterval(d, reload);
-    const cool = openingReload(d, reload);
-    const ready = cool > 0 ? d.preloadShare ?? 0 : 1;
-    const out = Array.from({ length: d.readySalvos || 0 }, () => ({ t: 0, mounts: 1 }));
-    for (const [start, mounts] of [[0, ready], [cool, 1 - ready]]) {
-        if (mounts > 0) out.push(...salvoTimes(cycle, start, window, reloadStretch(d, reload)).map((t) => ({ t, mounts, reloaded: true })));
-    }
-    return out;
+    const start = (d.initialDelay ?? 0) + openingReload(d, reload);
+    return [
+        ...Array.from({ length: d.readySalvos || 0 }, () => ({ t: 0, reloaded: false })),
+        ...salvoTimes(weaponCycleInterval(d, reload), start, window, reloadStretch(d, reload)).map((t) => ({ t, reloaded: true })),
+    ];
 }
 
 /** One row per burn and skill or slot, once `settleBurns` has given the ship's sources their ticks. */
@@ -433,17 +424,9 @@ const STRIKE_AIRCRAFT_TYPE = 10;
  */
 const AIRCRAFT_GUN_TYPE = 4;
 
-/**
- * battleplayerunit.lua setWeapon calls SetModifyInitialCD on the first `preload_count[slot]` instances, but
- * only for the manual / charge queues (전함 주포, 어뢰, 미사일).
- */
-const PRELOADABLE_TYPES = new Set([
-    16,
-    23,
-    27,
-    31,
-    33,
-]);
+/** battleplayerunit.lua AddWeapon: the weapons that reload through a queue. Only these can start loaded (setWeapon). */
+const TUBE_TYPES = new Set([16, 27]);
+const QUEUED_TYPES = new Set([...TUBE_TYPES, 23, 31, 33]);
 
 /**
  * Skills that give a MAIN-FLEET ship's short-range slot the reach to hit a boss. Without one the slot is resolved
@@ -513,7 +496,6 @@ function _hiveOrdnance(launcher, stats, deps) {
             // it.
             startsOnCooldown: true,
             plane: true,
-            preloadShare: 0,
             label: deps.label || '항공기',
         } });
     }
@@ -561,6 +543,7 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
             ...deps,
             label: slotLabel(ship, i, launchers[0]),
             preloadCount: preload[i] ?? 0,
+            torpedoLanes: ship.torpedo_lanes,
             mountCount,
             potential,
         });
@@ -595,9 +578,10 @@ export function _applyWeaponModifiers(weapons, mods, equipLabels = []) {
         if (reload) d.reloadMax = Math.max(0, raw * (1 + reload));
         if (steps.length) {
             const lasting = d.reloadMax;
-            // The opening cooldown is a weapon's first reload, unless every mount starts loaded.
-            const opening = d.startsOnCooldown && !(d.preloadShare >= 1) ? 1 : 0;
-            d.reloadAfter = (n) => Math.max(-lasting, raw * steps.reduce((sum, s) => sum + s.change(n, n + opening), 0));
+            // The opening cooldown is a weapon's first reload, and a salvo that was ready at the start is its first salvo.
+            const opening = d.startsOnCooldown ? 1 : 0;
+            d.reloadAfter = (n) => Math.max(-lasting,
+                raw * steps.reduce((sum, s) => sum + s.change(n + (d.readySalvos || 0), n + opening), 0));
         }
         if (d.plane && mods.readyAirstrikes) d.readySalvos = mods.readyAirstrikes;
         const slotRatio = d.slotIndex != null ? mods.damageBySlot[d.slotIndex + 1] : undefined;

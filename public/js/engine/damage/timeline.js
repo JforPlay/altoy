@@ -12,20 +12,12 @@ export function countSalvos(reloadInterval, initialDelay, window, stretch = null
 }
 
 /**
- * `coolStart` is the opening cooldown (reload.js openingReload). `preloadShare` is the mounts that skip it:
- * battleplayerunit.lua setWeapon flags the first `preload_count[slot]` of `base_list[slot]`. Returns the two
- * groups' MEAN, so it can be fractional.
+ * `coolStart` is the opening cooldown (reload.js openingReload). `readySalvos` are the ones that need no reload: loaded
+ * guns and tubes (battleplayerunit.lua setWeapon, `preload_count`) and airstrikes a skill makes ready. They come on
+ * top, and the first reload runs beside them.
  */
-export function countSalvosWithPreload(reloadInterval, initialDelay, coolStart, window, preloadShare = 0, stretch = null) {
-  const ready = countSalvos(reloadInterval, initialDelay, window, stretch);
-  if (!(coolStart > 0) || preloadShare >= 1) return ready;
-  const late = countSalvos(reloadInterval, initialDelay + coolStart, window, stretch);
-  return preloadShare > 0 ? preloadShare * ready + (1 - preloadShare) * late : late;
-}
-
-/** `readySalvos`: airstrikes a skill makes ready at the start. They come on top, and the first reload runs on. */
-export function rollUpWeapon(expectedSalvo, reloadInterval, { initialDelay = 0, window = 90, coolStart = 0, preloadShare = 0, stretch = null, readySalvos = 0 } = {}) {
-  const salvoCount = readySalvos + countSalvosWithPreload(reloadInterval, initialDelay, coolStart, window, preloadShare, stretch);
+export function rollUpWeapon(expectedSalvo, reloadInterval, { initialDelay = 0, window = 90, coolStart = 0, stretch = null, readySalvos = 0 } = {}) {
+  const salvoCount = readySalvos + countSalvos(reloadInterval, initialDelay + coolStart, window, stretch);
   const total = expectedSalvo * salvoCount;
   const dps = window > 0 ? total / window : 0;
   return { salvoCount, reloadInterval, total, dps };

@@ -6,7 +6,7 @@ import { rollUpWeapon } from './timeline.js';
 export { computeHitDamage, computeAccuracy } from './formula.js';
 export { computeSalvo } from './salvo.js';
 export { dotTickDamage, dotApplyChance, settleBurns } from './dot.js';
-export { countSalvos, countSalvosWithPreload, rollUpWeapon } from './timeline.js';
+export { countSalvos, rollUpWeapon } from './timeline.js';
 export { calculateReloadTime, calculateAirAssistReloadMax, weaponCycleInterval } from './reload.js';
 export { salvoFiringDuration, weaponSalvoDuration } from './salvo-timing.js';
 export { ARMOR_PRESETS, makeTarget, makeMetaTarget, DEFAULT_ADAPT, DEFAULT_ARMOR_REDUCE } from './targets.js';
@@ -21,8 +21,7 @@ function rollSchedule(s, t) {
     return { salvoCount, total, dps: t > 0 ? total / t : 0 };
   }
   return rollUpWeapon(s.expectedSalvo, s.cycle, {
-    initialDelay: s.initialDelay, window: t, coolStart: s.coolStart, preloadShare: s.preloadShare, stretch: s.stretch,
-    readySalvos: s.readySalvos,
+    initialDelay: s.initialDelay, window: t, coolStart: s.coolStart, stretch: s.stretch, readySalvos: s.readySalvos,
   });
 }
 
@@ -45,7 +44,6 @@ export function simulateAttacker(attacker, weapons, target, opts = {}) {
     const isBarrage = w.activations != null;
     const reloadInterval = isBarrage ? 0 : calculateReloadTime(w.reloadMax, attacker.reload);
     // cycleExtra is a fixed time NOT scaled by the reload stat; `reloadInterval` stays raw for display.
-    // `preloadShare` is the mounts that skip the opening cooldown.
     const schedule = isBarrage
       ? {
           expectedSalvo: salvo.expectedSalvo,
@@ -57,7 +55,6 @@ export function simulateAttacker(attacker, weapons, target, opts = {}) {
           cycle: weaponCycleInterval(w, attacker.reload),
           initialDelay: w.initialDelay ?? 0,
           coolStart: openingReload(w, attacker.reload),
-          preloadShare: w.preloadShare ?? 0,
           stretch: reloadStretch(w, attacker.reload),
           readySalvos: w.readySalvos,
         };

@@ -174,6 +174,22 @@ test('the 운명 toggle swaps a barrage between its base and fate rung (드레�
   assert.equal(hasFateSimulation({ skill: { 19300: { requirement: 'Default' } } }), false);
 });
 
+test('a barrage hears a gun or a torpedo when it leaves, not at the start of the battle', () => {
+  const at = (d) => weaponEvents([{ slotIndex: 0, attackAttribute: 'cannon', ...d }], 100, 20)
+    .map((e) => [Math.round(e.t), e.names.filter((n) => n !== 'onWeaponSteday').join()]);
+  const gun = { weaponType: 23, reloadMax: 1200, startsOnCooldown: true };   // 8 seconds
+  const both = 'onChargeWeaponFire,onChargeWeaponReady';
+  assert.deepEqual(at(gun), [[8, both], [16, both]]);
+  // A loaded gun fires at once, but no reload ended there.
+  assert.deepEqual(at({ ...gun, readySalvos: 1 }), [[0, 'onChargeWeaponFire'], [8, both], [16, both]]);
+  // Each tube is a launch of its own (시만토: "어뢰 공격을 2회 실시할 때마다").
+  const tubes = at({ weaponType: 16, reloadMax: 1200, startsOnCooldown: true, mounts: 2 });
+  assert.deepEqual(tubes.map(([t]) => t), [8, 8, 16, 16]);
+  // The mounts of a 주포 or 부포 are one salvo.
+  assert.equal(at({ ...gun, mounts: 3 }).length, 2);
+  assert.deepEqual(at({ weaponType: 2, reloadMax: 1200, mounts: 3 }).map(([t]) => t), [0, 8, 16]);
+});
+
 test('weaponEvents emits ONE event per salvo carrying every name that salvo raises', () => {
   // slotIndex is 0-based on the descriptor and 1-based on the event, matching the
   // game's own `index` on a BattleBuffCount.
