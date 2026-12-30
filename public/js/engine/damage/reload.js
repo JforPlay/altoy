@@ -21,11 +21,14 @@ export function calculateAirAssistReloadMax(reloadMaxValues) {
  * (battleweaponunit.lua InitialCD passes GetReloadTime() alone).
  */
 export const openingReload = (weapon, reloadStat) => (weapon.startsOnCooldown
-  ? calculateReloadTime(weapon.reloadMax + (weapon.reloadAfter?.(0) ?? 0), reloadStat) : 0);
+  ? calculateReloadTime(weapon.reloadMax + (weapon.reloadAfter?.(0, 0) ?? 0), reloadStat) : 0);
 
-/** `stretch` for `salvoTimes`: `reloadAfter(n)` is the change of `reloadMax` once n salvos are out, 0 = the opening cooldown. */
+/**
+ * `stretch` for `salvoTimes`: `reloadAfter(n, t)` is the change of `reloadMax` for the reload that starts at t, once n
+ * salvos are out; 0 = the opening cooldown.
+ */
 export const reloadStretch = (weapon, reloadStat) =>
-  weapon.reloadAfter && ((n) => calculateReloadTime(weapon.reloadAfter(n), reloadStat));
+  weapon.reloadAfter && ((n, t) => calculateReloadTime(weapon.reloadAfter(n, t), reloadStat));
 
 export function weaponCycleInterval(weapon, reloadStat) {
   return calculateReloadTime(weapon.reloadMax, reloadStat) + (weapon.cycleExtra ?? 0);

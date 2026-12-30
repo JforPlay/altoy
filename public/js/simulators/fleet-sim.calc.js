@@ -604,6 +604,21 @@ const SALVO_RELOAD = {
 };
 
 /**
+ * 16230 요크타운Ⅱ: each of her airstrikes shortens the airstrike reload an ally is in, once per reload (buff_16231,
+ * buff_16232). By hand: the data keeps no buff that is not there at the start.
+ */
+export const LAUNCH_CUT_SKILL = '16230';
+export const launchCut = (ship) => (ship.tag_list?.includes('Yorktown-Class') ? -0.1
+    : ship.tag_list?.includes('Essex-Class-No-Yorktown') ? -0.08 : 0);
+
+/**
+ * Skills that keep the enemy's 대공 lowered all battle long, which is the mark 렉싱턴Ⅱ's bonus (151900) asks for. Many more
+ * lower it for a while: check how long before adding one. 16210 요크타운Ⅱ: 12 seconds, every 12 seconds.
+ */
+export const ANTI_AIR_DOWN_SKILL = '16210';
+export const ANTI_AIR_DOWN_TAG = 'enemyantiAirPowerDownTag';
+
+/**
  * `weaponReloadRatio` scales ONE weapon class's own reload_max (by `weapon_property.type`), NOT the 장전 stat;
  * `slotDamageRatio` is a damageRatioBullet on one 1-based EQUIP SLOT. The `airAssist` key scales the whole
  * airstrike. `proficiency` is returned unsummed, because its filters name the loadout. `reloadSteps` are the changes

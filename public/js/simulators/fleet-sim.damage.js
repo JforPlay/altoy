@@ -12,7 +12,7 @@ import { defaultWindow } from './fleet-sim.saves.js';
 import { openingReload, reloadStretch, weaponCycleInterval } from '../engine/damage/reload.js';
 import { salvoTimes } from '../engine/damage/timeline.js';
 import {
-    BATTLE_START_DELAY, calculateAirAssistReloadMax, computeAccuracy,
+    BATTLE_START_DELAY, calculateAirAssistReloadMax, calculateReloadTime, computeAccuracy,
     computeClearCheck, makeMetaTarget, makeTarget, simulateFleet,
 } from '../engine/damage/index.js';
 import {
@@ -20,8 +20,8 @@ import {
     getMetaBoss, getSPWeaponById, getShipForSlot, getWeaponProperty, mergeWeaponWithBase,
 } from './fleet-sim.data.js';
 import {
-    calculateFleetTechBonuses, calculateShipStats, equipDamageBuffs, formationTrigger, gateUnit, getShipBaseList,
-    passiveStates, resolvePassiveBuffs, scopedDamageBuffs, slotLabel, slotLaunchers, sumCritBonuses, sumDamageBuffs,
+    ANTI_AIR_DOWN_SKILL, ANTI_AIR_DOWN_TAG, LAUNCH_CUT_SKILL, calculateFleetTechBonuses, calculateShipStats, equipDamageBuffs,
+    formationTrigger, gateUnit, getShipBaseList, launchCut, livePassiveIds, passiveStates, resolvePassiveBuffs, scopedDamageBuffs, slotLabel, slotLaunchers, sumCritBonuses, sumDamageBuffs,
     sumWeaponModifiers, unmodeledSpEffect,
 } from './fleet-sim.calc.js';
 import { applySPSkillUpgrade, liveSkillIds, spSkillUpgradePairs } from './fleet-sim.skills.js';
@@ -626,12 +626,28 @@ export function _applyCritBonuses(weapons, bonuses) {
     }
 }
 
+/** battleconfig.lua calcInterval, seconds. */
+const GAME_STEP = 1 / 30;
+
+/** Each of `launches` (seconds) adds `change` to the reload it falls into, once. */
+export function _cutByLaunches(d, reloadStat, change, launches) {
+    const own = d.reloadAfter || (() => 0);
+    const seconds = (reload) => calculateReloadTime(reload, reloadStat);
+    d.reloadAfter = (n, start) => {
+        const before = own(n, start);
+        const at = launches.find((t) => t >= start && t < start + seconds(d.reloadMax + before));
+        // Too late for all of it: ready one step after the launch, which so never reaches the next reload.
+        return at == null ? before : Math.max(before + change, (at + GAME_STEP - start) / seconds(1) - d.reloadMax);
+    };
+}
+
 /**
  * `fleetSlot` below 3 is 주력, whose short-range slots are held out of the total; it defaults to the vanguard so a
  * caller that doesn't know the row never silently drops damage. Only the DOT lane reads `hitRate`. `battle`
- * ({ formation, targetArmor }) only answers barrage gates, and an absent one leaves its barrages out.
+ * ({ formation, targetArmor }) only answers barrage gates, and an absent one leaves its barrages out. `launches` are
+ * the airstrikes of 요크타운Ⅱ, in and out.
  */
-export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageBuffs = null, fleetSlot = MAIN_SLOTS, hitRate = 1, battle = {}) {
+export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageBuffs = null, fleetSlot = MAIN_SLOTS, hitRate = 1, battle = {}, launches = []) {
     const useRetrofit = slotConfig.retrofit !== false && !!ship.retrofit;
     const shipType = getEffectiveShipType(ship, useRetrofit);
     const baseList = (getShipBaseList(ship, useRetrofit)) || [];
@@ -651,6 +667,8 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     // BEFORE the barrage block: weaponEvents spaces a weapon's salvos by its own reloadMax, so a barrage
     // triggered by 주포 발사 would otherwise be paced against the unmodified cadence.
     _applyWeaponModifiers(air ? [...weapons, air] : weapons, damageBuffs && damageBuffs.weaponMods, unit.equipLabels);
+    const cut = air && launches.length ? launchCut(ship) * airReloadMax : 0;
+    if (cut) for (const d of [...weapons.filter((w) => w.plane), air]) _cutByLaunches(d, stats.reload, cut, launches);
 
     const graph = getGraph();
     const inGraph = (id) => !!graph?.b?.[String(id)];
@@ -701,7 +719,8 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         _applyDamageBuffs(all, damageBuffs);
         _applyCritBonuses(all, damageBuffs.crit || []);
     }
-    return { weapons: all, burns, unmodeled, inactive, unmodeledDots };
+    const strikes = air ? _salvoTimes(air, stats.reload, window).map((s) => s.t) : [];
+    return { weapons: all, burns, unmodeled, inactive, unmodeledDots, strikes };
 }
 
 export function hasSecondaryReach(ship, useRetrofit, useFate = true) {
@@ -781,9 +800,15 @@ export async function simulateFleetDamage(ships, targetOpts) {
     const limit = targetOpts.window ?? defaultWindow(targetOpts.kind);
     const window = Math.max(1, limit - BATTLE_START_DELAY);
 
-    const engineShips = [];
+    const holds = (i, id) => !!fleetShips[i] && livePassiveIds(fleetShips[i], slots[i]).includes(id);
+    if (slots.some((_, i) => holds(i, ANTI_AIR_DOWN_SKILL))) target.tags = [...target.tags, ANTI_AIR_DOWN_TAG];
+    // 요크타운Ⅱ first: her airstrikes shorten the reloads of the others.
+    const order = slots.map((_, i) => i).sort((a, b) => holds(b, LAUNCH_CUT_SKILL) - holds(a, LAUNCH_CUT_SKILL));
+    let launches = [];
+
+    const bySlot = [];
     const barrageGapsByRef = new Map();
-    for (let i = 0; i < slots.length; i++) {
+    for (const i of order) {
         const slot = slots[i];
         if (!slot) continue;
         const computed = _computeStatsForSlot(slot, i, fleetShips, techBonuses, slots);
@@ -796,13 +821,15 @@ export async function simulateFleetDamage(ships, targetOpts) {
             reload:   stats.reload,
         };
         const { hitRate } = computeAccuracy(profile, target);
-        const { weapons, burns, unmodeled, inactive, unmodeledDots } =
+        const { weapons, burns, unmodeled, inactive, unmodeledDots, strikes } =
             resolveShipWeapons(slot, ship, stats, window, damageBuffs, i, hitRate,
-                { formation: formationTrigger(fleetShips, i), targetArmor: target.armorType });
+                { formation: formationTrigger(fleetShips, i), targetArmor: target.armorType }, launches);
+        if (holds(i, LAUNCH_CUT_SKILL)) launches = strikes;
         barrageGapsByRef.set(slot.gid, { unmodeled, inactive, unmodeledDots, spEffect: unmodeledSpEffect(slot),
             passives: [...passiveStates(fleetShips, i, slots).values()].filter((s) => s === 'unknown').length });
-        engineShips.push({ ref: slot.gid, profile, weapons, burns });
+        bySlot[i] = { ref: slot.gid, profile, weapons, burns };
     }
+    const engineShips = bySlot.filter(Boolean);
 
     const settled = settleBurns(engineShips.flatMap((s) => s.burns), window);
     for (const s of engineShips) s.weapons.push(..._burnRows(s.burns, window));

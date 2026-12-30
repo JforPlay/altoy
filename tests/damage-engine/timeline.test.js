@@ -19,6 +19,9 @@ test('a reload that changes with the salvos fired', () => {
   const slowerAfterTwo = (n) => (n >= 2 ? 5 : 0);
   assert.deepEqual(salvoTimes(10, 0, 50, slowerAfterTwo), [0, 10, 25, 40]);
   assert.deepEqual(salvoTimes(10, 3, 30), [3, 13, 23]);
+  const seen = [];
+  salvoTimes(10, 3, 30, (n, t) => { seen.push([n, t]); return 0; });
+  assert.deepEqual(seen, [[1, 3], [2, 13], [3, 23]], 'told when that reload starts');
   assert.equal(countSalvos(10, 0, 50, slowerAfterTwo), 4);
   assert.equal(rollUpWeapon(1, 10, { window: 49, coolStart: 10, stretch: slowerAfterTwo }).salvoCount, 3);   // 10, 20, 35, not 50
   assert.equal(rollUpWeapon(1, 10, { window: 50, stretch: slowerAfterTwo }).salvoCount, 4);

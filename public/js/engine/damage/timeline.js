@@ -1,7 +1,7 @@
-/** When each salvo leaves. `stretch(n)` is what the reload after the n-th one takes on top of `interval`, in seconds. */
+/** When each salvo leaves. `stretch(n, t)` is what the reload after the n-th one, at t, takes on top of `interval`, in seconds. */
 export function salvoTimes(interval, start, window, stretch = null) {
   const times = [];
-  for (let t = start; interval > 0 && t <= window; t += interval + (stretch ? stretch(times.length) : 0)) times.push(t);
+  for (let t = start; interval > 0 && t <= window; t += interval + (stretch ? stretch(times.length, t) : 0)) times.push(t);
   return times;
 }
 
