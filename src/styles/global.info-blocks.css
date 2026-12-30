@@ -63,7 +63,7 @@
 }
 
 .warning-box i {
-  color: var(--warning-color);
+  color: var(--accent-amber-text);
   font-size: 1.5rem;
   flex-shrink: 0;
   margin-top: 0.125rem;
@@ -75,7 +75,7 @@
 }
 
 .warning-box strong {
-  color: var(--warning-color);
+  color: var(--accent-amber-text);
   display: block;
   margin-bottom: 0.5rem;
   text-align: left;
@@ -88,14 +88,6 @@
   line-height: 1.5;
   text-align: left;
   color: var(--text-primary);
-}
-
-:root .warning-box i {
-  color: #d68910;
-}
-
-:root .warning-box strong {
-  color: #d68910;
 }
 
 .tooltip-toggle-button {

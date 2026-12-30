@@ -14,6 +14,7 @@
   background: var(--input-bg);
   color: var(--text-secondary);
   cursor: pointer;
+  font-family: inherit;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;

@@ -73,3 +73,13 @@ test('every condition in the barrage data that counts allies can be read', () =>
     }
     assert.deepEqual([...unread], []);
 });
+
+test('a barrage hears the skills beside it, the ones that fire nothing included', async () => {
+    const named = async (who, names, text) => Object.entries(await casts(who, names)).find(([k]) => k.includes(text))?.[1] ?? 0;
+    // 와일드 그로스 109130: at each 우드 엘리먼트, which her skill 109140 gives her for every airstrike.
+    assert.ok(await named('세리 글로스', ['세리 글로스'], '와일드 그로스') > 1);
+    // 800680: "[섬멸의 횃불·셰필드] 발동 시".
+    const sheffield = [null, null, null, '셰필드·META'];
+    assert.ok(await named('셰필드·META', sheffield, '섬멸의 횃불') > 0);
+    assert.equal(await named('셰필드·META', sheffield, '퀵 드로우'), await named('셰필드·META', sheffield, '섬멸의 횃불'));
+});

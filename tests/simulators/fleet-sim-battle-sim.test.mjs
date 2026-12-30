@@ -289,6 +289,34 @@ test('a lockout tag releases when its holder expires', () => {
     `a permanent tag fires once, got ${fired[0].activations}`);
 });
 
+const tagGate = (tag) => ({ check_target: ['TargetSelf', 'TargetShipTag'], ship_tag_list: [tag], minTargetNumber: 1 });
+const editTag = (tag, operation) => ({ ty: 'BattleSkillEditTag', a: { tag, operation } });
+
+// 셰필드·META: her 전탄 발사 (800702) sets the tag, her other barrage (800680) waits for it and takes it off again.
+test('a skill that edits a tag opens the cast waiting for it, until it is taken off', () => {
+  const graph = g(
+    { 1: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onUpdate'], a: { skill_id: 9, ...tagGate('On') } }] },
+      2: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onUpdate'], a: { skill_id: 8, time: 20 } }] } },
+    { 8: { e: [editTag('On', 1)] }, 9: { e: [...fireSkill(100).e, editTag('On', -1)] } },
+  );
+  const { fired, blocked } = runBattleSim(['1', '2'], ctx(78), graph);
+  assert.equal(fired[0].activations, 3, 'once for each of 20 / 40 / 60 s');
+  assert.deepEqual(blocked, []);
+});
+
+// 팬시 150560: 24 hits set the tag, and this sim counts no hits.
+test('a cast whose tag comes from an unraised trigger is disclosed, not silently zero', () => {
+  const graph = g(
+    { 1: { e: [
+      { ty: 'BattleBuffCastSkill', tr: ['onUpdate'], a: { skill_id: 9, ...tagGate('On') } },
+      { ty: 'BattleBuffAddBuff', tr: ['onBulletHit'], a: { buff_id: 2 } },
+    ] },
+      2: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onAttach'], a: { skill_id: 8 } }] } },
+    { 8: { e: [editTag('On', 1)] }, 9: fireSkill(100) },
+  );
+  assert.deepEqual(runBattleSim(['1'], ctx(78), graph), { fired: [], blocked: ['1'] });
+});
+
 // BattleBuffCancelBuff: `count` (default 99999; a literal 0 stays 0, Lua's `or` only replaces nil) counts
 // down per trigger and at <= 0 cancels THE BUFF HOLDING IT, at now+`delay`. 애버크롬비 11300: the cancel at t=16
 // leaves 15/35/55/75.

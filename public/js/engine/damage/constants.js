@@ -33,3 +33,6 @@ export const LUCK_CRIT_FACTOR = 0.0002;// DRATE[3]
 export const WEAPON_ATTR = { CANNON: 1, TORPEDO: 2, ANTI_AIR: 3, AIR: 4, ANTI_SUB: 5 };
 // attack_attribute number → engine attribute key (offensive only; 3/5 excluded)
 export const ATTR_TO_KEY = { 1: 'cannon', 2: 'torpedo', 4: 'air' };
+
+/** battleconfig.lua calcInterval, seconds. */
+export const GAME_STEP = 1 / 30;

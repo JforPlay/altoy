@@ -69,7 +69,7 @@
 .stat-best-marker {
   font-size: 0.6rem;
   margin-left: 2px;
-  color: var(--warning-color);
+  color: var(--accent-amber-text);
 }
 
 .stat-breakdown {
@@ -101,7 +101,7 @@
 }
 
 .bd-buff {
-  color: var(--warning-color);
+  color: var(--accent-amber-text);
 }
 
 .bd-equip small,

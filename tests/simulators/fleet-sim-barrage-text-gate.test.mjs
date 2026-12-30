@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runBattleSim } from '../../public/js/engine/damage/battle-sim.js';
 import { unitTags } from '../../public/js/engine/damage/targets.js';
+import { reachableWeapons } from '../../public/js/simulators/fleet-sim.damage.js';
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const graph = read('../../public/data/sim/fleet_sim_graph.json');
@@ -243,16 +244,18 @@ function shipBatches(ship) {
   };
   const roots = Object.keys(skills).filter((sid) => skills[sid] && skills[sid].weapon_true);
   const live = roots.filter((sid) => !succ(sid));
+  // They fire nothing, but a barrage can wait for a tag of theirs (`quietSkillIds`).
+  const quiet = Object.keys(skills).filter((sid) => !skills[sid].weapon_true && !succ(sid) && graph.b[sid]);
   const terminal = (sid) => {
     const seen = new Set(); let cur = sid;
     while (succ(cur) && !seen.has(cur)) { seen.add(cur); cur = succ(cur); }
     return cur;
   };
-  const out = [{ roots: live, owns: live }];
+  const out = [{ roots: live.concat(quiet), owns: live }];
   for (const sid of roots) {
     if (!succ(sid)) continue;
     const drop = terminal(sid);
-    out.push({ roots: live.filter((x) => x !== drop).concat(sid), owns: [sid] });
+    out.push({ roots: live.filter((x) => x !== drop).concat(sid, quiet), owns: [sid] });
   }
   return out;
 }
@@ -321,7 +324,8 @@ function simClaims(corpus, tally) {
         // A disclosed root that fired nothing makes no claim, so nothing downstream would see it: counted
         // here and ratcheted below, so over-disclosure cannot buy a better percentage.
         if (!rows.length) {
-          if (blockedSet.has(sid)) tally.disclosed += 1; else tally.silent += 1;
+          if (blockedSet.has(sid)) tally.disclosed += 1;
+          else if (reachableWeapons(graph, sid).size) tally.silent += 1;
           continue;
         }
         const byWeapon = new Map();
@@ -369,6 +373,9 @@ const TEXT_CORRECTIONS = {
     + 'thing 인디애나 150290 does, and the reason the `d` check is gated on `num` at all. Not '
     + 'visible before the label gate was evaluated: every arm was unknown, so the whole root was '
     + 'disclosed with no rows to score',
+  // The number is in the text of ANOTHER skill of hers, which is live in the batch.
+  '29562|cadence': '드레이크: 18290 says 「드레이크II 발동에 필요한 주포 공격 횟수 6회로 감소」',
+  '151490|cadence': '르 아르디: 151500 says 「전투 시작 후 30초가 경과하거나 … 발동 간격이 10초로 변경된다」',
   // Config counter vs KR text, per ship.
   '21191|cadence': _COUNT_CONFIG,   // 엔터프라이즈(경순) 15 vs 12
   '21192|cadence': _COUNT_CONFIG,   // 엔터프라이즈(경순) 10 vs 8
@@ -454,11 +461,12 @@ const TEXT_CORRECTIONS = {
  * that stops firing always lands in one of them. When a zero-row number moves, refresh `checked` too and say
  * which one moved and why.
  * All three in both corpora: a lost `onStack` shows only in the 전용 장비 `disclosed`.
+ * `silent` leaves out a skill that reaches no weapon. Each of the others was read against its text: they want other gear,
+ * another 진형 post, allies, more shots than the probe has, an enemy at low HP, a broken shield or a longer fight.
  */
 const BASELINE = {
-  displayed: { checked: 991, disclosed: 148, silent: 78
-  },
-  spweapon: { checked: 104, disclosed: 36, silent: 213 },
+  displayed: { checked: 991, disclosed: 149, silent: 60 },
+  spweapon: { checked: 104, disclosed: 36, silent: 19 },
 };
 
 function assertCoverage(which, got) {

@@ -48,6 +48,35 @@ checkLight(HOME, 'mainpage keeps its scoped glass --card-bg after token scoping'
     expect(await bodyBgImage(page)).toContain('gradient'); // its own 3-stop gradient
 });
 
+check(pathFor('equip-viewer'), 'a filter chip uses the site font, not the button default', async (page) => {
+    const [chip, body] = await page.evaluate(() => ['button.chip', 'body'].map((q) => getComputedStyle(document.querySelector(q)).fontFamily));
+    expect(chip).toBe(body);
+});
+
+// Amber text on the light theme: page, class, element inside it.
+const AMBER_TEXT = [
+    ['event-timeline', 'warning-box', 'strong'], ['map-viewer', 'text-warning'], ['research-tracker', 'rt-row-location-archive', 'rt-row-location-icon'],
+    ['fleet-sim', 'bd-buff'], ['fleet-sim', 'stat-best-marker'], ['fleet-sim', 'equip-code-notices'],
+];
+for (const [sub, className, child] of AMBER_TEXT) {
+    checkLight(pathFor(sub), `amber text can be read: .${className} on ${sub}`, async (page) => {
+        const ratio = await page.evaluate(([className, child]) => {
+            const box = document.body.appendChild(Object.assign(document.createElement('div'), { className }));
+            const el = child ? box.appendChild(document.createElement(child === 'strong' ? 'strong' : 'i')) : box;
+            if (child) el.className = child;
+            const rgb = (c) => c.match(/[\d.]+/g).map(Number);
+            const [r, g, b, alpha = 1] = rgb(getComputedStyle(box).backgroundColor);
+            const text = rgb(getComputedStyle(el).color);
+            box.remove();
+            const light = (c) => c.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+                .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+            const paper = [r, g, b].map((v) => v * alpha + 248 * (1 - alpha));   // #f8f8f8, the darkest light surface
+            return (light(paper) + 0.05) / (light(text) + 0.05);
+        }, [className, child]);
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
+    });
+}
+
 // The probe proves whether a CSS RULE is delivered to a page's bundle, whether or not the page renders such
 // an element.
 const probeStyle = (page, className, prop) =>

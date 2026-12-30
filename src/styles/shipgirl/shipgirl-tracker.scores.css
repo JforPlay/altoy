@@ -135,7 +135,7 @@
 }
 
 .faction-level-card .faction-max {
-  color: #f39c12;
+  color: var(--accent-amber-text);
   font-weight: 700;
 }
 

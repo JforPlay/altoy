@@ -16,7 +16,7 @@ body {
 .mt-xs { margin-top: var(--spacing-xs); }
 .mb-xs { margin-bottom: var(--spacing-xs); }
 .ml-sm { margin-left: var(--spacing-sm); }
-.text-warning { color: var(--warning-color); }
+.text-warning { color: var(--accent-amber-text); }
 .text-dim { color: var(--text-dim); }
 .text-muted { color: var(--text-muted); }
 

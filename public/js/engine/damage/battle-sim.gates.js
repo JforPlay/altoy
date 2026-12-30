@@ -35,6 +35,9 @@ const ENEMY_TOKENS = new Set([
   'TargetAttrCompare', 'TargetShipArmor',
 ]);
 
+/** Marks an enemy gets for its hull type alone: 프랭클린's buff_151068. */
+const HULL_MARKS = { FranklinSP: ['T_5', 'T_6', 'T_7'] };
+
 const arr = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
 
 function _matchCount(a, unit, tags) {
@@ -156,9 +159,10 @@ export function evalGate(a, unit, tags) {
     const armor = tokens.includes('TargetShipArmor') && tokens.includes('TargetSelf')
       && a.armor_type != null && unit.targetArmor != null;
     if (!headCount && !armor && tokens.some((t) => ENEMY_TOKENS.has(t))) return 'unknown';
-    // A tag asked of the enemy is one the ship stamps on it, which reads as absent.
-    const own = armor || tokens.includes('TargetAllFoe');
-    const n = headCount ? 1 : unit.fleet && !own ? fleetCount(a, unit, tags) : _matchCount(a, unit, tags);
+    // Any other tag asked of the enemy comes from a hit or its HP, and reads as absent.
+    const foe = tokens.includes('TargetAllFoe')
+      && new Set(Object.keys(HULL_MARKS).filter((mark) => HULL_MARKS[mark].some((t) => unit.targetTags?.includes(t))));
+    const n = headCount ? 1 : unit.fleet && !armor && !foe ? fleetCount(a, unit, tags) : _matchCount(a, unit, foe || tags);
     if (n === null) return 'unknown';
     if (n < (a.minTargetNumber || 0)) return false;
     if (a.maxTargetNumber != null && n > a.maxTargetNumber) return false;

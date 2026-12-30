@@ -224,11 +224,7 @@ class Sim {
         // Membership, not mass: a fractional mass stamps whole.
         const d = trigger === 'onAttach' ? 1 : trigger === 'onRemove' ? -1 : 0;
         if (d) {
-          for (const t of [].concat(a.tag_list || [], a.tag || [])) {
-            const key = String(t);
-            const n = (this.tags.get(key) || 0) + d;
-            if (n > 0) this.tags.set(key, n); else this.tags.delete(key);
-          }
+          for (const t of [].concat(a.tag_list || [], a.tag || [])) this._editTag(t, d);
         }
         break;
       }
@@ -256,12 +252,20 @@ class Sim {
     }
   }
 
+  _editTag(tag, d) {
+    const key = String(tag);
+    const n = (this.tags.get(key) || 0) + d;
+    if (n > 0) this.tags.set(key, n); else this.tags.delete(key);
+  }
+
   cast(skillId, buff, mass, trigger, cascade, ev, stated, statedAlt) {
     const node = this.g.s[String(skillId)];
     if (!node || mass <= 0 || cascade > MAX_CASCADE) return;
     for (const e of node.e) {
       if (FIRE_TYPES.has(e.ty)) {
         this.record(buff, e.a, mass, trigger, ev, stated, statedAlt);
+      } else if (e.ty === 'BattleSkillEditTag') {
+        this._editTag(e.a.tag, e.a.operation);
       } else if (e.ty === 'BattleSkillAddBuff' && e.a.buff_id) {
         // battleskilleffect.lua DataEffect: `delay` runs the effect on a battle timer. For
         // 와타라세 150432 that delay IS the cooldown; ignored, her loop fires every tick.
@@ -369,6 +373,7 @@ class Sim {
     if (node) {
       for (const e of node.e) {
         if (FIRE_TYPES.has(e.ty)) { hit = true; break; }
+        if (e.ty === 'BattleSkillEditTag' && e.a.operation === 1 && this._waitedFor.has(e.a.tag)) { hit = true; break; }
         if (e.ty === 'BattleSkillAddBuff' && e.a.buff_id != null
             && this._buffReachesWeapon(String(e.a.buff_id))) { hit = true; break; }
       }
@@ -393,7 +398,15 @@ class Sim {
     return hit;
   }
 
+  /** The tags without which a root's own cast fires no weapon. */
+  _tagsWaitedFor(rootSkillIds) {
+    const casts = rootSkillIds.flatMap((id) => this.g.b[String(id)]?.e || []).filter(({ a }) => a.minTargetNumber > 0
+      && this.g.s[String(a.skill_id)]?.e.some((e) => FIRE_TYPES.has(e.ty)));
+    return new Set(casts.flatMap(({ a }) => a.ship_tag_list || []));
+  }
+
   run(rootSkillIds) {
+    this._waitedFor = this._tagsWaitedFor(rootSkillIds);
     for (const id of rootSkillIds) {
       // InitUnitSkill installs buff_<skill_id>; a passive like 알자스 150020 has no
       // skill_150020 at all and exists only as its buff.

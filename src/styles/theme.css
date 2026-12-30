@@ -88,6 +88,7 @@
   --accent-green-text: #15803d;
   --accent-red-text: #b91c1c;
   --accent-blue-text: #0060c9;
+  --accent-amber-text: #a14a06;
 
   --accent-coral:       #ff6b6b;
   --accent-amber:       #f59e0b;
@@ -212,6 +213,7 @@ body.dark-mode {
   --accent-green-text: #43b581;
   --accent-blue-text: #9aabe8;
   --accent-red-text: #f87171;
+  --accent-amber-text: #faa61a;
 
   --rarity-ur:        #e91e8c;
   --rarity-ur-light:  #ffb3d9;

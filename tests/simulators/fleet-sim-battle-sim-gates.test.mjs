@@ -152,6 +152,20 @@ test('armor_type reads the target, and weapon_group the base equip id', () => {
   assert.equal(evalGate(hellcat, unit({ equipIds: [17000, 0, 0] }), new Set()), false);
 });
 
+// 프랭클린 151062: the stronger airstrike while a 전함, 경항모 or 항모 is on the field (buff_151068 marks it).
+test('a mark the enemy carries for its hull type reads the target', () => {
+  const ask = (own, n) => evalGate({ check_target: ['TargetAllFoe', 'TargetShipTag'], ship_tag_list: ['FranklinSP'], ...n },
+    unit({ targetTags: own }), new Set(['T_7']));
+  for (const type of [5, 6, 7]) {
+    assert.equal(ask([`T_${type}`, 'N_99'], { minTargetNumber: 1 }), true);
+    assert.equal(ask([`T_${type}`, 'N_99'], { maxTargetNumber: 0 }), false);
+  }
+  assert.equal(ask(['T_3', 'N_99'], { minTargetNumber: 1 }), false);
+  assert.equal(ask(['T_3', 'N_99'], { maxTargetNumber: 0 }), true);
+  assert.equal(evalGate({ check_target: ['TargetAllFoe', 'TargetShipTag'], ship_tag_list: ['xiafeihp'], minTargetNumber: 1 },
+    unit({ targetTags: ['T_5'] }), new Set()), false, '조프르: only an enemy under 25% HP');
+});
+
 // evalGate silently PASSES a gate key it names in NEITHER list, and nothing else in the suite can see it.
 test('every gate key in the published graph is one evalGate knows about', () => {
   const graph = JSON.parse(readFileSync(new URL('../../public/data/sim/fleet_sim_graph.json', import.meta.url)));
@@ -160,7 +174,7 @@ test('every gate key in the published graph is one evalGate knows about', () => 
   const CONTROL = new Set(['skill_id', 'skill_id_list', 'buff_id', 'time', 'rant', 'quota',
     'initialCD', 'countType', 'countTarget', 'count', 'index', 'buff_level', 'target',
     'repeat_count', 'range', 'keep', 'tag', 'tag_list', 'weapon_id',
-    'delay', 'buff_id_list',
+    'delay', 'buff_id_list', 'operation',
     // scales a BattleBuffCount threshold (the GNR max-star bonus), gates nothing
     'gunnerBonus',
     // about the shot itself: aimed at its target, a certain crit

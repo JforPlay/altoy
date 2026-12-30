@@ -185,9 +185,9 @@ test('a barrage hears a gun or a torpedo when it leaves, not at the start of the
   // Each tube is a launch of its own (시만토: "어뢰 공격을 2회 실시할 때마다").
   const tubes = at({ weaponType: 16, reloadMax: 1200, startsOnCooldown: true, mounts: 2 });
   assert.deepEqual(tubes.map(([t]) => t), [8, 8, 16, 16]);
-  // The mounts of a 주포 or 부포 are one salvo.
+  // The mounts of a 주포 or 부포 are one salvo, though they leave one by one (클리블랜드, seen in the game).
   assert.equal(at({ ...gun, mounts: 3 }).length, 2);
-  assert.deepEqual(at({ weaponType: 2, reloadMax: 1200, mounts: 3 }).map(([t]) => t), [0, 8, 16]);
+  assert.deepEqual(at({ weaponType: 2, reloadMax: 1200, mounts: 2, shots: [0, 1, 8, 9] }), [[0, 'onFire'], [8, 'onFire']]);
 });
 
 test('weaponEvents emits ONE event per salvo carrying every name that salvo raises', () => {

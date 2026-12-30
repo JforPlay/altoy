@@ -9,7 +9,7 @@ const graph = JSON.parse(readFileSync(new URL('../../public/data/sim/fleet_sim_g
 const CLASSES = new Set([
   'BattleBuffCastSkill', 'BattleBuffCastSkillRandom', 'BattleBuffAddBuff',
   'BattleBuffCount', 'BattleBuffAddTag', 'BattleSkillFire', 'BattleSkillFireSupport',
-  'BattleSkillAddBuff', 'BattleBuffCancelBuff', 'BattleBuffCleanse',
+  'BattleSkillAddBuff', 'BattleBuffCancelBuff', 'BattleBuffCleanse', 'BattleSkillEditTag',
 ]);
 
 test('the graph is two node tables of pruned effects', () => {

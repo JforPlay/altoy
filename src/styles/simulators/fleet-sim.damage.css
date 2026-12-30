@@ -560,8 +560,6 @@
   color: var(--text-muted);
 }
 
-/* Amber cannot reach the 4.5:1 floor on white at any tuning, so this uses the paired red instead of
-   --warning-color. */
 .dmg-missing-note {
   font-size: 0.78rem;
   color: var(--accent-red-text);

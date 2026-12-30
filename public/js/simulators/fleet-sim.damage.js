@@ -3,7 +3,8 @@
  * to the full weapon_property entry (attack_attribute, barrage_ID, bullet_ID, corrected,
  * attack_attribute_ratio). Each aircraft_template id is one plane.
  */
-import { ATTR_TO_KEY, PERCENT, BASE_ARP } from '../engine/damage/constants.js';
+import { ATTR_TO_KEY, PERCENT, BASE_ARP, GAME_STEP } from '../engine/damage/constants.js';
+import { gunShots } from '../engine/damage/gun-queue.js';
 import { weaponSalvoDuration } from '../engine/damage/salvo-timing.js';
 import { barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
 import { runBattleSim } from '../engine/damage/battle-sim.js';
@@ -101,7 +102,7 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
     // A queued weapon goes back to the queue as it fires (MANUAL_WEAPON_FIRE), not after its last shell.
     const cycleExtra = queued || deps.reloadMaxOverride != null
         ? 0
-        : weaponSalvoDuration(weapon.barrage_ID, deps.getBarrage) + (weapon.auto_aftercast || 0);
+        : weaponSalvoDuration(weapon.barrage_ID, deps.getBarrage);
 
     // battleweaponunit.lua InitialCD is a no-op unless `initial_over_heat == 1`: every 전함 주포 / 어뢰 / 미사일
     // carries it, no 부포 or 구축·경순·중순 주포 does.
@@ -123,6 +124,8 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
         reloadMax: deps.reloadMaxOverride ?? weapon.reload_max,
         weaponType: weapon.type,
         cycleExtra,
+        // CreateWeaponUnit: on a player's ship `auto_aftercast` replaces `recover_time`.
+        block: weapon.auto_aftercast || weapon.recover_time || 0,
         initialDelay: 0,
         startsOnCooldown,
         readySalvos,
@@ -169,17 +172,21 @@ const salvoTriggers = (weaponType) => SALVO_TRIGGERS.get(weaponType) || GUN_SALV
 
 /**
  * ONE event per salvo, carrying every name it raises: one per name would fire an edge listing two of them
- * twice. Each torpedo tube is a launch of its own. Air events carry `slot: 1` because the KR-text gate emits that; keep
- * the two alike. `air` is the airstrike as a weapon, null without one.
+ * twice. Each torpedo tube is a launch of its own; the mounts of a gun count once per reload, as the user saw on 클리블랜드,
+ * although setWeapon (battleplayerunit.lua) reads as one `onFire` each. Air events carry `slot: 1` because the KR-text gate
+ * emits that; keep the two alike. `air` is the airstrike as a weapon, null without one.
  */
 export function weaponEvents(descriptors, reloadStat, window, air = null) {
     const sources = descriptors.filter((d) => d.slotIndex != null).map((d) => ({
         d, names: salvoTriggers(d.weaponType), slot: d.slotIndex + 1, attr: d.attackAttribute,
-        times: TUBE_TYPES.has(d.weaponType) ? d.mounts ?? 1 : 1,
+        times: TUBE_TYPES.has(d.weaponType) ? d.mounts ?? 1 : 1, every: d.shots ? d.mounts ?? 1 : 1,
     }));
-    if (air) sources.push({ d: air, names: AIR_SALVO, slot: 1, attr: 'air', times: 1 });
-    return sources.flatMap(({ d, names, slot, attr, times }) => _salvoTimes(d, reloadStat, window).flatMap(({ t, reloaded }) =>
-        Array.from({ length: times }, () => ({ t, names: reloaded ? names : names.filter((n) => !n.endsWith('Ready')), slot, attr }))));
+    if (air) sources.push({ d: air, names: AIR_SALVO, slot: 1, attr: 'air', times: 1, every: 1 });
+    return sources.flatMap(({ d, names, slot, attr, times, every }) => _salvoTimes(d, reloadStat, window)
+        .filter((_, i) => i % every === 0)
+        .flatMap(({ t, reloaded }) => Array.from({ length: times }, () => ({
+            t, names: reloaded ? names : names.filter((n) => !n.endsWith('Ready')), slot, attr,
+        }))));
 }
 
 /**
@@ -257,7 +264,7 @@ export function resolveBarrageDescriptors(skillIds, deps) {
     if (!deps.graph || !deps.graph.b) {
         return { descriptors: [], burns: [], unmodeled: ids.length, inactive: 0, unmodeledDots: 0 };
     }
-    const { fired, blocked } = runBattleSim(ids, deps.simCtx, deps.graph);
+    const { fired, blocked } = runBattleSim(ids.concat(deps.besideIds || []), deps.simCtx, deps.graph);
     const blockedSet = new Set(blocked.map(String));
     const byRoot = new Map();
     const firedWeapons = new Set();
@@ -343,6 +350,7 @@ function _weaponBurns(weapon, d, shots, name, deps, aimed) {
     const bulletIds = [].concat(weapon.bullet_ID ?? []);
     const barrageIds = weapon.barrage_ID || [];
     const mounts = d.mounts ?? 1;
+    const perShot = d.shots ? 1 : mounts;
     const burns = [];
     bulletIds.forEach((id, i) => {
         const bullet = deps.getBullet(id);
@@ -369,7 +377,7 @@ function _weaponBurns(weapon, d, shots, name, deps, aimed) {
                     label: name ? `지속 피해 · ${name}` : '지속 피해',
                     landings: shots.map(({ t, mass = 1 }) => {
                         const p = dotApplyChance({
-                            rant: attach.rant, bullets: part.hits * mounts,
+                            rant: attach.rant, bullets: part.hits * perShot,
                             hitRate: deps.hitRate ?? 1, hitIgnore: !!attach.hit_ignore,
                         });
                         return { t, p: mass > 1 ? 1 - (1 - p) ** mass : mass * p };
@@ -383,6 +391,7 @@ function _weaponBurns(weapon, d, shots, name, deps, aimed) {
 
 /** The salvos `rollUpWeapon` counts; `reloaded` = not one of the `readySalvos`. */
 function _salvoTimes(d, reload, window) {
+    if (d.shots) return d.shots.map((t) => ({ t, reloaded: true }));
     const start = (d.initialDelay ?? 0) + openingReload(d, reload);
     return [
         ...Array.from({ length: d.readySalvos || 0 }, () => ({ t: 0, reloaded: false })),
@@ -627,9 +636,6 @@ export function _applyCritBonuses(weapons, bonuses) {
     }
 }
 
-/** battleconfig.lua calcInterval, seconds. */
-const GAME_STEP = 1 / 30;
-
 /** Each of `launches` (seconds) adds `change` to the reload it falls into, once. */
 export function _cutByLaunches(d, reloadStat, change, launches) {
     const own = d.reloadAfter || (() => 0);
@@ -642,11 +648,30 @@ export function _cutByLaunches(d, reloadStat, change, launches) {
     };
 }
 
+/** Gives every automatic gun its `shots`. A mixed volley is several descriptors of one gun. */
+function _queueGuns(weapons, reloadStat, window) {
+    const mounted = weapons.filter((d) => d.slotIndex != null);
+    const launches = mounted.filter((d) => QUEUED_TYPES.has(d.weaponType))
+        .flatMap((d) => _salvoTimes(d, reloadStat, window).map((s) => s.t)).sort((a, b) => a - b);
+    const guns = mounted.filter((d) => !QUEUED_TYPES.has(d.weaponType));
+    const slots = [...new Set(guns.map((d) => d.slotIndex))];
+    const shots = gunShots(slots.map((slot) => {
+        const d = guns.find((g) => g.slotIndex === slot);
+        const stretch = reloadStretch(d, reloadStat);
+        const reload = calculateReloadTime(d.reloadMax, reloadStat);
+        return {
+            mounts: d.mounts, block: d.block, volley: d.cycleExtra, ready: openingReload(d, reloadStat),
+            reload: (n, t) => reload + (stretch ? stretch(n, t) : 0),
+        };
+    }), launches, window);
+    for (const d of guns) d.shots = shots[slots.indexOf(d.slotIndex)];
+}
+
 /**
  * `fleetSlot` below 3 is 주력, whose short-range slots are held out of the total; it defaults to the vanguard so a
  * caller that doesn't know the row never silently drops damage. Only the DOT lane reads `hitRate`. `battle`
- * ({ fleet, slot, formation, targetArmor }) only answers barrage gates, and an absent one leaves its barrages out. `launches` are
- * the airstrikes of 요크타운Ⅱ, in and out.
+ * ({ fleet, slot, formation, targetArmor, targetTags }) only answers barrage gates, and an absent one leaves its barrages
+ * out. `launches` are the airstrikes of 요크타운Ⅱ, in and out.
  */
 export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageBuffs = null, fleetSlot = MAIN_SLOTS, hitRate = 1, battle = {}, launches = []) {
     const useRetrofit = slotConfig.retrofit !== false && !!ship.retrofit;
@@ -670,11 +695,12 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     _applyWeaponModifiers(air ? [...weapons, air] : weapons, damageBuffs && damageBuffs.weaponMods, unit.equipLabels);
     const cut = air && launches.length ? launchCut(ship) * airReloadMax : 0;
     if (cut) for (const d of [...weapons.filter((w) => w.plane), air]) _cutByLaunches(d, stats.reload, cut, launches);
+    _queueGuns(weapons, stats.reload, window);
 
     const graph = getGraph();
     const inGraph = (id) => !!graph?.b?.[String(id)];
-    const liveBarrageIds = activeBarrageSkillIds(ship, useRetrofit, slotConfig.fate !== false,
-        spSkillUpgradePairs(slotConfig.spWeapon, getSPWeaponById), graph);
+    const liveIds = [ship, useRetrofit, slotConfig.fate !== false, spSkillUpgradePairs(slotConfig.spWeapon, getSPWeaponById), graph];
+    const liveBarrageIds = activeBarrageSkillIds(...liveIds);
     const ownIds = expandBarrageSkillIds(ship, liveBarrageIds, inGraph);
     const skillIds = ownIds.concat(unit.spEquipped ? attachedSPBarrageIds(ship, ownIds, graph) : []);
     const row = fleetSlot < MAIN_SLOTS ? 'main' : 'vanguard';
@@ -684,6 +710,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     } = resolveBarrageDescriptors(skillIds, {
         ...burnDeps,
         graph,
+        besideIds: quietSkillIds(...liveIds).filter((id) => !skillIds.includes(id)),
         getWeapon: getWeaponProperty,
         getAircraft: getAircraftTemplate,
         getSkillName: (id) => graph?.b?.[String(id)]?.n || '',
@@ -734,6 +761,12 @@ export function activeBarrageSkillIds(ship, useRetrofit, useFate = true, pairs =
     return applySPSkillUpgrade(live, pairs, (id) => !!graph?.b?.[id])
         .filter((id, i) => skills[live[i]].weapon_true
             || (id !== live[i] && reachableWeapons(graph, id).size > 0));
+}
+
+/** Her live skills that fire nothing. A barrage can wait for a tag or a count of theirs (세리 글로스 109130, 109140). */
+export function quietSkillIds(ship, useRetrofit, useFate = true, pairs = [], graph = null) {
+    return applySPSkillUpgrade(liveSkillIds(ship, useRetrofit, useFate), pairs, (id) => !!graph?.b?.[id])
+        .filter((id) => graph?.b?.[id] && !reachableWeapons(graph, id).size);
 }
 
 /**
@@ -825,7 +858,7 @@ export async function simulateFleetDamage(ships, targetOpts) {
         const { hitRate } = computeAccuracy(profile, target);
         const { weapons, burns, unmodeled, inactive, unmodeledDots, strikes } =
             resolveShipWeapons(slot, ship, stats, window, damageBuffs, i, hitRate,
-                { fleet: units, slot: i, formation: units.find((u) => u.slot === i).formation, targetArmor: target.armorType }, launches);
+                { fleet: units, slot: i, formation: units.find((u) => u.slot === i).formation, targetArmor: target.armorType, targetTags: target.tags }, launches);
         if (holds(i, LAUNCH_CUT_SKILL)) launches = strikes;
         barrageGapsByRef.set(slot.gid, { unmodeled, inactive, unmodeledDots, spEffect: unmodeledSpEffect(slot),
             passives: [...passiveStates(fleetShips, i, slots).values()].filter((s) => s === 'unknown').length });

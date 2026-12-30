@@ -20,6 +20,11 @@ function rollSchedule(s, t) {
     const total = s.expectedSalvo * salvoCount;
     return { salvoCount, total, dps: t > 0 ? total / t : 0 };
   }
+  if (s.shots) {
+    const salvoCount = s.shots.filter((at) => at <= t).length / s.mounts;
+    const total = s.expectedSalvo * salvoCount;
+    return { salvoCount, total, dps: t > 0 ? total / t : 0 };
+  }
   return rollUpWeapon(s.expectedSalvo, s.cycle, {
     initialDelay: s.initialDelay, window: t, coolStart: s.coolStart, stretch: s.stretch, readySalvos: s.readySalvos,
   });
@@ -57,6 +62,8 @@ export function simulateAttacker(attacker, weapons, target, opts = {}) {
           coolStart: openingReload(w, attacker.reload),
           stretch: reloadStretch(w, attacker.reload),
           readySalvos: w.readySalvos,
+          shots: w.shots,
+          mounts: w.mounts ?? 1,
         };
     if (!w.excluded) schedules.push(schedule);
     const roll = rollSchedule(schedule, timeWindow);
