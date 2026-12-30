@@ -103,7 +103,8 @@ test('proc-chance cooldown edges drain restores in O(1) per tick', () => {
   const ms = Date.now() - t0;
   assert.equal(fired.length, 50);
   assert.ok(fired[0].activations > 20, `expected ~25 activations, got ${fired[0].activations}`);
-  assert.ok(ms < 3000, `50 proc-chance edges over 600s took ${ms}ms — restore drain is O(n) again`);
+  // Half of what the bug takes (12 s), twice what a busy full run takes (3 s).
+  assert.ok(ms < 6000, `50 proc-chance edges over 600s took ${ms}ms — restore drain is O(n) again`);
 });
 
 test('an onAttach cast re-added on a period reports the PARENT period', () => {
