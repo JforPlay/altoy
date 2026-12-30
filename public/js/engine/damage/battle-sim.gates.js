@@ -53,9 +53,10 @@ function _matchCount(a, unit, tags) {
 
 /**
  * battletargetchoise.lua, token by token: each one starts the list or narrows what the token before it left.
- * `null` = a token the composition cannot answer. `unit.fleet` holds the occupied slots in order.
+ * `null` = a token the composition cannot answer. `unit.fleet` holds the occupied slots in order. `tags` are the
+ * live ones of `unit` herself; the others keep those of the battle start.
  */
-export function fleetCount(a, unit) {
+export function fleetCount(a, unit, tags = null) {
   const inFleet = (list) => list || unit.fleet;
   const allies = (list) => inFleet(list).filter((m) => !a.exceptCaster || m.slot !== unit.slot);
   const types = arr(a.ship_type_list);
@@ -63,14 +64,17 @@ export function fleetCount(a, unit) {
   const wanted = arr(a.ship_tag_list).map(String);
   const main = (m) => m.slot < 3;
   const at = (post) => unit.fleet.filter((m) => m.formation === `on${post}`);
+  const tagsOf = (m) => (tags && m.slot === unit.slot ? tags : m.tags);
   const STEPS = {
     TargetSelf: () => unit.fleet.filter((m) => m.slot === unit.slot),
     TargetAllHelp: allies,
+    // The enemies too in the game, but the data always narrows it to one side.
+    TargetEntityUnit: () => unit.fleet,
     TargetNationality: (list) => inFleet(list).filter((m) => nations.includes(m.nationality)),
     TargetNationalityFriendly: (list) => (list || allies()).filter((m) => nations.includes(m.nationality)),
     TargetShipType: (list) => inFleet(list).filter((m) => types.includes(m.shipType)),
     TargetShipTypeFriendly: (list) => (list || allies()).filter((m) => types.includes(m.shipType)),
-    TargetShipTag: (list) => inFleet(list).filter((m) => wanted.some((t) => m.tags.has(t))),
+    TargetShipTag: (list) => inFleet(list).filter((m) => wanted.some((t) => tagsOf(m).has(t))),
     TargetPlayerVanguardFleet: (list) => inFleet(list).filter((m) => !main(m)),
     TargetPlayerMainFleet: (list) => inFleet(list).filter(main),
     TargetPlayerFlagShip: () => at('FlagShip'),
@@ -86,8 +90,7 @@ export function fleetCount(a, unit) {
 }
 
 /**
- * With `unit.fleet` a `check_target` counts the real fleet (the passive lane). Without it only the ship itself
- * is known (the barrage sim).
+ * With `unit.fleet` a `check_target` counts the real fleet. Without it only the ship itself is known.
  */
 export function evalGate(a, unit, tags) {
   if (!a) return true;
@@ -153,7 +156,9 @@ export function evalGate(a, unit, tags) {
     const armor = tokens.includes('TargetShipArmor') && tokens.includes('TargetSelf')
       && a.armor_type != null && unit.targetArmor != null;
     if (!headCount && !armor && tokens.some((t) => ENEMY_TOKENS.has(t))) return 'unknown';
-    const n = headCount ? 1 : unit.fleet && !armor ? fleetCount(a, unit) : _matchCount(a, unit, tags);
+    // A tag asked of the enemy is one the ship stamps on it, which reads as absent.
+    const own = armor || tokens.includes('TargetAllFoe');
+    const n = headCount ? 1 : unit.fleet && !own ? fleetCount(a, unit, tags) : _matchCount(a, unit, tags);
     if (n === null) return 'unknown';
     if (n < (a.minTargetNumber || 0)) return false;
     if (a.maxTargetNumber != null && n > a.maxTargetNumber) return false;

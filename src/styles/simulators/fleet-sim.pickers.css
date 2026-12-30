@@ -304,13 +304,13 @@
 }
 
 .preset-fleet {
-  display: grid;
-  grid-template-columns: auto auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.125rem 0.5rem;
 }
 
 .preset-fleet-label {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   font-size: 0.7rem;
   line-height: 1.3;
   color: var(--text-muted);
@@ -318,14 +318,31 @@
 
 .preset-fleet-row {
   display: flex;
+  flex-direction: column;
   gap: 0.1875rem;
 }
 
-.preset-fleet-row img {
+.preset-ship,
+.preset-gear {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.preset-ship > img {
   width: 2rem;
   height: 2rem;
+  margin-right: 0.125rem;
   border-radius: var(--radius-sm);
   object-fit: cover;
+}
+
+.preset-gear img {
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: var(--radius-sm);
+  background-size: cover;
+  object-fit: contain;
 }
 
 .preset-note {

@@ -21,7 +21,8 @@ import {
 } from './fleet-sim.data.js';
 import {
     ANTI_AIR_DOWN_SKILL, ANTI_AIR_DOWN_TAG, LAUNCH_CUT_SKILL, calculateFleetTechBonuses, calculateShipStats, equipDamageBuffs,
-    formationTrigger, gateUnit, getShipBaseList, launchCut, livePassiveIds, passiveStates, resolvePassiveBuffs, scopedDamageBuffs, slotLabel, slotLaunchers, sumCritBonuses, sumDamageBuffs,
+    fleetUnits, gateUnit, getShipBaseList, launchCut, livePassiveIds, passiveStates, resolvePassiveBuffs, scopedDamageBuffs,
+    slotLabel, slotLaunchers, sumCritBonuses, sumDamageBuffs,
     sumWeaponModifiers, unmodeledSpEffect,
 } from './fleet-sim.calc.js';
 import { applySPSkillUpgrade, liveSkillIds, spSkillUpgradePairs } from './fleet-sim.skills.js';
@@ -644,7 +645,7 @@ export function _cutByLaunches(d, reloadStat, change, launches) {
 /**
  * `fleetSlot` below 3 is 주력, whose short-range slots are held out of the total; it defaults to the vanguard so a
  * caller that doesn't know the row never silently drops damage. Only the DOT lane reads `hitRate`. `battle`
- * ({ formation, targetArmor }) only answers barrage gates, and an absent one leaves its barrages out. `launches` are
+ * ({ fleet, slot, formation, targetArmor }) only answers barrage gates, and an absent one leaves its barrages out. `launches` are
  * the airstrikes of 요크타운Ⅱ, in and out.
  */
 export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageBuffs = null, fleetSlot = MAIN_SLOTS, hitRate = 1, battle = {}, launches = []) {
@@ -806,6 +807,7 @@ export async function simulateFleetDamage(ships, targetOpts) {
     const order = slots.map((_, i) => i).sort((a, b) => holds(b, LAUNCH_CUT_SKILL) - holds(a, LAUNCH_CUT_SKILL));
     let launches = [];
 
+    const units = fleetUnits(fleetShips, slots, true);
     const bySlot = [];
     const barrageGapsByRef = new Map();
     for (const i of order) {
@@ -823,7 +825,7 @@ export async function simulateFleetDamage(ships, targetOpts) {
         const { hitRate } = computeAccuracy(profile, target);
         const { weapons, burns, unmodeled, inactive, unmodeledDots, strikes } =
             resolveShipWeapons(slot, ship, stats, window, damageBuffs, i, hitRate,
-                { formation: formationTrigger(fleetShips, i), targetArmor: target.armorType }, launches);
+                { fleet: units, slot: i, formation: units.find((u) => u.slot === i).formation, targetArmor: target.armorType }, launches);
         if (holds(i, LAUNCH_CUT_SKILL)) launches = strikes;
         barrageGapsByRef.set(slot.gid, { unmodeled, inactive, unmodeledDots, spEffect: unmodeledSpEffect(slot),
             passives: [...passiveStates(fleetShips, i, slots).values()].filter((s) => s === 'unknown').length });

@@ -75,9 +75,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         markChoice(skillTabs, skillId);
 
         const skill = data.getSkillById(skillId);
-        const facts = [['ID', skillId]];
-        if (skill.trigger_cd != null) facts.unshift(['발동 쿨타임', `${skill.trigger_cd}초`]);
-        renderFactLine(byId('skill-facts'), facts);
+        renderFactLine(byId('skill-facts'), [['ID', skillId]]);
         byId('skill-desc').textContent = skill.desc
             ? formatSkillDesc(skill.desc, { descGetAdd: skill.desc_get_add, descGet: skill.desc_get })
             : '';

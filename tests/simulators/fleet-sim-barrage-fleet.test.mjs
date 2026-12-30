@@ -1,0 +1,75 @@
+/** Barrages whose condition counts the fleet, held to the KR skill text. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { state } from './real-fleet.mjs';
+import { evalGate, fleetCount } from '../../public/js/engine/damage/battle-sim.gates.js';
+import { simulateFleetDamage } from '../../public/js/simulators/fleet-sim.damage.js';
+
+const by = (name) => state.shipData.find((s) => s.name === name);
+/** names: slot 0-2 주력, 3-5 전열. Returns how often each barrage of the ship goes off. */
+async function casts(who, names, window = 92) {
+    const fleet = names.map((name) => name && { gid: by(name).gid, level: 125, equips: [null, null, null, null, null] });
+    const { perShip } = await simulateFleetDamage(fleet, { kind: 'preset', presetKey: 'heavy', window, overrides: { hp: 1e12 } });
+    const rows = perShip.find((s) => s.ref === by(who).gid).perWeapon.filter((w) => w.cadence);
+    return Object.fromEntries(rows.map((w) => [`${w.label} ${w.bulletsPerSalvo}`, w.salvoCount]));
+}
+const total = (rows) => Object.values(rows).reduce((a, b) => a + b, 0);
+
+test('a barrage that needs others of her nation waits for them', async () => {
+    // 꼬마 아카기 12070: 사쿠라 엠파이어 세 척부터 12초마다.
+    assert.equal(total(await casts('꼬마 아카기', ['꼬마 아카기'])), 0);
+    assert.equal(total(await casts('꼬마 아카기', ['꼬마 아카기', '아카기', '엔터프라이즈'])), 0);
+    assert.ok(total(await casts('꼬마 아카기', ['꼬마 아카기', '아카기', '카가'])) > 0);
+});
+
+test('the chance goes up with the allies the text counts', async () => {
+    // 스트라스부르 150250: 70%, +15% per other 비시아 ship, 30% at most.
+    const vichy = ['르 마르스', '타르투', '보클랭'];
+    const n = async (k) => total(await casts('스트라스부르', ['스트라스부르', null, null, ...vichy.slice(0, k)]));
+    const [one, two, three] = [await n(0), await n(1), await n(2)];
+    assert.ok(Math.abs(two / one - 85 / 70) < 0.01 && Math.abs(three / one - 100 / 70) < 0.01, `${one} ${two} ${three}`);
+});
+
+test('the stronger version takes the place of the plain one', async () => {
+    // 다이도(μ장비) 13810: alone in the 전열 she fires half of what the 강화형 has.
+    const dido = (rows) => Object.keys(rows).filter((k) => k.includes('발라드 합주') && !k.startsWith('지속'));
+    assert.equal(dido(await casts('다이도(μ장비)', ['엔터프라이즈', null, null, '다이도(μ장비)'])).length, 1);
+    assert.equal(dido(await casts('다이도(μ장비)', ['엔터프라이즈', null, null, '다이도(μ장비)', '캐신'])).length, 2);
+    // 르 테리블 29762: every 8 salvos of 주포 without another destroyer, every 10 with one.
+    const terrible = async (names) => Math.max(...Object.entries(await casts('르 테리블', names))
+        .filter(([k]) => k.includes('특수 탄막-르 테리블')).map(([, n]) => n));
+    const [alone, company] = [await terrible([null, null, null, '르 테리블']), await terrible([null, null, null, '르 테리블', '캐신'])];
+    assert.ok(alone > company && company > 0, `${alone} ${company}`);
+    // 나가토·META 801370: the 강화 is for a fleet WITHOUT 사쿠라 엠파이어.
+    const [free, sakura] = [await casts('나가토·META', ['나가토·META']), await casts('나가토·META', ['나가토·META', '아카기'])];
+    assert.ok(total(free) > total(sakura) && total(sakura) > 0);
+});
+
+test('her own tags are the live ones, the others keep those of the battle start', () => {
+    const unit = { slot: 0, fleet: [{ slot: 0, tags: new Set(['A']) }, { slot: 3, tags: new Set(['A']) }] };
+    const gate = (tag, n, target = 'TargetAllHelp') => ({ check_target: [target, 'TargetShipTag'], ship_tag_list: [tag], minTargetNumber: n });
+    assert.equal(evalGate(gate('A', 2), unit, new Map([['A', 1]])), true);
+    assert.equal(evalGate(gate('A', 2), unit, new Map()), false, 'she lost it');
+    assert.equal(evalGate(gate('stamp', 1, 'TargetSelf'), unit, new Map([['stamp', 1]])), true);
+});
+
+test('a condition on the enemy is not answered with the fleet', () => {
+    const unit = { slot: 0, fleet: [{ slot: 0, tags: new Set(['A']) }, { slot: 3, tags: new Set(['A']) }] };
+    const foe = { check_target: ['TargetAllFoe', 'TargetShipTag'], ship_tag_list: ['A'], minTargetNumber: 1 };
+    assert.equal(evalGate(foe, unit, new Map()), false);
+});
+
+test('every condition in the barrage data that counts allies can be read', () => {
+    const graph = JSON.parse(readFileSync(new URL('../../public/data/sim/fleet_sim_graph.json', import.meta.url)));
+    const unit = { slot: 0, fleet: [{ slot: 0, tags: new Set(), formation: 'onFlagShip' }] };
+    const unread = new Set();
+    for (const node of Object.values(graph.b)) {
+        for (const { a } of node.e || []) {
+            const tokens = [].concat(a?.check_target || []);
+            if (!tokens.length || tokens.some((t) => /Harm|Foe|Armor|HP/.test(t))) continue;
+            if (fleetCount(a, unit, new Map()) === null) unread.add(tokens.join('+'));
+        }
+    }
+    assert.deepEqual([...unread], []);
+});

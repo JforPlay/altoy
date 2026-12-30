@@ -153,8 +153,18 @@
     white-space: normal;
   }
 
-  #preset-list .save-slot-boss {
-    flex-direction: column;
+  #preset-list .save-slot-item {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  #preset-list .save-slot-info {
+    flex-basis: 100%;
+  }
+
+  .preset-gear img {
+    width: 1.1875rem;
+    height: 1.1875rem;
   }
 
   .filter-chips {

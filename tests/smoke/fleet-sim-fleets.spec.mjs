@@ -72,6 +72,19 @@ test('fleets hold their own ships, and switching preserves both', async ({ page 
     await expect(tabs(page).nth(0)).toHaveClass(/is-active/);
 });
 
+test('← and → walk through the fleets and keep the focus on the strip', async ({ page }) => {
+    await open(page);
+    for (let i = 0; i < 2; i++) await page.locator('#fleet-tabs [data-action="add-fleet"]').click();
+    await tabs(page).nth(0).focus();
+    await page.keyboard.press('Enter');
+    await expect(tabs(page).nth(0)).toBeFocused();
+    for (const [key, to] of [['ArrowRight', 1], ['ArrowRight', 2], ['ArrowRight', 0], ['ArrowLeft', 2]]) {
+        await page.keyboard.press(key);
+        await expect(tabs(page).nth(to)).toHaveAttribute('aria-pressed', 'true');
+        await expect(tabs(page).nth(to)).toBeFocused();
+    }
+});
+
 test('the strip refuses to drop the last fleet or add a fifth', async ({ page }) => {
     await open(page);
     const add = page.locator('#fleet-tabs [data-action="add-fleet"]');

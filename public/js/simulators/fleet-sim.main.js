@@ -30,6 +30,9 @@ import {
     getMaxEnhanceLevel,
     getMetaBoss,
     getShipPortraitUrl,
+    getEquipIconUrl,
+    getRarityBgUrl,
+    getSPWeaponIconUrl,
     getDedicatedSPWeapon,
     getSPWeaponById,
 } from './fleet-sim.data.js';
@@ -226,9 +229,11 @@ function _renderFleetTabs(group = 'main') {
         return `<button type="button" class="btn btn-secondary${active ? ' is-active' : ''}"`
             + ` data-action="switch-fleet" data-group="${group}" data-fleet="${i}" aria-pressed="${active}">${g.name(i)}</button>`;
     }).join('');
+    const onTab = el.contains(document.activeElement) && document.activeElement.dataset.fleet != null;
     el.innerHTML = `<div class="btn-group">${tabs}</div>`
         + _fleetChromeBtn('add-fleet', 'add', g.add, fleets.length >= g.max, group)
         + _fleetChromeBtn('remove-fleet', 'close', g.remove, fleets.length <= 1, group);
+    if (onTab) el.querySelector('.is-active')?.focus();
 }
 
 function _renderAllFleetTabs() {
@@ -488,6 +493,13 @@ function setupEventListeners() {
 
     page.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !DOCKED.matches && _drawerOpen()) { _toggleDrawer(); return; }
+        const tab = e.target.closest('[data-action="switch-fleet"]');
+        if (tab && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            const count = state[FLEET_GROUPS[_group(tab)].list].length;
+            e.preventDefault();
+            _switchFleet((Number(tab.dataset.fleet) + (e.key === 'ArrowRight' ? 1 : count - 1)) % count, _group(tab));
+            return;
+        }
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const target = e.target;
         if (target instanceof HTMLButtonElement || target instanceof HTMLSelectElement || target instanceof HTMLInputElement) return;
@@ -1130,6 +1142,27 @@ function handleOpenPresets() {
     openModal('presetModal');
 }
 
+/** A picture of the gear, for a list row whose button already names the ships. */
+function _presetGear(cfg) {
+    const gear = document.createElement('span');
+    gear.className = 'preset-gear';
+    gear.setAttribute('aria-hidden', 'true');
+    const add = (item, level, icon, rarity) => {
+        if (!item) return;
+        const img = createImgElement(icon, '', { fallback: IMG_FALLBACKS.DEFAULT });
+        img.title = `${item.name} +${level ?? 0}`;
+        img.style.backgroundImage = `url("${getRarityBgUrl(rarity)}")`;
+        gear.appendChild(img);
+    };
+    for (const worn of cfg.equips || []) {
+        const equip = worn && getEquipById(worn.id);
+        add(equip, worn?.level, getEquipIconUrl(equip?.icon), equip?.rarity);
+    }
+    const sp = cfg.spWeapon && getSPWeaponById(cfg.spWeapon.id);
+    add(sp, cfg.spWeapon?.level, getSPWeaponIconUrl(sp?.icon), sp?.rarity + 1);
+    return gear;
+}
+
 function _presetFleet(label, slots) {
     const fleet = document.createElement('span');
     fleet.className = 'preset-fleet';
@@ -1147,7 +1180,10 @@ function _presetFleet(label, slots) {
             if (!ship) continue;
             const img = createImgElement(getShipPortraitUrl(ship.skin_id), ship.name, { fallback: IMG_FALLBACKS.DEFAULT });
             img.title = ship.name;
-            rowEl.appendChild(img);
+            const shipEl = document.createElement('span');
+            shipEl.className = 'preset-ship';
+            shipEl.append(img, _presetGear(cfg));
+            rowEl.appendChild(shipEl);
         }
         if (rowEl.childElementCount) fleet.appendChild(rowEl);
     }

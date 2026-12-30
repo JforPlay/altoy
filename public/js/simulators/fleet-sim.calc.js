@@ -472,7 +472,7 @@ function _liveRows(ship, cfg) {
  * `gateUnit` of every occupied slot, with the tags the fleet's passives hand out at the start (볼가 15340, the gear
  * 열정의 μ티켓): the conditions read those too.
  */
-function _fleetUnits(allFleetShips, slotConfigs, positional, sub = false) {
+export function fleetUnits(allFleetShips, slotConfigs, positional, sub = false) {
     const fleet = allFleetShips.flatMap((ship, slot) => {
         if (!ship) return [];
         const row = positional ? (slot < MAIN_SLOTS ? 'main' : 'vanguard') : null;
@@ -516,7 +516,7 @@ const _stacks = (row, unit) => (row.stack
 export function passiveStates(allFleetShips, slot, slotConfigs = null) {
     const out = new Map();
     if (!state.passiveSkillData) return out;
-    const unit = _fleetUnits(allFleetShips, slotConfigs, true).find((u) => u.slot === slot);
+    const unit = fleetUnits(allFleetShips, slotConfigs, true).find((u) => u.slot === slot);
     for (const [id, , row] of unit?.rows || []) {
         if (row.attr === 'tag') continue;
         const read = _rowState(row.gates, unit);
@@ -553,7 +553,7 @@ export function resolvePassiveBuffs(targetShip, allFleetShips, targetSlot = -1, 
     if (!targetShip || !allFleetShips || !state.passiveSkillData) return [];
 
     const positional = targetSlot >= 0;
-    const fleet = _fleetUnits(allFleetShips, slotConfigs, positional, sub);
+    const fleet = fleetUnits(allFleetShips, slotConfigs, positional, sub);
     const receiver = fleet.find((u) => (positional ? u.slot === targetSlot : allFleetShips[u.slot].gid === targetShip.gid));
     if (!receiver) return [];
     return _oneCopyEach(fleet.flatMap((giver) => giver.rows

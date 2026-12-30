@@ -60,6 +60,19 @@ test('presets render from their code, not from what the author typed', async ({ 
     await expect(rows(page).nth(1).locator('.preset-fleet-label')).toHaveText(['1함대', '2함대']);
 });
 
+test('a ship in the list shows the gear she wears, empty slots left out', async ({ page }) => {
+    const ship = { g: 10706, l: 125, a: 'love', e: [[17040, 10], null, [19040, 13], null, null], sp: null };
+    const code = Buffer.from(JSON.stringify({ s: [ship, null, null, null, null, null] })).toString('base64');
+    await stubPresets(page, [{ id: 'gear', name: '장비', code }]);
+    await page.goto(PAGE);
+
+    await page.locator('#preset-btn').click();
+    const gear = rows(page).nth(0).locator('.preset-gear img');
+    await expect(gear).toHaveCount(2);
+    await expect(gear.nth(1)).toHaveAttribute('title', / \+13$/);
+    expect(await gear.nth(0).evaluate((img) => img.style.backgroundImage)).toContain('url(');
+});
+
 test('loading a preset brings the authored damage target with it', async ({ page }) => {
     await stubPresets(page, PRESETS);
     await page.goto(PAGE);
