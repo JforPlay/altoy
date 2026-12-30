@@ -172,18 +172,16 @@ const salvoTriggers = (weaponType) => SALVO_TRIGGERS.get(weaponType) || GUN_SALV
 
 /**
  * ONE event per salvo, carrying every name it raises: one per name would fire an edge listing two of them
- * twice. Each torpedo tube is a launch of its own; the mounts of a gun count once per reload, as the user saw on 클리블랜드,
- * although setWeapon (battleplayerunit.lua) reads as one `onFire` each. Air events carry `slot: 1` because the KR-text gate
- * emits that; keep the two alike. `air` is the airstrike as a weapon, null without one.
+ * twice. Each torpedo tube and each mount of an automatic gun is a launch of its own (timed on 클리블랜드). Air events carry
+ * `slot: 1` because the KR-text gate emits that; keep the two alike. `air` is the airstrike as a weapon, null without one.
  */
 export function weaponEvents(descriptors, reloadStat, window, air = null) {
     const sources = descriptors.filter((d) => d.slotIndex != null).map((d) => ({
         d, names: salvoTriggers(d.weaponType), slot: d.slotIndex + 1, attr: d.attackAttribute,
-        times: TUBE_TYPES.has(d.weaponType) ? d.mounts ?? 1 : 1, every: d.shots ? d.mounts ?? 1 : 1,
+        times: TUBE_TYPES.has(d.weaponType) ? d.mounts ?? 1 : 1,   // the mounts of an automatic gun are in `shots`
     }));
-    if (air) sources.push({ d: air, names: AIR_SALVO, slot: 1, attr: 'air', times: 1, every: 1 });
-    return sources.flatMap(({ d, names, slot, attr, times, every }) => _salvoTimes(d, reloadStat, window)
-        .filter((_, i) => i % every === 0)
+    if (air) sources.push({ d: air, names: AIR_SALVO, slot: 1, attr: 'air', times: 1 });
+    return sources.flatMap(({ d, names, slot, attr, times }) => _salvoTimes(d, reloadStat, window)
         .flatMap(({ t, reloaded }) => Array.from({ length: times }, () => ({
             t, names: reloaded ? names : names.filter((n) => !n.endsWith('Ready')), slot, attr,
         }))));
