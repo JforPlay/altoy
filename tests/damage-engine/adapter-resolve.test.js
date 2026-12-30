@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { barrageHitShare, hitsPerBullet, splitShellHits } from '../../public/js/engine/damage/bullet-hits.js';
+import { areaHits, barrageHitShare, hitsPerBullet, splitShellHits } from '../../public/js/engine/damage/bullet-hits.js';
 import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, effectiveProficiency, weaponEvents, activeBarrageSkillIds, cadenceLabel, resolveBarrageDescriptors, attachedSPBarrageIds } from '../../public/js/simulators/fleet-sim.damage.js';
 import { formationTrigger } from '../../public/js/simulators/fleet-sim.calc.js';
 import { mergeWeaponWithBase } from '../../public/js/simulators/fleet-sim.data.js';
@@ -406,11 +406,89 @@ test('hitsPerBullet: one hit whatever it pierces, none for effect areas, 30 fps 
   assert.equal(hitsPerBullet({ type: 9, damage_type: [1, 1, 1] }), 0);
   assert.equal(hitsPerBullet({ type: 7, damage_type: [1, 1, 1] }), 0, 'depth charges: 레겐스부르크 161090');
   assert.equal(hitsPerBullet({ type: 2, damage_type: [0, 0, 0] }), 0);
+  assert.equal(hitsPerBullet({ type: 2, damage_type: [1, 0.5, 0.2], extra_param: { diveFilter: [1] } }), 0, 'only submarines: 와카츠키 62440');
+  assert.equal(hitsPerBullet({ type: 2, damage_type: [1, 1, 1], extra_param: { diveFilter: [2] } }), 1);
+  assert.equal(hitsPerBullet({ type: 5, damage_type: [1, 1, 1], extra_param: { diveFilter: [1, 2] } }), 1, 'only a blast reads the filter: 나나 166721');
   const vortex = (time, interval, extra = {}) => hitsPerBullet({ type: 11, damage_type: [1, 1, 1],
     hit_type: { time, interval }, extra_param: { alert_duration: 0.1, ...extra } });
   assert.equal(vortex(1, 0.2), 4);     // 카리브디스 63550, 메르쿠리 161920: frames 4, 11, 18, 25 of 30
   assert.equal(vortex(2, 0.4), 5);     // 야마이 자매 169880: frames 4, 17, 30, 43, 56 of 60
   assert.equal(vortex(1, 0.2, { noIntervalDMG: true }), 0);
+});
+
+const beam = (over = {}) => ({ first_delay: 0, delay: 3, senior_delay: 0.5, delta_delay: 0.2, angle: 0,
+  offset_x: 0, offset_z: 0, delta_offset_x: 73, delta_offset_z: 5, ...over });
+
+test('a beam hits every interval while it covers the boss, until it or its buff ends', () => {
+  const hits = (over, life = 10, row = 'vanguard') => areaHits({ type: 10 }, beam(over), life, row);
+  assert.equal(hits(), 11);                                                 // 릿카 63200: frames 16, 23, … 86 of 90
+  assert.equal(hits({ senior_delay: 0, delta_offset_x: 200 }, 3, 'main'), 13);       // 오리가미 169370
+  assert.equal(hits({ delay: 2, senior_delay: 0, delta_delay: 0.1, delta_offset_x: 200 }, 2, 'main'), 15); // 코토리 169310
+  assert.equal(hits({ delay: 8 }, 6), 24, '라이잘린 160120: her buff takes the 8 s beam off after 6 s');
+  assert.equal(hits({ first_delay: 1, delay: 2.6, senior_delay: 0.2, angle: 6 }, 5), 11, '엘드릿지 165060');
+  assert.ok(Math.abs(hits({ offset_z: 15 }) - 1.1) < 1e-9, 'beside the boss: the least share');
+  assert.ok(Math.abs(hits({ delta_offset_x: 40 }) - 11 * 4 / 8) < 1e-9, 'too short from the far half of the distances');
+});
+
+test('a space laser opens on its target and hits every interval', () => {
+  const hits = (interval, attack_time, aim_time, life) =>
+    areaHits({ type: 14, hit_type: { interval }, extra_param: { attack_time, aim_time } }, beam(), life, 'main');
+  assert.equal(hits(0.3, 5, 0, 10), 15);    // 세리 글로스 160221
+  assert.equal(hits(0.2, 3, 0, 5), 13);     // 칼라 이데아스 160191
+  assert.equal(hits(0.1, 3, 1, 8), 23);     // 호넷·META 167560
+  assert.equal(areaHits({ type: 1 }, beam(), 5, 'main'), null, 'a shell is no area');
+});
+
+/** Skill 1 mounts weapon 910 with a buff that lasts `life` seconds, every 20 s. */
+const mountDeps = (weapon, bullet, life, over = {}) => simDeps({
+  graph: { b: {
+    1: { e: [{ ty: 'BattleBuffAddBuff', tr: [life ? 'onUpdate' : 'onStartGame'], a: { buff_id: 2, ...(life && { time: 20 }) } }] },
+    2: { ...(life && { t: life }), e: [{ ty: 'BattleBuffNewWeapon', tr: ['onAttach', 'onRemove'], a: { weapon_id: 910 } }] },
+  }, s: {} },
+  getWeapon: () => ({ type: 1, damage: 20, corrected: 100, attack_attribute: 1, attack_attribute_ratio: 100, aim_type: 0,
+    reload_max: 2800, barrage_ID: [90], bullet_ID: [90], ...weapon }),
+  getBarrage: () => beam({ primal_repeat: 0, senior_repeat: 0 }),
+  getBullet: () => ({ damage_type: [1, 0.8, 0.6], ammo_type: 1, extra_param: {}, ...bullet }),
+  stats: { firepower: 500, antiair: 300, reload: 200 },
+  row: 'vanguard',
+  ...over,
+});
+
+test('a mounted beam is one row: its hits per mounting, one mounting per cast', () => {
+  const { descriptors: [d], unmodeled } = resolveBarrageDescriptors(['1'], mountDeps({ type: 24 }, { type: 10 }, 10));
+  assert.equal(d.bulletsPerSalvo, 11);
+  assert.equal(d.activations, 4);
+  assert.equal(d.cadence, '20초마다');
+  assert.equal(unmodeled, 0);
+});
+
+test('a mounted shell gun attacks like her own guns: a lunge lands', () => {      // 모가도르 164490, reach 12
+  const { descriptors: [d] } = resolveBarrageDescriptors(['1'], mountDeps({}, { type: 1, velocity: 5, range: 12 }, 2));
+  assert.equal(d.bulletsPerSalvo, 1);
+});
+
+test('a gun mounted for good fires by its own reload all battle', () => {         // 블뤼허 62360
+  const { descriptors: [d] } = resolveBarrageDescriptors(['1'],
+    mountDeps({ type: 2, attack_attribute: 3, reload_max: 240, auto_aftercast: 0.3 }, { type: 1 }, 0));
+  assert.equal(d.activations, undefined);
+  assert.equal(d.reloadMax, 240);
+  assert.equal(d.initialDelay, 0);
+  assert.equal(d.stat, 300, 'her 대공');
+  assert.equal(d.cadence, '상시');
+});
+
+test('an anti-air gun a skill adds never reaches a boss, and that is no missing barrage', () => {
+  const { descriptors, unmodeled, inactive } = resolveBarrageDescriptors(['1'],
+    mountDeps({ type: 22, attack_attribute: 3 }, { type: 6 }, 0));
+  assert.deepEqual([descriptors, unmodeled, inactive], [[], 0, 0]);
+});
+
+test('a barrage of real shells can scale with 대공 or 대잠', () => {                 // 엘베·META 183820, 꼬마 샌디에이고 68510
+  for (const [attack_attribute, stat] of [[3, 300], [5, 40]]) {
+    const { descriptors: [d] } = resolveBarrageDescriptors(['29081'], simDeps({
+      getWeapon: () => ({ ...barrageWeapons[900], attack_attribute }), stats: { firepower: 500, antiair: 300, asw: 40 } }));
+    assert.equal(d.stat, stat);
+  }
 });
 
 test('a mixed volley yields one descriptor per armor/ammo profile, barrage i firing bullet i', () => {

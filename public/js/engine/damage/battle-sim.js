@@ -20,6 +20,8 @@ const EVENT_TRIGGERS = new Set([
   'onManualMissileFire',
 ]);
 
+const _castIds = (e) => [e.a.skill_id, ...(e.a.skill_id_list || [])].filter((x) => x != null);
+
 class Sim {
   constructor(graph, ctx) {
     this.g = graph;
@@ -30,6 +32,7 @@ class Sim {
     this.adds = new Map();
     this.rows = new Map();
     this.blocked = new Set();
+    this.counted = new Set();
     this.counters = new Map();
     this.tags = new Map();
     for (const t of ctx.unit.tags || []) this.tags.set(String(t), (this.tags.get(String(t)) || 0) + 1);
@@ -133,6 +136,7 @@ class Sim {
         && !a.index.includes(ev.slot)) return;
 
     if (edge.e.ty === 'BattleBuffCount') {
+      this.counted.add(a.countType);
       // The THRESHOLD lives here, on a sibling BattleBuffCount paired by countType, never on the cast edge.
       const key = a.countType;
       const reads = (edge.e.tr || []).includes('onStack');
@@ -247,6 +251,11 @@ class Sim {
         // it can end a loop it does not hold. Its check_target gate already ran through evalGate.
         this._removeBuffs(a.buff_id_list || [], cascade);
         break;
+      case 'BattleBuffNewWeapon':
+        // ponytail: one attack per mounting, because every such weapon reloads longer than its buff lasts
+        // (fleet-sim-graph-data.test.mjs). A buff without an end mounts a gun for good: `life` Infinity.
+        if (trigger === 'onAttach') this.record(buff, { ...a, life: this.g.b[buff.id].t || Infinity }, mass, trigger, ev);
+        break;
       default:
         break;      // BattleBuffCount is handled in `fire`, before the cooldown model
     }
@@ -280,7 +289,8 @@ class Sim {
     }
   }
 
-  record(buff, { weapon_id: weaponId, aim, cri }, mass, trigger, ev, stated, statedAlt) {
+  /** `life` marks a mounted weapon, which attacks like one of the ship's own: it aims by its `aim_type`. */
+  record(buff, { weapon_id: weaponId, aim, cri, life }, mass, trigger, ev, stated, statedAlt) {
     if (weaponId == null) return;
     const root = buff.root;
     const counted = !!(ev && ev.countTarget != null);
@@ -288,7 +298,7 @@ class Sim {
     const k = `${root}|${weaponId}|${trig}`;
     let row = this.rows.get(k);
     if (!row) {
-      row = { skillId: root, weaponId, aimed: aim === 1, sureCrit: cri === 1, activations: 0, shots: [], trigger: trig, first: this.now,
+      row = { skillId: root, weaponId, ...(life ? { life } : { aimed: aim === 1 }), sureCrit: cri === 1, activations: 0, shots: [], trigger: trig, first: this.now,
         _last: this.now, _gaps: 0, _n: 0, _burstGap: null,
         _burstAt: this.now, _burstId: buff.id, _burstKey: buff.key };
       if (counted) row.countTarget = ev.countTarget;
@@ -321,7 +331,8 @@ class Sim {
     row.shots.push({ t: this.now, mass });
   }
 
-  _hasUnraisedWeaponPath(root) {
+  /** Every buff a root can reach, whether or not its condition is ever met. */
+  * _buffsUnder(root) {
     const seenB = new Set(); const seenS = new Set();
     const stack = [['b', String(root)]];
     while (stack.length) {
@@ -340,6 +351,21 @@ class Sim {
       seenB.add(id);
       const node = this.g.b[id];
       if (!node) continue;
+      yield node;
+      for (const e of node.e) {
+        if (e.a.buff_id != null) stack.push(['b', String(e.a.buff_id)]);
+        for (const x of _castIds(e)) stack.push(['s', String(x)]);
+      }
+    }
+  }
+
+  _castReachesWeapon(e) {
+    return _castIds(e).some((x) => this._skillReachesWeapon(String(x)))
+      || (e.a.buff_id != null && this._buffReachesWeapon(String(e.a.buff_id)));
+  }
+
+  _hasUnraisedWeaponPath(root) {
+    for (const node of this._buffsUnder(root)) {
       // An onBattleBuffCount edge can only fire if a counter reaches its threshold: 비토리오 쿠니베르티 18950 counts
       // on onBulletCollide, which is never raised, so she must be disclosed. Scoped to counters ON THIS BUFF:
       // a countType with none here has one elsewhere.
@@ -351,18 +377,22 @@ class Sim {
       }
       const raisable = (e) => (e.tr || []).some((t) => RAISED.has(t)
         && !(t === 'onBattleBuffCount' && counters.get(e.a.countType) === false));
-      for (const e of node.e) {
-        const tr = e.tr || [];
-        const ids = [e.a.skill_id, ...(e.a.skill_id_list || [])].filter((x) => x != null);
-        if (tr.length && !raisable(e)) {
-          if (ids.some((x) => this._skillReachesWeapon(String(x)))) return true;
-          if (e.a.buff_id != null && this._buffReachesWeapon(String(e.a.buff_id))) return true;
-        }
-        if (e.a.buff_id != null) stack.push(['b', String(e.a.buff_id)]);
-        for (const x of ids) stack.push(['s', String(x)]);
-      }
+      if (node.e.some((e) => (e.tr || []).length && !raisable(e) && this._castReachesWeapon(e))) return true;
     }
     return false;
+  }
+
+  /** A root that waits for a counter which only disclosed roots feed is disclosed too (라이잘린 109040 and 109010). */
+  _blockWaiting(roots) {
+    const under = new Map(roots.map((id) => [String(id), [...this._buffsUnder(id)].flatMap((n) => n.e)]));
+    for (const [id, effects] of under) {
+      const waits = effects.filter((e) => (e.tr || []).includes('onBattleBuffCount') && this._castReachesWeapon(e));
+      if (waits.some(({ a }) => {
+        if (this.counted.has(a.countType)) return false;
+        const feeders = roots.map(String).filter((r) => under.get(r).some((e) => e.ty === 'BattleBuffCount' && e.a.countType === a.countType));
+        return feeders.length && feeders.every((r) => this.blocked.has(r));
+      })) this.blocked.add(id);
+    }
   }
 
   _skillReachesWeapon(sid) {
@@ -389,9 +419,7 @@ class Sim {
     let hit = false;
     if (node) {
       for (const e of node.e) {
-        const ids = [e.a.skill_id, ...(e.a.skill_id_list || [])].filter((x) => x != null);
-        if (ids.some((s) => this._skillReachesWeapon(String(s)))) { hit = true; break; }
-        if (e.a.buff_id != null && this._buffReachesWeapon(String(e.a.buff_id))) { hit = true; break; }
+        if (e.ty === 'BattleBuffNewWeapon' || this._castReachesWeapon(e)) { hit = true; break; }
       }
     }
     this._reachB.set(bid, hit);
@@ -400,8 +428,9 @@ class Sim {
 
   /** The tags without which a root's own cast fires no weapon. */
   _tagsWaitedFor(rootSkillIds) {
-    const casts = rootSkillIds.flatMap((id) => this.g.b[String(id)]?.e || []).filter(({ a }) => a.minTargetNumber > 0
-      && this.g.s[String(a.skill_id)]?.e.some((e) => FIRE_TYPES.has(e.ty)));
+    const fires = (e) => FIRE_TYPES.has(e.ty) || this.g.b[String(e.a.buff_id)]?.e.some((x) => x.ty === 'BattleBuffNewWeapon');
+    const casts = rootSkillIds.flatMap((id) => this.g.b[String(id)]?.e || [])
+      .filter(({ a }) => a.minTargetNumber > 0 && this.g.s[String(a.skill_id)]?.e.some(fires));
     return new Set(casts.flatMap(({ a }) => a.ship_tag_list || []));
   }
 
@@ -444,6 +473,7 @@ class Sim {
       }
       this.trigger('onUpdate', null, null);
     }
+    this._blockWaiting(rootSkillIds);
   }
 
   result() {

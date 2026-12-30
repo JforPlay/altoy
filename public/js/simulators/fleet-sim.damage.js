@@ -6,7 +6,7 @@
 import { ATTR_TO_KEY, PERCENT, BASE_ARP, GAME_STEP } from '../engine/damage/constants.js';
 import { gunShots } from '../engine/damage/gun-queue.js';
 import { weaponSalvoDuration } from '../engine/damage/salvo-timing.js';
-import { barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
+import { areaHits, barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
 import { runBattleSim } from '../engine/damage/battle-sim.js';
 import { dotApplyChance, dotTickDamage, settleBurns } from '../engine/damage/dot.js';
 import { defaultWindow } from './fleet-sim.saves.js';
@@ -59,7 +59,10 @@ function _volleyParts(weapon, first, deps) {
     };
     (weapon.barrage_ID || []).forEach((barrageId, i) => {
         const bullet = (i && deps.getBullet(ids[i])) || first;
-        if (isSplitShell(bullet)) {
+        const area = deps.life ? areaHits(bullet, deps.getBarrage(barrageId), deps.life, deps.row) : null;
+        if (area != null) {
+            add(bullet, area);
+        } else if (isSplitShell(bullet)) {
             for (const p of splitShellHits(bullet, barrageId, aimed, deps)) add(p.bullet, p.hits);
         } else {
             const share = deps.aimed === undefined ? 1 : barrageHitShare(bullet, barrageId, aimed, deps);
@@ -69,7 +72,10 @@ function _volleyParts(weapon, first, deps) {
     return parts.size ? [...parts.values()] : [{ bullet: first, hits: 0 }];
 }
 
-const ATTR_KEY_TO_STAT = { cannon: 'firepower', torpedo: 'torpedo', air: 'aviation' };
+const ATTR_KEY_TO_STAT = { cannon: 'firepower', torpedo: 'torpedo', air: 'aviation', antiair: 'antiair', asw: 'asw' };
+
+/** attack_attribute 3 and 5. Equipped, those shoot at planes and submarines, but a skill can fire real shells by them. */
+const SKILL_ATTRIBUTES = { 3: 'antiair', 5: 'asw' };
 
 /** `ShipType.CloakShipTypeList` (shiptype.lua:248): 경항모 6 / 정규항모 7 / 미구-후열 21. */
 export const CLOAK_HULL_TYPES = new Set([6, 7, 21]);
@@ -90,7 +96,8 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
     const bullet = deps.getBullet(bulletId);
     if (!bullet) return _hiveOrdnance(weapon, stats, deps);
 
-    const attackAttribute = attackAttributeKey(weapon.attack_attribute);
+    const attackAttribute = attackAttributeKey(weapon.attack_attribute)
+        ?? (deps.fromSkill ? SKILL_ATTRIBUTES[weapon.attack_attribute] : null);
     if (!attackAttribute) return [];
 
     // Queued weapons reload one at a time (manualweaponqueue.lua). For torpedoes that is one tube, `torpedoLanes` for the few
@@ -212,6 +219,7 @@ export function reachableWeapons(graph, rootId, seenB = new Set(), seenS = new S
         if (seenB.has(id)) continue;
         seenB.add(id);
         for (const e of graph.b[id]?.e || []) {
+            if (e.ty === 'BattleBuffNewWeapon') weapons.add(e.a.weapon_id);
             if (e.a.buff_id != null) stack.push(['b', String(e.a.buff_id)]);
             for (const sid of [e.a.skill_id, ...(e.a.skill_id_list || [])]) {
                 if (sid != null) stack.push(['s', String(sid)]);
@@ -246,6 +254,7 @@ export function cadenceLabel(row) {
     }
     if (AIR_TRIGGERS.has(row.trigger)) return '항공 공격 시';
     if (row.trigger === 'onStartGame') return '전투 시작 시';
+    if (row.life === Infinity) return '상시';
     if (!(n > 0)) return '전투 시작 시';
     return row.first != null && Math.abs(row.first - n) > 0.5
         ? `${row.first.toFixed(0)}초 후 ${n.toFixed(0)}초마다`
@@ -297,17 +306,24 @@ export function resolveBarrageDescriptors(skillIds, deps) {
             const raw = deps.getWeapon(row.weaponId);
             if (!raw) continue;
             const weapon = mergeWeaponWithBase(raw, deps.getWeapon);
+            const lasting = row.life === Infinity;
             const resolved = resolveWeaponDescriptors(weapon, deps.stats, {
                 ...deps,
                 label,
                 mountCount: 1,      // the barrage expansion IS the bullet count
                 potential: 1,       // not equipment — no slot proficiency
-                reloadMaxOverride: 0,
+                fromSkill: true,
+                reloadMaxOverride: lasting ? null : 0,
                 aimed: row.aimed,
+                life: row.life,
             });
             for (const { d } of resolved) {
-                d.activations = row.activations;
-                d.activationWindow = deps.simCtx?.window ?? 0;
+                // ponytail: a gun mounted for good (블뤼허 15931) does not share the firing queue of the slots.
+                if (lasting) d.initialDelay = row.first;
+                else {
+                    d.activations = row.activations;
+                    d.activationWindow = deps.simCtx?.window ?? 0;
+                }
                 d.cadence = cadenceLabel(row);
                 d.sureCrit = row.sureCrit;
                 // An effect-only weapon fired but damages nothing: no row, and no
@@ -316,7 +332,8 @@ export function resolveBarrageDescriptors(skillIds, deps) {
                 built = true;
             }
             for (const { d, weapon: src } of _oncePerWeapon(resolved)) {
-                attached.push(..._weaponBurns(src, d, row.shots, name, deps, row.aimed));
+                const shots = lasting ? _salvoTimes(d, deps.stats.reload, deps.simCtx.window) : row.shots;
+                attached.push(..._weaponBurns(src, d, shots, name, deps, row.aimed));
             }
         }
         if (!built) { if (!blockedSet.has(sid)) unmodeled++; continue; }
@@ -680,8 +697,10 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     const dropSecondary = fleetSlot < MAIN_SLOTS && !hasSecondaryReach(ship, useRetrofit, slotConfig.fate !== false);
     const { weapons, fired, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary);
     const air = airReloadMax > 0 ? { plane: true, reloadMax: airReloadMax, startsOnCooldown: true } : null;
+    const own = gateUnit(ship, slotConfig);
     const unit = {
-        ...gateUnit(ship, slotConfig),
+        ...own,
+        tags: [...own.tags, ...(battle.fleet?.find((u) => u.slot === battle.slot)?.given || [])],
         // battleconst.lua UltimateBonus.GunnerCountMod, on a max-star GNR hull.
         barrageCounterMod: ship.lb_bonus === 'GNR' ? 2 : 1,
         allyCount: 6,

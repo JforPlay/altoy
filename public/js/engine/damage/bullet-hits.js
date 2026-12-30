@@ -5,7 +5,12 @@
  */
 import { emitterShots } from './salvo-timing.js';
 
-const T = { CANNON: 1, BOMB: 2, TORPEDO: 3, SHRAPNEL: 5, ANTI_AIR: 6, ANTI_SEA: 7, EFFECT: 9, VORTEX: 11 };
+const T = { CANNON: 1, BOMB: 2, TORPEDO: 3, SHRAPNEL: 5, ANTI_AIR: 6, ANTI_SEA: 7, EFFECT: 9, BEAM: 10, VORTEX: 11, SPACE_LASER: 14, TRIGGER_BOMB: 16 };
+/**
+ * battleconst.lua OXY_STATE FLOAT: a blast whose `diveFilter` has it spares every target that is not a diving submarine.
+ * Depth charges have it, and so does the picture many bombs drop beside the one that hurts. A shell never reads it.
+ */
+const SURFACED = 1;
 /** battleconfig.lua calcFPS */
 const FPS = 30;
 /** units per frame per point of `velocity`: 60 / viewFPS × BulletSpeedConvertConst */
@@ -26,20 +31,42 @@ export const MIN_HIT_SHARE = 0.1;
 /** A shorter range than this is a burst on the spot, not a shell that falls short. */
 const LOCAL_RANGE = 12;
 
+/** Frames until `now` is past `sec`: the game compares with a strict `<` on the 30 fps clock. */
+const wait = (sec) => Math.floor(sec * FPS + 1e-6) + 1;
+const ticks = (sec, first, every) => Math.max(0, Math.floor((sec * FPS + 1e-6 - first) / every) + 1);
+
 /**
  * A bullet damages a target once however far it pierces (battledataproxylogic.lua HandleBulletHit returns on
- * IsCollided). The vortex ticks for `hit_type.time`: CanDealDamage compares with a strict `<` on the 30 fps
- * clock, so every wait runs one frame long. Its closing `exploDMG` (a flat 15) is not counted.
+ * IsCollided). The vortex ticks for `hit_type.time`. Its closing `exploDMG` (a flat 15) is not counted.
  */
 export function hitsPerBullet(bullet) {
   if ([T.EFFECT, T.ANTI_AIR, T.ANTI_SEA].includes(bullet.type)) return 0;
   if (bullet.damage_type?.every((x) => x === 0)) return 0;
+  if ([T.BOMB, T.TRIGGER_BOMB].includes(bullet.type) && bullet.extra_param?.diveFilter?.includes(SURFACED)) return 0;
   if (bullet.type !== T.VORTEX) return 1;
   const { time, interval = 0.2 } = bullet.hit_type;
   const { alert_duration: alert = 0, noIntervalDMG } = bullet.extra_param;
   if (noIntervalDMG) return 0;
-  const wait = (sec) => Math.floor(sec * FPS + 1e-6) + 1;
-  return Math.max(0, Math.floor((time * FPS + 1e-6 - wait(alert)) / wait(interval)) + 1);
+  return ticks(time, wait(alert), wait(interval));
+}
+
+/**
+ * Hits of a beam (battlebeamunit.lua) or a space laser (battlespacelaserunit.lua), null for a shell. `life`: seconds
+ * until the buff that mounted the weapon takes it off. A beam lies from its ship straight ahead, a barrage's
+ * `delta_offset_x` long and `delta_offset_z` wide; a space laser opens on its target and follows it.
+ */
+export function areaHits(bullet, barrage, life, row = 'vanguard') {
+  if (bullet.type === T.SPACE_LASER) {
+    const { aim_time: aim = 0, attack_time: lasts } = bullet.extra_param;
+    return ticks(Math.min(lasts, life - aim), 1, wait(bullet.hit_type.interval));
+  }
+  if (bullet.type !== T.BEAM) return null;
+  const { angle, offset_x: x, offset_z: z, delta_offset_x: length, delta_offset_z: width } = barrage;
+  const distances = TRACE_DISTANCES[row];
+  const covered = distances.filter((distance) => distance - BOSS.x <= x + length
+    && Math.abs(z + Math.tan(angle * RAD) * (distance - x)) <= BOSS.z + width / 2);
+  return ticks(Math.min(barrage.delay, life - barrage.first_delay), wait(barrage.senior_delay), wait(barrage.delta_delay))
+    * Math.max(MIN_HIT_SHARE, covered.length / distances.length);
 }
 
 /** Random spread runs in even golden-ratio steps, so it is repeatable. */

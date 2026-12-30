@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { calculateReloadTime } from '../../public/js/engine/damage/index.js';
 
-const graph = JSON.parse(readFileSync(new URL('../../public/data/sim/fleet_sim_graph.json', import.meta.url)));
+const read = (file) => JSON.parse(readFileSync(new URL(`../../public/data/sim/${file}`, import.meta.url)));
+const graph = read('fleet_sim_graph.json');
 
 // A class outside this set means the pruner's KEEP_ARGS moved without the sim's dispatch table (battle-sim.js
 // `apply`), and the sim would silently ignore it.
@@ -10,6 +12,7 @@ const CLASSES = new Set([
   'BattleBuffCastSkill', 'BattleBuffCastSkillRandom', 'BattleBuffAddBuff',
   'BattleBuffCount', 'BattleBuffAddTag', 'BattleSkillFire', 'BattleSkillFireSupport',
   'BattleSkillAddBuff', 'BattleBuffCancelBuff', 'BattleBuffCleanse', 'BattleSkillEditTag',
+  'BattleBuffNewWeapon',
 ]);
 
 test('the graph is two node tables of pruned effects', () => {
@@ -101,4 +104,26 @@ test('removal-only buffs survive the prune when they strip a live buff', () => {
   assert.deepEqual(dmitri.e.map((e) => e.ty), ['BattleBuffCleanse']);
   assert.ok(dmitri.e[0].a.buff_id_list.includes(190008), 'must strip the tag holder 190008');
   assert.ok(graph.b['190008'], 'the buff it strips must itself be live');
+});
+
+// The sim fires a mounted weapon once per mounting (battle-sim.js `apply`) and never turns a beam.
+test('a mounted weapon has no second attack before its buff ends', () => {
+  const weapons = read('weapon_property.json');
+  const barrages = read('barrage_template.json');
+  const bullets = read('bullet_template.json');
+  const weapon = (id) => ((r) => (r.base && r.base !== Number(id) ? { ...weapon(r.base), ...r } : r))(weapons[id]);
+  let timed = 0;
+  for (const [id, node] of Object.entries(graph.b)) {
+    for (const { ty, a } of node.e) {
+      if (ty !== 'BattleBuffNewWeapon' || !node.t) continue;
+      const w = weapon(a.weapon_id);
+      // At 300 장전, more than any ship has here.
+      const { aim_time = 0, attack_time = 0 } = bullets[w.bullet_ID[0]].extra_param;
+      assert.ok(aim_time + attack_time + calculateReloadTime(w.reload_max, 300) > node.t, `buff ${id}, weapon ${a.weapon_id}`);
+      if (w.type === 24) for (const b of w.barrage_ID) assert.equal(barrages[b].delta_angle, 0, `beam ${b} turns`);
+      timed++;
+    }
+  }
+  assert.ok(timed > 25, `${timed} timed mountings`);
+  assert.equal(graph.b['17947'].e[0].a.cri, 1, '모가도르: the stab always crits');
 });

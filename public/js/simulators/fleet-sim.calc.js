@@ -470,7 +470,8 @@ function _liveRows(ship, cfg) {
 
 /**
  * `gateUnit` of every occupied slot, with the tags the fleet's passives hand out at the start (볼가 15340, the gear
- * 열정의 μ티켓): the conditions read those too.
+ * 열정의 μ티켓): the conditions read those too. `given` are the ones from an ally or the gear, the only ones the barrage
+ * sim does not hand out itself.
  */
 export function fleetUnits(allFleetShips, slotConfigs, positional, sub = false) {
     const fleet = allFleetShips.flatMap((ship, slot) => {
@@ -484,11 +485,16 @@ export function fleetUnits(allFleetShips, slotConfigs, positional, sub = false) 
         }];
     });
     if (sub) fleet.forEach((unit, i) => { unit.formation = SUB_POSTS[i]; });
-    for (const unit of fleet) Object.assign(unit, { fleet, tags: new Set(unit.tags) });
+    for (const unit of fleet) Object.assign(unit, { fleet, tags: new Set(unit.tags), given: new Set() });
     for (const giver of fleet) {
-        for (const [, skill, row] of giver.rows) {
+        const gear = _gearSkillIds(slotConfigs?.[giver.slot]).map(String);
+        for (const [id, skill, row] of giver.rows) {
             if (row.attr !== 'tag' || _rowState(row.gates, giver) !== true) continue;
-            for (const unit of fleet) if (_reaches(row, skill, giver, unit)) unit.tags.add(row.value);
+            for (const unit of fleet) {
+                if (!_reaches(row, skill, giver, unit)) continue;
+                unit.tags.add(row.value);
+                if (giver !== unit || gear.includes(id)) unit.given.add(row.value);
+            }
         }
     }
     return fleet;

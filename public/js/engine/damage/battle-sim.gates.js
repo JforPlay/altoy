@@ -38,6 +38,9 @@ const ENEMY_TOKENS = new Set([
 /** Marks an enemy gets for its hull type alone: 프랭클린's buff_151068. */
 const HULL_MARKS = { FranklinSP: ['T_5', 'T_6', 'T_7'] };
 
+/** Marks the ship's own shot leaves on the enemy just before she asks for them: 모가도르's slash (buff_17945). */
+const OWN_MARKS = new Set(['MJDE1AIM']);
+
 const arr = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
 
 function _matchCount(a, unit, tags) {
@@ -154,8 +157,8 @@ export function evalGate(a, unit, tags) {
       }).length / unit.enemyDistances.length;
       return met === 1 ? true : met === 0 ? false : met;
     }
-    const headCount = tokens.length === 1 && tokens[0] === 'TargetAllHarm'
-      && !arr(a.ship_tag_list).length;
+    const headCount = tokens[0] === 'TargetAllHarm' && (tokens.length === 1 && !arr(a.ship_tag_list).length
+      || arr(a.ship_tag_list).some((t) => OWN_MARKS.has(t)));
     const armor = tokens.includes('TargetShipArmor') && tokens.includes('TargetSelf')
       && a.armor_type != null && unit.targetArmor != null;
     if (!headCount && !armor && tokens.some((t) => ENEMY_TOKENS.has(t))) return 'unknown';

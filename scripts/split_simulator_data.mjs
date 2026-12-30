@@ -114,7 +114,8 @@ export function buildFiles() {
     files['equip_skins.json'] = closure(skins.flatMap((s) => toArray(s?.weapon_ids)));
 
     const shipWeapons = read('ship_info_data.json').flatMap((s) => s.default_equip_list || []);
-    const graphWeapons = Object.values(read('sim/fleet_sim_graph.json').s)
+    const graph = read('sim/fleet_sim_graph.json');
+    const graphWeapons = [...Object.values(graph.s), ...Object.values(graph.b)]
         .flatMap((node) => (node.e || []).flatMap((effect) => toArray(effect.a?.weapon_id)));
     const fleetWeapons = [...equipWeapons, ...shipWeapons, ...graphWeapons];
     files['fleet_sim.json'] = { ...closure(withPayload(fleetWeapons)), aircraft: aircraftRows(fleetWeapons) };

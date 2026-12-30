@@ -9,10 +9,14 @@ import { simulateFleetDamage } from '../../public/js/simulators/fleet-sim.damage
 const by = (name) => state.shipData.find((s) => s.name === name);
 /** names: slot 0-2 주력, 3-5 전열. Returns how often each barrage of the ship goes off. */
 async function casts(who, names, window = 92) {
-    const fleet = names.map((name) => name && { gid: by(name).gid, level: 125, equips: [null, null, null, null, null] });
+    return Object.fromEntries((await barrages(who, names, window)).map((w) => [`${w.label} ${w.bulletsPerSalvo}`, w.salvoCount]));
+}
+async function barrages(who, names, window = 92, gear = []) {
+    const fleet = names.map((name) => name && {
+        gid: by(name).gid, level: 125, equips: [0, 1, 2, 3, 4].map((i) => (name === who && gear[i] ? { id: gear[i], level: 10 } : null)),
+    });
     const { perShip } = await simulateFleetDamage(fleet, { kind: 'preset', presetKey: 'heavy', window, overrides: { hp: 1e12 } });
-    const rows = perShip.find((s) => s.ref === by(who).gid).perWeapon.filter((w) => w.cadence);
-    return Object.fromEntries(rows.map((w) => [`${w.label} ${w.bulletsPerSalvo}`, w.salvoCount]));
+    return perShip.find((s) => s.ref === by(who).gid).perWeapon.filter((w) => w.cadence);
 }
 const total = (rows) => Object.values(rows).reduce((a, b) => a + b, 0);
 
@@ -82,4 +86,13 @@ test('a barrage hears the skills beside it, the ones that fire nothing included'
     const sheffield = [null, null, null, '셰필드·META'];
     assert.ok(await named('셰필드·META', sheffield, '섬멸의 횃불') > 0);
     assert.equal(await named('셰필드·META', sheffield, '퀵 드로우'), await named('셰필드·META', sheffield, '섬멸의 횃불'));
+});
+
+test('릿카\'s beam takes the form her gear or an ally unlocks', async () => {
+    // 108012: 배틀 트랙토 맥스 / 나미코 swap the beam for a stronger one, 버스터 보르 / 핫스 add two at her sides.
+    const beams = async (allies, gear) => (await barrages('타카라다 릿카', [null, null, null, '타카라다 릿카', ...allies], 92, gear))
+        .filter((w) => w.label.includes('그리드 빔')).map((w) => w.dps).sort((a, b) => b - a);
+    const [plain, worn, given, twin] = [await beams([]), await beams([], [89300]), await beams(['나미코']), await beams(['핫스'])];
+    assert.deepEqual([plain, worn, given, twin].map((b) => b.length), [1, 1, 1, 2]);
+    assert.ok(worn[0] > plain[0] * 1.3 && given[0] > plain[0] * 1.3, `${plain} ${worn} ${given}`);
 });

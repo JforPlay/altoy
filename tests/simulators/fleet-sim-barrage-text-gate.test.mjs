@@ -376,6 +376,11 @@ const TEXT_CORRECTIONS = {
   // The number is in the text of ANOTHER skill of hers, which is live in the batch.
   '29562|cadence': '드레이크: 18290 says 「드레이크II 발동에 필요한 주포 공격 횟수 6회로 감소」',
   '151490|cadence': '르 아르디: 151500 says 「전투 시작 후 30초가 경과하거나 … 발동 간격이 10초로 변경된다」',
+  // The timer in the text belongs to another sentence; the gun is there from the start.
+  '16010|cadence': '와카츠키: 「특수 대잠 무기를 추가로 장비하며」, and 15초마다 is the sonar',
+  '18760|cadence': '시만토+: 「전투 시작 시 특수 대공포를 장착한다」, and 10초마다 raises 대공',
+  '19760|cadence': '시만토: 「전투 시작 시 특수 대공포를 장착한다」, and 10초마다 raises 대공',
+  '1012480|d': '볼티모어: 「전투 시작 15초 후 … 3초 동안 … 스텔스 상태 지속이 끝난 후 … 탄막」, so 18',
   // Config counter vs KR text, per ship.
   '21191|cadence': _COUNT_CONFIG,   // 엔터프라이즈(경순) 15 vs 12
   '21192|cadence': _COUNT_CONFIG,   // 엔터프라이즈(경순) 10 vs 8
@@ -465,8 +470,8 @@ const TEXT_CORRECTIONS = {
  * another 진형 post, allies, more shots than the probe has, an enemy at low HP, a broken shield or a longer fight.
  */
 const BASELINE = {
-  displayed: { checked: 991, disclosed: 149, silent: 60 },
-  spweapon: { checked: 104, disclosed: 36, silent: 19 },
+  displayed: { checked: 998, disclosed: 152, silent: 62 },
+  spweapon: { checked: 107, disclosed: 39, silent: 18 },
 };
 
 function assertCoverage(which, got) {

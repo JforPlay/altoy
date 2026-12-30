@@ -166,6 +166,14 @@ test('a mark the enemy carries for its hull type reads the target', () => {
     unit({ targetTags: ['T_5'] }), new Set()), false, '조프르: only an enemy under 25% HP');
 });
 
+// 모가도르 17943: her slash (164470, buff_17945) marks the boss 0.5 s before the stab asks for the mark.
+test("a mark the ship's own shot has just left is there", () => {
+  const ask = (tag, n) => evalGate({ check_target: ['TargetAllHarm', 'TargetShipTag'], ship_tag_list: [tag], ...n }, unit(), new Set());
+  assert.equal(ask('MJDE1AIM', { minTargetNumber: 1 }), true);
+  assert.equal(ask('MJDE1AIM', { maxTargetNumber: 0 }), false);
+  assert.equal(ask('ShadowClaw', { minTargetNumber: 1 }), 'unknown');
+});
+
 // evalGate silently PASSES a gate key it names in NEITHER list, and nothing else in the suite can see it.
 test('every gate key in the published graph is one evalGate knows about', () => {
   const graph = JSON.parse(readFileSync(new URL('../../public/data/sim/fleet_sim_graph.json', import.meta.url)));

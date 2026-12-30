@@ -53,5 +53,6 @@ test('the set of records whose scope actually moves is the reviewed one', () => 
         }
     }
     assert.deepEqual([...moved].sort(),
-        ['12140', '12490', '13240', '13600', '13620', '151580', '17450', '17600'].sort());
+        ['12140', '12490', '13240', '13600', '13620', '151580', '17450', '17600',
+            '800730'].sort());      // 퀸 엘리자베스·META: META ships only, everybody when she is the 기함
 });

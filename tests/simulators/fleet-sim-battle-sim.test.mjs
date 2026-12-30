@@ -435,3 +435,47 @@ test('a cast behind a counter on an unraised trigger is disclosed, not silently 
   assert.ok(live.fired.length, 'a live counter still fires');
   assert.deepEqual(live.blocked, [], 'a live counter is not disclosed');
 });
+
+test('a mounted weapon that waits for a tag only her hits hand out is disclosed', () => {     // 호넷·META 801650
+  const graph = g({
+    1: { t: 0, e: [
+      { ty: 'BattleBuffCastSkill', tr: ['onBulletHit'], a: { skill_id: 8 } },
+      { ty: 'BattleBuffCastSkill', tr: ['onStartGame'], a: { skill_id: 9, check_target: ['TargetSelf', 'TargetShipTag'], minTargetNumber: 1, ship_tag_list: ['ready'] } },
+    ] },
+    2: { t: 8, e: [{ ty: 'BattleBuffNewWeapon', tr: ['onAttach'], a: { weapon_id: 100 } }] },
+  }, { 8: { e: [{ ty: 'BattleSkillEditTag', a: { tag: 'ready', operation: 1 } }] }, 9: { e: [{ ty: 'BattleSkillAddBuff', a: { buff_id: 2 } }] } });
+  assert.deepEqual(runBattleSim(['1'], ctx(78), graph), { fired: [], blocked: ['1'] });
+});
+
+test('a cast that waits for what a disclosed skill counts is disclosed with it', () => {     // 라이잘린 109040 and 109010
+  const mk = (trigger) => g({
+    1: { t: 0, e: [{ ty: 'BattleBuffCastSkill', tr: [trigger], a: { skill_id: 8 } }] },
+    2: { t: 0, e: [{ ty: 'BattleBuffCastSkill', tr: ['onBattleBuffCount'], a: { countType: 700, skill_id: 9 } }] },
+    3: { t: 0, s: 9, e: [{ ty: 'BattleBuffCount', tr: ['onAttach', 'onStack'], a: { countType: 700, countTarget: 40 } }] },
+  }, { 8: { e: [...fireSkill(100).e, { ty: 'BattleSkillAddBuff', a: { buff_id: 3 } }] }, 9: fireSkill(200) });
+  assert.deepEqual(runBattleSim(['1', '2'], ctx(78), mk('onBulletHit')).blocked, ['1', '2']);
+  assert.deepEqual(runBattleSim(['1', '2'], ctx(78), mk('onStartGame')).blocked, [], 'it counts, only not far enough');
+  const half = mk('onStartGame');
+  half.b[1].e.push({ ty: 'BattleBuffCastSkill', tr: ['onBulletHit'], a: { skill_id: 8 } });
+  assert.deepEqual(runBattleSim(['1', '2'], ctx(78), half).blocked, ['1'], 'another part of the skill is what is left out: 나폴리 19840');
+});
+
+test('a buff that mounts a weapon fires it once per mounting, for as long as the buff stays', () => {
+  const graph = g({
+    1: { t: 0, e: [{ ty: 'BattleBuffAddBuff', tr: ['onUpdate'], a: { buff_id: 2, time: 20 } }] },
+    2: { t: 10, e: [{ ty: 'BattleBuffNewWeapon', tr: ['onAttach', 'onRemove'], a: { weapon_id: 100 } }] },
+  }, {});
+  const { fired: [row], blocked } = runBattleSim(['1'], ctx(78), graph);
+  assert.equal(Math.round(row.activations), 3, 'at 20, 40 and 60: taking it off is no shot');
+  assert.equal(row.life, 10);
+  assert.ok(Math.abs(row.period - 20) < 0.5, `period ${row.period}`);
+  assert.deepEqual(blocked, []);
+});
+
+test('a mounted weapon behind an event the sim never raises is disclosed', () => {     // 엘드릿지 150310
+  const graph = g({
+    1: { t: 0, e: [{ ty: 'BattleBuffAddBuff', tr: ['onBeHit'], a: { buff_id: 2 } }] },
+    2: { t: 5, e: [{ ty: 'BattleBuffNewWeapon', tr: ['onAttach'], a: { weapon_id: 100 } }] },
+  }, {});
+  assert.deepEqual(runBattleSim(['1'], ctx(78), graph), { fired: [], blocked: ['1'] });
+});
