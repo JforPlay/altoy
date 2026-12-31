@@ -68,6 +68,16 @@ test('rant on an onFire cast widens the period by one gap per failure', () => {
   assert.ok(Math.abs(fired[0].activations - 13.5) < 0.1, `got ${fired[0].activations}`);
 });
 
+test('a chance with a cooldown on onFire casts as often as real dice do', () => {
+  const events = Array.from({ length: 27 }, (_, i) => ({ t: i * 3, names: ['onFire'], slot: 1, attr: 'cannon' }));
+  const graph = g({ 1: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onFire'], a: { skill_id: 9, time: 10, rant: 5000 } }] } }, { 9: fireSkill(100) });
+  // From salvo i on: a cast takes the next three salvos with it (10 s of cooldown), a failed roll costs nothing.
+  const casts = (i) => (i >= events.length ? 0 : 0.5 * (1 + casts(i + 4)) + 0.5 * casts(i + 1));
+  const { fired } = runBattleSim(['1'], ctx(78, events), graph);
+  // The battle opens inside that cooldown, so the salvo at 12 s is the first to roll.
+  assert.ok(Math.abs(fired[0].activations - casts(4)) < 0.001, `${fired[0].activations}, dice ${casts(4)}`);
+});
+
 test('a proc-chance onUpdate edge still reports its real period, not one tick', () => {
   const mk = (rant) => g(
     { 1: { t: 0, e: [{ ty: 'BattleBuffCastSkill', tr: ['onUpdate'], a: { skill_id: 9, time: 20, ...(rant ? { rant } : {}) } }] } },
@@ -304,12 +314,11 @@ test('a skill that edits a tag opens the cast waiting for it, until it is taken 
   assert.deepEqual(blocked, []);
 });
 
-// 팬시 150560: 24 hits set the tag, and this sim counts no hits.
 test('a cast whose tag comes from an unraised trigger is disclosed, not silently zero', () => {
   const graph = g(
     { 1: { e: [
       { ty: 'BattleBuffCastSkill', tr: ['onUpdate'], a: { skill_id: 9, ...tagGate('On') } },
-      { ty: 'BattleBuffAddBuff', tr: ['onBulletHit'], a: { buff_id: 2 } },
+      { ty: 'BattleBuffAddBuff', tr: ['onBeHit'], a: { buff_id: 2 } },
     ] },
       2: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onAttach'], a: { skill_id: 8 } }] } },
     { 8: { e: [editTag('On', 1)] }, 9: fireSkill(100) },
@@ -396,7 +405,7 @@ test('a count threshold survives an AddBuff hop into the child onAttach', () => 
   const row = runBattleSim(['1'], ctx(78, events), graph).fired[0];
   assert.equal(row.trigger, 'onBattleBuffCount', 'the row answers the count, not the attach');
   assert.equal(row.countTarget, 16);
-  assert.equal(row.slot, 1);
+  assert.deepEqual(row.slots, [1]);
   assert.equal(Math.round(row.activations), 1);
   assert.ok(Math.abs(row.first - 48) < 0.05, `16 salvos at 3s = 48, got ${row.first}`);
 });
@@ -415,7 +424,6 @@ test('a threaded event does not apply its slot filter to an onAttach edge', () =
   assert.equal(fired.length, 1, 'the onAttach cast fires despite naming another slot');
 });
 
-// 비토리오 쿠니베르티 18950 is the case: it counts on onBulletCollide, which this sim never raises.
 test('a cast behind a counter on an unraised trigger is disclosed, not silently zero', () => {
   const mk = (countTrigger) => g(
     { 1: { t: 0, e: [
@@ -427,7 +435,7 @@ test('a cast behind a counter on an unraised trigger is disclosed, not silently 
   const events = [];
   for (let t = 3; t <= 78; t += 3) events.push({ t, names: ['onFire'], slot: 1, attr: 'cannon' });
 
-  const dead = runBattleSim(['1'], ctx(78, events), mk('onBulletCollide'));
+  const dead = runBattleSim(['1'], ctx(78, events), mk('onBeHit'));
   assert.deepEqual(dead.fired, [], 'the counter can never reach its threshold');
   assert.deepEqual(dead.blocked, ['1'], 'and that must be DISCLOSED, not silently zero');
 
@@ -436,10 +444,10 @@ test('a cast behind a counter on an unraised trigger is disclosed, not silently 
   assert.deepEqual(live.blocked, [], 'a live counter is not disclosed');
 });
 
-test('a mounted weapon that waits for a tag only her hits hand out is disclosed', () => {     // 호넷·META 801650
+test('a mounted weapon that waits for a tag only hits taken hand out is disclosed', () => {
   const graph = g({
     1: { t: 0, e: [
-      { ty: 'BattleBuffCastSkill', tr: ['onBulletHit'], a: { skill_id: 8 } },
+      { ty: 'BattleBuffCastSkill', tr: ['onBeHit'], a: { skill_id: 8 } },
       { ty: 'BattleBuffCastSkill', tr: ['onStartGame'], a: { skill_id: 9, check_target: ['TargetSelf', 'TargetShipTag'], minTargetNumber: 1, ship_tag_list: ['ready'] } },
     ] },
     2: { t: 8, e: [{ ty: 'BattleBuffNewWeapon', tr: ['onAttach'], a: { weapon_id: 100 } }] },
@@ -453,10 +461,10 @@ test('a cast that waits for what a disclosed skill counts is disclosed with it',
     2: { t: 0, e: [{ ty: 'BattleBuffCastSkill', tr: ['onBattleBuffCount'], a: { countType: 700, skill_id: 9 } }] },
     3: { t: 0, s: 9, e: [{ ty: 'BattleBuffCount', tr: ['onAttach', 'onStack'], a: { countType: 700, countTarget: 40 } }] },
   }, { 8: { e: [...fireSkill(100).e, { ty: 'BattleSkillAddBuff', a: { buff_id: 3 } }] }, 9: fireSkill(200) });
-  assert.deepEqual(runBattleSim(['1', '2'], ctx(78), mk('onBulletHit')).blocked, ['1', '2']);
+  assert.deepEqual(runBattleSim(['1', '2'], ctx(78), mk('onBeHit')).blocked, ['1', '2']);
   assert.deepEqual(runBattleSim(['1', '2'], ctx(78), mk('onStartGame')).blocked, [], 'it counts, only not far enough');
   const half = mk('onStartGame');
-  half.b[1].e.push({ ty: 'BattleBuffCastSkill', tr: ['onBulletHit'], a: { skill_id: 8 } });
+  half.b[1].e.push({ ty: 'BattleBuffCastSkill', tr: ['onBeHit'], a: { skill_id: 8 } });
   assert.deepEqual(runBattleSim(['1', '2'], ctx(78), half).blocked, ['1'], 'another part of the skill is what is left out: 나폴리 19840');
 });
 
@@ -478,4 +486,107 @@ test('a mounted weapon behind an event the sim never raises is disclosed', () =>
     2: { t: 5, e: [{ ty: 'BattleBuffNewWeapon', tr: ['onAttach'], a: { weapon_id: 100 } }] },
   }, {});
   assert.deepEqual(runBattleSim(['1'], ctx(78), graph), { fired: [], blocked: ['1'] });
+});
+
+// ---- hits: battledataproxylogic.lua raises onBulletCollide for every shell that touches, onBulletHit for those that do not miss.
+const salvos = (every, over) => Array.from({ length: Math.floor(78 / every) }, (_, i) => ({ t: (i + 1) * every, names: ['onFire'], slot: 1, weaponType: 2, shells: 5, ...over }));
+const hitCount = (trigger, a) => g({ 1: { e: [
+  { ty: 'BattleBuffCount', tr: [trigger], a: { countType: 700, ...a } },
+  { ty: 'BattleBuffCastSkill', tr: ['onBattleBuffCount'], a: { countType: 700, skill_id: 9 } },
+] } }, { 9: fireSkill(100) });
+/** 팬시 150560: every hit adds a stack to a mark on the enemy, the full mark casts and goes. */
+const mark = (need, a = {}, onFull = []) => g({
+  1: { e: [{ ty: 'BattleBuffAddBuff', tr: ['onBulletHit'], a: { buff_id: 2, index: [1], ...a } }] },
+  2: { s: need, e: [
+    { ty: 'BattleBuffCount', tr: ['onAttach', 'onStack'], a: { countType: 700, countTarget: need } },
+    { ty: 'BattleBuffCastSkill', tr: ['onBattleBuffCount'], a: { countType: 700, skill_id: 9 } },
+    { ty: 'BattleBuffCleanse', tr: ['onBattleBuffCount'], a: { countType: 700, buff_id_list: [2] } }, ...onFull,
+  ] },
+}, { 9: fireSkill(100) });
+const shotsOf = (graph, events, over = {}) => runBattleSim(['1'], { ...ctx(78, events), ...over }, graph);
+
+test('「N회 명중마다」 counts the shells of the slot it names, wherever a salvo ends', () => {     // 키타카제 18180
+  const graph = hitCount('onBulletCollide', { countTarget: 8, index: [2] });
+  const { fired: [row], blocked } = shotsOf(graph, [...salvos(10, { slot: 2 }), ...salvos(3)]);
+  assert.equal(row.activations, 4, '35 torpedoes hit: at the 8th, 16th, 24th and 32nd');
+  assert.deepEqual(row.shots.map((s) => Math.round(s.t)), [20, 40, 50, 70]);
+  assert.deepEqual([row.countTarget, row.slots, row.hits], [8, [2], true]);
+  assert.deepEqual(blocked, []);
+  assert.deepEqual(shotsOf(graph, salvos(10)).fired, [], 'the other slot does not count');
+});
+
+test('a shell counts when it arrives, not when it leaves', () => {
+  const { fired: [row] } = shotsOf(hitCount('onBulletCollide', { countTarget: 5 }), salvos(20, { flight: 2 }));
+  assert.deepEqual(row.shots.map((s) => Math.round(s.t)), [22, 42, 62]);
+});
+
+test('a miss touches, but leaves no mark', () => {
+  const half = { hitRate: 0.5 };
+  assert.equal(shotsOf(mark(5), salvos(10)).fired[0].activations, 7);
+  assert.equal(shotsOf(mark(5), salvos(10), half).fired[0].activations, 3, '17 of 35 hit');
+  assert.equal(shotsOf(hitCount('onBulletCollide', { countTarget: 5 }), salvos(10), half).fired[0].activations, 7);
+});
+
+test('a mark asks for the weapon type of the shell', () => {     // 르 테리블 14930
+  assert.equal(shotsOf(mark(5, { weaponType: 2 }), salvos(10)).fired[0].activations, 7);
+  const other = shotsOf(mark(5, { weaponType: 23 }), salvos(10));
+  assert.deepEqual(other, { fired: [], blocked: [] });
+});
+
+test('a barrage counts its own hits by the index it fires with', () => {     // 비토리오 쿠니베르티 18950
+  const graph = hitCount('onBulletCollide', { countTarget: 10, index: [18950] });
+  graph.b[1].e.push({ ty: 'BattleBuffCastSkill', tr: ['onUpdate'], a: { skill_id: 8, time: 10 } });
+  graph.s[8] = { e: [{ ty: 'BattleSkillFire', a: { weapon_id: 200, equip_index: 18950, aim: 1 } }, ...fireSkill(300).e] };
+  const asked = [];
+  const shellsOf = (id, aimed) => { asked.push([id, aimed]); return { shells: 2.5, weaponType: 1, flight: 0.5 }; };
+  const { fired, blocked } = shotsOf(graph, salvos(3), { shellsOf });
+  assert.equal(fired.find((r) => r.weaponId === 100).activations, 1, '7 casts of 2.5 hits');
+  assert.deepEqual(asked, [[200, true]], 'only the barrage somebody listens to, and once');
+  assert.deepEqual(blocked, []);
+});
+
+test('hits by an index none of her skills fires with are disclosed', () => {     // 라이잘린 109010: the shots of an [아이템]
+  assert.deepEqual(shotsOf(hitCount('onBulletHit', { countTarget: 1, index: [109] }), salvos(3)), { fired: [], blocked: ['1'] });
+});
+
+test('a mark on the enemy sees her side as its enemy, and she can spend it', () => {     // 르 테리블·META 802440
+  const combo = (n) => ({ ship_tag_list: ['combo'], ...n });
+  const graph = g({
+    1: { e: [
+      { ty: 'BattleBuffAddBuff', tr: ['onBulletHit'], a: { buff_id: 2, index: [1] } },
+      { ty: 'BattleBuffCastSkill', tr: ['onTorpedoWeaponFire'], a: { skill_id: 9, check_target: ['TargetSelf', 'TargetShipTag'], ...combo({ minTargetNumber: 1 }) } },
+    ] },
+    2: { s: 15, e: [
+      { ty: 'BattleBuffCount', tr: ['onAttach', 'onStack'], a: { countType: 700, countTarget: 15 } },
+      { ty: 'BattleBuffCastSkill', tr: ['onBattleBuffCount'], a: { countType: 700, skill_id: 8, check_target: ['TargetAllHarm', 'TargetShipTag'], ...combo({ maxTargetNumber: 0 }) } },
+    ] },
+  }, {
+    8: { e: [editTag('combo', 1)] },
+    9: { e: [editTag('combo', -1), ...fireSkill(100).e, { ty: 'BattleSkillConsumeBuff', a: { buff_id: 2, consume_count: 15 } }] },
+  });
+  const tubes = salvos(6, { names: ['onTorpedoWeaponFire'], slot: 2, weaponType: 16 });
+  const { fired: [row], blocked } = shotsOf(graph, [...salvos(5), ...tubes]);
+  assert.deepEqual(row.shots.map((s) => Math.round(s.t)), [18, 36, 54, 66], '15 hits by 15, 30, 50 and 65 seconds, then the next torpedo');
+  assert.deepEqual(blocked, []);
+});
+
+test('a tag on the enemy is not hers', () => {     // 뱀파이어·META 801170
+  const graph = mark(5, {}, [{ ty: 'BattleBuffAddTag', tr: ['onAttach', 'onRemove'], a: { tag: 'On' } }]);
+  graph.b[1].e.push({ ty: 'BattleBuffCastSkill', tr: ['onFire'], a: { skill_id: 8, ...tagGate('On') } });
+  graph.s[8] = fireSkill(200);
+  assert.deepEqual(shotsOf(graph, salvos(3)).fired.map((r) => r.weaponId), [100]);
+});
+
+test('a buff hears the hits of the ship that holds it', () => {
+  const given = (buff) => ({
+    b: { 1: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onStartGame'], a: { skill_id: 7 } }] }, 2: buff },
+    s: { 7: { e: [{ ty: 'BattleSkillAddBuff', a: { buff_id: 2, exceptCaster: true } }] }, 9: fireSkill(100) },
+  });
+  // 니나 112230 marks her allies: their hits count, not hers.
+  assert.deepEqual(shotsOf(given(hitCount('onBulletCollide', { countTarget: 5 }).b[1]), salvos(3)).fired, []);
+  // 오와리 17060: her friend carries the buff, and what it does at its end comes back to her. Alone she has no friend.
+  const friend = given({ t: 20, e: [{ ty: 'BattleBuffCastSkill', tr: ['onRemove'], a: { skill_id: 9 } }] });
+  const among = (n) => shotsOf(friend, [], { unit: { slot: 0, fleet: Array.from({ length: n }, (_, slot) => ({ slot, tags: new Set() })) } }).fired;
+  assert.deepEqual(among(2).map((r) => Math.round(r.first)), [20]);
+  assert.deepEqual(among(1), []);
 });

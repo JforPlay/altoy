@@ -69,7 +69,7 @@ test('알자스 150020 reaches its burst, at 8 volleys per attachment', () => {
   assert.ok(burst, 'the burst weapon 164530 must fire');
   assert.equal(burst.trigger, 'onUpdate');
   assert.ok(Math.abs(burst.period - 0.2) < 0.01, `burst cadence should be 0.2s, got ${burst.period}`);
-  assert.ok(burst.activations >= 8, `at least one full 8-volley burst, got ${burst.activations}`);
+  assert.equal(Math.round(burst.activations), 16, 'two full bursts of 8');
 });
 
 test('a weapon path behind an unraised trigger is disclosed, not silently zero', () => {
@@ -122,4 +122,17 @@ test('a 부포 salvo does not trip a 전함 주포 barrage', () => {
     unit: { equipTypes: [23, 2, 8], nationality: 3, shipType: 5, spEquipped: false, allyCount: 6, tags: [] } }, graph);
   assert.equal(fired.length, 3, '151120 fires three weapons');
   assert.equal(Math.round(sum(fired)), 12, 'three weapons x four charge salvos');
+});
+
+// Few texts state a number of casts, and most of those are about a heal or a buff. These four cap the barrage itself.
+test('a barrage stops at the number of times her text allows per battle', () => {
+  const caps = { 13350: 3, 11760: 2, 10830: 1, 101060: 1 };   // 베아른, 류조, 야마시로, 퍼플 하트
+  const events = [];
+  for (let t = 3; t <= 300; t += 3) events.push({ t, names: ['onFire', 'onChargeWeaponFire', 'onWeaponSteday'], slot: 1, attr: 'cannon' });
+  for (let t = 12; t <= 300; t += 12) events.push({ t, names: ['onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady'], slot: 1, attr: 'air' });
+  for (const [id, cap] of Object.entries(caps)) {
+    const { fired } = runBattleSim([id], { ...ctx(), window: 300, events }, graph);
+    assert.ok(fired.length, `${id} fires`);
+    for (const r of fired) assert.equal(Math.round(r.activations), cap, `${id} weapon ${r.weaponId}`);
+  }
 });

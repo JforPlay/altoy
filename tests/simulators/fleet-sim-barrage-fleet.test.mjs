@@ -11,12 +11,12 @@ const by = (name) => state.shipData.find((s) => s.name === name);
 async function casts(who, names, window = 92) {
     return Object.fromEntries((await barrages(who, names, window)).map((w) => [`${w.label} ${w.bulletsPerSalvo}`, w.salvoCount]));
 }
-async function barrages(who, names, window = 92, gear = []) {
+async function barrages(who, names, window = 92, gear = [], wanted = (w) => w.cadence) {
     const fleet = names.map((name) => name && {
         gid: by(name).gid, level: 125, equips: [0, 1, 2, 3, 4].map((i) => (name === who && gear[i] ? { id: gear[i], level: 10 } : null)),
     });
     const { perShip } = await simulateFleetDamage(fleet, { kind: 'preset', presetKey: 'heavy', window, overrides: { hp: 1e12 } });
-    return perShip.find((s) => s.ref === by(who).gid).perWeapon.filter((w) => w.cadence);
+    return perShip.find((s) => s.ref === by(who).gid).perWeapon.filter(wanted);
 }
 const total = (rows) => Object.values(rows).reduce((a, b) => a + b, 0);
 
@@ -85,7 +85,8 @@ test('a barrage hears the skills beside it, the ones that fire nothing included'
     // 800680: "[섬멸의 횃불·셰필드] 발동 시".
     const sheffield = [null, null, null, '셰필드·META'];
     assert.ok(await named('셰필드·META', sheffield, '섬멸의 횃불') > 0);
-    assert.equal(await named('셰필드·META', sheffield, '퀵 드로우'), await named('셰필드·META', sheffield, '섬멸의 횃불'));
+    // "주포로 12회 명중 시, 또는 [섬멸의 횃불·셰필드] 발동 시"
+    assert.ok(await named('셰필드·META', sheffield, '퀵 드로우') > await named('셰필드·META', sheffield, '섬멸의 횃불'));
 });
 
 test('릿카\'s beam takes the form her gear or an ally unlocks', async () => {
@@ -95,4 +96,23 @@ test('릿카\'s beam takes the form her gear or an ally unlocks', async () => {
     const [plain, worn, given, twin] = [await beams([]), await beams([], [89300]), await beams(['나미코']), await beams(['핫스'])];
     assert.deepEqual([plain, worn, given, twin].map((b) => b.length), [1, 1, 1, 2]);
     assert.ok(worn[0] > plain[0] * 1.3 && given[0] > plain[0] * 1.3, `${plain} ${worn} ${given}`);
+});
+
+test('a barrage that waits for hits goes off, as often as her text says', async () => {
+    const front = (who) => [null, null, null, who];
+    const rows = async (who, text, fleet = front(who), gear = []) => (await barrages(who, fleet, 92, gear)).filter((w) => w.label.includes(text));
+    const count = (list, cadence) => list.filter((w) => w.cadence === cadence).map((w) => w.salvoCount);
+    // 키타카제 18180: every 8 torpedoes that hit. 610mm 4연장 어뢰 has four, so every second launch.
+    const [launches] = (await barrages('키타카제', front('키타카제'), 92, [null, 35240], () => true)).filter((w) => w.label === '어뢰').map((w) => w.salvoCount);
+    const extra = Math.floor(launches / 2);
+    assert.ok(extra >= 1);
+    assert.deepEqual(count(await rows('키타카제', '6연뢰', front('키타카제'), [null, 35240]), '8회 명중마다'), [extra, extra]);
+    // 팬시 150560: 24 hits of her 주포, again and again. 르 말랭's 전용 장비 is read by the KR-text gate.
+    const [fancy] = await rows('팬시', '심연의 포화 세례', front('팬시'), [11240]);
+    assert.ok(fancy.salvoCount >= 2, `${fancy.salvoCount}`);
+    // 르 테리블 14930: four stacks of five hits each fire her barrage once more, beside the one every 20초.
+    assert.deepEqual([...new Set(count(await rows('르 테리블', 'Terrible Terror'), '명중 누적 시'))], [1]);
+    // 비토리오 쿠니베르티 18950: 36 shells per torpedo launch, a special launch at every tenth.
+    const [special, smoke] = (await rows('비토리오 쿠니베르티', '보라색 달')).map((w) => w.salvoCount);
+    assert.equal(special, Math.floor((smoke * 6) / 10), `${special} ${smoke}`);
 });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { areaHits, barrageHitShare, hitsPerBullet, splitShellHits } from '../../public/js/engine/damage/bullet-hits.js';
+import { areaHits, barrageHitShare, flightTime, hitsPerBullet, splitShellHits } from '../../public/js/engine/damage/bullet-hits.js';
 import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, effectiveProficiency, weaponEvents, activeBarrageSkillIds, cadenceLabel, resolveBarrageDescriptors, attachedSPBarrageIds } from '../../public/js/simulators/fleet-sim.damage.js';
 import { formationTrigger } from '../../public/js/simulators/fleet-sim.calc.js';
 import { mergeWeaponWithBase } from '../../public/js/simulators/fleet-sim.data.js';
@@ -190,6 +190,20 @@ test('a barrage hears a gun or a torpedo when it leaves, not at the start of the
   assert.deepEqual(at({ weaponType: 2, reloadMax: 1200, mounts: 2, shots: [0, 1, 8, 9] }), [[0, 'onFire'], [1, 'onFire'], [8, 'onFire'], [9, 'onFire']]);
 });
 
+test('a salvo says how many of its shells reach the boss, and after how long', () => {
+  const events = (d, row) => weaponEvents([{ slotIndex: 0, attackAttribute: 'cannon', reloadMax: 1200, velocity: 4, ...d }], 100, 9, null, row);
+  const shells = (d) => events(d).map((e) => e.shells);
+  assert.deepEqual(shells({ weaponType: 23, mounts: 3, bulletsPerSalvo: 9 }), [9, 9], 'a 전함 주포 fires all of its mounts at once');
+  assert.deepEqual(shells({ weaponType: 2, mounts: 2, bulletsPerSalvo: 8, shots: [0, 1] }), [4, 4], 'each mount is a shot of its own');
+  assert.deepEqual(shells({ weaponType: 16, mounts: 2, bulletsPerSalvo: 10, startsOnCooldown: true }), [5, 5], 'and so is each tube');
+  assert.deepEqual(shells({ weaponType: 2, mounts: 1, bulletsPerSalvo: 4, shots: [0], excluded: true }), [0], 'out of range of the boss');
+  // 24 units a second for a torpedo of velocity 4, over the middle of the distances.
+  const [front] = events({ weaponType: 16, mounts: 1, bulletsPerSalvo: 5 });
+  assert.equal(front.weaponType, 16);
+  assert.ok(Math.abs(front.flight - 42.5 / 24) < 0.01 && Math.abs(events({ weaponType: 16, mounts: 1, bulletsPerSalvo: 5 }, 'main')[0].flight - 97.5 / 24) < 0.01);
+  assert.ok(flightTime(0.1, 'vanguard') < 10, 'a shell that starts slow speeds up');
+});
+
 test('weaponEvents emits ONE event per salvo carrying every name that salvo raises', () => {
   // slotIndex is 0-based on the descriptor and 1-based on the event, matching the
   // game's own `index` on a BattleBuffCount.
@@ -224,8 +238,15 @@ test('cadenceLabel renders Korean from the simulated row trigger', () => {
   assert.equal(cadenceLabel({ trigger: 'onBattleBuffCount', countTarget: 15, slot: 1, slots: [1], period: 24 }), '주포 15회마다');
   assert.equal(cadenceLabel({ trigger: 'onBattleBuffCount', countTarget: 10, slot: 2, slots: [2], period: 24 }), '10회 발사마다');
   assert.equal(cadenceLabel({ trigger: 'onBattleBuffCount', countTarget: 8, slot: 1, slots: [1, 3], period: 24 }), '8회 발사마다');
+  assert.equal(cadenceLabel({ trigger: 'onBattleBuffCount', countTarget: 8, slots: [2], hits: true, period: 24 }), '8회 명중마다');
+  assert.equal(cadenceLabel({ trigger: 'onBattleBuffCount', countTarget: 8, slots: [1], hits: true, period: 24 }), '주포 8회 명중마다');
+  // The count is of marks on the enemy, or the hits only start it (르 테리블, 인디애나).
+  assert.equal(cadenceLabel({ trigger: 'onBattleBuffCount', countTarget: 4, hits: true, period: 0 }), '명중 누적 시');
+  assert.equal(cadenceLabel({ trigger: 'onAttach', hits: true, period: 0, first: 12 }), '명중 누적 시');
   assert.equal(cadenceLabel({ trigger: 'onUpdate', period: 20, first: 20 }), '20초마다');
   assert.equal(cadenceLabel({ trigger: 'onUpdate', period: 20, first: 5 }), '5초 후 20초마다');
+  assert.equal(cadenceLabel({ trigger: 'onAttach', period: 0, first: 0.3 }), '전투 시작 시');
+  assert.equal(cadenceLabel({ trigger: 'onAttach', period: 0, first: 42 }), '42초 후');
   assert.equal(cadenceLabel({ trigger: 'onAttach', period: 20, first: 20 }), '20초마다');
   assert.equal(cadenceLabel({ trigger: 'onFire', period: 12, first: 12 }), '발사 시 (재사용 12.0초)');
   assert.equal(cadenceLabel({ trigger: 'onFire', period: 0, first: 3 }), '발사 시');

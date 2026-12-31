@@ -31,6 +31,12 @@ export const MIN_HIT_SHARE = 0.1;
 /** A shorter range than this is a burst on the spot, not a shell that falls short. */
 const LOCAL_RANGE = 12;
 
+/** Seconds until a shell reaches the boss, over the middle of the distances. A shell that starts slower than 1 speeds up. */
+export function flightTime(velocity, row = 'vanguard') {
+  const distances = TRACE_DISTANCES[row];
+  return distances.reduce((a, b) => a + b, 0) / distances.length / (Math.max(1, Math.abs(velocity || 0)) * SPEED * FPS);
+}
+
 /** Frames until `now` is past `sec`: the game compares with a strict `<` on the 30 fps clock. */
 const wait = (sec) => Math.floor(sec * FPS + 1e-6) + 1;
 const ticks = (sec, first, every) => Math.max(0, Math.floor((sec * FPS + 1e-6 - first) / every) + 1);

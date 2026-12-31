@@ -6,7 +6,7 @@
 import { ATTR_TO_KEY, PERCENT, BASE_ARP, GAME_STEP } from '../engine/damage/constants.js';
 import { gunShots } from '../engine/damage/gun-queue.js';
 import { weaponSalvoDuration } from '../engine/damage/salvo-timing.js';
-import { areaHits, barrageHitShare, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
+import { areaHits, barrageHitShare, flightTime, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
 import { runBattleSim } from '../engine/damage/battle-sim.js';
 import { dotApplyChance, dotTickDamage, settleBurns } from '../engine/damage/dot.js';
 import { defaultWindow } from './fleet-sim.saves.js';
@@ -130,6 +130,7 @@ export function resolveWeaponDescriptors(weapon, stats, deps) {
         ammoType: b.ammo_type,
         reloadMax: deps.reloadMaxOverride ?? weapon.reload_max,
         weaponType: weapon.type,
+        velocity: b.velocity,
         cycleExtra,
         // CreateWeaponUnit: on a player's ship `auto_aftercast` replaces `recover_time`.
         block: weapon.auto_aftercast || weapon.recover_time || 0,
@@ -181,17 +182,32 @@ const salvoTriggers = (weaponType) => SALVO_TRIGGERS.get(weaponType) || GUN_SALV
  * ONE event per salvo, carrying every name it raises: one per name would fire an edge listing two of them
  * twice. Each torpedo tube and each mount of an automatic gun is a launch of its own (timed on 클리블랜드). Air events carry
  * `slot: 1` because the KR-text gate emits that; keep the two alike. `air` is the airstrike as a weapon, null without one.
+ * `shells` are the ones that reach the boss. A plane has none: it keeps its hits to itself (battleaircraftunit.lua TriggerBuff).
  */
-export function weaponEvents(descriptors, reloadStat, window, air = null) {
+export function weaponEvents(descriptors, reloadStat, window, air = null, row = 'vanguard') {
     const sources = descriptors.filter((d) => d.slotIndex != null).map((d) => ({
         d, names: salvoTriggers(d.weaponType), slot: d.slotIndex + 1, attr: d.attackAttribute,
         times: TUBE_TYPES.has(d.weaponType) ? d.mounts ?? 1 : 1,   // the mounts of an automatic gun are in `shots`
+        weaponType: d.weaponType, flight: flightTime(d.velocity, row),
+        shells: d.excluded ? 0 : d.bulletsPerSalvo / (TUBE_TYPES.has(d.weaponType) || d.shots ? d.mounts ?? 1 : 1),
     }));
     if (air) sources.push({ d: air, names: AIR_SALVO, slot: 1, attr: 'air', times: 1 });
-    return sources.flatMap(({ d, names, slot, attr, times }) => _salvoTimes(d, reloadStat, window)
+    return sources.flatMap(({ d, names, times, ...event }) => _salvoTimes(d, reloadStat, window)
         .flatMap(({ t, reloaded }) => Array.from({ length: times }, () => ({
-            t, names: reloaded ? names : names.filter((n) => !n.endsWith('Ready')), slot, attr,
+            t, names: reloaded ? names : names.filter((n) => !n.endsWith('Ready')), ...event,
         }))));
+}
+
+/** The same for one cast of a barrage that counts its own hits (비토리오 쿠니베르티). */
+function _barrageShells(weaponId, aimed, deps) {
+    const weapon = mergeWeaponWithBase(deps.getWeapon(weaponId), deps.getWeapon);
+    const parts = resolveWeaponDescriptors(weapon, deps.stats, { ...deps, aimed, fromSkill: true, reloadMaxOverride: 0 })
+        .filter(({ d }) => !d.plane);
+    return parts.length ? {
+        shells: parts.reduce((n, { d }) => n + d.bulletsPerSalvo, 0),
+        weaponType: weapon.type,
+        flight: flightTime(parts[0].d.velocity, deps.row),
+    } : null;
 }
 
 /**
@@ -232,6 +248,9 @@ export function reachableWeapons(graph, rootId, seenB = new Set(), seenS = new S
 const FIRE_TRIGGERS = new Set(['onFire', 'onChargeWeaponFire', 'onChargeWeaponReady', 'onWeaponSteday']);
 const AIR_TRIGGERS = new Set(['onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady']);
 
+/** Many live roots count more than one slot (힌덴부르크 30062 [1,3], 얏센 24122 [1,2]): those are no 주포 counter. */
+const _mainGunOnly = ({ slots }) => slots?.length === 1 && slots[0] === 1;
+
 /**
  * No proc chance in the string: the sim already folds `rant` into the activation count and period, so a
  * trailing 「70%」 would state the same discount twice.
@@ -239,11 +258,13 @@ const AIR_TRIGGERS = new Set(['onAllInStrike', 'onAllInStrikeSteady', 'onAirAssi
 export function cadenceLabel(row) {
     if (!row) return '';
     const n = row.period;
+    if (row.hits) {
+        // Without slots the count is of marks on the enemy, and a trigger that is no count only begins with a hit.
+        if (row.trigger !== 'onBattleBuffCount' || !row.slots) return '명중 누적 시';
+        return `${_mainGunOnly(row) ? '주포 ' : ''}${row.countTarget}회 명중마다`;
+    }
     if (row.trigger === 'onBattleBuffCount') {
-        // 주포 only when the counter watches slot 1 ALONE: many live roots count a multi-slot `index` (힌덴부르크
-        // 30062 [1,3], 얏센 24122 [1,2]).
-        const slots = row.slots || (row.slot != null ? [row.slot] : []);
-        return (slots.length === 1 && slots[0] === 1)
+        return _mainGunOnly(row)
             ? `주포 ${row.countTarget}회마다` : `${row.countTarget}회 발사마다`;
     }
     if (FIRE_TRIGGERS.has(row.trigger)) {
@@ -255,7 +276,7 @@ export function cadenceLabel(row) {
     if (AIR_TRIGGERS.has(row.trigger)) return '항공 공격 시';
     if (row.trigger === 'onStartGame') return '전투 시작 시';
     if (row.life === Infinity) return '상시';
-    if (!(n > 0)) return '전투 시작 시';
+    if (!(n > 0)) return row.first > 1 ? `${row.first.toFixed(0)}초 후` : '전투 시작 시';
     return row.first != null && Math.abs(row.first - n) > 0.5
         ? `${row.first.toFixed(0)}초 후 ${n.toFixed(0)}초마다`
         : `${n.toFixed(0)}초마다`;
@@ -271,7 +292,8 @@ export function resolveBarrageDescriptors(skillIds, deps) {
     if (!deps.graph || !deps.graph.b) {
         return { descriptors: [], burns: [], unmodeled: ids.length, inactive: 0, unmodeledDots: 0 };
     }
-    const { fired, blocked } = runBattleSim(ids.concat(deps.besideIds || []), deps.simCtx, deps.graph);
+    const { fired, blocked } = runBattleSim(ids.concat(deps.besideIds || []),
+        { ...deps.simCtx, shellsOf: (id, aimed) => _barrageShells(id, aimed, deps) }, deps.graph);
     const blockedSet = new Set(blocked.map(String));
     const byRoot = new Map();
     const firedWeapons = new Set();
@@ -733,7 +755,8 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         getSkillName: (id) => graph?.b?.[String(id)]?.n || '',
         simCtx: {
             window,
-            events: weaponEvents(weapons, stats.reload, window, air),
+            events: weaponEvents(weapons, stats.reload, window, air, row),
+            hitRate,
             unit,
         },
     });

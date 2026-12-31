@@ -186,7 +186,9 @@ test('every gate key in the published graph is one evalGate knows about', () => 
     // scales a BattleBuffCount threshold (the GNR max-star bonus), gates nothing
     'gunnerBonus',
     // about the shot itself: aimed at its target, a certain crit
-    'aim', 'cri']);
+    'aim', 'cri',
+    // the index its hits are counted by, and the stacks a cast takes off
+    'equip_index', 'consume_count']);
   const fires = Object.fromEntries(graph.s['17970'].e.map((e) => [e.a.weapon_id, e.a.aim]));
   assert.deepEqual(fires, { 66150: undefined, 164500: 1 }, '콜로라도: 빅세븐 flies straight, the follow-up aims');
   assert.deepEqual(graph.s['109090'].e.filter((e) => e.a.weapon_id).map((e) => e.a.cri), [1, undefined],

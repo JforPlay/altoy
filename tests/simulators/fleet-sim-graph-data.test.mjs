@@ -12,7 +12,7 @@ const CLASSES = new Set([
   'BattleBuffCastSkill', 'BattleBuffCastSkillRandom', 'BattleBuffAddBuff',
   'BattleBuffCount', 'BattleBuffAddTag', 'BattleSkillFire', 'BattleSkillFireSupport',
   'BattleSkillAddBuff', 'BattleBuffCancelBuff', 'BattleBuffCleanse', 'BattleSkillEditTag',
-  'BattleBuffNewWeapon',
+  'BattleBuffNewWeapon', 'BattleSkillConsumeBuff',
 ]);
 
 test('the graph is two node tables of pruned effects', () => {
@@ -126,4 +126,13 @@ test('a mounted weapon has no second attack before its buff ends', () => {
   }
   assert.ok(timed > 25, `${timed} timed mountings`);
   assert.equal(graph.b['17947'].e[0].a.cri, 1, '모가도르: the stab always crits');
+});
+
+test('what waits for hits is in the data, and counts hits', () => {
+  const edges = Object.values(graph.b).flatMap((n) => n.e);
+  const shots = Object.values(graph.s).flatMap((n) => n.e).filter((e) => e.a.equip_index != null).map((e) => e.a.equip_index);
+  for (const index of [18950, 801650]) assert.ok(shots.includes(index), `a barrage counts its own hits by ${index}`);   // 비토리오, 호넷·META
+  assert.ok(graph.s['802444'].e.some((e) => e.ty === 'BattleSkillConsumeBuff' && e.a.consume_count === 15), '르 테리블·META spends 15 hits');
+  // battlebuffcount.lua onBulletHit adds up the DAMAGE of a hit, which the sim does not know.
+  assert.deepEqual(edges.filter((e) => e.ty === 'BattleBuffCount' && e.tr?.includes('onBulletHit')), []);
 });

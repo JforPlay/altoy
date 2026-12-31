@@ -131,15 +131,16 @@ function ctx() {
   const events = [];
   for (let t = 3; t <= window; t += 3) {
     events.push({ t, names: ['onFire', 'onChargeWeaponFire', 'onChargeWeaponReady', 'onWeaponSteday'],
-      slot: 1, attr: 'cannon' });
+      slot: 1, attr: 'cannon', weaponType: 2, shells: 4, flight: 0.5 });
   }
   for (let t = 20; t <= window; t += 20) {
-    events.push({ t, names: ['onFire', 'onTorpedoWeaponFire', 'onManualMissileFire', 'onWeaponSteday'], slot: 2, attr: 'torpedo' });
+    events.push({ t, names: ['onFire', 'onTorpedoWeaponFire', 'onManualMissileFire', 'onWeaponSteday'], slot: 2, attr: 'torpedo',
+      weaponType: 16, shells: 4, flight: 2 });
   }
   for (let t = 12; t <= window; t += 12) {
     events.push({ t, names: ['onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady'], slot: 1, attr: 'air' });
   }
-  return { window, events,
+  return { window, events, shellsOf: () => ({ shells: 4, weaponType: 1, flight: 0.5 }),
     unit: {
       // One post and one target, like the rest of the probe: 기함 against 중장갑.
       formation: 'onFlagShip', targetArmor: 3, enemyDistances: [90, 95, 100, 105], equipIds: EQUIPS.map((e) => e.id),
@@ -441,24 +442,8 @@ const TEXT_CORRECTIONS = {
     + 'minTargetNumber: 2, nationality: [8, 9]}` — it needs two 아이리스 리브레/비시아 vanguard '
     + 'ships, which this loadout does not have, so evalGate returns a plain false and the barrage '
     + 'correctly starts at its 20s cadence instead',
-  '18950|cadence': '비토리오 쿠니베르티 (몽롱하게 비치는 지식의 보라색 달+): two barrages. The sim '
-    + 'models the 배기연무 one — buff_18950 casts on onTorpedoWeaponFire, which attaches '
-    + 'buff_18951 {time: 0.5, quota: 6, initialCD}, giving three rows (168560/184500/184510) '
-    + 'at ~18 activations. The surviving count claim belongs to the OTHER barrage, the '
-    + '「이 특수 탄막이 적에게 10회 명중할 때마다 … 추가로 특수 어뢰 공격」 one, whose gate is '
-    + 'BattleBuffCount {countType: 18950, countTarget: 10, index: [18950]} on '
-    + 'onBulletCollide. This simulator models no bullet flight and never raises that '
-    + 'trigger (design §3), so the counter can never reach 10 and no count row can exist — '
-    + 'and skill_18952/18953 (weapon 168590) correctly never fires. It is NOT hidden: '
-    + 'runBattleSim([18950]).blocked === [18950], so the barrage is reported as unmodelled '
-    + 'rather than shown with a wrong number. Structural, not a defect',
-  '19950|cadence': '비토리오 쿠니베르티 (몽롱하게 비치는 지식의 보라색 달), the base rung of 18950 '
-    + 'and the same structure at countTarget 15: BattleBuffCount {countType: 19950, '
-    + 'countTarget: 15, index: [19950]} on onBulletCollide gates the 특수 어뢰, so that '
-    + 'claim has no row by design. Its extra fire|* claim is kind-only and cannot be met '
-    + 'either: the torpedo salvo merely ATTACHES the 배기연무 emitter, whose own cast sits '
-    + 'on onUpdate, so no row can carry a fire trigger. Disclosed the same way '
-    + '(blocked === [19950])',
+  '150560|cadence': '팬시: 「24회 명중할 때마다」 ends in a tag that an onUpdate cast waits for, so the row states time: 24 hits of '
+    + 'the probe, 4 every 3 s, are 18 s',
 };
 
 /**
@@ -470,8 +455,8 @@ const TEXT_CORRECTIONS = {
  * another 진형 post, allies, more shots than the probe has, an enemy at low HP, a broken shield or a longer fight.
  */
 const BASELINE = {
-  displayed: { checked: 998, disclosed: 152, silent: 62 },
-  spweapon: { checked: 107, disclosed: 39, silent: 18 },
+  displayed: { checked: 1000, disclosed: 150, silent: 62 },
+  spweapon: { checked: 108, disclosed: 38, silent: 18 },
 };
 
 function assertCoverage(which, got) {

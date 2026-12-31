@@ -1,7 +1,3 @@
-/**
- * clearDamageCache() is deliberately not covered: its symptom is a single stale frame, and pinning that needs
- * an assertion inside an in-flight async render.
- */
 import { test, expect } from '@playwright/test';
 
 const PAGE = 'simulators/fleet-sim/';
@@ -170,4 +166,19 @@ test('an un-equipped 전용 특수 장비 stays un-equipped through a save/load'
     // Removal must be saved explicitly: with the field omitted, the hydration step that rescues old saves
     // puts the 전용 straight back on.
     await expect(slot0(page).locator('.equip-slot.sp-slot')).not.toHaveClass(/equipped/);
+});
+
+test('a ship that stands in both fleets never shows the other fleet\'s DPS', async ({ page }) => {
+    await open(page);
+    await addNamedShip(page, SP_SHIP);
+    await page.locator('#fleet-tabs [data-action="add-fleet"]').click();
+    await addNamedShip(page, SP_SHIP);
+    await expect(slot0(page).locator('.ship-dps strong')).toHaveText(/\d/);
+    // The switch draws the cards at once and the new run lands later: read the card in the same step as the click.
+    const shown = await tabs(page).nth(0).evaluate((tab) => {
+        tab.click();
+        return document.querySelector('.ship-card[data-slot="0"] .ship-dps strong').textContent;
+    });
+    expect(shown).toBe('–');
+    await expect(slot0(page).locator('.ship-dps strong')).toHaveText(/\d/);
 });

@@ -4,11 +4,15 @@ export const TICK = 1 / 30;
 const RANT_FULL = 10000;
 const MAX_CASCADE = 8;
 
+/** battledataproxylogic.lua: every shell that touches the enemy, and every one that does not miss. */
+const COLLIDE = 'onBulletCollide';
+const HIT = 'onBulletHit';
+
 const RAISED = new Set([
   'onStartGame', 'onUpdate', 'onAttach', 'onStack', 'onRemove', 'onBattleBuffCount',
   'onFire', 'onChargeWeaponFire', 'onTorpedoWeaponFire', 'onWeaponSteday',
   'onChargeWeaponReady', 'onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady',
-  'onManualMissileFire',
+  'onManualMissileFire', COLLIDE, HIT,
   'onFlagShip', 'onUpperConsort', 'onLowerConsort', 'onLeader', 'onCenter', 'onRear',
 ]);
 
@@ -17,10 +21,16 @@ const FIRE_TYPES = new Set(['BattleSkillFire', 'BattleSkillFireSupport']);
 const EVENT_TRIGGERS = new Set([
   'onFire', 'onChargeWeaponFire', 'onTorpedoWeaponFire', 'onWeaponSteday',
   'onChargeWeaponReady', 'onAllInStrike', 'onAllInStrikeSteady', 'onAirAssistReady',
-  'onManualMissileFire',
+  'onManualMissileFire', COLLIDE, HIT,
 ]);
 
 const _castIds = (e) => [e.a.skill_id, ...(e.a.skill_id_list || [])].filter((x) => x != null);
+
+/** The conditions of a buff the enemy holds, read from her side: its enemies are her fleet (르 테리블·META 802442). */
+function _fromTheEnemy(a) {
+  if (!a.check_target) return a;
+  return { ...a, check_target: [].concat(a.check_target).map((t) => (t === 'TargetAllHarm' ? 'TargetAllHelp' : t)) };
+}
 
 class Sim {
   constructor(graph, ctx) {
@@ -29,7 +39,8 @@ class Sim {
     this.now = 0;
     this.buffs = [];
     this.restores = new Map();
-    this.adds = new Map();
+    this.later = new Map();
+    this.landed = new Map();
     this.rows = new Map();
     this.blocked = new Set();
     this.counted = new Set();
@@ -40,7 +51,8 @@ class Sim {
     this._reachB = new Map();
   }
 
-  addBuff(id, root, weight, cascade, ev) {
+  /** `holder`: 'foe' or 'ally' when it is not on her. What the skills of such a buff give is hers again: they aim back at her. */
+  addBuff(id, root, weight, cascade, ev, holder = null) {
     const node = this.g.b[String(id)];
     if (!node || weight <= 0 || cascade > MAX_CASCADE) return;
     const life = node.t || 0;
@@ -63,7 +75,7 @@ class Sim {
       return;
     }
     const inst = {
-      id: String(id), root, weight, stacks: 1,
+      id: String(id), root, weight, holder, stacks: 1,
       key: (this._seq = (this._seq || 0) + 1),
       expiresAt: life ? this.now + life : Infinity,
       cancelAt: Infinity,
@@ -109,6 +121,28 @@ class Sim {
     else this.restores.set(tick, [{ edge, mass }]);
   }
 
+  _after(delay, act) {
+    const tick = Math.round((this.now + delay) / TICK);
+    if (!this.later.has(tick)) this.later.set(tick, []);
+    this.later.get(tick).push(act);
+  }
+
+  /** A volley on its way: `shells` is how many of it reach the enemy. */
+  _launch({ shells, flight = 0, slot, weaponType }, mass = 1) {
+    if (!(shells > 0)) return;
+    this._after(Math.max(flight, TICK), () => this._land({ slot, weaponType, shells: shells * mass }));
+  }
+
+  /** One trigger per whole hit; the fraction waits for the next volley of that slot. */
+  _land({ slot, weaponType, shells }) {
+    for (const [name, hits] of [[COLLIDE, shells], [HIT, shells * (this.ctx.hitRate ?? 1)]]) {
+      const key = `${name}|${slot}`;
+      let due = (this.landed.get(key) || 0) + hits;
+      for (; due > 1 - 1e-9; due -= 1) this.trigger(name, null, { names: [name], slot, weaponType, hits: true });
+      this.landed.set(key, due);
+    }
+  }
+
   /**
    * `names` is a LIST because one salvo raises several trigger names at once, and an edge listing two of them
    * must fire ONCE per salvo. Raising them as separate events is a silent 2-4x over-count.
@@ -134,6 +168,9 @@ class Sim {
     // would filter them by the originating salvo's slot.
     if (a.index && ev && ev.slot != null && EVENT_TRIGGERS.has(trigger)
         && !a.index.includes(ev.slot)) return;
+    // Those on somebody else hear that one's hits, not hers: 니나 112230.
+    if (buff.holder && (trigger === HIT || trigger === COLLIDE)) return;
+    if (trigger === HIT && a.weaponType != null && a.weaponType !== ev.weaponType) return;
 
     if (edge.e.ty === 'BattleBuffCount') {
       this.counted.add(a.countType);
@@ -144,13 +181,13 @@ class Sim {
       const need = a.gunnerBonus && trigger === 'onFire'
         ? Math.ceil(a.countTarget / (this.ctx.unit.barrageCounterMod || 1)) : a.countTarget;
       if (n >= (need || Infinity)) {
-        if (!reads) this.counters.set(key, 0);
         // Carry the WHOLE slot list: a counter watching [1, 3] is not a 주포 counter. These fields are
         // cadenceLabel's only source for 「주포 N회마다」.
         this.trigger('onBattleBuffCount', null, {
           names: ['onBattleBuffCount'], countType: key,
-          countTarget: need, slot: (a.index || [])[0], slots: a.index,
+          countTarget: need, slots: a.index, hits: ev?.hits,
         }, cascade + 1);
+        if (!reads) this.counters.set(key, 0);   // after the cast, as battlebuffeffect.lua onBattleBuffCount does
       } else if (!reads) {
         this.counters.set(key, n);
       }
@@ -158,7 +195,7 @@ class Sim {
     }
     if (trigger === 'onBattleBuffCount' && ev && ev.countType !== a.countType) return;
 
-    const gate = evalGate(a, this.ctx.unit, this.tags);
+    const gate = evalGate(trigger === HIT ? { ...a, weaponType: undefined } : buff.holder === 'foe' ? _fromTheEnemy(a) : a, this.ctx.unit, this.tags);
     if (gate === 'unknown') { this.blocked.add(buff.root); return; }
     if (gate === false) return;
     if (edge.quota <= 0) return;
@@ -202,7 +239,8 @@ class Sim {
     const statedAlt = bounded ? a.time : null;
     switch (e.ty) {
       case 'BattleBuffAddBuff':
-        this.addBuff(a.buff_id, buff.root, mass, cascade, ev);
+        // battlebuffaddbuff.lua onBulletHit: the one who gets it is the one who was hit.
+        this.addBuff(a.buff_id, buff.root, mass, cascade, ev, trigger === HIT ? 'foe' : buff.holder);
         break;
       case 'BattleBuffCastSkill':
         this.cast(a.skill_id, buff, mass, trigger, cascade, ev, stated, statedAlt);
@@ -227,7 +265,7 @@ class Sim {
         // which only decrements quota (battlebuffeffect.lua:802), so an onStack edge must not re-stamp.
         // Membership, not mass: a fractional mass stamps whole.
         const d = trigger === 'onAttach' ? 1 : trigger === 'onRemove' ? -1 : 0;
-        if (d) {
+        if (d && !buff.holder) {
           for (const t of [].concat(a.tag_list || [], a.tag || [])) this._editTag(t, d);
         }
         break;
@@ -273,19 +311,37 @@ class Sim {
     for (const e of node.e) {
       if (FIRE_TYPES.has(e.ty)) {
         this.record(buff, e.a, mass, trigger, ev, stated, statedAlt);
+        const own = this.heard.has(e.a.equip_index) && this._shellsOf(e.a);
+        if (own) this._launch({ ...own, slot: e.a.equip_index }, mass);
       } else if (e.ty === 'BattleSkillEditTag') {
         this._editTag(e.a.tag, e.a.operation);
-      } else if (e.ty === 'BattleSkillAddBuff' && e.a.buff_id) {
+      } else if (e.ty === 'BattleSkillConsumeBuff') {
+        if (e.a.delay > 0) this._after(e.a.delay, () => this._consume(e.a, 0));
+        else this._consume(e.a, cascade);
+      } else if (e.ty === 'BattleSkillAddBuff' && e.a.buff_id && !(e.a.exceptCaster && this.ctx.unit?.fleet?.length === 1)) {
+        const holder = e.a.exceptCaster ? 'ally' : null;
         // battleskilleffect.lua DataEffect: `delay` runs the effect on a battle timer. For
         // 와타라세 150432 that delay IS the cooldown; ignored, her loop fires every tick.
         if (e.a.delay > 0) {
-          const tick = Math.round((this.now + e.a.delay) / TICK);
-          if (!this.adds.has(tick)) this.adds.set(tick, []);
-          this.adds.get(tick).push([e.a.buff_id, buff.root, mass, 0, ev]);
+          this._after(e.a.delay, () => this.addBuff(e.a.buff_id, buff.root, mass, 0, ev, holder));
         } else {
-          this.addBuff(e.a.buff_id, buff.root, mass, cascade + 1, ev);
+          this.addBuff(e.a.buff_id, buff.root, mass, cascade + 1, ev, holder);
         }
       }
+    }
+  }
+
+  _shellsOf({ weapon_id: id, aim }) {
+    if (!this.volleys.has(id)) this.volleys.set(id, this.ctx.shellsOf?.(id, aim === 1));
+    return this.volleys.get(id);
+  }
+
+  /** battleunit.lua ConsumeBuffStack: without a count, or with nothing left, the buff goes. */
+  _consume({ buff_id: id, consume_count: count }, cascade) {
+    for (const b of this.buffs.filter((x) => x.id === String(id))) {
+      b.stacks -= count ?? b.stacks;
+      if (b.stacks > 0) this.trigger('onStack', b, null, cascade + 1);
+      else this._removeBuffs([id], cascade);
     }
   }
 
@@ -302,8 +358,8 @@ class Sim {
         _last: this.now, _gaps: 0, _n: 0, _burstGap: null,
         _burstAt: this.now, _burstId: buff.id, _burstKey: buff.key };
       if (counted) row.countTarget = ev.countTarget;
-      if (ev && ev.slot != null) row.slot = ev.slot;
       if (ev && ev.slots) row.slots = ev.slots;
+      if (ev && ev.hits) row.hits = true;
       this.rows.set(k, row);
     } else if (this.now > row._last) {
       row._gaps += this.now - row._last;
@@ -364,18 +420,23 @@ class Sim {
       || (e.a.buff_id != null && this._buffReachesWeapon(String(e.a.buff_id)));
   }
 
+  /** Hits by an index that none of her skills fires with never come: 라이잘린 109010 waits for the shots of an [아이템]. */
+  _raises(e, trigger) {
+    return RAISED.has(trigger)
+      && !((trigger === HIT || trigger === COLLIDE) && e.a.index?.every((i) => i > 3 && !this.ownShots.has(i)));
+  }
+
   _hasUnraisedWeaponPath(root) {
     for (const node of this._buffsUnder(root)) {
-      // An onBattleBuffCount edge can only fire if a counter reaches its threshold: 비토리오 쿠니베르티 18950 counts
-      // on onBulletCollide, which is never raised, so she must be disclosed. Scoped to counters ON THIS BUFF:
+      // An onBattleBuffCount edge can only fire if a counter reaches its threshold. Scoped to counters ON THIS BUFF:
       // a countType with none here has one elsewhere.
       const counters = new Map();
       for (const e of node.e) {
         if (e.ty !== 'BattleBuffCount' || e.a.countType == null) continue;
-        const ok = (e.tr || []).some((t) => RAISED.has(t));
+        const ok = (e.tr || []).some((t) => this._raises(e, t));
         counters.set(e.a.countType, ok || counters.get(e.a.countType) === true);
       }
-      const raisable = (e) => (e.tr || []).some((t) => RAISED.has(t)
+      const raisable = (e) => (e.tr || []).some((t) => this._raises(e, t)
         && !(t === 'onBattleBuffCount' && counters.get(e.a.countType) === false));
       if (node.e.some((e) => (e.tr || []).length && !raisable(e) && this._castReachesWeapon(e))) return true;
     }
@@ -434,8 +495,26 @@ class Sim {
     return new Set(casts.flatMap(({ a }) => a.ship_tag_list || []));
   }
 
+  /** `heard`: the weapon indexes whose hits something under her skills waits for. `ownShots`: the ones her skills fire with. */
+  _findHitListeners(rootSkillIds) {
+    this.heard = new Set();
+    this.ownShots = new Set();
+    this.volleys = new Map();
+    const casts = new Set();
+    for (const id of rootSkillIds) {
+      for (const node of this._buffsUnder(id)) {
+        for (const e of node.e) {
+          for (const x of _castIds(e)) casts.add(String(x));
+          if (e.tr?.includes(HIT) || e.tr?.includes(COLLIDE)) for (const i of e.a.index || [1, 2, 3]) this.heard.add(i);
+        }
+      }
+    }
+    for (const id of casts) for (const e of this.g.s[id]?.e || []) if (e.a.equip_index > 3) this.ownShots.add(e.a.equip_index);
+  }
+
   run(rootSkillIds) {
     this._waitedFor = this._tagsWaitedFor(rootSkillIds);
+    this._findHitListeners(rootSkillIds);
     for (const id of rootSkillIds) {
       // InitUnitSkill installs buff_<skill_id>; a passive like 알자스 150020 has no
       // skill_150020 at all and exists only as its buff.
@@ -465,11 +544,12 @@ class Sim {
         this.buffs = this.buffs.filter((b) => !dead(b));
         for (const b of expired) this.trigger('onRemove', b, null);
       }
-      for (const args of this.adds.get(i) || []) this.addBuff(...args);
+      for (const act of this.later.get(i) || []) act();
       while (ei < events.length && events[ei].t <= this.now) {
         const ev = events[ei++];
         const names = (ev.names || []).filter((n) => RAISED.has(n));
         if (names.length) this.trigger(names, null, ev);
+        if (this.heard.has(ev.slot)) this._launch(ev);
       }
       this.trigger('onUpdate', null, null);
     }
@@ -496,8 +576,9 @@ class Sim {
 }
 
 /**
- * ctx: {window, events: {t, names: string[], slot?, attr?}[], unit}. `names` is a LIST; a caller writing
- * `name` drops the event with no error.
+ * ctx: {window, events: {t, names: string[], slot?, attr?, shells?, weaponType?, flight?}[], unit, hitRate?, shellsOf?}. `names` is
+ * a LIST; a caller writing `name` drops the event with no error. `shells` of a salvo reach the enemy after `flight` seconds;
+ * `shellsOf(weaponId, aimed)` says the same of a barrage: { shells, weaponType, flight }.
  * graph: fleet_sim_graph.json {b, s}
  */
 export function runBattleSim(rootSkillIds, ctx, graph) {
