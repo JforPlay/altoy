@@ -144,6 +144,10 @@ const SCOPES = [
     </div>
 
     <Modal id="shipPickerModal" title="함순이 선택">
+        <div id="ship-picker-target" class="btn-group picker-target hidden" role="group" aria-label="선택 대상">
+            <button type="button" class="btn btn-secondary is-active" data-alt="0" aria-pressed="true">기본 함순이</button>
+            <button type="button" class="btn btn-secondary" data-alt="1" aria-pressed="false">대체 함순이</button>
+        </div>
         <input type="text" id="ship-picker-search" class="picker-search-input" placeholder="함순이 이름 검색..." autocomplete="off" />
         <div class="picker-filters">
             <div class="filter-bar filter-row">
@@ -164,6 +168,10 @@ const SCOPES = [
     </Modal>
 
     <Modal id="equipPickerModal" title="장비 선택">
+        <div id="equip-picker-target" class="btn-group picker-target hidden" role="group" aria-label="선택 대상">
+            <button type="button" class="btn btn-secondary is-active" data-alt="0" aria-pressed="true">기본 장비</button>
+            <button type="button" class="btn btn-secondary" data-alt="1" aria-pressed="false">대체 장비</button>
+        </div>
         <input type="text" id="equip-picker-search" class="picker-search-input" placeholder="장비 이름 검색..." autocomplete="off" />
         <div class="picker-filters">
             <div class="filter-bar filter-row">

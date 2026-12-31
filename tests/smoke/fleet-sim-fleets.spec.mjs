@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { unpackConfig } from '../../public/js/simulators/fleet-sim.share-code.js';
 
 const PAGE = 'simulators/fleet-sim/';
 
@@ -33,7 +34,7 @@ async function sharedPayload(page) {
     await page.locator('#share-btn').click();
     await expect(page).toHaveURL(/[?&]fleet=/);
     const encoded = new URL(page.url()).searchParams.get('fleet');
-    return JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'));
+    return unpackConfig(encoded);
 }
 
 async function saveAs(page, name) {
@@ -100,15 +101,17 @@ test('the strip refuses to drop the last fleet or add a fifth', async ({ page })
     await expect(add).toBeEnabled();
 });
 
-test('a single-fleet share link keeps the legacy {s} payload', async ({ page }) => {
+test('a single-fleet share link restores one fleet', async ({ page }) => {
     await open(page);
     await addNamedShip(page, SP_SHIP);
 
     const payload = await sharedPayload(page);
-    // An {f} wrapper here would break every existing link on any build that predates multi-fleet.
-    expect(Object.keys(payload)).toContain('s');
+    expect(payload.s.filter(Boolean)).toHaveLength(1);
     expect(payload.f).toBeUndefined();
-    expect(payload.af).toBeUndefined();
+
+    await open(page, page.url());
+    await expect(tabs(page)).toHaveCount(1);
+    expect(await shipName(page)).toBe(SP_SHIP);
 });
 
 test('a multi-fleet share link restores every fleet', async ({ page }) => {

@@ -101,7 +101,8 @@ export function renderFleet() {
     const hasAnyShip = fleetShips.some(s => s !== null);
     if (damageResultsEl) {
         if (hasAnyShip) {
-            const key = JSON.stringify([state.ships, state.damageTarget, techBonuses]);
+            // An alternative takes no part in the damage, so adding one is no reason to run it again.
+            const key = JSON.stringify([state.ships, state.damageTarget, techBonuses], (k, v) => (k === 'alt' ? undefined : v));
             if (key === _damageKey) return;
             _damageKey = key;
             renderDamagePanel(damageResultsEl).catch((err) => {
@@ -160,7 +161,7 @@ function _renderCard(slotIndex, calcResult, highlights) {
     // Main fleet only: rows are matched by gid, so a ship also placed in 잠수/지원 would borrow its main-fleet
     // rows.
     const shipDmgResult = _lastDamageResult && slotIndex < 6
-        ? (_lastDamageResult.perShip.find(s => s.ref === slotConfig.gid) || null)
+        ? _resultFor(_lastDamageResult, slotIndex, slotConfig.gid)
         : null;
 
     _renderPopulatedCard(card, slotIndex, ship, slotConfig, calcResult, highlights, shipDmgResult);
@@ -229,6 +230,7 @@ function _buildIdentityHTML(slotIndex, ship, slotConfig, calcResult) {
                      data-slot="${slotIndex}"
                      draggable="false"
                      loading="lazy" />
+                ${_buildAltShipHTML(slotIndex, slotConfig.alt)}
             </div>
             <div class="ship-identity-main">
                 <div class="ship-name-row">
@@ -248,13 +250,37 @@ function _buildIdentityHTML(slotIndex, ship, slotConfig, calcResult) {
     `;
 }
 
+/** A sibling of the tile it sits on, never a child: that tile is a button itself. */
+function _altButtonHTML(attrs, label, images) {
+    const text = escapeHtml(label);
+    return `<button type="button" class="alt-swap" ${attrs} title="${text} (클릭하면 교체)" aria-label="${text}, 교체">${images}</button>`;
+}
+
+function _buildAltShipHTML(slotIndex, alt) {
+    const ship = alt && getShipByGid(alt.gid);
+    if (!ship) return '';
+    return _altButtonHTML(`data-action="swap-ship" data-slot="${slotIndex}"`, `대체 함순이: ${ship.name}`,
+        `<img src="${getShipPortraitUrl(ship.skin_id)}" alt="" draggable="false" loading="lazy" />`);
+}
+
+function _buildAltEquipHTML(slotIndex, equipIndex, alt) {
+    const equip = alt && getEquipById(alt.id);
+    if (!equip) return '';
+    return _altButtonHTML(`data-action="swap-equip" data-slot="${slotIndex}" data-equip-index="${equipIndex}"`,
+        `대체 장비: ${equip.name} +${alt.level || 0}`,
+        [getRarityBgUrl(equip.rarity), getEquipIconUrl(equip.icon)].filter(Boolean)
+            .map((src) => `<img src="${src}" alt="" draggable="false" loading="lazy" />`).join(''));
+}
+
 function _buildEquipSlotsHTML(slotIndex, ship, slotConfig) {
     const equips = slotConfig.equips || [];
     const isRetrofit = slotConfig.retrofit !== false && !!ship.retrofit;
     let slotsHTML = '';
 
     for (let i = 0; i < 5; i++) {
-        slotsHTML += _buildSingleEquipSlotHTML(slotIndex, i, equips[i], ship, isRetrofit);
+        const slotHTML = _buildSingleEquipSlotHTML(slotIndex, i, equips[i], ship, isRetrofit);
+        const altHTML = _buildAltEquipHTML(slotIndex, i, equips[i]?.alt);
+        slotsHTML += altHTML ? `<div class="equip-cell">${slotHTML}${altHTML}</div>` : slotHTML;
     }
 
     slotsHTML += _buildSPSlotHTML(slotIndex, ship, slotConfig);
@@ -741,6 +767,12 @@ function _renderEmptyResult() {
     document.getElementById('result-strip-body').innerHTML = '<span class="fs-strip-sub is-empty">계산 결과</span>';
 }
 
+/** Her row on this card. A card that was just moved keeps the row of its old place until the new run lands. */
+function _resultFor(result, slotIndex, gid) {
+    const hers = result.perShip.filter((s) => s.ref === gid);
+    return hers.find((s) => s.slot === slotIndex) || hers[0] || null;
+}
+
 function _updateCardBreakdowns(damageResult) {
     const max = maxDpsOf(damageResult);
     for (let i = 0; i < 6; i++) {
@@ -760,7 +792,7 @@ function _updateCardBreakdowns(damageResult) {
         collapsibleInner.querySelectorAll('.dmg-unmodeled-note, .dmg-weapon-line').forEach((n) => n.remove());
 
         const shipResult = damageResult
-            ? (damageResult.perShip.find(s => s.ref === slotConfig.gid) || null)
+            ? _resultFor(damageResult, i, slotConfig.gid)
             : null;
 
         card.querySelector('.ship-dps strong').textContent = shipResult ? fmt(shipResult.dps) : '–';

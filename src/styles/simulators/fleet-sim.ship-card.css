@@ -351,6 +351,53 @@
 .equip-slot[data-equip-rarity="r"] .equip-slot-icon-box   { border-color: var(--rarity-r); }
 .equip-slot[data-equip-rarity="n"] .equip-slot-icon-box   { border-color: var(--rarity-n); }
 
+/* The small tile of an alternative, in the one corner no badge uses. */
+.alt-swap {
+  position: absolute;
+  left: -4px;
+  bottom: -4px;
+  z-index: 3;
+  box-sizing: border-box;
+  width: max(46%, 24px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid var(--card-bg);
+  border-radius: var(--radius-sm);
+  background: var(--card-bg);
+  box-shadow: 0 0 0 1px var(--border-color);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.alt-swap:hover {
+  box-shadow: 0 0 0 1px var(--primary-color);
+}
+
+.alt-swap:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 1px;
+}
+
+.alt-swap img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.equip-cell {
+  position: relative;
+  min-width: 0;
+}
+
+/* Hung from the top: the caption below the square tile has no fixed height. A margin in % counts from the width. */
+.equip-cell .alt-swap {
+  top: 0;
+  bottom: auto;
+  margin-top: calc(100% - max(46%, 24px) + 4px);
+}
+
 .equip-icon-wrapper {
   position: relative;
   width: 100%;

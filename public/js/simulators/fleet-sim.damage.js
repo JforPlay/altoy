@@ -904,7 +904,6 @@ export async function simulateFleetDamage(ships, targetOpts) {
 
     const units = fleetUnits(fleetShips, slots, true);
     const bySlot = [];
-    const barrageGapsByRef = new Map();
     for (const i of order) {
         const slot = slots[i];
         if (!slot) continue;
@@ -922,9 +921,17 @@ export async function simulateFleetDamage(ships, targetOpts) {
             resolveShipWeapons(slot, ship, stats, window, damageBuffs, i, hitRate,
                 { fleet: units, slot: i, formation: units.find((u) => u.slot === i).formation, targetArmor: target.armorType, targetTags: target.tags }, launches);
         if (holds(i, LAUNCH_CUT_SKILL)) launches = strikes;
-        barrageGapsByRef.set(slot.gid, { unmodeled, inactive, unmodeledDots, spEffect: unmodeledSpEffect(slot),
-            passives: [...passiveStates(fleetShips, i, slots).values()].filter((s) => s === 'unknown').length });
-        bySlot[i] = { ref: slot.gid, profile, weapons, burns };
+        bySlot[i] = {
+            ref: slot.gid, profile, weapons, burns,
+            row: {
+                slot: i,
+                unmodeledBarrages: unmodeled || 0,
+                inactiveBarrages: inactive || 0,
+                unmodeledDots: unmodeledDots || 0,
+                unmodeledSpEffect: !!unmodeledSpEffect(slot),
+                uncheckedPassives: [...passiveStates(fleetShips, i, slots).values()].filter((s) => s === 'unknown').length,
+            },
+        };
     }
     const engineShips = bySlot.filter(Boolean);
 
@@ -950,14 +957,8 @@ export async function simulateFleetDamage(ships, targetOpts) {
         : window;
     const sim = killAt < window ? simulateFleet(engineShips, target, { window: killAt }) : full;
 
-    for (const s of sim.perShip) {
-        const gaps = barrageGapsByRef.get(s.ref) || {};
-        s.unmodeledBarrages = gaps.unmodeled || 0;
-        s.inactiveBarrages = gaps.inactive || 0;
-        s.unmodeledDots = gaps.unmodeledDots || 0;
-        s.unmodeledSpEffect = !!gaps.spEffect;
-        s.uncheckedPassives = gaps.passives || 0;
-    }
+    // By position, not by `ref`: one ship can stand on two cards with different gear.
+    sim.perShip.forEach((s, i) => Object.assign(s, engineShips[i].row));
     return { ...sim, target, clearCheck, timeLimit: limit };
 }
 

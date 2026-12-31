@@ -1,4 +1,4 @@
-import { createSearchIndex, ensureFuse, debounce, setupModal, openModal, closeModal, fetchJSONWithCache, IMG_FALLBACKS, RARITY_TIERS_DESC as RARITY_ORDER, renderStatus } from '../utils.js';
+import { createSearchIndex, ensureFuse, debounce, setupModal, openModal, closeModal, fetchJSONWithCache, IMG_FALLBACKS, RARITY_TIERS_DESC as RARITY_ORDER, renderStatus, toggleElement } from '../utils.js';
 import {
     getShipForSlot,
     getShipsByPosition,
@@ -22,6 +22,8 @@ let callbacks;
 
 let activeSlotIndex = -1;
 let activeEquipIndex = -1;
+/** The 대체 tab is on: the pick fills the alternative, not the one in use. */
+let activeAlt = false;
 
 let shipSearchIndex = null;
 let equipSearchIndex = null;
@@ -46,9 +48,11 @@ let shipTypeChips = null;
 let shipRarityChips = null;
 let shipNationChips = null;
 let shipGrid = null;
+let shipTarget = null;
 let equipSearchInput = null;
 let equipRarityChips = null;
 let equipGrid = null;
+let equipTarget = null;
 
 export function setup(stateRef, cbs) {
     state = stateRef;
@@ -80,6 +84,7 @@ export function openShipPicker(slotIndex) {
     activeSlotIndex = slotIndex;
 
     currentShipList = shipsForSlot(slotIndex);
+    _setTarget(shipTarget, false, !!state.getSlot(slotIndex));
 
     shipSearchIndex = currentShipList.length > 0
         ? createSearchIndex(currentShipList, { keys: ['name'], threshold: 0.3 })
@@ -173,6 +178,7 @@ export function openEquipPicker(slotIndex, equipIndex) {
     }
 
     equipFilters = { rarity: null, query: '' };
+    _setTarget(equipTarget, false, !!slotConfig?.equips?.[equipIndex]);
 
     // Both pickers share this modal: restore the title the SP picker overwrites.
     const header = document.getElementById('equipPickerModal-title');
@@ -221,6 +227,7 @@ export function openSPWeaponPicker(slotIndex) {
     _buildEquipSearchIndex();
 
     equipFilters = { rarity: null, query: '' };
+    _setTarget(equipTarget, false, false);
     _fillChips(equipRarityChips, 'rarity', _rarityChips(currentEquipList, 'rarity_name'));
 
     if (equipSearchInput) equipSearchInput.value = '';
@@ -269,6 +276,7 @@ function _cacheDOM() {
     shipRarityChips = document.getElementById('ship-rarity-filters');
     shipNationChips = document.getElementById('ship-nation-filters');
     shipGrid = document.getElementById('ship-picker-grid');
+    shipTarget = document.getElementById('ship-picker-target');
 
     const moreBtn = document.getElementById('nation-filter-more');
     if (moreBtn && shipNationChips) {
@@ -282,10 +290,31 @@ function _cacheDOM() {
     equipSearchInput = document.getElementById('equip-picker-search');
     equipRarityChips = document.getElementById('equip-rarity-filters');
     equipGrid = document.getElementById('equip-picker-grid');
+    equipTarget = document.getElementById('equip-picker-target');
 
     bossSearchInput = document.getElementById('boss-picker-search');
     bossCategoryChips = document.getElementById('boss-category-filters');
     bossGrid = document.getElementById('boss-picker-grid');
+}
+
+/** Pass `shown` false while there is nothing in use yet: an alternative needs something to stand beside. */
+function _setTarget(group, alt, shown = true) {
+    activeAlt = alt;
+    toggleElement(group, shown);
+    for (const btn of group?.children || []) {
+        const on = (btn.dataset.alt === '1') === alt;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', String(on));
+    }
+}
+
+function _wireTarget(group, render) {
+    group?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-alt]');
+        if (!btn) return;
+        _setTarget(group, btn.dataset.alt === '1');
+        render();
+    });
 }
 
 function _setupModals() {
@@ -298,6 +327,9 @@ function _setupEventListeners() {
     _wireSearch(shipSearchInput, () => shipFilters, _renderShipGrid);
     _wireSearch(equipSearchInput, () => equipFilters, _renderEquipGrid);
     _wireSearch(bossSearchInput, () => bossFilters, _renderBossGrid);
+
+    _wireTarget(shipTarget, _renderShipGrid);
+    _wireTarget(equipTarget, _renderEquipGrid);
 
     _wireChips(shipTypeChips, 'type', () => shipFilters, _renderShipGrid);
     _wireChips(shipRarityChips, 'rarity', () => shipFilters, _renderShipGrid);
@@ -326,10 +358,10 @@ function _setupEventListeners() {
             const item = e.target.closest('.picker-item');
             if (!item) return;
 
-            const gid = Number(item.dataset.gid);
-            if (isNaN(gid)) return;
+            const gid = item.dataset.unequip === '1' ? null : Number(item.dataset.gid);
+            if (Number.isNaN(gid)) return;
 
-            callbacks?.onShipSelected?.(activeSlotIndex, gid);
+            callbacks?.onShipSelected?.(activeSlotIndex, gid, activeAlt);
             closeModal('shipPickerModal');
         });
     }
@@ -346,7 +378,7 @@ function _setupEventListeners() {
             const level = unequip ? 0 : Number(item.dataset.maxLevel) || 0;
 
             if (activeEquipIndex === -1) callbacks?.onSPWeaponSelected?.(activeSlotIndex, equipId, level);
-            else callbacks?.onEquipSelected?.(activeSlotIndex, activeEquipIndex, equipId, level);
+            else callbacks?.onEquipSelected?.(activeSlotIndex, activeEquipIndex, equipId, level, activeAlt);
             closeModal('equipPickerModal');
         });
     }
@@ -431,12 +463,14 @@ function _renderShipGrid() {
         if (slot && slot.gid != null) assignedGids.add(slot.gid);
     }
 
-    if (ships.length === 0) {
+    const hasAlt = activeAlt && !!state.getSlot(activeSlotIndex)?.alt;
+    if (ships.length === 0 && !hasAlt) {
         _renderEmptyState(shipGrid, '검색 결과가 없습니다.');
         return;
     }
 
     const frag = document.createDocumentFragment();
+    if (hasAlt) frag.appendChild(_createRemoveItem());
 
     for (const ship of ships) {
         const button = document.createElement('button');
@@ -501,21 +535,7 @@ function _renderEquipGrid() {
 
     const frag = document.createDocumentFragment();
 
-    if (hasEquipped) {
-        const unequipDiv = document.createElement('button');
-        unequipDiv.className = 'picker-item picker-item-unequip';
-        unequipDiv.type = 'button';
-        unequipDiv.dataset.unequip = '1';
-        const icon = document.createElement('span');
-        icon.className = 'material-symbols-outlined picker-unequip-icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = 'remove_circle_outline';
-        const label = document.createElement('span');
-        label.className = 'picker-item-name';
-        label.textContent = '장착 해제';
-        unequipDiv.append(icon, label);
-        frag.appendChild(unequipDiv);
-    }
+    if (hasEquipped) frag.appendChild(_createRemoveItem());
 
     for (const equip of equips) {
         const div = document.createElement('button');
@@ -623,6 +643,19 @@ function _renderEmptyState(container, message) {
     if (status) status.style.gridColumn = '1 / -1';
 }
 
+function _createRemoveItem() {
+    const item = document.createElement('button');
+    item.className = 'picker-item picker-item-unequip';
+    item.type = 'button';
+    item.dataset.unequip = '1';
+    const icon = document.createElement('span');
+    icon.className = 'material-symbols-outlined picker-unequip-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = 'remove_circle_outline';
+    item.append(icon, _createPickerName(activeAlt ? '대체 해제' : '장착 해제'));
+    return item;
+}
+
 function _createPickerName(text) {
     const name = document.createElement('span');
     name.className = 'picker-item-name';
@@ -662,5 +695,6 @@ function _slotHasEquip(slotIndex, equipIndex) {
     if (equipIndex === -1) {
         return !!(slotConfig.spWeapon && slotConfig.spWeapon.id);
     }
-    return !!(slotConfig.equips && slotConfig.equips[equipIndex] && slotConfig.equips[equipIndex].id);
+    const worn = slotConfig.equips?.[equipIndex];
+    return !!(activeAlt ? worn?.alt : worn)?.id;
 }

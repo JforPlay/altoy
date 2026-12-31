@@ -26,6 +26,7 @@ import {
     setup as setupData,
     loadAllData,
     getShipByGid,
+    getShipForSlot,
     getEquipById,
     getMaxEnhanceLevel,
     getMetaBoss,
@@ -44,7 +45,9 @@ import { setupTechUI, openTechModal } from './fleet-sim.tech-ui.js';
 import { setup as setupUI, renderFleet, toggleStats, clearDamageCache } from './fleet-sim.ui.js';
 import { setup as setupCardPop, toggleCardPop, closeCardPop, readBulk } from './fleet-sim.card-menu.js';
 import { setup as setupPicker, openShipPicker, openEquipPicker, openSPWeaponPicker, openBossPicker } from './fleet-sim.picker.js';
-import { setup as setupEquipCodeUI, openEquipCodeModal } from './fleet-sim.equip-code-ui.js';
+import { setup as setupEquipCodeUI, openEquipCodeModal, gearEntries, gearContext } from './fleet-sim.equip-code-ui.js';
+import { planImport } from './fleet-sim.code-apply.js';
+import { setGear, swapGear, withShip, swapShip } from './fleet-sim.alternatives.js';
 
 const STORAGE_KEY = 'fleetSimSaves';
 
@@ -195,7 +198,7 @@ function _applyBulk() {
     const lv = parseInt(level, 10);
     if (!(lv >= 1 && lv <= 125)) { showToast('레벨은 1~125 사이로 입력하세요', 'error'); return; }
     const configs = _scopeConfigs();
-    for (const cfg of configs) { cfg.level = lv; cfg.affinity = affinity; }
+    for (const cfg of configs.flatMap((c) => [c, c.alt])) if (cfg) { cfg.level = lv; cfg.affinity = affinity; }
     closeCardPop();
     renderFleet();
     showToast(`${_scopeTitle()} ${configs.length}척에 적용했습니다`, 'success');
@@ -442,6 +445,16 @@ function setupEventListeners() {
                 }
                 break;
             }
+            case 'swap-ship': {
+                state.setSlot(slot, swapShip(state.getSlot(slot)));
+                _renderSwap(actionEl);
+                break;
+            }
+            case 'swap-equip': {
+                swapGear(state.getSlot(slot), _getEquipIndex(actionEl));
+                _renderSwap(actionEl);
+                break;
+            }
             case 'change-equip-level': {
                 const equipIndex = _getEquipIndex(actionEl);
                 if (slot !== -1 && equipIndex !== -1) {
@@ -666,9 +679,16 @@ function _getEquipIndex(el) {
     return (isNaN(num) || num < 0 || num > 4) ? -1 : num;
 }
 
-function handleShipSelected(slotIndex, gid) {
+/** The card is rebuilt, so the button that was pressed has to be found again for the keyboard. */
+function _renderSwap({ dataset: { action, slot, equipIndex } }) {
+    renderFleet();
+    const at = equipIndex === undefined ? '' : `[data-equip-index="${equipIndex}"]`;
+    document.querySelector(`[data-action="${action}"][data-slot="${slot}"]${at}`)?.focus({ preventScroll: true });
+}
+
+function _newShip(gid) {
     const ship = getShipByGid(gid);
-    state.setSlot(slotIndex, {
+    return {
         gid,
         level: 125,
         affinity: 'love',
@@ -676,7 +696,23 @@ function handleShipSelected(slotIndex, gid) {
         spWeapon: _defaultSPWeapon(ship),
         retrofit: ship?.retrofit ? true : undefined,
         fate: hasFateSimulation(ship) ? true : undefined,
-    });
+    };
+}
+
+/** She starts with what fits her of the main ship's gear, by the rules a pasted 장비 코드 follows. */
+function _newAltShip(slotIndex, gid) {
+    const alt = _newShip(gid);
+    const plan = planImport(gearEntries(state.getSlot(slotIndex)), gearContext(alt, getShipForSlot(gid, slotIndex)));
+    for (const { slot, baseId, level } of plan.apply) setGear(alt, slot, { id: baseId, level });
+    if (plan.sp && !alt.spWeapon) alt.spWeapon = { id: plan.sp.baseId, level: plan.sp.level };
+    return alt;
+}
+
+function handleShipSelected(slotIndex, gid, asAlt = false) {
+    const card = state.getSlot(slotIndex);
+    if (!asAlt) state.setSlot(slotIndex, withShip(card, _newShip(gid)));
+    else if (gid) card.alt = _newAltShip(slotIndex, gid);
+    else delete card.alt;
     renderFleet();
 }
 
@@ -694,18 +730,17 @@ function _spMaxLevel(spWeaponId) {
 }
 
 function _fillDedicatedSP(ships) {
-    for (const slot of ships) {
+    for (const slot of ships.flatMap((s) => [s, s?.alt])) {
         if (!slot || slot.spWeapon !== undefined) continue;
         slot.spWeapon = _defaultSPWeapon(getShipByGid(slot.gid));
     }
     return ships;
 }
 
-function handleEquipSelected(slotIndex, equipIndex, equipId, level) {
+function handleEquipSelected(slotIndex, equipIndex, equipId, level, asAlt = false) {
     const slotConfig = state.getSlot(slotIndex);
     if (!slotConfig) return;
-    if (!slotConfig.equips) slotConfig.equips = new Array(5).fill(null);
-    slotConfig.equips[equipIndex] = equipId ? { id: equipId, level: clampLevel(level, 0, 13) } : null;
+    setGear(slotConfig, equipIndex, equipId ? { id: equipId, level: clampLevel(level, 0, 13) } : null, asAlt);
     renderFleet();
 }
 
@@ -1142,24 +1177,37 @@ function handleOpenPresets() {
     openModal('presetModal');
 }
 
+/** The picture with its alternative in the corner, as on the card. */
+function _withAlt(img, altImg) {
+    if (!altImg) return img;
+    altImg.classList.add('preset-alt');
+    const stack = document.createElement('span');
+    stack.className = 'preset-stack';
+    stack.append(img, altImg);
+    return stack;
+}
+
 /** A picture of the gear, for a list row whose button already names the ships. */
 function _presetGear(cfg) {
     const gear = document.createElement('span');
     gear.className = 'preset-gear';
     gear.setAttribute('aria-hidden', 'true');
-    const add = (item, level, icon, rarity) => {
-        if (!item) return;
+    const picture = (item, level, icon, rarity, prefix = '') => {
         const img = createImgElement(icon, '', { fallback: IMG_FALLBACKS.DEFAULT });
-        img.title = `${item.name} +${level ?? 0}`;
+        img.title = `${prefix}${item.name} +${level ?? 0}`;
         img.style.backgroundImage = `url("${getRarityBgUrl(rarity)}")`;
-        gear.appendChild(img);
+        return img;
+    };
+    const equipPicture = (worn, prefix) => {
+        const equip = worn && getEquipById(worn.id);
+        return equip && picture(equip, worn.level, getEquipIconUrl(equip.icon), equip.rarity, prefix);
     };
     for (const worn of cfg.equips || []) {
-        const equip = worn && getEquipById(worn.id);
-        add(equip, worn?.level, getEquipIconUrl(equip?.icon), equip?.rarity);
+        const img = equipPicture(worn);
+        if (img) gear.appendChild(_withAlt(img, equipPicture(worn.alt, '대체: ')));
     }
     const sp = cfg.spWeapon && getSPWeaponById(cfg.spWeapon.id);
-    add(sp, cfg.spWeapon?.level, getSPWeaponIconUrl(sp?.icon), sp?.rarity + 1);
+    if (sp) gear.appendChild(picture(sp, cfg.spWeapon.level, getSPWeaponIconUrl(sp.icon), sp.rarity + 1));
     return gear;
 }
 
@@ -1180,9 +1228,12 @@ function _presetFleet(label, slots) {
             if (!ship) continue;
             const img = createImgElement(getShipPortraitUrl(ship.skin_id), ship.name, { fallback: IMG_FALLBACKS.DEFAULT });
             img.title = ship.name;
+            const alt = cfg.alt && getShipByGid(cfg.alt.gid);
+            const altImg = alt && createImgElement(getShipPortraitUrl(alt.skin_id), '', { fallback: IMG_FALLBACKS.DEFAULT });
+            if (altImg) altImg.title = `대체: ${alt.name}`;
             const shipEl = document.createElement('span');
             shipEl.className = 'preset-ship';
-            shipEl.append(img, _presetGear(cfg));
+            shipEl.append(_withAlt(img, altImg), _presetGear(cfg));
             rowEl.appendChild(shipEl);
         }
         if (rowEl.childElementCount) fleet.appendChild(rowEl);
@@ -1304,7 +1355,7 @@ function handleShare() {
 function restoreFromUrl(encoded) {
     const config = decodeFleetConfig(encoded, _spMaxLevel);
     if (!config) {
-        console.warn('Failed to restore fleet from URL');
+        showToast('링크의 편성 코드를 읽을 수 없습니다. 링크가 잘리지 않았는지 확인하세요.', 'error');
         return;
     }
     state.fleets = config.fleets.map(_fillDedicatedSP);

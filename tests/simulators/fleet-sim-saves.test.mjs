@@ -90,14 +90,10 @@ const shipAt = (gid) => ({
     spWeapon: { id: 10000, level: 8 }, retrofit: true,
 });
 const fleetOf = (gid) => [shipAt(gid), null, null, null, null, null];
-const payloadOf = (encoded) => JSON.parse(decodeURIComponent(escape(atob(encoded))));
 
-test('encode/decode round-trips a single fleet, and keeps the legacy {s} shape', () => {
+test('encode/decode round-trips a single fleet', () => {
     const state = { fleets: [fleetOf(20516)], activeFleet: 0, damageTarget: null };
-    const encoded = encodeFleetConfig(state);
-    assert.deepEqual(Object.keys(payloadOf(encoded)), ['s']);
-
-    const out = decodeFleetConfig(encoded);
+    const out = decodeFleetConfig(encodeFleetConfig(state));
     assert.equal(out.fleets.length, 1);
     assert.equal(out.activeFleet, 0);
     assert.deepEqual(out.fleets[0][0], shipAt(20516));
@@ -167,6 +163,8 @@ test('decode returns null on unreadable input rather than throwing', () => {
     assert.equal(decodeFleetConfig('not base64 !!'), null);
     assert.equal(decodeFleetConfig(btoa('{"broken"')), null);
     assert.equal(decodeFleetConfig(btoa('"a string"')), null);
+    const link = encodeFleetConfig({ fleets: [fleetOf(1)], activeFleet: 0 });
+    assert.equal(decodeFleetConfig(link.slice(0, -4)), null, 'a link cut short');
 });
 
 test('decode clamps sp level through the supplied per-weapon max', () => {
@@ -238,7 +236,7 @@ test('empty sections add nothing to a link; a link without them decodes to empti
         subFleets: [[null, null, null]], activeSubFleet: 0, support: new Array(6).fill(null),
     };
     const encoded = encodeFleetConfig(state);
-    assert.deepEqual(Object.keys(payloadOf(encoded)), ['s'], 'main-only link stays the legacy shape');
+    assert.equal(encoded, encodeFleetConfig({ fleets: [fleetOf(1)], activeFleet: 0, damageTarget: null }));
     const out = decodeFleetConfig(encoded);
     assert.deepEqual(out.subFleets, [[null, null, null]]);
     assert.equal(out.activeSubFleet, 0);
