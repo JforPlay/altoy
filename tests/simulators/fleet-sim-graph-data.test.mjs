@@ -12,7 +12,7 @@ const CLASSES = new Set([
   'BattleBuffCastSkill', 'BattleBuffCastSkillRandom', 'BattleBuffAddBuff',
   'BattleBuffCount', 'BattleBuffAddTag', 'BattleSkillFire', 'BattleSkillFireSupport',
   'BattleSkillAddBuff', 'BattleBuffCancelBuff', 'BattleBuffCleanse', 'BattleSkillEditTag',
-  'BattleBuffNewWeapon', 'BattleSkillConsumeBuff',
+  'BattleBuffNewWeapon', 'BattleSkillConsumeBuff', 'BattleSkillWeaponFire',
 ]);
 
 test('the graph is two node tables of pruned effects', () => {
@@ -126,6 +126,13 @@ test('a mounted weapon has no second attack before its buff ends', () => {
   }
   assert.ok(timed > 25, `${timed} timed mountings`);
   assert.equal(graph.b['17947'].e[0].a.cri, 1, '모가도르: the stab always crits');
+});
+
+test('the skills that fire her own weapon once more name one the page knows', () => {
+  const kinds = Object.values(graph.s).flatMap((n) => n.e).filter((e) => e.ty === 'BattleSkillWeaponFire').map((e) => e.a.weaponType);
+  // 'Aircraft' is 이404 alone: 잠수함대 is not in the damage sim. 'ChargeWeapon' (전함 주포) would need a line in OWN_SALVO.
+  assert.deepEqual([...new Set(kinds)].sort(), ['AirAssist', 'Aircraft', 'OtherWeapon', 'TorpedoWeapon']);
+  assert.ok(graph.b['2051'], '어뢰 연사');
 });
 
 test('what waits for hits is in the data, and counts hits', () => {

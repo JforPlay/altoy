@@ -98,6 +98,33 @@ test('릿카\'s beam takes the form her gear or an ally unlocks', async () => {
     assert.ok(worn[0] > plain[0] * 1.3 && given[0] > plain[0] * 1.3, `${plain} ${worn} ${given}`);
 });
 
+test('a skill can fire her own weapon once more: one tube, one mount, or the whole airstrike', async () => {
+    const rows = async (who, slot, gear = []) => {
+        const all = await barrages(who, Array.from({ length: slot + 1 }, (_, i) => (i === slot ? who : null)), 92, gear, () => true);
+        return [all.filter((w) => !w.cadence), all.filter((w) => w.label.startsWith('추가 발사'))];
+    };
+    const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6 * Math.abs(b), `${a} ${b}`);
+    // 카게로 2051: 30% of her torpedo launches go twice.
+    const [kagero, [torpedo]] = await rows('카게로', 3, [null, 35240]);
+    const own = kagero.find((w) => w.label === '어뢰');
+    near(torpedo.oneSalvoExpected, own.oneSalvoExpected);
+    near(torpedo.salvoCount, 0.3 * (own.salvoCount - 1));   // the loaded tube goes at 0 seconds, inside the cooldown
+    // 위치타 2061: 25% of the shots of her 주포, and one of her two mounts fires again.
+    const [wichita, [gun]] = await rows('위치타', 3);
+    const main = wichita.find((w) => w.label === '주포');
+    assert.equal(main.mounts, 2);
+    near(gun.oneSalvoExpected * main.mounts, main.oneSalvoExpected);
+    assert.ok(gun.salvoCount > 0 && gun.salvoCount <= 0.25 * main.salvoCount * main.mounts);
+    // 튀링겐 15450: her 부포 does not reach the boss from the back row, the extra shots neither.
+    const [, thuringen] = await rows('튀링겐', 0, [null, 42240]);
+    assert.deepEqual(thuringen.map((w) => w.excluded), [true]);
+    // 할포드 18790: every airstrike goes out twice.
+    const [halford, planes] = await rows('할포드', 3, [null, null, 39240]);
+    const air = halford.filter((w) => w.airMitigation != null && w.label === '항공기');
+    assert.ok(air.length && air[0].salvoCount > 1);
+    assert.deepEqual(planes.map((w) => [w.salvoCount, w.oneSalvoExpected]), air.map((w) => [w.salvoCount, w.oneSalvoExpected]));
+});
+
 test('a barrage that waits for hits goes off, as often as her text says', async () => {
     const front = (who) => [null, null, null, who];
     const rows = async (who, text, fleet = front(who), gear = []) => (await barrages(who, fleet, 92, gear)).filter((w) => w.label.includes(text));

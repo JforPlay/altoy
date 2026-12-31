@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { areaHits, barrageHitShare, flightTime, hitsPerBullet, splitShellHits } from '../../public/js/engine/damage/bullet-hits.js';
-import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, effectiveProficiency, weaponEvents, activeBarrageSkillIds, cadenceLabel, resolveBarrageDescriptors, attachedSPBarrageIds } from '../../public/js/simulators/fleet-sim.damage.js';
+import { barrageBulletCount, attackAttributeKey, resolveWeaponDescriptors, effectiveProficiency, weaponEvents, activeBarrageSkillIds, quietSkillIds, cadenceLabel, resolveBarrageDescriptors, attachedSPBarrageIds } from '../../public/js/simulators/fleet-sim.damage.js';
 import { formationTrigger } from '../../public/js/simulators/fleet-sim.calc.js';
 import { mergeWeaponWithBase } from '../../public/js/simulators/fleet-sim.data.js';
 import { hasFateSimulation } from '../../public/js/simulators/fleet-sim.skills.js';
@@ -603,6 +603,16 @@ test('activeBarrageSkillIds installs a barrage a maxed 전용 장비 grows out o
   assert.deepEqual(activeBarrageSkillIds(ship, false, true, pairs, graph), ['3', '1090070'],
     'an upgrade that reaches no weapon stays a passive');
   assert.deepEqual(activeBarrageSkillIds(ship, false), ['3']);
+});
+
+test('a skill that fires her own weapon once more is a barrage skill, whatever weapon_true says', () => {
+  const ship = { skill: { 2051: { weapon_true: false }, 5: { weapon_true: false } } };
+  const graph = {
+    b: { 2051: { e: [{ a: { skill_id: 2051 } }] }, 5: { e: [{ a: { buff_id: 6 } }] }, 6: { e: [] } },
+    s: { 2051: { e: [{ ty: 'BattleSkillWeaponFire', a: { weaponType: 'TorpedoWeapon' } }] } },
+  };
+  assert.deepEqual(activeBarrageSkillIds(ship, false, true, [], graph), ['2051']);
+  assert.deepEqual(quietSkillIds(ship, false, true, [], graph), ['5']);
 });
 
 test('formationTrigger counts occupied slots within the row', () => {

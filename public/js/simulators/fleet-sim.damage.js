@@ -7,7 +7,7 @@ import { ATTR_TO_KEY, PERCENT, BASE_ARP, GAME_STEP } from '../engine/damage/cons
 import { gunShots } from '../engine/damage/gun-queue.js';
 import { weaponSalvoDuration } from '../engine/damage/salvo-timing.js';
 import { areaHits, barrageHitShare, flightTime, hitsPerBullet, isSplitShell, splitShellHits, TRACE_DISTANCES } from '../engine/damage/bullet-hits.js';
-import { runBattleSim } from '../engine/damage/battle-sim.js';
+import { FIRE_TYPES, firedWeapon, runBattleSim } from '../engine/damage/battle-sim.js';
 import { dotApplyChance, dotTickDamage, settleBurns } from '../engine/damage/dot.js';
 import { defaultWindow } from './fleet-sim.saves.js';
 import { openingReload, reloadStretch, weaponCycleInterval } from '../engine/damage/reload.js';
@@ -224,8 +224,8 @@ export function reachableWeapons(graph, rootId, seenB = new Set(), seenS = new S
             if (seenS.has(id)) continue;
             seenS.add(id);
             for (const e of graph.s[id]?.e || []) {
-                if ((e.ty === 'BattleSkillFire' || e.ty === 'BattleSkillFireSupport') && e.a.weapon_id != null) {
-                    weapons.add(e.a.weapon_id);
+                if (FIRE_TYPES.has(e.ty) && firedWeapon(e.a) != null) {
+                    weapons.add(firedWeapon(e.a));
                 } else if (e.ty === 'BattleSkillAddBuff' && e.a.buff_id != null) {
                     stack.push(['b', String(e.a.buff_id)]);
                 }
@@ -282,6 +282,22 @@ export function cadenceLabel(row) {
         : `${n.toFixed(0)}초마다`;
 }
 
+/** battleskillweaponfire.lua _GetWeapon. */
+const OWN_SALVO = {
+    TorpedoWeapon: (d) => TUBE_TYPES.has(d.weaponType),
+    OtherWeapon: (d) => !d.plane && !QUEUED_TYPES.has(d.weaponType),
+    AirAssist: (d) => d.plane,
+};
+
+/** What fires when a skill fires her own weapon once more: the first tube or the first mount of that kind, but every plane. */
+function _ownSalvo(kind, equipped) {
+    const own = equipped.filter(({ d }) => OWN_SALVO[kind]?.(d));
+    return own.filter(({ d }) => d.plane || d.slotIndex === own[0].d.slotIndex).map(({ weapon, d }) => {
+        const mounts = d.plane ? d.mounts : 1;
+        return { weapon, d: { ...d, shots: null, mounts, bulletsPerSalvo: d.bulletsPerSalvo / d.mounts * mounts } };
+    });
+}
+
 /**
  * ONE `runBattleSim` call for the whole ship, never one per root: roots share tag state and counters.
  * FAILS SAFE when the graph is absent (failed fetch, or stale cached JS beside fresh): every skill counts as
@@ -321,17 +337,16 @@ export function resolveBarrageDescriptors(skillIds, deps) {
             continue;
         }
         const name = deps.getSkillName ? deps.getSkillName(sid) : '';
-        const label = name ? `탄막 · ${name}` : '탄막';
         let built = false;
         const attached = [];
         for (const row of rows) {
-            const raw = deps.getWeapon(row.weaponId);
-            if (!raw) continue;
-            const weapon = mergeWeaponWithBase(raw, deps.getWeapon);
+            const again = typeof row.weaponId === 'string';
+            const raw = again ? null : deps.getWeapon(row.weaponId);
+            if (!again && !raw) continue;
+            const label = [again ? '추가 발사' : '탄막', name].filter(Boolean).join(' · ');
             const lasting = row.life === Infinity;
-            const resolved = resolveWeaponDescriptors(weapon, deps.stats, {
+            const resolved = again ? _ownSalvo(row.weaponId, deps.equipped) : resolveWeaponDescriptors(mergeWeaponWithBase(raw, deps.getWeapon), deps.stats, {
                 ...deps,
-                label,
                 mountCount: 1,      // the barrage expansion IS the bullet count
                 potential: 1,       // not equipment — no slot proficiency
                 fromSkill: true,
@@ -339,7 +354,10 @@ export function resolveBarrageDescriptors(skillIds, deps) {
                 aimed: row.aimed,
                 life: row.life,
             });
+            // A ship without that weapon fires nothing, and nothing is missing.
+            if (again) built = true;
             for (const { d } of resolved) {
+                d.label = label;
                 // ponytail: a gun mounted for good (블뤼허 15931) does not share the firing queue of the slots.
                 if (lasting) d.initialDelay = row.first;
                 else {
@@ -354,6 +372,7 @@ export function resolveBarrageDescriptors(skillIds, deps) {
                 built = true;
             }
             for (const { d, weapon: src } of _oncePerWeapon(resolved)) {
+                if (d.excluded) continue;
                 const shots = lasting ? _salvoTimes(d, deps.stats.reload, deps.simCtx.window) : row.shots;
                 attached.push(..._weaponBurns(src, d, shots, name, deps, row.aimed));
             }
@@ -563,6 +582,7 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
     };
     const surface = [];
     const air = [];
+    const equipped = [];
     const fired = [];
     const hiveReloads = [];
 
@@ -581,6 +601,7 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
                     d.equipSlot = i;
                     air.push(d);
                 }
+                equipped.push(...resolved);
                 fired.push(..._oncePerWeapon(resolved));
             }
             continue;
@@ -602,12 +623,13 @@ function _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, pr
             if (dropSecondary && launchers[0].range < BOSS_REACH) d.excluded = true;
             surface.push(d);
         }
+        equipped.push(...resolved);
         fired.push(..._oncePerWeapon(resolved));
     }
 
     const airReloadMax = calculateAirAssistReloadMax(hiveReloads);
     for (const d of air) d.reloadMax = airReloadMax;
-    return { weapons: surface.concat(air), fired, airReloadMax };
+    return { weapons: surface.concat(air), equipped, fired, airReloadMax };
 }
 
 /**
@@ -717,7 +739,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
     const prof = effectiveProficiency(ship, useRetrofit);
     const preload = ship.preload_count || [];
     const dropSecondary = fleetSlot < MAIN_SLOTS && !hasSecondaryReach(ship, useRetrofit, slotConfig.fate !== false);
-    const { weapons, fired, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary);
+    const { weapons, equipped, fired, airReloadMax } = _resolveEquippedWeapons(ship, slotConfig, shipType, stats, baseList, prof, preload, dropSecondary);
     const air = airReloadMax > 0 ? { plane: true, reloadMax: airReloadMax, startsOnCooldown: true } : null;
     const own = gateUnit(ship, slotConfig);
     const unit = {
@@ -752,6 +774,7 @@ export function resolveShipWeapons(slotConfig, ship, stats, window = 90, damageB
         besideIds: quietSkillIds(...liveIds).filter((id) => !skillIds.includes(id)),
         getWeapon: getWeaponProperty,
         getAircraft: getAircraftTemplate,
+        equipped,
         getSkillName: (id) => graph?.b?.[String(id)]?.n || '',
         simCtx: {
             window,
@@ -799,8 +822,7 @@ export function activeBarrageSkillIds(ship, useRetrofit, useFate = true, pairs =
     const skills = ship?.skill || {};
     const live = liveSkillIds(ship, useRetrofit, useFate);
     return applySPSkillUpgrade(live, pairs, (id) => !!graph?.b?.[id])
-        .filter((id, i) => skills[live[i]].weapon_true
-            || (id !== live[i] && reachableWeapons(graph, id).size > 0));
+        .filter((id, i) => skills[live[i]].weapon_true || reachableWeapons(graph, id).size > 0);
 }
 
 /** Her live skills that fire nothing. A barrage can wait for a tag or a count of theirs (세리 글로스 109130, 109140). */

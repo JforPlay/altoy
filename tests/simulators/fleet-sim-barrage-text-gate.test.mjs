@@ -243,10 +243,12 @@ function shipBatches(ship) {
     const up = skills[sid] && skills[sid].upgrade;
     return up != null && skills[String(up)] ? String(up) : null;
   };
-  const roots = Object.keys(skills).filter((sid) => skills[sid] && skills[sid].weapon_true);
+  // As `activeBarrageSkillIds`: 어뢰 연사 2051 fires her own torpedoes, and is no `weapon_true`.
+  const fires = (sid) => skills[sid].weapon_true || reachableWeapons(graph, sid).size > 0;
+  const roots = Object.keys(skills).filter(fires);
   const live = roots.filter((sid) => !succ(sid));
   // They fire nothing, but a barrage can wait for a tag of theirs (`quietSkillIds`).
-  const quiet = Object.keys(skills).filter((sid) => !skills[sid].weapon_true && !succ(sid) && graph.b[sid]);
+  const quiet = Object.keys(skills).filter((sid) => !fires(sid) && !succ(sid) && graph.b[sid]);
   const terminal = (sid) => {
     const seen = new Set(); let cur = sid;
     while (succ(cur) && !seen.has(cur)) { seen.add(cur); cur = succ(cur); }
@@ -442,6 +444,8 @@ const TEXT_CORRECTIONS = {
     + 'minTargetNumber: 2, nationality: [8, 9]}` — it needs two 아이리스 리브레/비시아 vanguard '
     + 'ships, which this loadout does not have, so evalGate returns a plain false and the barrage '
     + 'correctly starts at its 20s cadence instead',
+  '17960|cadence': '모가도르: 「2초마다 최대 1회」 is a lock her own tag keeps (buff 17963), and 12초마다 is the sonar',
+  '103060|cadence': '루루티에: 「22초마다」 is four one-time casts of growing size, at 22, 44, 66 and 88 seconds',
   '150560|cadence': '팬시: 「24회 명중할 때마다」 ends in a tag that an onUpdate cast waits for, so the row states time: 24 hits of '
     + 'the probe, 4 every 3 s, are 18 s',
 };
@@ -455,8 +459,8 @@ const TEXT_CORRECTIONS = {
  * another 진형 post, allies, more shots than the probe has, an enemy at low HP, a broken shield or a longer fight.
  */
 const BASELINE = {
-  displayed: { checked: 1000, disclosed: 150, silent: 62 },
-  spweapon: { checked: 108, disclosed: 38, silent: 18 },
+  displayed: { checked: 1012, disclosed: 153, silent: 64 },
+  spweapon: { checked: 111, disclosed: 38, silent: 18 },
 };
 
 function assertCoverage(which, got) {

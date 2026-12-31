@@ -488,6 +488,18 @@ test('a mounted weapon behind an event the sim never raises is disclosed', () =>
   assert.deepEqual(runBattleSim(['1'], ctx(78), graph), { fired: [], blocked: ['1'] });
 });
 
+test('a skill that fires her own weapon once more counts like a barrage', () => {     // 어뢰 연사 2051
+  const again = { 9: { e: [{ ty: 'BattleSkillWeaponFire', a: { weaponType: 'TorpedoWeapon' } }] } };
+  const graph = g({ 1: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onTorpedoWeaponFire'], a: { skill_id: 9, rant: 3000, time: 10 } }] } }, again);
+  const events = [5, 25, 45, 65].map((t) => ({ t, names: ['onTorpedoWeaponFire'], slot: 2 }));
+  const { fired: [row], blocked } = runBattleSim(['1'], ctx(78, events), graph);
+  assert.equal(row.weaponId, 'TorpedoWeapon');
+  assert.ok(Math.abs(row.activations - 0.9) < 1e-9, 'the chance opens in its cooldown, so three launches at 30%');
+  assert.deepEqual(blocked, []);
+  const fatal = g({ 1: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onBeforeFatalDamage'], a: { skill_id: 9 } }] } }, again);     // 히류 10450
+  assert.deepEqual(runBattleSim(['1'], ctx(78, events), fatal), { fired: [], blocked: ['1'] });
+});
+
 // ---- hits: battledataproxylogic.lua raises onBulletCollide for every shell that touches, onBulletHit for those that do not miss.
 const salvos = (every, over) => Array.from({ length: Math.floor(78 / every) }, (_, i) => ({ t: (i + 1) * every, names: ['onFire'], slot: 1, weaponType: 2, shells: 5, ...over }));
 const hitCount = (trigger, a) => g({ 1: { e: [
@@ -589,4 +601,62 @@ test('a buff hears the hits of the ship that holds it', () => {
   const among = (n) => shotsOf(friend, [], { unit: { slot: 0, fleet: Array.from({ length: n }, (_, slot) => ({ slot, tags: new Set() })) } }).fired;
   assert.deepEqual(among(2).map((r) => Math.round(r.first)), [20]);
   assert.deepEqual(among(1), []);
+});
+
+/** Buff 1 gives buff 2 through the edge under test; buff 2 lasts one second and fires once when it arrives. */
+const gives = (tr, a) => g({
+  1: { e: [{ ty: 'BattleBuffAddBuff', tr: [tr], a: { buff_id: 2, ...a } }] },
+  2: { t: 1, e: [{ ty: 'BattleBuffCastSkill', tr: ['onAttach'], a: { skill_id: 9 } }] },
+}, { 9: fireSkill(100) });
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
+const total = (graph, events) => shotsOf(graph, events).fired.reduce((n, r) => n + r.activations, 0);
+
+test('a buff that is given on a timer waits its turn again after a failed roll, however often', () => {     // battlebuffaddbuff.lua onUpdate
+  near(total(gives('onUpdate', { time: 20, rant: 7000 }), []), 0.7 * 3);     // 소브라지텔니 15280, at 20, 40 and 60 seconds
+  near(total(gives('onUpdate', { time: 20, quota: 1 }), []), 3);
+});
+
+test('a buff that is given on an event knows no cooldown', () => {     // 알제리·META 800852, 모모 111070
+  near(total(gives('onFire', { time: 5, rant: 2500 }), salvos(10)), 0.25 * 7);
+  near(total(gives('onStartGame', { time: 1, quota: 1 }), []), 1);
+});
+
+test('an extra salvo is named after the salvo that set it off, also when it waits a while', () => {     // 타에카제 151570
+  const later = (id) => ({ t: 2.2, e: [{ ty: 'BattleBuffCastSkill', tr: ['onUpdate'], a: { skill_id: id, time: 2, quota: 1 } }] });
+  const chain = (last) => g({
+    1: { e: [{ ty: 'BattleBuffAddBuff', tr: ['onTorpedoWeaponFire'], a: { buff_id: 2 } }] }, 2: later(7), 3: later(9),
+  }, { 7: { e: [{ ty: 'BattleSkillAddBuff', a: { buff_id: 3 } }] }, 9: { e: [last] } });
+  const tubes = salvos(20, { names: ['onFire', 'onTorpedoWeaponFire'], slot: 2 });
+  const [row] = shotsOf(chain({ ty: 'BattleSkillWeaponFire', a: { weaponType: 'TorpedoWeapon' } }), tubes).fired;
+  assert.deepEqual([row.trigger, row.period, row.activations, Math.round(row.first)], ['onTorpedoWeaponFire', 0, 3, 24]);
+  assert.equal(shotsOf(chain(fireSkill(100).e[0]), tubes).fired[0].trigger, 'onUpdate', 'a barrage keeps its rhythm');
+});
+
+test('a mark on the enemy can ask for another of her marks there', () => {     // 모가도르 17965: 절창, which her slash keeps up
+  const asks = (tag) => shotsOf(g({
+    1: { e: [{ ty: 'BattleBuffAddBuff', tr: ['onBulletHit'], a: { buff_id: 2, index: [1] } }] },
+    2: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onAttach'], a: { skill_id: 9, check_target: ['TargetSelf', 'TargetShipTag'], ship_tag_list: [tag], minTargetNumber: 1 } }] },
+  }, { 9: fireSkill(100) }), salvos(10)).fired.length;
+  assert.deepEqual([asks('crack'), asks('flood')], [1, 0]);
+});
+
+test('a mark on the enemy finds her by her tag', () => {     // 모가도르 17964
+  const finds = (tag) => shotsOf(g({
+    1: { e: [{ ty: 'BattleBuffAddBuff', tr: ['onBulletHit'], a: { buff_id: 2, index: [1] } }] },
+    2: { e: [{ ty: 'BattleBuffAddBuff', tr: ['onAttach'], a: { buff_id: 3, target: ['TargetAllHarm', 'TargetShipTag'], ship_tag_list: [tag] } }] },
+    3: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onAttach'], a: { skill_id: 9 } }] },
+  }, { 9: fireSkill(100) }), salvos(10), { unit: { slot: 0, tags: ['Mogador'], fleet: [{ slot: 0, tags: new Set(['Mogador']) }] } });
+  assert.equal(finds('Mogador').fired.length, 1);
+  assert.deepEqual(finds('Other'), { fired: [], blocked: [] });
+});
+
+test('a shield that has to break is disclosed', () => {     // 모가도르 17953
+  const graph = g({ 1: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onRemove'], a: { skill_id: 9, effectAttachData: ['BattleBuffRecordShield<=0'] } }] } }, { 9: fireSkill(100) });
+  assert.deepEqual(shotsOf(graph, []), { fired: [], blocked: ['1'] });
+});
+
+test('a cast that comes once states no rhythm', () => {     // 뇌격예비 2161: 「전투 개시 10초 후」
+  const once = g({ 1: { e: [{ ty: 'BattleBuffCastSkill', tr: ['onUpdate'], a: { skill_id: 9, time: 10, quota: 1 } }] } }, { 9: fireSkill(100) });
+  const [row] = shotsOf(once, []).fired;
+  assert.deepEqual([row.period, Math.round(row.first), row.activations], [0, 10, 1]);
 });

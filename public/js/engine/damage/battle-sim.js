@@ -16,7 +16,9 @@ const RAISED = new Set([
   'onFlagShip', 'onUpperConsort', 'onLowerConsort', 'onLeader', 'onCenter', 'onRear',
 ]);
 
-const FIRE_TYPES = new Set(['BattleSkillFire', 'BattleSkillFireSupport']);
+/** BattleSkillWeaponFire fires a weapon of her own once more: `weaponType` stands in for the weapon id. */
+export const FIRE_TYPES = new Set(['BattleSkillFire', 'BattleSkillFireSupport', 'BattleSkillWeaponFire']);
+export const firedWeapon = (a) => a.weapon_id ?? a.weaponType;
 
 const EVENT_TRIGGERS = new Set([
   'onFire', 'onChargeWeaponFire', 'onTorpedoWeaponFire', 'onWeaponSteday',
@@ -26,11 +28,17 @@ const EVENT_TRIGGERS = new Set([
 
 const _castIds = (e) => [e.a.skill_id, ...(e.a.skill_id_list || [])].filter((x) => x != null);
 
-/** The conditions of a buff the enemy holds, read from her side: its enemies are her fleet (르 테리블·META 802442). */
+/** The conditions of a buff the enemy holds, read from her side: its enemies are her fleet (르 테리블·META 802442), and it is her enemy. */
 function _fromTheEnemy(a) {
-  if (!a.check_target) return a;
-  return { ...a, check_target: [].concat(a.check_target).map((t) => (t === 'TargetAllHarm' ? 'TargetAllHelp' : t)) };
+  // What it gives to a tagged ship of her fleet, it gives to nobody without one (모가도르 17964).
+  const picks = !a.check_target && a.ship_tag_list && [].concat(a.target)[0] === 'TargetAllHarm';
+  if (!a.check_target && !picks) return a;
+  const seen = { TargetAllHarm: 'TargetAllHelp', ...(a.ship_tag_list && { TargetSelf: 'TargetAllFoe' }) };
+  return { ...a, ...(picks && { minTargetNumber: 1 }), check_target: [].concat(a.check_target || a.target).map((t) => seen[t] || t) };
 }
+
+/** The event a buff goes back to, under the one name the skill listens to. */
+const _origin = (buff, trigger, ev) => (EVENT_TRIGGERS.has(trigger) ? { ...ev, names: [trigger] } : buff.from || ev);
 
 class Sim {
   constructor(graph, ctx) {
@@ -52,7 +60,7 @@ class Sim {
   }
 
   /** `holder`: 'foe' or 'ally' when it is not on her. What the skills of such a buff give is hers again: they aim back at her. */
-  addBuff(id, root, weight, cascade, ev, holder = null) {
+  addBuff(id, root, weight, cascade, ev, holder = null, from = ev) {
     const node = this.g.b[String(id)];
     if (!node || weight <= 0 || cascade > MAX_CASCADE) return;
     const life = node.t || 0;
@@ -75,7 +83,7 @@ class Sim {
       return;
     }
     const inst = {
-      id: String(id), root, weight, holder, stacks: 1,
+      id: String(id), root, weight, holder, from, stacks: 1,
       key: (this._seq = (this._seq || 0) + 1),
       expiresAt: life ? this.now + life : Infinity,
       cancelAt: Infinity,
@@ -197,6 +205,15 @@ class Sim {
 
     const gate = evalGate(trigger === HIT ? { ...a, weaponType: undefined } : buff.holder === 'foe' ? _fromTheEnemy(a) : a, this.ctx.unit, this.tags);
     if (gate === 'unknown') { this.blocked.add(buff.root); return; }
+    // battlebuffaddbuff.lua: `time` counts on onUpdate alone. There it starts again whether or not the buff was
+    // given (a failed cast rolls again on the next frame instead), and no quota is spent.
+    const gives = edge.e.ty === 'BattleBuffAddBuff';
+    const timed = gives && trigger === 'onUpdate' && a.time > 0;
+    const ready = gives && !timed ? 1 : edge.avail;
+    if (timed && ready > 1e-9) {
+      edge.avail = 0;
+      this._scheduleRestore(a.time, edge, ready);
+    }
     if (gate === false) return;
     if (edge.quota <= 0) return;
 
@@ -206,13 +223,13 @@ class Sim {
     const share = gate === true || trigger === 'onUpdate' ? 1 : gate;
     const p = (a.rant != null ? a.rant : RANT_FULL) / RANT_FULL * share;
     // enterCoolDown is a no-op when _time == 0, so such an edge is never in CD and its avail must stay at 1.
-    const hasCd = a.time > 0;
-    let mass = edge.avail * p * buff.weight * (a.repeat_count || 1);
+    const hasCd = a.time > 0 && !gives;
+    let mass = ready * p * buff.weight * (a.repeat_count || 1);
     if (mass > edge.quota) mass = edge.quota;
     // An epsilon, not > 0: availability converges but never reaches exactly 0, so a bare `<= 0` guard pushes
     // a restore entry every tick for the rest of the battle.
     if (mass <= 1e-9) return;
-    edge.quota -= mass;
+    if (!timed) edge.quota -= mass;
     if (hasCd) {
       const spent = mass / (buff.weight * (a.repeat_count || 1));
       edge.avail -= spent;
@@ -240,7 +257,7 @@ class Sim {
     switch (e.ty) {
       case 'BattleBuffAddBuff':
         // battlebuffaddbuff.lua onBulletHit: the one who gets it is the one who was hit.
-        this.addBuff(a.buff_id, buff.root, mass, cascade, ev, trigger === HIT ? 'foe' : buff.holder);
+        this.addBuff(a.buff_id, buff.root, mass, cascade, ev, trigger === HIT ? 'foe' : buff.holder, _origin(buff, trigger, ev));
         break;
       case 'BattleBuffCastSkill':
         this.cast(a.skill_id, buff, mass, trigger, cascade, ev, stated, statedAlt);
@@ -310,6 +327,8 @@ class Sim {
     if (!node || mass <= 0 || cascade > MAX_CASCADE) return;
     for (const e of node.e) {
       if (FIRE_TYPES.has(e.ty)) {
+        // An extra salvo raises no 「발사」 event (battleweaponunit.lua SingleFire).
+        // ponytail: its hits feed no counter. Only 모가도르 17961 listens, and her 2 s lock is still on when they land.
         this.record(buff, e.a, mass, trigger, ev, stated, statedAlt);
         const own = this.heard.has(e.a.equip_index) && this._shellsOf(e.a);
         if (own) this._launch({ ...own, slot: e.a.equip_index }, mass);
@@ -320,12 +339,13 @@ class Sim {
         else this._consume(e.a, cascade);
       } else if (e.ty === 'BattleSkillAddBuff' && e.a.buff_id && !(e.a.exceptCaster && this.ctx.unit?.fleet?.length === 1)) {
         const holder = e.a.exceptCaster ? 'ally' : null;
+        const from = _origin(buff, trigger, ev);
         // battleskilleffect.lua DataEffect: `delay` runs the effect on a battle timer. For
         // 와타라세 150432 that delay IS the cooldown; ignored, her loop fires every tick.
         if (e.a.delay > 0) {
-          this._after(e.a.delay, () => this.addBuff(e.a.buff_id, buff.root, mass, 0, ev, holder));
+          this._after(e.a.delay, () => this.addBuff(e.a.buff_id, buff.root, mass, 0, ev, holder, from));
         } else {
-          this.addBuff(e.a.buff_id, buff.root, mass, cascade + 1, ev, holder);
+          this.addBuff(e.a.buff_id, buff.root, mass, cascade + 1, ev, holder, from);
         }
       }
     }
@@ -346,9 +366,15 @@ class Sim {
   }
 
   /** `life` marks a mounted weapon, which attacks like one of the ship's own: it aims by its `aim_type`. */
-  record(buff, { weapon_id: weaponId, aim, cri, life }, mass, trigger, ev, stated, statedAlt) {
+  record(buff, { aim, cri, life, ...a }, mass, trigger, ev, stated, statedAlt) {
+    const weaponId = firedWeapon(a);
     if (weaponId == null) return;
     const root = buff.root;
+    // An extra salvo belongs to the salvo that set it off, also when it waits a while (타에카제 151573).
+    if (a.weaponType && !EVENT_TRIGGERS.has(trigger)) {
+      ev = buff.from || ev;
+      if (EVENT_TRIGGERS.has(ev?.names[0])) [trigger, stated, statedAlt] = [ev.names[0], 0, null];
+    }
     const counted = !!(ev && ev.countTarget != null);
     const trig = counted ? 'onBattleBuffCount' : trigger;
     const k = `${root}|${weaponId}|${trig}`;
@@ -420,9 +446,13 @@ class Sim {
       || (e.a.buff_id != null && this._buffReachesWeapon(String(e.a.buff_id)));
   }
 
-  /** Hits by an index that none of her skills fires with never come: 라이잘린 109010 waits for the shots of an [아이템]. */
+  /**
+   * Hits by an index that none of her skills fires with never come: 라이잘린 109010 waits for the shots of an [아이템].
+   * Nor does a shield ever break: 모가도르 17953.
+   */
   _raises(e, trigger) {
     return RAISED.has(trigger)
+      && !(trigger === 'onRemove' && e.a.effectAttachData?.includes('BattleBuffRecordShield<=0'))
       && !((trigger === HIT || trigger === COLLIDE) && e.a.index?.every((i) => i > 3 && !this.ownShots.has(i)));
   }
 
@@ -566,11 +596,11 @@ class Sim {
       // burst is only the intra-burst stagger.
       out.period = statedPeriod != null ? statedPeriod
         : _burstGap != null ? _burstGap
-          : altPeriod != null ? altPeriod
+          : altPeriod != null && _n > 0 ? altPeriod
             : (_n > 0 ? _gaps / _n : 0);
       fired.push(out);
     }
-    fired.sort((a, b) => a.skillId.localeCompare(b.skillId) || a.weaponId - b.weaponId);
+    fired.sort((a, b) => a.skillId.localeCompare(b.skillId) || String(a.weaponId).localeCompare(b.weaponId, undefined, { numeric: true }));
     return { fired, blocked: [...this.blocked] };
   }
 }
