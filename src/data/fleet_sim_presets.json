@@ -1,6 +1,9 @@
 {
   "version": 1,
   "presets": [
+    { "id": "le-terrible-t15", "name": "르 테리블·META T15",
+  "bossId": "970115", "tier": 15, "note": "메타 끔찍이 편성, https://arca.live/b/azurlane/192347195",
+  "code": "1ZQJDLExAiLRpFNDSBZhAHws8TMj-20ywtMIw8EM4DNAHg1E7ZJlwYskA_DlqJO9BEXAgjgZICwFF2EB6NwD6jJO9xEWw2MTaurQWOfAWF4iFJhsQzg02uSzRoNO2SMzC6sbSs8OAp47GaRTjC6sbS7iUCQYGF1akA1DuJOqhnbHVuclip4Enhw1uLq2oGGbcydNEazq2vbmTpoCM8BsdW1yQGABkaOzP0vFkgAyY" },
     { "id": "bristol-t15", "name": "브리스톨·META T15 · 편성 테스트용",
   "bossId": "970112", "tier": 15, "note": "테스트용 메타 브리스톨 편성",
   "code": "http://jforplay.github.io/altoy/simulators/fleet-sim/?fleet=eyJzIjpbeyJnIjo0MDcwNCwibCI6MTI1LCJhIjoibG92ZSIsImUiOltbMTc0NDAsMTNdLFsxNzQ0MCwxM10sWzIyMjgwLDEzXSxbMTQ0MCwxM10sWzY4MCwxMV1dLCJzcCI6WzEwNzAyMjAsMTBdfSx7ImciOjQwNTA3LCJsIjoxMjUsImEiOiJsb3ZlIiwiZSI6W1sxNDQ2MCwxM10sWzIyMjgwLDEzXSxbMjY2NDAsMTNdLFszNTgwLDEzXSxbNjIwLDEzXV0sInNwIjpbMTA2MDIyMCw5XX0seyJnIjoyMDUxNiwibCI6MTI1LCJhIjoibG92ZSIsImUiOltbMjQ0MDAsMTNdLFsyMjI4MCwxM10sWzI2NjQwLDEzXSxbMzU4MCwxM10sWzYyMCwxM11dLCJzcCI6WzEwNjAyMjAsOV19LHsiZyI6MTAxMjYsImwiOjEyNSwiYSI6ImxvdmUiLCJlIjpbWzMxMzIwLDEzXSxbNDUxNjAsMTNdLFsyNjY0MCwxM10sWzE1MDI4MCwxM10sWzE1MTEyMCwxM11dLCJzcCI6WzEwMTAxMjAsMTBdLCJyIjoxfSx7ImciOjcwMjAzLCJsIjoxMjUsImEiOiJsb3ZlIiwiZSI6W1syMjI4MCwxM10sWzMxMzIwLDEzXSxbMjY2NDAsMTNdLFsxNTAyODAsMTNdLFszOTAwLDExXV0sInNwIjpbMTMwMDAsMTBdfSx7ImciOjIwMTM4LCJsIjoxMjUsImEiOiJsb3ZlIiwiZSI6W1syMTYyMCwxM10sWzQ1MTYwLDEzXSxbMjY2NDAsMTNdLFs4OTQwMCwxM10sWzUyMCwxM11dLCJzcCI6WzEwMTAxMjAsMTBdfV0sInQiOnsiayI6Im1ldGEiLCJiIjo5NzAxMTIsInRpIjoxNSwibyI6eyJhcm1vclJlZHVjZSI6MH19fQ%3D%3D" },
