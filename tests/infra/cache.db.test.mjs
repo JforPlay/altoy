@@ -14,7 +14,7 @@ const freshCacheDb = () => import(`${CACHE_DB_URL}?t=${++importCounter}`);
  * Completion is deferred with setTimeout(0) because CacheDB assigns request.onsuccess / tx.oncomplete after
  * the call.
  */
-function installFakeIDB(t, initialRecords = []) {
+function installFakeIDB(t, initialRecords = [], connections = []) {
     const records = new Map(initialRecords.map((r) => [r.url, r]));
 
     const db = {
@@ -66,7 +66,9 @@ function installFakeIDB(t, initialRecords = []) {
     globalThis.indexedDB = {
         open() {
             const req = { onupgradeneeded: null, onsuccess: null, onerror: null };
-            setTimeout(() => req.onsuccess?.({ target: { result: db } }), 0);
+            const connection = { ...db, closed: false, close() { this.closed = true; } };
+            connections.push(connection);
+            setTimeout(() => req.onsuccess?.({ target: { result: connection } }), 0);
             return req;
         },
     };
@@ -167,6 +169,22 @@ test('clearJSONCache empties the store', async (t) => {
     const { clearJSONCache } = await freshCacheDb();
     await clearJSONCache();
     assert.equal(records.size, 0);
+});
+
+test('every connection closes when the database is being deleted, and the next read opens a new one', async (t) => {
+    const connections = [];
+    installFakeIDB(t, [versionRecord()], connections);
+    installFakeFetch(t);
+    const { fetchJSONWithCache, purgeOldCache } = await freshCacheDb();
+
+    await Promise.all([fetchJSONWithCache('/data/x.json'), purgeOldCache(1_000)]);
+    await settleTimers();
+    assert.equal(connections.length, 2, 'two parallel callers open two connections');
+    connections.forEach((c) => c.onversionchange());
+    assert.deepEqual(connections.map((c) => c.closed), [true, true]);
+
+    assert.deepEqual(await fetchJSONWithCache('/data/x.json'), { fromNetwork: true });
+    assert.equal(connections.length, 3);
 });
 
 test('a broken IndexedDB degrades gracefully: network still works, no throws', async (t) => {

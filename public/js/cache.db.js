@@ -23,8 +23,15 @@ const CacheDB = {
             };
 
             request.onsuccess = (e) => {
-                this._db = e.target.result;
-                resolve(this._db);
+                const db = e.target.result;
+                // Without this, deleting the database while a second tab is open blocks every later open():
+                // each page then waits on its spinner until that tab closes.
+                db.onversionchange = () => {
+                    db.close();
+                    if (this._db === db) this._db = null;
+                };
+                this._db = db;
+                resolve(db);
             };
 
             request.onerror = (e) => {

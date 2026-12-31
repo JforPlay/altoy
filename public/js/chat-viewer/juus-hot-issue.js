@@ -1,8 +1,7 @@
-/** These official-account (type=2) posts have no header images: the picture data exists only server-side. */
-
 import {
     fetchJSONWithCache,
     createImgElement,
+    dataForToyUrl,
     requireElements,
     loadPageData,
     renderStatus,
@@ -135,6 +134,13 @@ document.addEventListener('DOMContentLoaded', () => {
         card.className = 'hot-issue-card';
 
         card.appendChild(createCardHeader(post));
+
+        if (post.picture) {
+            card.appendChild(createImgElement(dataForToyUrl(post.picture), '', {
+                className: 'hi-banner',
+                onError: (event) => event.target.remove(),
+            }));
+        }
 
         const title = document.createElement('h2');
         title.className = 'hi-title';

@@ -346,3 +346,14 @@ test('쥬쥬 핫 이슈 keeps its centered header (it shares base.css with these
     await expect(header).toBeVisible();
     await expect(header).toHaveCSS('text-align', 'center');
 });
+
+test('쥬쥬 핫 이슈 shows each post its own banner, and drops one that fails to load', async ({ page }) => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="789" height="296"/>';
+    await page.route('**/juus_hot_issue/*.webp', (route) => (route.request().url().endsWith('/20001.webp')
+        ? route.abort()
+        : route.fulfill({ contentType: 'image/svg+xml', body: svg })));
+    await page.goto('chat-viewer/juus-hot-issue/');
+    const cards = page.locator('.hot-issue-card');
+    await expect(cards.nth(1).locator('.hi-banner')).toHaveAttribute('src', /\/juus_hot_issue\/20002\.webp$/);
+    await expect(cards.nth(0).locator('.hi-banner')).toHaveCount(0);
+});

@@ -84,6 +84,16 @@ body.chat-viewer {
   flex-shrink: 0;
 }
 
+/* The art has rounded bottom corners, black in some files: a smaller radius shows them. */
+.hi-banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 789 / 296;
+  margin-bottom: 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--bg-tertiary);
+}
+
 .hi-title {
   margin: 0 0 0.75rem 0;
   font-size: 1.125rem;
