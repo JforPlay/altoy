@@ -8720,6 +8720,37 @@
     "painting_n": null
   },
   {
+    "id": "900569",
+    "name": "？？？",
+    "painting": {
+      "faces": [
+        "6",
+        "1",
+        "5",
+        "4",
+        "2",
+        "3",
+        "0"
+      ],
+      "box": [
+        970,
+        1204,
+        294,
+        315
+      ],
+      "size": [
+        2452,
+        3049
+      ],
+      "default": "0",
+      "recovered_default": true,
+      "thumbs": true,
+      "base_url": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/output_expressions/900569/painting.png",
+      "face_url_template": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/output_expressions/900569/painting_face_{faceId}.png"
+    },
+    "painting_n": null
+  },
+  {
     "id": "900021",
     "name": "？？？？？",
     "painting": {

@@ -35,6 +35,19 @@
         "row": 1,
         "icon": "ChapterZero_10"
     },
+    "100": {
+        "id": 100,
+        "name": "기대해주세요",
+        "description": "기대해주세요",
+        "summary": "",
+        "shipnation": 0,
+        "bgm": "",
+        "link_event": "",
+        "chapter": 0,
+        "column": 64,
+        "row": 0,
+        "icon": ""
+    },
     "11": {
         "id": 11,
         "name": "메인 해역",
@@ -1831,15 +1844,25 @@
     },
     "99": {
         "id": 99,
-        "name": "敬请期待",
-        "description": "敬请期待",
+        "name": "나의 주인공에게",
+        "description": "「처음 뵙겠습니다, 나의 주인공님♪ 다시 한번 소개할게. 나는 르 팡타스크! 너는? 」",
         "summary": "",
-        "shipnation": 0,
-        "bgm": "",
-        "link_event": "",
-        "chapter": 0,
+        "shipnation": [
+            97,
+            1,
+            2,
+            3,
+            4,
+            8,
+            9
+        ],
+        "bgm": "theme-lefantasque-dream",
+        "link_event": [
+            100
+        ],
+        "chapter": 5,
         "column": 63,
         "row": 0,
-        "icon": ""
+        "icon": "InterludeOne_6"
     }
 }

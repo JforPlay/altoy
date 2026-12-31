@@ -253,16 +253,16 @@
                 "year": 2026
             },
             {
+                "kind": "event",
+                "label": "오늘 이 로망에 빠져 줘"
+            },
+            {
                 "kind": "scene",
                 "label": "AnniversaryIslandHotSpringScene"
             },
             {
                 "kind": "scene",
                 "label": "BeachGuardGameView"
-            },
-            {
-                "kind": "scene",
-                "label": "BlackFridayGiftPage"
             }
         ],
         "year": 2022
@@ -837,6 +837,10 @@
                 "label": "빛나는 정원의 맹세"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "map",
                 "label": "A1 불법 침입"
             },
@@ -875,10 +879,6 @@
             {
                 "kind": "opsi",
                 "label": "중형 항공 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "대형 항공 함대"
             }
         ],
         "year": null
@@ -1416,6 +1416,96 @@
             {
                 "kind": "opsi",
                 "label": "엘리트 함대"
+            }
+        ],
+        "year": null
+    },
+    "battle-holyiris": {
+        "name": "battle-holyiris",
+        "cues": [
+            "像神圣的鸢尾花那般_shade"
+        ],
+        "tracks": [
+            {
+                "cue": "像神圣的鸢尾花那般_shade",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/battle-holyiris/%E5%83%8F%E7%A5%9E%E5%9C%A3%E7%9A%84%E9%B8%A2%E5%B0%BE%E8%8A%B1%E9%82%A3%E8%88%AC_shade.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
+                "kind": "opsi",
+                "label": "보스 함대"
+            },
+            {
+                "kind": "event",
+                "label": "EP1-2 잇따르는 이상 현상"
+            }
+        ],
+        "year": null
+    },
+    "battle-holyiris-union": {
+        "name": "battle-holyiris-union",
+        "cues": [
+            "无许可失序_AL"
+        ],
+        "tracks": [
+            {
+                "cue": "无许可失序_AL",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/battle-holyiris-union/%E6%97%A0%E8%AE%B8%E5%8F%AF%E5%A4%B1%E5%BA%8F_AL.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
+                "kind": "map",
+                "label": "SP 「팡타스크의 정원에서 꿈을」"
+            },
+            {
+                "kind": "opsi",
+                "label": "소형 정찰함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "중형 정찰함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "대형 정찰함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "소형 주력함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "중형 주력함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "대형 주력함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "소형 항공함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "중형 항공함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "대형 항공함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "중형 정찰함대 "
             }
         ],
         "year": null
@@ -2266,6 +2356,10 @@
                 "label": "성인 전의 동맹"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "map",
                 "label": "B1 영야와 신광의 심상"
             },
@@ -2300,10 +2394,6 @@
             {
                 "kind": "opsi",
                 "label": "중형 주력 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "대형 주력 함대"
             }
         ],
         "year": null
@@ -2331,6 +2421,10 @@
             {
                 "kind": "main",
                 "label": "성인 전의 동맹"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             },
             {
                 "kind": "map",
@@ -2363,10 +2457,6 @@
             {
                 "kind": "opsi",
                 "label": "소형 주력 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "중형 주력 함대"
             }
         ],
         "year": null
@@ -2390,6 +2480,10 @@
             {
                 "kind": "main",
                 "label": "상자 속의 서막"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             },
             {
                 "kind": "map",
@@ -2426,10 +2520,6 @@
             {
                 "kind": "opsi",
                 "label": "중형 항공함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "대형 항공함대"
             }
         ],
         "year": null
@@ -8362,7 +8452,12 @@
                 "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/qe-ova-3/03_Minuetto.opus"
             }
         ],
-        "usage": [],
+        "usage": [
+            {
+                "kind": "event",
+                "label": "오늘 이 로망에 빠져 줘"
+            }
+        ],
         "year": null
     },
     "qe-ova-4": {
@@ -10368,6 +10463,10 @@
                 "label": "아름다운 세계에게"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "event",
                 "label": "EP1-3 클리어"
             },
@@ -10382,6 +10481,10 @@
             {
                 "kind": "event",
                 "label": "달콤한 미끼"
+            },
+            {
+                "kind": "event",
+                "label": "EX-2 제2막 백행"
             },
             {
                 "kind": "scene",
@@ -10413,6 +10516,10 @@
             {
                 "kind": "main",
                 "label": "아름다운 세계에게"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             },
             {
                 "kind": "map",
@@ -10449,10 +10556,6 @@
             {
                 "kind": "opsi",
                 "label": "대형 정찰함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "소형 주력함대"
             }
         ],
         "year": null
@@ -10616,6 +10719,10 @@
                 "label": "창공에 울리는 소리"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "map",
                 "label": "EXTRA 밤하늘의 지배자"
             },
@@ -10638,10 +10745,6 @@
             {
                 "kind": "opsi",
                 "label": "중형 정찰함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "대형 정찰함대"
             }
         ],
         "year": null
@@ -10744,6 +10847,10 @@
             },
             {
                 "kind": "scene",
+                "label": "CarRacingGameView"
+            },
+            {
+                "kind": "scene",
                 "label": "MedalAlbumRapidSeasidePage"
             },
             {
@@ -10777,6 +10884,10 @@
             {
                 "kind": "event",
                 "label": "EP6-2 리차드의 계획"
+            },
+            {
+                "kind": "scene",
+                "label": "CarRacingGamePage"
             },
             {
                 "kind": "scene",
@@ -10952,6 +11063,10 @@
                 "label": "어리석은 자의 천칭"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "opsi",
                 "label": "소형 정찰 함대"
             },
@@ -10990,10 +11105,6 @@
             {
                 "kind": "opsi",
                 "label": "엘리트 함대"
-            },
-            {
-                "kind": "scene",
-                "label": "ClemenceauMainPage"
             }
         ],
         "year": null
@@ -11047,16 +11158,16 @@
                 "label": "상자 속의 서막"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "map",
                 "label": "B1 영원한 제국"
             },
             {
                 "kind": "map",
                 "label": "B2 지휘관, 움직이다"
-            },
-            {
-                "kind": "map",
-                "label": "B3 유회 공간"
             }
         ],
         "year": null
@@ -11282,6 +11393,10 @@
             {
                 "kind": "main",
                 "label": "상자 속의 서막"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             },
             {
                 "kind": "event",
@@ -11948,6 +12063,10 @@
                 "label": "성인 전의 동맹"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "event",
                 "label": "EP6-3 합주"
             },
@@ -11991,6 +12110,10 @@
                 "label": "상자 속의 서막"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "map",
                 "label": "SP 별빛 아래의 석양"
             },
@@ -12017,10 +12140,6 @@
             {
                 "kind": "opsi",
                 "label": "대형 주력 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "소형 항공 함대"
             }
         ],
         "year": null
@@ -12048,6 +12167,10 @@
             {
                 "kind": "main",
                 "label": "상자 속의 서막"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             },
             {
                 "kind": "map",
@@ -12080,10 +12203,6 @@
             {
                 "kind": "opsi",
                 "label": "중형 정찰 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "대형 정찰 함대"
             }
         ],
         "year": null
@@ -12198,6 +12317,10 @@
             {
                 "kind": "main",
                 "label": "휘광의 성에서 피어나라"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             }
         ],
         "year": null
@@ -12217,6 +12340,10 @@
             {
                 "kind": "main",
                 "label": "높은 탑의 장미"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             },
             {
                 "kind": "event",
@@ -12604,16 +12731,16 @@
                 "label": "성인 전의 동맹"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "event",
                 "label": "EP5-4 매지션의 점술"
             },
             {
                 "kind": "event",
                 "label": "EP4-6 계획적"
-            },
-            {
-                "kind": "event",
-                "label": "EP5-2 긴급 기동"
             }
         ],
         "year": 2024
@@ -12952,15 +13079,57 @@
                 "year": 2026
             },
             {
-                "kind": "scene",
-                "label": "SleeplessCityPage"
+                "kind": "event",
+                "label": "오늘 이 로망에 빠져 줘"
             },
             {
                 "kind": "scene",
-                "label": "SleeplessCityRePage"
+                "label": "SleeplessCityPage"
             }
         ],
         "year": 2025
+    },
+    "story-normandy-pv": {
+        "name": "story-normandy-pv",
+        "cues": [
+            "穿越雨幕_PV"
+        ],
+        "tracks": [
+            {
+                "cue": "穿越雨幕_PV",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/story-normandy-pv/%E7%A9%BF%E8%B6%8A%E9%9B%A8%E5%B9%95_PV.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "opsi",
+                "label": "보스 함대"
+            }
+        ],
+        "year": null
+    },
+    "story-normandy-richang-pv": {
+        "name": "story-normandy-richang-pv",
+        "cues": [
+            "相约于更美好的明天_PV"
+        ],
+        "tracks": [
+            {
+                "cue": "相约于更美好的明天_PV",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/story-normandy-richang-pv/%E7%9B%B8%E7%BA%A6%E4%BA%8E%E6%9B%B4%E7%BE%8E%E5%A5%BD%E7%9A%84%E6%98%8E%E5%A4%A9_PV.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
+                "kind": "scene",
+                "label": "BlackSunSkinMagazinePage"
+            }
+        ],
+        "year": null
     },
     "story-oldcastle-carnival": {
         "name": "story-oldcastle-carnival",
@@ -13737,6 +13906,10 @@
                 "label": "여왕의 하루"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "opsi",
                 "label": "소형 정찰 함대"
             },
@@ -13759,10 +13932,6 @@
             {
                 "kind": "opsi",
                 "label": "대형 주력 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "소형 항공 함대"
             }
         ],
         "year": 2022
@@ -14015,12 +14184,24 @@
         ],
         "usage": [
             {
+                "kind": "event",
+                "label": "오늘 이 로망에 빠져 줘"
+            },
+            {
                 "kind": "main",
                 "label": "별빛 아래의 석양"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "event",
                 "label": "EP1-3 저항"
+            },
+            {
+                "kind": "event",
+                "label": "EP5-3 레지스탕스의 지원"
             },
             {
                 "kind": "scene",
@@ -14074,6 +14255,10 @@
                 "year": 2026
             },
             {
+                "kind": "event",
+                "label": "오늘 이 로망에 빠져 줘"
+            },
+            {
                 "kind": "scene",
                 "label": "CryptolaliaScene"
             },
@@ -14100,10 +14285,6 @@
             {
                 "kind": "scene",
                 "label": "NewEducateMemoryLayer"
-            },
-            {
-                "kind": "scene",
-                "label": "NewEducatePolaroidLayer"
             }
         ],
         "year": 2024
@@ -14216,6 +14397,10 @@
                 "kind": "event",
                 "label": "진리 학원의 전학생",
                 "year": 2026
+            },
+            {
+                "kind": "event",
+                "label": "오늘 이 로망에 빠져 줘"
             },
             {
                 "kind": "main",
@@ -14782,12 +14967,20 @@
                 "label": "상자 속의 서막"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "event",
                 "label": "EP3-2 장미의 탑의 생존자"
             },
             {
                 "kind": "event",
                 "label": "EP-5 작은 가시"
+            },
+            {
+                "kind": "event",
+                "label": "EP4-1 다중층 투영"
             },
             {
                 "kind": "scene",
@@ -14825,6 +15018,10 @@
                 "label": "성인 전의 동맹"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "opsi",
                 "label": "적 기함"
             },
@@ -14849,16 +15046,12 @@
                 "label": "EP4-1 추기경의 판단"
             },
             {
+                "kind": "event",
+                "label": "EP6-3 죄 먹는 수녀"
+            },
+            {
                 "kind": "scene",
                 "label": "RaphaelSPPtPage"
-            },
-            {
-                "kind": "scene",
-                "label": "RaphaelSPPtRePage"
-            },
-            {
-                "kind": "scene",
-                "label": "YidaliV5FramePage"
             }
         ],
         "year": null
@@ -15408,6 +15601,10 @@
                 "label": "상자 속의 서막"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "event",
                 "label": "EP1-2 골목길의 이상 현상"
             }
@@ -15627,6 +15824,10 @@
             {
                 "kind": "main",
                 "label": "아마하라에 바치는 춤"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             },
             {
                 "kind": "map",
@@ -16010,6 +16211,10 @@
                 "label": "상자 속의 서막"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "map",
                 "label": "B1 페이스 오프"
             },
@@ -16040,10 +16245,6 @@
             {
                 "kind": "opsi",
                 "label": "중형 정찰함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "대형 정찰함대"
             }
         ],
         "year": 2026
@@ -16659,8 +16860,8 @@
                 "label": "높은 탑의 장미"
             },
             {
-                "kind": "map",
-                "label": "SP 「모래바다 협주」"
+                "kind": "main",
+                "label": "나의 주인공에게"
             }
         ],
         "year": 2022
@@ -16688,6 +16889,10 @@
             {
                 "kind": "main",
                 "label": "상자 속의 서막"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             },
             {
                 "kind": "event",
@@ -16959,6 +17164,10 @@
                 "label": "몽광의 아스트라리움"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "opsi",
                 "label": "보스 함대"
             },
@@ -17100,6 +17309,29 @@
             {
                 "kind": "map",
                 "label": "C3 바캉스 핫플레이스"
+            }
+        ],
+        "year": null
+    },
+    "theme-dawnproject": {
+        "name": "theme-dawnproject",
+        "cues": [
+            "曙光进行曲_PX"
+        ],
+        "tracks": [
+            {
+                "cue": "曙光进行曲_PX",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/theme-dawnproject/%E6%9B%99%E5%85%89%E8%BF%9B%E8%A1%8C%E6%9B%B2_PX.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
+                "kind": "event",
+                "label": "EX-1 제2막 흑행"
             }
         ],
         "year": null
@@ -18065,6 +18297,69 @@
         ],
         "year": 2023
     },
+    "theme-lefantasque-dream": {
+        "name": "theme-lefantasque-dream",
+        "cues": [
+            "空庭绘梦_AL"
+        ],
+        "tracks": [
+            {
+                "cue": "空庭绘梦_AL",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/theme-lefantasque-dream/%E7%A9%BA%E5%BA%AD%E7%BB%98%E6%A2%A6_AL.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
+                "kind": "map",
+                "label": "B1 운명의 경계선"
+            },
+            {
+                "kind": "map",
+                "label": "B2 더 깊은 지옥으로"
+            },
+            {
+                "kind": "map",
+                "label": "B3 이름을 찾는 자"
+            },
+            {
+                "kind": "map",
+                "label": "D1 운명의 경계선"
+            },
+            {
+                "kind": "map",
+                "label": "D2 더 깊은 지옥으로"
+            },
+            {
+                "kind": "map",
+                "label": "D3 이름을 찾는 자"
+            },
+            {
+                "kind": "opsi",
+                "label": "소형 정찰함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "중형 정찰함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "대형 정찰함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "소형 주력함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "중형 주력함대"
+            }
+        ],
+        "year": null
+    },
     "theme-lightheven": {
         "name": "theme-lightheven",
         "cues": [
@@ -18133,6 +18428,10 @@
                 "label": "상자 속의 서막"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "map",
                 "label": "A1 쾌거"
             },
@@ -18167,10 +18466,6 @@
             {
                 "kind": "opsi",
                 "label": "소형 주력함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "중형 주력함대"
             }
         ],
         "year": null
@@ -18384,6 +18679,22 @@
             {
                 "kind": "main",
                 "label": "상자 속의 서막"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
+                "kind": "map",
+                "label": "EXTRA 「정복자의 기행」"
+            },
+            {
+                "kind": "opsi",
+                "label": "보스 함대"
+            },
+            {
+                "kind": "event",
+                "label": "EP8-2 이름에 담긴 의미"
             },
             {
                 "kind": "scene",
@@ -18724,6 +19035,69 @@
             {
                 "kind": "event",
                 "label": "EP5-6 역전"
+            }
+        ],
+        "year": null
+    },
+    "theme-normandy": {
+        "name": "theme-normandy",
+        "cues": [
+            "征服者纪行_AL"
+        ],
+        "tracks": [
+            {
+                "cue": "征服者纪行_AL",
+                "music_link": "https://raw.githubusercontent.com/JforPlay/audio_for_toy/main/bgm/theme-normandy/%E5%BE%81%E6%9C%8D%E8%80%85%E7%BA%AA%E8%A1%8C_AL.opus"
+            }
+        ],
+        "usage": [
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
+                "kind": "map",
+                "label": "A1 다중층 투영"
+            },
+            {
+                "kind": "map",
+                "label": "A2 정벌의 주군"
+            },
+            {
+                "kind": "map",
+                "label": "A3 죄 먹는 수녀"
+            },
+            {
+                "kind": "map",
+                "label": "C1 다중층 투영"
+            },
+            {
+                "kind": "map",
+                "label": "C2 정벌의 주군"
+            },
+            {
+                "kind": "map",
+                "label": "C3 죄 먹는 수녀"
+            },
+            {
+                "kind": "opsi",
+                "label": "소형 정찰함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "중형 정찰함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "대형 정찰함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "소형 주력함대"
+            },
+            {
+                "kind": "opsi",
+                "label": "중형 주력함대"
             }
         ],
         "year": null
@@ -19452,6 +19826,10 @@
                 "label": "상자 속의 서막"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "map",
                 "label": "B1 또 다른 계획"
             },
@@ -19478,10 +19856,6 @@
             {
                 "kind": "opsi",
                 "label": "소형 정찰 함대"
-            },
-            {
-                "kind": "opsi",
-                "label": "중형 정찰 함대"
             }
         ],
         "year": null
@@ -20079,6 +20453,10 @@
                 "label": "높은 탑의 장미"
             },
             {
+                "kind": "main",
+                "label": "나의 주인공에게"
+            },
+            {
                 "kind": "event",
                 "label": "EPS1-2 사쿠라 엠파이어의 파빌리온"
             },
@@ -20096,7 +20474,7 @@
             },
             {
                 "kind": "event",
-                "label": "EX-4 나는 옵저버"
+                "label": "EPS-3 학교로 가는 지름길"
             }
         ],
         "year": null
@@ -20140,6 +20518,10 @@
             {
                 "kind": "main",
                 "label": "찾아온 손님"
+            },
+            {
+                "kind": "main",
+                "label": "나의 주인공에게"
             },
             {
                 "kind": "map",

@@ -78547,9 +78547,9 @@
     "28031": {
         "requirement": "Limit Break 1",
         "weapon_true": true,
-        "name": "케르생",
+        "name": "슈발리에 폴",
         "position": "전열",
-        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/901040.webp",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/901160.webp",
         "class_name": "보클랭급 ",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/20000.webp",
         "skill_id": 28031,
@@ -78593,9 +78593,9 @@
     "28032": {
         "requirement": "Limit Break 3",
         "weapon_true": true,
-        "name": "케르생",
+        "name": "슈발리에 폴",
         "position": "전열",
-        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/901040.webp",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/901160.webp",
         "class_name": "보클랭급 ",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/20000.webp",
         "skill_id": 28032,
@@ -78828,6 +78828,369 @@
                         "emitter": "BattleBulletEmitter",
                         "equip_index": 30240,
                         "weapon_id": 170454
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                }
+            ]
+        }
+    },
+    "153220": {
+        "requirement": "Default",
+        "weapon_true": true,
+        "attached_weapon_skill_id": [
+            {
+                "id": 153221
+            },
+            {
+                "id": 153225
+            },
+            {
+                "id": 153228,
+                "quota": 5,
+                "time": 0.3
+            },
+            {
+                "id": 153226
+            }
+        ],
+        "trigger_cd": 5,
+        "name": "르 팡타스크",
+        "position": "전열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/801100.webp",
+        "class_name": "팡타스크급",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/153220.webp",
+        "skill_id": 153220,
+        "aniEffect": {
+            "effect": "kongxiang_jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "buff_id": 153229
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "buff_id": 153224
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 185111
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "delay": 0.1,
+                        "prefabName": "kongxiangspskillfloat"
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetSelf"
+                    ],
+                    "type": "BattleSkillFloatSpecial"
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "ship_tag_list": [
+                            "LoveAdventtarget"
+                        ],
+                        "weapon_id": 185121
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetShipTag",
+                        "TargetHarmRandomByWeight"
+                    ],
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185131
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire",
+                    "quota": 5,
+                    "time": 0.3
+                },
+                {
+                    "arg_list": {
+                        "delay": 0.1,
+                        "prefabName": "kongxiangspskillfloat"
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetSelf"
+                    ],
+                    "type": "BattleSkillFloatSpecial"
+                },
+                {
+                    "arg_list": {
+                        "ship_tag_list": [
+                            "LoveAdventtarget"
+                        ],
+                        "weapon_id": 185141
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetShipTag",
+                        "TargetHarmRandomByWeight"
+                    ],
+                    "type": "BattleSkillFire"
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "buff_id": 153229
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "buff_id": 153224
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 185120
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "delay": 0.1,
+                        "prefabName": "kongxiangspskillfloat"
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetSelf"
+                    ],
+                    "type": "BattleSkillFloatSpecial"
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "ship_tag_list": [
+                            "LoveAdventtarget"
+                        ],
+                        "weapon_id": 185130
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetShipTag",
+                        "TargetHarmRandomByWeight"
+                    ],
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185140
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire",
+                    "quota": 5,
+                    "time": 0.3
+                },
+                {
+                    "arg_list": {
+                        "delay": 0.1,
+                        "prefabName": "kongxiangspskillfloat"
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetSelf"
+                    ],
+                    "type": "BattleSkillFloatSpecial"
+                },
+                {
+                    "arg_list": {
+                        "ship_tag_list": [
+                            "LoveAdventtarget"
+                        ],
+                        "weapon_id": 185150
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetShipTag",
+                        "TargetHarmRandomByWeight"
+                    ],
+                    "type": "BattleSkillFire"
+                }
+            ]
+        }
+    },
+    "30771": {
+        "requirement": "Limit Break 1",
+        "weapon_true": true,
+        "name": "르 팡타스크",
+        "position": "전열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/801100.webp",
+        "class_name": "팡타스크급",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/30770.webp",
+        "skill_id": 30771,
+        "aniEffect": {
+            "effect": "kongxiang_jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171231
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171233
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171231
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171233
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                }
+            ]
+        }
+    },
+    "30772": {
+        "requirement": "Limit Break 3",
+        "weapon_true": true,
+        "name": "르 팡타스크",
+        "position": "전열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/801100.webp",
+        "class_name": "팡타스크급",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/30770.webp",
+        "skill_id": 30772,
+        "aniEffect": {
+            "effect": "kongxiang_jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171232
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171234
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171232
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171234
                     },
                     "casterAniEffect": "",
                     "targetAniEffect": "",
@@ -79522,6 +79885,185 @@
                     "arg_list": {
                         "emitter": "BattleBulletEmitter",
                         "weapon_id": 78104
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                }
+            ]
+        }
+    },
+    "153110": {
+        "requirement": "Default",
+        "weapon_true": true,
+        "attached_weapon_skill_id": [
+            {
+                "id": 153113
+            }
+        ],
+        "name": "조르주 레그",
+        "position": "전열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/802050.webp",
+        "class_name": "라 갈리소니에르급",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/153110.webp",
+        "skill_id": 153110,
+        "aniEffect": {
+            "effect": "jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "weapon_id": 161951
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161951
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "operation": -1,
+                        "tag": "Georges-fire"
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillEditTag"
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "weapon_id": 161960
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161960
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "operation": -1,
+                        "tag": "Georges-fire"
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillEditTag"
+                }
+            ]
+        }
+    },
+    "30761": {
+        "requirement": "Limit Break 1",
+        "weapon_true": true,
+        "name": "조르주 레그",
+        "position": "전열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/802050.webp",
+        "class_name": "라 갈리소니에르급",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/30760.webp",
+        "skill_id": 30761,
+        "aniEffect": {
+            "effect": "jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171211
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171211
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                }
+            ]
+        }
+    },
+    "30762": {
+        "requirement": "Limit Break 3",
+        "weapon_true": true,
+        "name": "조르주 레그",
+        "position": "전열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/802050.webp",
+        "class_name": "라 갈리소니에르급",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/30760.webp",
+        "skill_id": 30762,
+        "aniEffect": {
+            "effect": "jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171212
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 171212
                     },
                     "casterAniEffect": "",
                     "targetAniEffect": "",
@@ -81819,6 +82361,112 @@
                     "target_choise": "TargetHarmRandomByWeight",
                     "type": "BattleSkillFire",
                     "quota": 1
+                }
+            ]
+        }
+    },
+    "153170": {
+        "requirement": "Default",
+        "weapon_true": true,
+        "name": "노르망디",
+        "position": "후열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/805040.webp",
+        "class_name": "알자스급",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/153170.webp",
+        "skill_id": 153170,
+        "aniEffect": {
+            "effect": "jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "weapon_id": 185081
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "maxHPRatio": 0.045,
+                        "ship_tag_list": [
+                            "NormandieHeal"
+                        ]
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetAllHelp",
+                        "TargetShipTag"
+                    ],
+                    "type": "BattleSkillHeal"
+                },
+                {
+                    "arg_list": {
+                        "operation": -1,
+                        "ship_tag_list": [
+                            "NormandieHeal"
+                        ],
+                        "tag": "NormandieHeal"
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetAllHelp",
+                        "TargetShipTag"
+                    ],
+                    "type": "BattleSkillEditTag"
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "weapon_id": 185090
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "maxHPRatio": 0.12,
+                        "ship_tag_list": [
+                            "NormandieHeal"
+                        ]
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetAllHelp",
+                        "TargetShipTag"
+                    ],
+                    "type": "BattleSkillHeal"
+                },
+                {
+                    "arg_list": {
+                        "operation": -1,
+                        "ship_tag_list": [
+                            "NormandieHeal"
+                        ],
+                        "tag": "NormandieHeal"
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": [
+                        "TargetAllHelp",
+                        "TargetShipTag"
+                    ],
+                    "type": "BattleSkillEditTag"
                 }
             ]
         }
@@ -84637,13 +85285,288 @@
             ]
         }
     },
+    "153140": {
+        "requirement": "Default",
+        "weapon_true": true,
+        "attached_weapon_skill_id": [
+            {
+                "id": 153142,
+                "quota": 1,
+                "time": 3
+            },
+            {
+                "id": 153142,
+                "time": 15
+            }
+        ],
+        "name": "카사르",
+        "position": "전열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/901150.webp",
+        "class_name": "보클랭급 ",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/153140.webp",
+        "skill_id": 153140,
+        "aniEffect": {
+            "effect": "jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "buff_id": 153142
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161971
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "quota": 1,
+                    "time": 3
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161981
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "quota": 1,
+                    "time": 3
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 161991
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire",
+                    "quota": 1,
+                    "time": 3
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161971
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "time": 15
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161981
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "time": 15
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 161991
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire",
+                    "time": 15
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "buff_id": 153142
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161980
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "quota": 1,
+                    "time": 3
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161990
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "quota": 1,
+                    "time": 3
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 162000
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire",
+                    "quota": 1,
+                    "time": 3
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161980
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "time": 15
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 161990
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "time": 15
+                },
+                {
+                    "arg_list": {
+                        "emitter": "BattleBulletEmitter",
+                        "weapon_id": 162000
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire",
+                    "time": 15
+                }
+            ]
+        }
+    },
+    "153250": {
+        "requirement": "Default",
+        "weapon_true": true,
+        "attached_weapon_skill_id": [
+            {
+                "id": 153251,
+                "time": 20
+            }
+        ],
+        "name": "슈발리에 폴",
+        "position": "전열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/901160.webp",
+        "class_name": "보클랭급 ",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/153250.webp",
+        "skill_id": 153250,
+        "aniEffect": {
+            "effect": "jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "buff_id": 153251
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185171
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "time": 20
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185181
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "time": 20
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "buff_id": 153251
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185180
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "time": 20
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185190
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire",
+                    "time": 20
+                }
+            ]
+        }
+    },
     "13320": {
         "requirement": "Default",
         "weapon_true": true,
         "name": "라 갈리소니에르",
         "position": "전열",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/902010.webp",
-        "class_name": "라 갈리소니에르",
+        "class_name": "라 갈리소니에르급",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/13320.webp",
         "skill_id": 13320,
         "1": {
@@ -84679,7 +85602,7 @@
         "name": "라 갈리소니에르",
         "position": "전열",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/902010.webp",
-        "class_name": "라 갈리소니에르",
+        "class_name": "라 갈리소니에르급",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/20100.webp",
         "skill_id": 28121,
         "aniEffect": {
@@ -84725,7 +85648,7 @@
         "name": "라 갈리소니에르",
         "position": "전열",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/902010.webp",
-        "class_name": "라 갈리소니에르",
+        "class_name": "라 갈리소니에르급",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/20100.webp",
         "skill_id": 28122,
         "aniEffect": {
@@ -84777,7 +85700,7 @@
         "name": "마르세예즈",
         "position": "전열",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/902020.webp",
-        "class_name": "라 갈리소니에르",
+        "class_name": "라 갈리소니에르급",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/16870.webp",
         "skill_id": 16870,
         "aniEffect": {
@@ -84883,7 +85806,7 @@
         "name": "마르세예즈",
         "position": "전열",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/902020.webp",
-        "class_name": "라 갈리소니에르",
+        "class_name": "라 갈리소니에르급",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/30080.webp",
         "skill_id": 30081,
         "aniEffect": {
@@ -84929,7 +85852,7 @@
         "name": "마르세예즈",
         "position": "전열",
         "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/902020.webp",
-        "class_name": "라 갈리소니에르",
+        "class_name": "라 갈리소니에르급",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/30080.webp",
         "skill_id": 30082,
         "aniEffect": {
@@ -100754,6 +101677,109 @@
                         "TargetLowestHP"
                     ],
                     "type": "BattleSkillFire"
+                }
+            ]
+        }
+    },
+    "802480": {
+        "requirement": "Default",
+        "weapon_true": true,
+        "attached_weapon_skill_id": [
+            {
+                "id": 802481
+            }
+        ],
+        "name": "클레망소·META",
+        "position": "후열",
+        "shipyard": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_shipyard/9705110.webp",
+        "class_name": "클레망소·META",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skillicon/802480.webp",
+        "skill_id": 802480,
+        "aniEffect": {
+            "effect": "jineng",
+            "offset": [
+                0,
+                -2,
+                0
+            ]
+        },
+        "1": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "buff_id": 802489
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185061
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185071
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "buff_id": 802483
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillAddBuff"
+                }
+            ]
+        },
+        "10": {
+            "effect_list": [
+                {
+                    "arg_list": {
+                        "buff_id": 802489
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillAddBuff"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185070
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetHarmRandomByWeight",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "weapon_id": 185080
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetNil",
+                    "type": "BattleSkillFire"
+                },
+                {
+                    "arg_list": {
+                        "buff_id": 802483
+                    },
+                    "casterAniEffect": "",
+                    "targetAniEffect": "",
+                    "target_choise": "TargetSelf",
+                    "type": "BattleSkillAddBuff"
                 }
             ]
         }

@@ -747,6 +747,10 @@
         "name": "풀 데크 애프터눈",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/102134.webp"
     },
+    "102139": {
+        "name": "세인트루이스·改",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/102139.webp"
+    },
     "102140": {
         "name": "몬트필리어 ",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/102140.webp"
@@ -1914,6 +1918,10 @@
     "107103": {
         "name": "온기를 나누는 저녁",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/107103.webp"
+    },
+    "107104": {
+        "name": "고요한 잠, 평온한 꿈",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/107104.webp"
     },
     "107110": {
         "name": "인트레피드 ",
@@ -4014,6 +4022,10 @@
     "206073": {
         "name": "요정향의 조찬",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/206073.webp"
+    },
+    "206074": {
+        "name": "네온을 두른 요정의 유희",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/206074.webp"
     },
     "206080": {
         "name": "테세우스",
@@ -9075,6 +9087,18 @@
         "name": "르 테메레르(μ장비)",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/801090.webp"
     },
+    "801100": {
+        "name": "르 팡타스크",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/801100.webp"
+    },
+    "801101": {
+        "name": "공상 속 신데렐라",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/801101.webp"
+    },
+    "801102": {
+        "name": "공상 속 신데렐라",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/801102.webp"
+    },
     "802010": {
         "name": "에밀 베르탱 ",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/802010.webp"
@@ -9111,6 +9135,10 @@
         "name": "축복하는 성녀과 꽃등",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/802022.webp"
     },
+    "802023": {
+        "name": "기적의 마법 「공연」",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/802023.webp"
+    },
     "802030": {
         "name": "기샹",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/802030.webp"
@@ -9134,6 +9162,14 @@
     "802041": {
         "name": "온천 기슭의 욕심쟁이",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/802041.webp"
+    },
+    "802050": {
+        "name": "조르주 레그",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/802050.webp"
+    },
+    "802051": {
+        "name": "아슬아슬 정원사 토끼",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/802051.webp"
     },
     "803010": {
         "name": "쉬프랑",
@@ -9206,6 +9242,14 @@
     "805032": {
         "name": "성스러운 밤의 만취한 오니",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/805032.webp"
+    },
+    "805040": {
+        "name": "노르망디",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/805040.webp"
+    },
+    "805041": {
+        "name": "노르망디 컨퀘스트",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/805041.webp"
     },
     "806010": {
         "name": "부아 벨루",
@@ -10875,6 +10919,30 @@
         "name": "클레망소·META",
         "icon": null
     },
+    "900566": {
+        "name": "？？？",
+        "icon": null
+    },
+    "900567": {
+        "name": "？？？",
+        "icon": null
+    },
+    "900568": {
+        "name": "？？？",
+        "icon": null
+    },
+    "900569": {
+        "name": "？？？",
+        "icon": null
+    },
+    "900570": {
+        "name": "오미터",
+        "icon": null
+    },
+    "900571": {
+        "name": "테스터",
+        "icon": null
+    },
     "901010": {
         "name": "르 마르스 ",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/901010.webp"
@@ -11010,6 +11078,22 @@
     "901141": {
         "name": "양산 밑의 슈발리에",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/901141.webp"
+    },
+    "901150": {
+        "name": "카사르",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/901150.webp"
+    },
+    "901151": {
+        "name": "오늘 밤은 레주이상스!",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/901151.webp"
+    },
+    "901160": {
+        "name": "슈발리에 폴",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/901160.webp"
+    },
+    "901161": {
+        "name": "바 카운터 아래의 현실 도피",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/901161.webp"
     },
     "902010": {
         "name": "라 갈리소니에르 ",
@@ -11526,6 +11610,10 @@
     "9705100": {
         "name": "강구트·META",
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/9705100.webp"
+    },
+    "9705110": {
+        "name": "클레망소·META",
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/9705110.webp"
     },
     "9706010": {
         "name": "히요·META",

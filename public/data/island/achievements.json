@@ -66,7 +66,6 @@
             "name": "제로부터",
             "desc": "아일랜드 레벨 N 도달",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -157,7 +156,6 @@
                 "name": "미래를 향해",
                 "desc": "아일랜드 기술 N개 연구"
             },
-            "note": "게임 내 표기가 다른 업적과 뒤바뀌어 있습니다. 화살표 뒤가 실제 조건입니다.",
             "stages": [
                 {
                     "stage": 1,
@@ -248,7 +246,6 @@
                 "name": "모범 도민",
                 "desc": "일일 계획 N회 완료"
             },
-            "note": "게임 내 표기가 다른 업적과 뒤바뀌어 있습니다. 화살표 뒤가 실제 조건입니다.",
             "stages": [
                 {
                     "stage": 1,
@@ -339,7 +336,6 @@
                 "name": "합리적인 개발 구역",
                 "desc": "개발 자금 N 수령"
             },
-            "note": "게임 내 표기가 다른 업적과 뒤바뀌어 있습니다. 화살표 뒤가 실제 조건입니다.",
             "stages": [
                 {
                     "stage": 1,
@@ -427,7 +423,6 @@
             "name": "미라클 개발 구역",
             "desc": "지휘관 스킨(의상) N개 획득",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -515,7 +510,6 @@
             "name": "변화무쌍한 뒷모습",
             "desc": "지휘관 스킨(등) N개 획득",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -603,7 +597,6 @@
             "name": "내 발자취 밟기",
             "desc": "지휘관 스킨(발자국) N개 획득",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -691,7 +684,6 @@
             "name": "날고 있어!",
             "desc": "지휘관 스킨(부유) N개 획득",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -779,7 +771,6 @@
             "name": "비트 매니아",
             "desc": "지휘관 액션 N개 획득",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -867,7 +858,6 @@
             "name": "개근상",
             "desc": "아일랜드 경영 총 N일간 로그인",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -955,7 +945,6 @@
             "name": "골드 디거",
             "desc": "광산에서 수동으로 N회 채집",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1043,7 +1032,6 @@
             "name": "나무 베기",
             "desc": "숲에서 수동으로 N회 채집",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1131,7 +1119,6 @@
             "name": "식량이 더 필요해!",
             "desc": "밭에서 수동으로 N회 수확",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1219,7 +1206,6 @@
             "name": "과일 성배",
             "desc": "과수원에서 수동으로 N회 수확",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1307,7 +1293,6 @@
             "name": "숨겨진 정원",
             "desc": "모밭에서 수동으로 N회 수확",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1395,7 +1380,6 @@
             "name": "아르바이트하자!",
             "desc": "캐릭터를 총 N회 배치",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1483,7 +1467,6 @@
             "name": "렛츠 파티!",
             "desc": "가구를 총 N종류 수집",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1571,7 +1554,6 @@
             "name": "도망칠 수 없는 분주함",
             "desc": "아일랜드 의뢰 총 N개 완수",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1659,7 +1641,6 @@
             "name": "운송 파트너",
             "desc": "운송 의뢰 N개 완수",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1747,7 +1728,6 @@
             "name": "공짜로 해줘",
             "desc": "상점에서 개발 자금을 N 소비",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1835,7 +1815,6 @@
             "name": "인기 점주",
             "desc": "아일랜드의 가게 경영 N회 실시",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -1923,7 +1902,6 @@
             "name": "별빛 인생",
             "desc": "별빛상 N회 뽑기",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -2011,7 +1989,6 @@
             "name": "개발 구역에서의 생활",
             "desc": "캐릭터 N명 레벨 50 도달",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -2099,7 +2076,6 @@
             "name": "생산력 UP!",
             "desc": "캐릭터 N명 스킬 레벨 10 도달",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -2187,7 +2163,6 @@
             "name": "통하는 마음",
             "desc": "캐릭터와 N회 상호작용",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -2275,7 +2250,6 @@
             "name": "베스트 프렌드",
             "desc": "캐릭터에게 N회 선물하기",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -2363,7 +2337,6 @@
             "name": "패션 어드바이저",
             "desc": "캐릭터 스킨(의상) N개 획득",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -2451,7 +2424,6 @@
             "name": "너희는 내 날개야",
             "desc": "캐릭터 스킨(등) N개 획득",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -2539,7 +2511,6 @@
             "name": "부유의 미학",
             "desc": "캐릭터 스킨(부유) N개 획득",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,
@@ -2627,7 +2598,6 @@
             "name": "한걸음씩",
             "desc": "캐릭터 스킨(발자국) N개 획득",
             "correction": null,
-            "note": null,
             "stages": [
                 {
                     "stage": 1,

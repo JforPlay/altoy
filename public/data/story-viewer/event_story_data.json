@@ -764665,6 +764665,3872 @@
         "deeplinkPath": "story-viewer/main-story/",
         "deeplinkEventId": 98
     },
+    "388": {
+        "id": 388,
+        "name": "나의 주인공에게",
+        "description": "EPS-1 시작",
+        "icon": "memorystoryline/InterludeOne_6",
+        "subtype": 1,
+        "year": null,
+        "dateRange": "",
+        "faction": "",
+        "ships": [],
+        "route": "deeplink",
+        "memory_id": [],
+        "deeplinkPath": "story-viewer/main-story/",
+        "deeplinkEventId": 99
+    },
+    "389": {
+        "id": 389,
+        "name": "오늘 이 로망에 빠져 줘",
+        "description": "「오늘 이 로망에 빠져 줘」 상편 이벤트 페이지로 이동",
+        "icon": "",
+        "subtype": 2,
+        "year": null,
+        "dateRange": "",
+        "faction": "",
+        "ships": [],
+        "route": "inline",
+        "memory_id": [
+            {
+                "id": 5741,
+                "title": "조금 로맨틱한 초대장",
+                "condition": "「오늘 이 로망에 빠져 줘」 상편 이벤트 페이지로 이동",
+                "icon": "memory_jintianqingzhuiruzhechanglangman1",
+                "mask": "bg/bg_memory",
+                "story": {
+                    "fadeOut": 1.5,
+                    "id": "JINTIANQINGZHUIRUZHECHANGLANGMAN1",
+                    "mode": 2,
+                    "scripts": [
+                        {
+                            "asideType": 4,
+                            "bgName": "bg_story_task_2",
+                            "bgm": "story-richang-relax",
+                            "flashout": {
+                                "alpha": [
+                                    0,
+                                    1
+                                ],
+                                "black": true,
+                                "dur": 1
+                            },
+                            "mode": 1,
+                            "rectMargin": [
+                                100,
+                                100,
+                                200,
+                                200
+                            ],
+                            "sequence": [
+                                [
+                                    "친애하는 지휘관님께:",
+                                    0
+                                ],
+                                [
+                                    "지휘관님께서 오랜 기간 바쁜 업무를 맡아 오신 점을 고려하여",
+                                    1
+                                ],
+                                [
+                                    "이번에 특별히 정신 건강 진단의 기회를 마련하였습니다.",
+                                    2
+                                ],
+                                [
+                                    "스트레스가 많은 업무로 인한 심적 부담을 조기에 파악하고 완화하는 것을 목적으로 합니다.",
+                                    3
+                                ],
+                                [
+                                    "아울러 개인별 휴식 계획과 사후 관리도 제안해 드립니다.",
+                                    4
+                                ],
+                                [
+                                    "시간 나실 때 아래 장소로 방문해 주시기 바랍니다.",
+                                    5
+                                ],
+                                [
+                                    "「조금 로맨틱한 정신 건강 클리닉」",
+                                    6
+                                ]
+                            ],
+                            "spacing": 30
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_story_task_2",
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0,
+                                "dur": 1
+                            },
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――이게 뭐지……? 아카시의 광고인가?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_story_task_2",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――요즘 계속 야근을 하긴 했지만, 딱히 스트레스가 쌓인 것 같지도 않고, 정신 건강 진단까지 받을 필요는 없을 것 같은데…",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "bg_story_task_2",
+                            "nameColor": "#A9F548FF",
+                            "say": "그렇게 생각하며 초대장을 옆에 내려놓으려던 그때……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_story_task_2",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――……응?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_story_task_2",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――손으로 쓴 메모……?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_story_task_2",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――「혹시 주인공이 도저히 시간을 낼 수 없다면……」",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_story_task_2",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――「내가 직접 만나러 갈게~」",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_story_task_2",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――주인공이라면…… 르 팡타스크인가?",
+                            "side": 2
+                        },
+                        {
+                            "asideType": 4,
+                            "flashout": {
+                                "alpha": [
+                                    0,
+                                    1
+                                ],
+                                "black": true,
+                                "dur": 1
+                            },
+                            "mode": 1,
+                            "rectAlpha": 0,
+                            "rectMargin": [
+                                100,
+                                100,
+                                200,
+                                200
+                            ],
+                            "sequence": [
+                                [
+                                    "다음 날 아침――",
+                                    0
+                                ]
+                            ],
+                            "spacing": 30
+                        },
+                        {
+                            "blackBg": true,
+                            "blurTimeFactor": [
+                                0.7,
+                                1
+                            ],
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0,
+                                "dur": 1
+                            },
+                            "mode": 8,
+                            "nextBgName": "bg_holyiris_cg_9"
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "say": "밤새 푹 자고 천천히 눈을 떴다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "주인공~ 르 팡타스크의 특별 정신 케어 서비스야~",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "say": "마치 부드러운 분홍빛 구름바다에 몸을 맡긴 듯한 느낌이었다. 바로 옆에 누운 르 팡타스크의 숨결이 내 얼굴을 부드럽게 스친다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "say": "그녀의 고양이 귀 모양 머리 장식이 살짝 흔들린다. 뺨을 발그레 물들인 채, 그녀의 손바닥에는 은은한 빛이 살며시 감돌고 있었다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――정말 와 줬구나…",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "물론이지. 특별한 출장 케어 서비스를 해 줘야 하니까~♪",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "르 팡타스크의 정신 건강 클리닉 시간! 에헤헤, 이런 게 있으면 편리할 것 같지 않아?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "say": "아름답고 환상적인 풍경에 둘러싸여 있다. 꿈이 아니라 어딘가에 실제로 존재하는 장소인 듯하다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "그럼 내가 주인공의 마음 상태를 테스트해 줄게~",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "자, 문제――",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "주인공은 검은색 스타킹이 좋아? 아니면 흰색 스타킹이 좋아?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――갑자기 심리 테스트…?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "으아아, 「지휘관의 이상형 연인 설문 조사」랑 헷갈렸나 봐…… 미안해!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "say": "장난스럽게 혀를 쏙 내민 르 팡타스크는 주변에 떠다니는 구름 속에서 종이 한 장을 꺼냈다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "자, 이쪽! 「지휘관 정신 건강 설문지」로 부탁할게!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "좋아, 됐어~ 그럼 문제――",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "options": [
+                                {
+                                    "content": "거의 없다",
+                                    "flag": 1
+                                },
+                                {
+                                    "content": "가끔 있다",
+                                    "flag": 2
+                                },
+                                {
+                                    "content": "항상 생각한다",
+                                    "flag": 3
+                                },
+                                {
+                                    "content": "휴일이 뭐더라?",
+                                    "flag": 4
+                                }
+                            ],
+                            "optionsEffect": [
+                                1,
+                                1,
+                                3
+                            ],
+                            "say": "쉬는 날에도 무의식적으로 일 생각을 하게 되나요?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "options": [
+                                {
+                                    "content": "생각해 볼 수 있지",
+                                    "flag": 1
+                                },
+                                {
+                                    "content": "난 일하는 게 더 좋아",
+                                    "flag": 2
+                                },
+                                {
+                                    "content": "「릴랙스 앤 리프레시」가 뭐야?",
+                                    "flag": 3
+                                }
+                            ],
+                            "optionsEffect": [
+                                1,
+                                1,
+                                3
+                            ],
+                            "say": "특별히 마련된 「릴랙스 앤 리프레시」 서비스가 있다면 한번 이용해 보고 싶으신가요?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "(이번에는 평범한 질문이네…… 모항에 있는 정신 건강 프로그램 같은 건가?)",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "options": [
+                                {
+                                    "content": "다정한 스타일",
+                                    "flag": 1
+                                },
+                                {
+                                    "content": "활기찬 스타일",
+                                    "flag": 2
+                                },
+                                {
+                                    "content": "성실한 스타일",
+                                    "flag": 3
+                                },
+                                {
+                                    "content": "그게 정신 건강이랑 뭔 상관이야?",
+                                    "flag": 4
+                                }
+                            ],
+                            "optionsEffect": [
+                                1,
+                                1,
+                                3
+                            ],
+                            "say": "다정한 스타일, 활기찬 스타일, 성실한 스타일 중에…… 어떤 게 좋으신가요?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "크흠, 다음 질문. 집에 돌아왔을 때 연인이 요리를 해 놓았으면 하나요, 목욕물을 받아 놓았으면 하나요? 아니면 그저 곁에 다정하게 있어 줬으면 하나요?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "…………",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "대답하기 어려우면 괜찮아. 다음 문제로 넘어가자♪",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "아침에 깨워 줄 때, 연인이 얼마나 가까이 있어 줬으면 하나요?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――……방금 설문이랑 똑같잖아.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "네~ 데이터 수집 완료~♪",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "프로 중의 프로, 르 팡타스크의 심리 분석 결과――",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "주인공은 지금 당장 모두의 사랑과 치유로 가득한 품에 뛰어들어야 해~!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "say": "구름 속에서 화려한 초대장을 한 장 더 꺼내 내게 건넸다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――「조금 로맨틱한 초대장」?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "맞아! 주인공을 위해 준비한 「조금 로맨틱한 사무소」가 마침 오늘 문을 열거든~",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "이 초대장만 있으면 주인공은 사무소 안에서 마음에 드는 아이와 로맨틱한 시간을 보낼 수 있어!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "모두가 준비한 로맨틱한 서비스라면 주인공에게 쌓인 업무 피로도 전부 날려 버릴 수 있을 거야!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "게다가 나도 로망 소재를 잔뜩 모을 수 있으니 작품을 만드는 데도 큰 도움이 될 거고!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "(한참을 빙빙 돌아왔지만, 정말 하고 싶었던 말은 이거였군…)",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "say": "맑은 눈을 크게 깜빡이며 르 팡타스크가 기대에 찬 눈빛으로 나를 바라보았다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "bg_holyiris_cg_9",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――……그럼, 가 볼까?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actorName": "르 팡타스크",
+                            "bgName": "bg_holyiris_cg_9",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "신난다~♪",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "star_level_bg_321",
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0.5,
+                                "dur": 0.5
+                            },
+                            "flashout": {
+                                "alpha": [
+                                    0,
+                                    1
+                                ],
+                                "black": true,
+                                "dur": 0.5
+                            },
+                            "nameColor": "#A9F548FF",
+                            "say": "구름에 둘러싸인 환상적인 풍경이 천천히 사라진다. 따뜻한 색조의 빛 아래 두툼한 카펫이 깔린 바닥이 드러나고, 은은한 차 향기가 퍼져 나왔다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "문을 열면 바로 저쪽이 「조금 로맨틱한 사무소」야.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "주인공, 로망에 푹 빠질 준비는 됐어?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "star_level_bg_321",
+                            "nameColor": "#A9F548FF",
+                            "say": "육중한 문이 천천히 열리자, 로맨틱하고 따스한 분위기의 서양식 저택이 눈앞에 모습을 드러냈다――",
+                            "side": 2
+                        },
+                        {
+                            "blackBg": true,
+                            "effects": [
+                                {
+                                    "active": true,
+                                    "name": "jintianqingchuirulangman"
+                                }
+                            ],
+                            "flashout": {
+                                "alpha": [
+                                    0,
+                                    1
+                                ],
+                                "black": false,
+                                "dur": 0.5
+                            },
+                            "mode": 1,
+                            "sequence": [
+                                [
+                                    "",
+                                    1
+                                ]
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "id": 5742,
+                "title": "오늘도 두근두근",
+                "condition": "「오늘 이 로망에 빠져 줘」 상편의 모든 스토리 감상",
+                "icon": "memory_jintianqingzhuiruzhechanglangman1",
+                "mask": "bg/bg_memory",
+                "story": {
+                    "fadeOut": 1.5,
+                    "id": "JINTIANQINGZHUIRUZHECHANGLANGMAN2",
+                    "mode": 2,
+                    "scripts": [
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "bgm": "qe-ova-3",
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0,
+                                "dur": 1
+                            },
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "르 팡타스크가 책상 앞에 앉아 무언가를 열심히 쓰고 있다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "star_level_bg_321",
+                            "nameColor": "#A9F548FF",
+                            "say": "펼쳐진 노트와 편지지, 원고가 책상 위에 여러 뭉치 놓여 있고, 종이 위를 달리는 펜촉의 희미한 소리가 들린다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 9,
+                            "nameColor": "#A9F548FF",
+                            "say": "주인공, 와 줬구나!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "expression": 9,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "나를 보자마자 르 팡타스크는 곧바로 고개를 들고 펜을 내려놓은 뒤, 종종걸음으로 달려왔다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 9,
+                            "nameColor": "#A9F548FF",
+                            "say": "주인공이랑 다들 열심히 도와준 덕분에 로망 소재를 잔뜩 모았어!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "그런데 한꺼번에 너무 많이 모여 버려서 뭘 먼저 써야 할지 모르겠어……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "그래서 말인데, 더 제대로 알고 싶어. 주인공에게는 어떤 로맨틱한 경험이 가장 맞을지……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "르 팡타스크는 손을 꼭 잡고 기대에 찬 눈빛으로 나를 바라보았다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "지난 며칠 동안 주인공이 가장…… 두근거렸던 순간은 언제야?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "주인공의 조언이 정~말 중요해!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "star_level_bg_321",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――갑자기 그런 걸 물어 봐도……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "아……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "expression": 1,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "르 팡타스크의 목소리에 살짝 아쉬운 기색이 묻어나자, 아까까지 꼿꼿이 서 있던 윔플도 시무룩하게 축 늘어졌다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 0,
+                            "bgName": "star_level_bg_321",
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――정확히 말하면, 계속 두근거리고 있었어.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 11,
+                            "nameColor": "#A9F548FF",
+                            "say": "……!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "그 말은 즉…… 로맨틱이라는 건 특별히 마련된 상황에서만 느낄 수 있는 게 아니라는 거야……?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "나를 제대로 기억해 주고, 살며시 바라봐 주는 것만으로도……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "특별하지 않은 평범한 순간에도 로맨틱함을 느낄 수 있다는 거구나……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 9,
+                            "nameColor": "#A9F548FF",
+                            "say": "그렇구나… 그런 거였구나……!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "expression": 9,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "르 팡타스크의 고민이 말끔히 사라져, 그녀의 눈동자에는 평소처럼 열정 가득한 빛이 돌아왔다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 9,
+                            "nameColor": "#A9F548FF",
+                            "say": "방금 그 말 덕분에 새로운 영감이 또 떠올랐어……!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801100,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 9,
+                            "nameColor": "#A9F548FF",
+                            "say": "얼른 적어 둬야 해……!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "bgName": "star_level_bg_321",
+                            "expression": 9,
+                            "nameColor": "#A9F548FF",
+                            "say": "펜이 사각사각 종이 위를 달리는 소리가 다시 들려오기 시작했다. 그 소리는 아까보다 조금 더 경쾌했고, 그녀의 기쁨이 고스란히 전해졌다.",
+                            "side": 2
+                        }
+                    ]
+                }
+            },
+            {
+                "id": 5745,
+                "title": "성녀의 바니걸 스테이지",
+                "condition": "「오늘 이 로망에 빠져 줘」의 잔 다르크 스토리 오픈",
+                "icon": "memory_jintianqingzhuiruzhechanglangman2",
+                "mask": "bg/bg_memory",
+                "story": {
+                    "fadeOut": 1.5,
+                    "id": "JINTIANQINGZHUIRUZHECHANGLANGMAN5",
+                    "mode": 2,
+                    "placeholder": [
+                        "playername"
+                    ],
+                    "scripts": [
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "bgm": "story-nonightcity",
+                            "effects": [
+                                {
+                                    "active": true,
+                                    "name": "lihui_shengnvzhende_4_story"
+                                }
+                            ],
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0,
+                                "dur": 1
+                            },
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "잔 다르크의 초대를 받아 작은 임시 무대로 왔다.",
+                            "side": 2,
+                            "spine": true,
+                            "spinePos": [
+                                -200,
+                                0
+                            ],
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "자리에 앉기도 전에 작은 별가루가 쏟아져 내리며 음악이 흐르기 시작했다. 이어서 무대 조명이 켜졌다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "잔 다르크는 뺨을 붉히며 내쪽을 바라보았다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "지휘관님…… 와 주셨군요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "오늘은 당신만을 초대했답니다.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "당신 앞이라면 용기를 내서…… 끝까지 해낼 수 있을 것 같아요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "꼭 맨 앞자리에서 지켜봐 주세요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "무대 조명이 잔 다르크를 비추었다. 수줍어하는 그녀의 모습에 자연스레 시선이 끌렸다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "후우…… 지휘관님이 보고 계시니 저도 모르게 심장이 빨리 뛰네요……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "하지만 「사명」을 받아들인 이상…… 지휘관님을 위해 끝까지 최선을 다하겠습니다.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "봉을 잡고 움직이는 동작은 조금 서툴렀지만 감정이 담겨 있었고, 그 어색함마저 사랑스럽게 느껴졌다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 7,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "회전을 마친 잔 다르크는 양 무릎을 바닥에 대고 가볍게 숨을 골랐다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 7,
+                            "nameColor": "#A9F548FF",
+                            "say": "후우…… 이상입니다.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_527",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――멋진 공연이었어. 그런데 잔 다르크가 이런 데 도전하다니 별일이네…",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "저, 정말인가요? 지휘관님께 그런 말을 들으니 마음이 놓여요……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "사실 무대에 오르기 전까지 계속 걱정했어요. 이런 제 모습이…… 너무 부끄럽지는 않을까 해서요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "그래도 기뻐해 주셨으면 해서…… 앞으로도 용기를 내서 여러 가지에 도전하고 싶어요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "잔 다르크는 가볍게 숨을 내쉬고 무대에서 뛰어내려 내쪽으로 다가왔다. 수줍어 하면서도 양손으로 귀여운 포즈를 취해 보였다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "그럼 다음은…… 「아기 토끼」에게 상을 줄 시간이에……요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "열심히 춤춘 「아기 토끼」는…… 지휘관님께 맛있는 보상을 받고 싶답니다.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_527",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――보상…?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "다, 당연히 당근이죠……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "지휘관님이라면 미리 몸 어딘가에 숨겨 둔 걸 찾아내실 수 있겠죠.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "다만…… 너무 거칠게 찾지는 말아 주세요……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그렇게 말하며 잔 다르크는 빙그르르 돌며 귀를 앙증맞게 흔들었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그녀의 의상 소품을 살펴보니 양말 입구 쪽에 주황빛을 띤 무언가가 눈에 들어왔다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "차, 찾으셨나요……?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "꺼내실 때는 부디 천천히……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "당근을 잡아당겨 꺼내자, 그녀는 움찔하며 몸을 떨었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 5,
+                            "nameColor": "#A9F548FF",
+                            "say": "조, 조금 간지럽네요……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 6,
+                            "nameColor": "#A9F548FF",
+                            "say": "겨우 이 정도로 몸이 떨리다니…… 저, 어딘가 이상해진 걸까요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "그럼…… 「아기 토끼」에게 보상을 주세……요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 5,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "잔 다르크는 몸을 가까이 가져오더니 당근 냄새를 살짝 킁킁 맡고는 작게 베어 물었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "달콤해요…… 그냥 당근일 뿐인데, 어째서 이렇게 달게 느껴지는 걸까요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_527",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――열심히 춤춘 아기 토끼를 위한 상이니까.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "그럼 더 열심히 하면…… 상을 더 많이 받을 수 있을까요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "욕, 욕심을 부리려는 건 아니에요…… 그저 지휘관님 곁에 조금 더 있고 싶을 뿐.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "이렇게 응석을 받아 주시니…… 지금의 저는 성녀도 기사도 아닌……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "그저 좋아하는 사람에게 어리광 부리고 싶은…… 평범한 소녀가 된 것 같아요…",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "잔 다르크는 양팔을 내 목에 둘렀다. 부끄러워서인지 숨결이 가늘게 떨리고 있었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "……너무 대담한가요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "그래도 지휘관님 앞이니…… 조금 더 어리광을 부려도 괜찮겠죠?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "나를 올려다보는 그녀의 눈동자에는 무대 조명에 둘러싸인 내 모습이 비치고 있었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "지휘관님께 드리는 감사의 인사예요. 끝까지 함께해 주셔서 감사합니다.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "expression": 6,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "잔 다르크는 눈을 감고 내 입술 끝에 살며시 입을 맞췄다. 마치 다정하게 기도를 올리는 듯한 입맞춤이었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802023,
+                            "bgName": "star_level_bg_527",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "다음에도…… 부디 가장 가까운 자리에서 저만 바라봐 주세요.",
+                            "side": 2,
+                            "spine": true
+                        }
+                    ]
+                }
+            },
+            {
+                "id": 5746,
+                "title": "어색한 플레이 타임",
+                "condition": "「오늘 이 로망에 빠져 줘」의 알비온 스토리 오픈",
+                "icon": "memory_jintianqingzhuiruzhechanglangman3",
+                "mask": "bg/bg_memory",
+                "story": {
+                    "fadeOut": 1.5,
+                    "id": "JINTIANQINGZHUIRUZHECHANGLANGMAN6",
+                    "mode": 2,
+                    "placeholder": [
+                        "playername"
+                    ],
+                    "scripts": [
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "bgm": "story-richang-partynight",
+                            "expression": 4,
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0,
+                                "dur": 1
+                            },
+                            "hideRecordIco": true,
+                            "live2d": "home",
+                            "nameColor": "#A9F548FF",
+                            "say": "게임센터 한쪽에서 알비온의 다급한 목소리가 들려온다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 4,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "으으…… 읏…… 흔들림이 생각보다 심하네……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 4,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "지, 지휘관……! 벌, 벌써 오셨나요?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 4,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "으으, 몇 번 더 연습해 두고 싶었는데…… 역시 시간 엄수에 엄격하신 분이시군요……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "알비온은 체험형 게임 머신 위에 올라타서 필사적으로 균형을 잡고 있었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_607",
+                            "expression": 7,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――괜찮아?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": "touch",
+                            "nameColor": "#A9F548FF",
+                            "say": "괘, 괜찮아요! 아직 더 할 수 있어요!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "움직임은 대충 파악했어요. 무게 중심을 조금 앞으로 두고 리듬에 맞추면――",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "expression": 8,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "진지하게 자세를 조정하는 동안, 그녀의 머리카락도 기계의 움직임에 맞춰 리드미컬하게 흔들렸다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 3,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "폴짝~ 폴짝♪…… 이렇게 지휘관께 인사하는 것도 전혀…… 문제없어요……!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "방금 건 계속 연습한…… 귀여운 포즈예요…!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "포즈의 다양성과 표정, 그리고 실전에 임하는 마음가짐까지 신경 썼으니…… 이제 움직임만 조금 더 안정시키면――",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그때 기계가 갑자기 리듬을 바꾸자, 흔들림이 순식간에 거세졌다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 4,
+                            "live2d": "touch2",
+                            "nameColor": "#A9F548FF",
+                            "say": "앗?! 자, 잠깐…… 속도가 아까랑은 완전히 달라……!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 4,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "떠, 떨어지겠어……!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_607",
+                            "expression": 8,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――위험해!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "expression": 8,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "알비온이 크게 균형을 잃은 순간, 재빨리 다가가 든든히 받아냈다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "expression": 7,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "품에 안긴 그녀는 양손으로 내 옷깃을 꼭 붙잡고 있었다. 은백색의 긴 머리카락이 팔을 살며시 스쳤고, 토끼 귀 머리띠도 가볍게 흔들렸다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "사, 살았어요…… 지휘관, 감사합니다.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "으으…… 지휘관께 귀여운 모습을 보여 드리고 싶었는데, 이런 일이 생기다니……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": "mission_complete",
+                            "nameColor": "#A9F548FF",
+                            "say": "그래도…… 지휘관께서 받아 주셔서 정말 든든했어요.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "알비온은 품에 몸을 맡긴 채 나를 올려다보았다. 뺨에는 희미하게 홍조가 어려 있었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "역시 이렇게 갑자기 속도가 바뀌는 기구는 지휘관께서 곁에서 지켜봐 주셔야 안전하겠어요.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_607",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――그럼 오늘은 이쯤 해 둘까?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 5,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그, 그래도…… 여기서 포기하자니 너무 아쉬워요……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "알비온이 열기 어린 눈빛으로 나를 바라보았다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 3,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "좀 더 안전한 방법이 떠올랐어요.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 3,
+                            "live2d": "headtouch",
+                            "nameColor": "#A9F548FF",
+                            "say": "그러니…… 연습 상대를 부탁드려도 될까요……?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 5,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "이, 이상한 부탁은 아니에요. 요령을 빨리 익히기 위한 연습 방법이니까…… 아마도요.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "마지막에 작은 목소리로 그렇게 덧붙인 알비온은 내 손을 잡았다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "역시 지휘관이 계시니 안심이 돼요……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "균형을 잃을 것 같으면 여기를 잡아 주세요……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "가볍게 호흡을 가다듬은 알비온은 내 손을 자신의 허리에 가져다 댔다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": "main1",
+                            "nameColor": "#A9F548FF",
+                            "say": "이러면 아무리 흔들려도 무섭지 않아요…!",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "지휘관, 시작해도 될까요?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "폴짝~ 폴짝~♪ 함께 리듬을 타 봐요♡",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 206074,
+                            "bgName": "star_level_bg_607",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그렇게 한결같이 연습에 매진하는 알비온과 함께 평온한 한때를 보냈다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        }
+                    ]
+                }
+            },
+            {
+                "id": 5747,
+                "title": "두근두근 로맨틱!",
+                "condition": "「오늘 이 로망에 빠져 줘」의 르 팡타스크 스토리 오픈",
+                "icon": "memory_jintianqingzhuiruzhechanglangman4",
+                "mask": "bg/bg_memory",
+                "story": {
+                    "fadeOut": 1.5,
+                    "id": "JINTIANQINGZHUIRUZHECHANGLANGMAN7",
+                    "mode": 2,
+                    "placeholder": [
+                        "playername"
+                    ],
+                    "scripts": [
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "bgm": "story-richang-light",
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0,
+                                "dur": 1
+                            },
+                            "hideRecordIco": true,
+                            "live2d": "login",
+                            "nameColor": "#A9F548FF",
+                            "say": "무도회장 세트 한쪽 구석에 무릎을 꿇고 무언가를 열심히 닦고 있는 르 팡타스크가 보인다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "내 발소리를 알아차린 그녀는 조금 놀란 듯 고개를 들었고, 눈동자가 반짝 빛났다. 준비해 둔 이야기에 마침내 「주인공」이 등장한 것처럼.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 3,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "어머…… 전하?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "무도회는 아직 시작하지도 않았는데…… 왜 이런 눈에 띄지 않는 곳에 계세요?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 3,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "이곳에는 악단도, 꽃도, 춤 신청을 기다리는 귀족 아가씨도 없어요…… 있는 건 무도회를 준비하는 메이드뿐……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그렇게 말하고는 힐끗 나를 올려다보았다. 자기 말에 담긴 의미를 알아차려 달라고 호소하는 듯했다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "분명 아직 줄거리가 정해지지 않은 사랑 이야기일 것이다. 「무대」에 우연히 들어선 나는 자연스레 그녀의 이야기 속 「전하」 역할이 된 것이리라.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "「메이드」에게는 눈부시기만 한 이 만남도, 「왕자님」께는 발걸음을 멈출 만큼 특별한 일은 아니겠죠……?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그렇게 중얼거리는 팡타스크의 눈동자에는 불안이 어려 있었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "live2d": "main2",
+                            "nameColor": "#A9F548FF",
+                            "say": "은은한 비누 향이 풍겨 왔다. 그녀 곁으로 다가가 보니 세트는 어디 하나 먼지 한 톨 없이 깨끗하게 닦여 있었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "로맨스 이야기를 대하는 팡타스크의 태도는 늘 진지하다. 그런 그녀에게 감동한 나는 자연스레 손을 내밀었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――아니… 그렇지 않아.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――음악도 꽃도 없는 이곳이기에, 오히려 팡타스크의 모습이 잘 보여.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "내 대답을 예상하지 못한 건지, 늘 미소를 머금던 라벤더색 눈동자에 수줍음이 깃들었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 8,
+                            "live2d": "main4",
+                            "nameColor": "#A9F548FF",
+                            "say": "저, 전하… 그렇게 말씀하시면…… 반칙이에요~///",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "저는 그저 먼지를 닦고 드레스 자락을 정리하는 메이드일 뿐인데……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "사랑을 속삭일 상대를 찾으시는 거면 앞쪽 홀로 가셔야죠. 그곳에는 저보다 훨씬 눈부신 아가씨들이 많으니까요……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "……로맨스는 보통 그런 가슴 설레는 곳에서 시작되잖아요?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "expression": 1,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "말로는 이 즉흥극을 얼버무리려 하면서도, 시선만큼은 나를 똑바로 바라보고 있었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "expression": 1,
+                            "hideRecordIco": true,
+                            "live2d": "headtouch",
+                            "nameColor": "#A9F548FF",
+                            "say": "나는 몸을 숙여 팡타스크에게 다시 한번 손을 내밀었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_321",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――화려한 장식도 소란스러움도 없는 이곳이기에 확실히 깨달은 게 있어……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_321",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――무도회보다 먼저 팡타스크의 곁으로 오고 싶었다는 걸 말이야.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "expression": 5,
+                            "hideRecordIco": true,
+                            "live2d": "home",
+                            "nameColor": "#A9F548FF",
+                            "say": "팡타스크는 잠시 멍하니 있다가 눈부신 미소를 지었다. 내민 손을 뜨겁고 애정 어린 손길로 마주 잡아 주었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 5,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "왕자님께서 메이드를 선택해 주셨으니……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 8,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "저도 조금은 욕심을 부려서…… 행복한 결말을 손에 넣어도 되겠죠♪",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "팡타스크는 그대로 일어서더니 이미 충분히 가까웠던 거리를 더욱 좁혔다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "무도회보다 먼저 제 곁으로 오고 싶으셨다는 건……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "「저와 더 오래 함께 있고 싶다」는 뜻으로 받아들여도 되겠죠?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――물론이지.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 5,
+                            "live2d": "mission_complete",
+                            "nameColor": "#A9F548FF",
+                            "say": "그럼 약속이에요♪",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 6,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "무도회가 시작될 때까지… 이 메이드가 전하의 시선을 독차지하게 해 주세요~",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――약속할게.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801101,
+                            "bgName": "star_level_bg_321",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "팡타스크의 기쁜 환성에 맞춰, 나는 그녀의 허리에 팔을 둘러 안아 올린 뒤, 옆에 있는 테이블 가장자리에 살며시 앉혔다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "expression": 4,
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0.5,
+                                "dur": 0.5
+                            },
+                            "flashout": {
+                                "alpha": [
+                                    0,
+                                    1
+                                ],
+                                "black": true,
+                                "dur": 0.5
+                            },
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "안겨 올라간 팡타스크는 뺨을 붉게 물들이고 긴장으로 가슴을 들썩였다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "내 시선을 피하던 그녀는 발을 움직이며 무언가 떠오른 듯, 수줍음과 기대가 뒤섞인 눈빛을 보내 왔다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "nameColor": "#A9F548FF",
+                            "say": "들은 적이 있는데…… 아름다운 구두를 신을 수 있는 소녀만이 전하와 무도회에서 춤출 자격이 있대요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그렇게 말하며 그녀는 옆에 놓인 구두로 시선을 돌렸다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "그러니…… 부디 당신의 손으로 확인해 보시겠어요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "저 같은 메이드도 전하 곁에 설 자격이 있는지…",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "구두를 집어 팡타스크의 가녀린 발뒤꿈치를 받쳐 들자, 그녀의 어깨가 움찔 떨렸다. 필사적으로 유지하던 침착함도 조금씩 흐트러지기 시작했다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "바, 방금 전까지 계속 무대 세트를 정리하고 있어서, 쪼그려 앉았을 때 먼지가 묻었을지도……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "역시 제가 직접 신을게요…… 전하께 폐를 끼칠 수는――",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――신경 쓰지 마.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "위에서 아래로 다리의 곡선을 따라 손을 미끄러뜨리며 희미하게 묻은 먼지를 털어 냈다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "가느다란 발끝을 감싸 쥐자 매끄러운 스타킹 천에 얕은 주름이 잡혔다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 7,
+                            "nameColor": "#A9F548FF",
+                            "say": "으읏…… 사, 살살 해 주세요……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 7,
+                            "nameColor": "#A9F548FF",
+                            "say": "거긴, 그러니까…… 조금 민감해서……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "애써 단정한 자세를 유지하려 했지만, 구두를 신지 않은 쪽 발은 가만히 있지 못하고 발끝을 작게 흔들었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "조금 더 가까이 다가가자, 팡타스크는 상체를 숙여 손수건으로 이마에 맺힌 땀을 살며시 닦아 주었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "전하도 참, 그렇게 진지하게…… 마치 소중한 보물을 다루듯 하시네요♪",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_321",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――마음과 행동으로 이미 확인했어. 팡타스크야말로 소중한 보물이라는 걸.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "아…… 저, 정말…?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "나를 바라보는 팡타스크의 눈가는 기쁜 듯 촉촉하게 젖어들었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "어떻게든 그 심정을 전하고 싶었던 것인지, 그녀는 테이블 위를 뒤지더니 정성껏 준비한 과자 하나를 집어 들었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 8,
+                            "nameColor": "#A9F548FF",
+                            "say": "그럼 이걸 받아 줘~",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 8,
+                            "nameColor": "#A9F548FF",
+                            "say": "사실은 이 과자를 계기로 왕자님과 로맨틱한 만남을 시작할 생각이었는데……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 6,
+                            "nameColor": "#A9F548FF",
+                            "say": "……그래도 이야기랑 똑같네. 맺어질 운명인 사람들은 아무리 평범한 곳에서 만나도 결국 사랑에 빠지게 되나 봐♪",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "희미하게 떨리는 그녀의 손을 잡고 과자와 함께 팡타스크를 받아들였다. 팡타스크는 내 목에 팔을 두르고 살며시 몸을 맡겨 왔다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 801102,
+                            "bgName": "star_level_bg_321",
+                            "dir": 1,
+                            "expression": 6,
+                            "nameColor": "#A9F548FF",
+                            "say": "우리 둘의 로맨틱한 사랑 이야기를 앞으로도… 함께 써 내려가자♡",
+                            "side": 2,
+                            "spine": true
+                        }
+                    ]
+                }
+            },
+            {
+                "id": 5748,
+                "title": "통제 불능",
+                "condition": "「오늘 이 로망에 빠져 줘」의 조르주 레그 스토리 오픈",
+                "icon": "memory_jintianqingzhuiruzhechanglangman5",
+                "mask": "bg/bg_memory",
+                "story": {
+                    "fadeOut": 1.5,
+                    "id": "JINTIANQINGZHUIRUZHECHANGLANGMAN8",
+                    "mode": 2,
+                    "placeholder": [
+                        "playername"
+                    ],
+                    "scripts": [
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "bgm": "story-richang-quiet",
+                            "dir": 1,
+                            "expression": 2,
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0,
+                                "dur": 1
+                            },
+                            "nameColor": "#A9F548FF",
+                            "say": "지휘관님…… 지휘관님……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "이대로 눈을 뜨지 않으시면…… 정말 저한테 「잡아먹히고」 말 걸요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "선잠 속에서 누군가가 내 허리에 손을 얹고 살며시 올라탄 듯한 느낌이 들었다. 귓가에 속삭이는 작은 목소리에 이끌려 조금씩 잠에서 깨어났다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "눈을 뜨자 조르주가 미소를 지으며 나를 내려다보고 있었다. 평소의 차분하고 맑은 보랏빛 눈동자에 탐욕스러운 감정이 떠올라 있어, 마치 다른 사람처럼 느껴졌다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――이건…… 아직 꿈속인가?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "앞으로 일어날 일을 전부 꿈으로 여기고 싶으신가요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "그래도 상관없어요. 꿈속이라면 당신에게 무슨 짓을 해도…… 용서받을 테니까요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "조르주는 내 가슴에 손을 얹고 천천히 몸을 숙였다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "등나무 꽃처럼 부드러운 머리카락이 가슴 위로 흘러내렸다. 평소처럼 은은한 꽃향기가 살며시 코끝을 간질였다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――갑자기 왜 그래? ……일단 진정 좀 하자.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "황급히 몸을 일으키려 했지만, 너무도 쉽게 침대로 밀려 돌아갔다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "제가 무슨 짓을 하고 있는지는 잘 알아요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "실수로 「이성」을 잘라 내 버렸거든요―― 하지만 덕분에 이제야 솔직하게 당신을 마주할 수 있게 됐어요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그녀의 얼굴이 바로 눈앞에 있었다. 숨결이 닿을 듯 가까운 거리였다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "（「이성을 잘라 냈다」…… 그래서 평소랑 다른 건가）",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "（조르주니까…… 이 상태도 그리 오래가지는 않겠지.）",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "지휘관님, 알고 계셨나요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "당신은 줄곧…… 줄곧 제 시선을 사로잡고 계셨답니다.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "가까워질 때마다, 눈이 마주칠 때마다…… 제 안에 있어서는 안 될 마음이 하나둘 싹트고 말아요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "제가 할 수 있는 건 그 감정들을 몇 번이고 잘라 내고, 아무 일도 없었던 척하는 것뿐이었죠.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "……하지만 그런 행동은 아무 의미도 없었어요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "깊은 밤 당신의 체온을 떠올리고…… 비로소 깨달았어요. 잘라 냈을 터인 감정이 이미 오래전부터 제 마음에 뿌리를 내리고 있었다는 걸요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "천천히 올라온 손이 턱 부근에서 멈추더니, 부드럽게 그 윤곽을 따라 움직였다. 이윽고 손끝이 입술 끝에 닿았다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "제게 지휘관님은 꽃밭에서 가장 아름답게 피어난 꽃 같은 분이세요. 언제나 시선을 빼앗기고 말죠.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――분명 꽃은 조심스럽게 다뤄야 아름답게 핀다고…… 말했던 것 같은데…",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "네…… 맞아요. 억지로 꺾어 버리는 건 꽃을 감상하는 올바른 방법이 아니죠.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "당신을 어떻게 대해야 할지…… 조금 더 찬찬히 관찰할 필요가 있겠네요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "벅찬 감정을 쏟아 내듯 조르주는 몸을 포개며 내 반응을 살폈다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――그냥 「관찰」이라고 하기에는…… 거리가 너무 가깝지 않아?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "이 정도로 가까이 다가가지 않으면 당신의 모든 것을 진정으로 알 수 없거든요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "작게 웃는 소리와 함께 귓불을 부드럽게 살짝 깨무는 감촉이 전해졌다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "……지휘관님, 귓불이 빨개졌어요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "귓가에서 속삭이는 말 한마디 한마디에 오싹한 감각이 등줄기를 타고 온몸으로 퍼져 나갔다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "지휘관님…… 잘라 낸 이성은 이 정도 시간으로 돌아오지 않아요.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "제 말을 듣지 않으시겠다면…… 벌을 드려야겠네요♡",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "expression": 6,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "내 턱을 붙잡은 조르주는 망설임 없이 입술을 포갰다. 무언가 말하려 했지만 목소리째 입을 틀어막히고 말았다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "expression": 6,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "은은한 등나무 꽃향기가 입안 가득 퍼졌다. 그 달콤함에 머리가 아찔해질 것 같았다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 5,
+                            "nameColor": "#A9F548FF",
+                            "say": "응…… 쪽……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 6,
+                            "nameColor": "#A9F548FF",
+                            "say": "좋아해요…… 지휘관님……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 6,
+                            "nameColor": "#A9F548FF",
+                            "say": "이대로 저와 함께…… 빠져들어요……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "의식이 꽃향기에 잠겨 버리기 직전, 포개져 있던 입술이 떨어졌다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 4,
+                            "nameColor": "#A9F548FF",
+                            "say": "으응…… 음?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 5,
+                            "nameColor": "#A9F548FF",
+                            "say": "어, 어라라?!",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 8,
+                            "nameColor": "#A9F548FF",
+                            "say": "진정해, 진정해야 해……! 이건 꿈, 분명 꿈일 거야……!",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 5,
+                            "nameColor": "#A9F548FF",
+                            "say": "…………（살며시 눈을 뜬다）",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 5,
+                            "nameColor": "#A9F548FF",
+                            "say": "꿈이 아니잖아……! 내, 내가 대체 무슨 짓을……?!",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "잘려 나갔던 이성이 마침내 돌아온 모양이다. 방금 전까지의 요염한 분위기는 거짓말처럼 사라져 있었다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_109",
+                            "expression": 4,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――괜찮아. 다음부터는 이런 기습 공격만 아니면 돼.",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 5,
+                            "nameColor": "#A9F548FF",
+                            "say": "……그, 그래요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 5,
+                            "nameColor": "#A9F548FF",
+                            "say": "그, 그 말은…… 기습 공격만 아니라면…… 괜찮다는 뜻인가요?",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "expression": 5,
+                            "hideRecordIco": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그녀는 부끄러움에 새빨개진 얼굴을 숙이고 사라질 듯 작은 목소리로 말했다.",
+                            "side": 2,
+                            "spine": true,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "bgName": "star_level_bg_109",
+                            "dir": 1,
+                            "expression": 3,
+                            "nameColor": "#A9F548FF",
+                            "say": "그럼 지휘관님…… 방금 못 끝낸 거……",
+                            "side": 2,
+                            "spine": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 802051,
+                            "dir": 1,
+                            "expression": 2,
+                            "nameColor": "#A9F548FF",
+                            "say": "……계속해도 될까요?",
+                            "side": 2,
+                            "spine": true
+                        }
+                    ]
+                }
+            },
+            {
+                "id": 5749,
+                "title": "주도권을 되찾기 위해",
+                "condition": "「오늘 이 로망에 빠져 줘」의 노르망디 스토리 오픈",
+                "icon": "memory_jintianqingzhuiruzhechanglangman6",
+                "mask": "bg/bg_memory",
+                "story": {
+                    "fadeOut": 1.5,
+                    "id": "JINTIANQINGZHUIRUZHECHANGLANGMAN9",
+                    "mode": 2,
+                    "placeholder": [
+                        "playername"
+                    ],
+                    "scripts": [
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "bgm": "bar-soft",
+                            "flashin": {
+                                "alpha": [
+                                    1,
+                                    0
+                                ],
+                                "black": true,
+                                "delay": 0,
+                                "dur": 1
+                            },
+                            "hideRecordIco": true,
+                            "live2d": "touch2",
+                            "nameColor": "#A9F548FF",
+                            "say": "한밤중, 고층 라운지. 노르망디가 소파에 나른한 자세로 기대어 있다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "손에 든 와인잔은 기울어져 있었고, 그 안의 짙은 붉은 술이 잔 가장자리에서 조금씩 흘러나와 종아리를 타고 흘러내리고 있었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_145",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――노르망디, 뭐 하는 거야?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "보는 그대로야, 지휘관. 네 개입이 필요한 국면을 조성하는 중이지.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": "main1",
+                            "nameColor": "#A9F548FF",
+                            "say": "지난번 만남에서는 네게…… 주도권을 넘겨주지 못했으니까.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "말했을 텐데. 우리 사이에 불균형이 생기면 적절한 때에 내가 양보하겠다고.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_145",
+                            "expression": 1,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――그래서 술을 쏟고 있는 거야?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "……이게 가장 효율적이라고 판단했어.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그냥 평범하게 권하면 지휘관은 자제하며 거리를 두겠지. 하지만 도와 달라고 하면 물러설 이유가 없어져.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": "main3",
+                            "nameColor": "#A9F548FF",
+                            "say": "노르망디는 잔을 가볍게 흔들어 남은 술을 피부와 옷에 새로 얼룩지게 했다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 3,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "후후후…… 지휘관, 전장에 오염이 발생했어. 처리 순서를 판단해 줘.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_145",
+                            "expression": 1,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――우선 잔부터 내려놓자.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 8,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "합리적이야.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 8,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "노르망디에게서 잔을 받아 테이블에 내려놓고, 옆에 있던 손수건을 집어 들었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 6,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "손수건을 건네려 하자 노르망디는 소파에 깊숙이 기대더니, 아무렇지도 않은 얼굴로 무릎 옆과 자기 앞 공간을 비워 두었다. 더 가까이 오라는 듯.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": "main2",
+                            "nameColor": "#A9F548FF",
+                            "say": "그냥 건네주기만 하려고? 직접 전장을 넘겨받은 사람이 그런 태도를 취하면 안 되지.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 3,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "주도권은 이미 넘어갔으니 뭐든 좀 해 봐.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "부끄러움이라고는 전혀 느껴지지 않을 만큼 당당하게 요구해 왔다. 그토록 거리낌 없는 태도에 오히려 시선을 어디에 둬야 할지 난감해졌다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "후후후…… 망설임이 길어지면 전기를 놓치게 될 거야.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_145",
+                            "expression": 2,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――그 말, 숄 고를 때의 노르망디에게 그대로 들려주고 싶네.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "……역시 협력자답군. 나를 잘 안단 말이야.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "노르망디는 입가를 살짝 풀었지만 반박하지는 않았다. 대신 술에 젖은 다리를 조금 더 가까이 가져왔다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "라운지 조명 아래 스타킹이 윤기 있게 빛났다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": "home",
+                            "nameColor": "#A9F548FF",
+                            "say": "반격해 오다니. 그렇다면 승부는 이미 시작된 셈이네.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 3,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "손수건으로 노르망디의 스타킹에 묻은 술을 닦아 주기로 했다. 발끝에 손이 닿자 그녀는 웃음을 참듯 작게 몸을 떨었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 3,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "후훗…… 크흠. 지휘관, 조금 더 부드럽게 부탁해. 강경책이 모든 전장에서 통하는 건 아니거든.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_145",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――여기가 「전장」이 될 줄은 몰랐네.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 2,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "후후후, 어쨌든 선수를 친 건 나니까……",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 1,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "노르망디가 손을 뻗어 여유로운 손길로 내 옷깃을 느슨하게 풀었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 1,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "라운지의 음악도 어딘가 멀리서 들려오는 듯했고, 바로 곁에 있는 그녀의 기척만이 느껴졌다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": "main4",
+                            "nameColor": "#A9F548FF",
+                            "say": "봐, 이제 서로의 사정거리 안에 들어왔어. 이걸로 절반은 균형이 맞춰진 셈이지.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_145",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――절반? 나머지는?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그건 네 행동에 달렸어.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "노르망디는 스타킹에 남은 술자국으로 시선을 내렸다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "여길 얼른 깨끗하게 해 주지 않으면 다음 행동에 지장이 생길 거야.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_145",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――다음 행동이라니?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "그건 지휘하는 사람이 결정해야지…… 방으로 돌아가기 전에 갈아 신을지 말지…",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 1,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "거절해도 좋아…… 이대로 더 가까이 다가와도 좋고.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "짧은 침묵이 흘렀다. 노르망디는 재촉하지 않고 그저 조용히 내 판단을 기다렸다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 7,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "몸을 숙여 그녀의 젖은 스타킹에 손가락을 걸고 천천히 벗겨 주었다. 노르망디의 어깨에서는 힘이 빠졌지만, 어째서인지 목소리는 들떠 있었다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": "touch",
+                            "nameColor": "#A9F548FF",
+                            "say": "좋아…… 물러서지 않았어.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 5,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "이게 바로 내가 바라던 결과야.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "스타킹을 다 벗기고 손을 거두려 하자, 그녀는 갑자기 내 팔을 붙잡았다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "내가 양보한 주도권을 네가 받아들였어. 이제야 오늘 밤 균형이 맞춰진 셈이지.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "actorName": "{playername}",
+                            "bgName": "star_level_bg_145",
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "portrait": "zhihuiguan",
+                            "say": "――그래서…? 여기서 끝내려는 건 아니지?",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "당연하지.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "expression": 1,
+                            "hideRecordIco": true,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "노르망디는 살짝 몸을 내밀어 입술이 귀에 닿을 듯한 거리에서 속삭였다.",
+                            "side": 2,
+                            "withoutActorName": true
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "여기 앉아. 오늘 밤 남은 시간도 나와 함께 보내도록 해.",
+                            "side": 2
+                        },
+                        {
+                            "NextIcon": 1,
+                            "actor": 805041,
+                            "bgName": "star_level_bg_145",
+                            "dir": 1,
+                            "expression": 7,
+                            "live2d": true,
+                            "nameColor": "#A9F548FF",
+                            "say": "너와 나 둘 다…… 서로 완전히 균형을 이뤘다고 납득할 때까지…",
+                            "side": 2
+                        }
+                    ]
+                }
+            }
+        ]
+    },
     "1000": {
         "id": 1000,
         "name": "TB 육성 계획",

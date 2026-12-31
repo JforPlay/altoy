@@ -65563,6 +65563,16 @@
                 ],
                 "ship_type_forbidden": [],
                 "anti_siren": 300
+            },
+            {
+                "level": 15,
+                "id": 3465205,
+                "attr_2_value": 45,
+                "damage": "182 x 3",
+                "weapon_id": [
+                    3465205
+                ],
+                "anti_siren": 300
             }
         ]
     },
@@ -176588,6 +176598,17 @@
                 ],
                 "ship_type_forbidden": [],
                 "anti_siren": 300
+            },
+            {
+                "level": 15,
+                "id": 3465204,
+                "attr_2_value": 45,
+                "attr_3_value": 20,
+                "damage": "16 x 6",
+                "weapon_id": [
+                    3465204
+                ],
+                "anti_siren": 300
             }
         ]
     },
@@ -240134,6 +240155,16 @@
                     ]
                 ],
                 "ship_type_forbidden": [],
+                "anti_siren": 300
+            },
+            {
+                "level": 15,
+                "id": 3465203,
+                "attr_2_value": 65,
+                "damage": "107 x 4",
+                "weapon_id": [
+                    3465203
+                ],
                 "anti_siren": 300
             }
         ]
@@ -323971,6 +324002,532 @@
                     ]
                 ],
                 "ship_type_forbidden": [],
+                "anti_siren": 300
+            }
+        ]
+    },
+    "91420": {
+        "id": 91420,
+        "name": "수호의 마음",
+        "icon": "91420",
+        "rarity": 5,
+        "rarity_name": "SSR",
+        "type": 10,
+        "type_name": "기타",
+        "type_name2": "기타",
+        "compare_group": 5,
+        "nationality": 8,
+        "nation_name": "아이리스 리브레",
+        "nation_code": "FFNF",
+        "nation_image": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/nationality/8.webp",
+        "speciality": "<[NA]>",
+        "label": [
+            "FFNF",
+            "DEV"
+        ],
+        "tech": 0,
+        "descrip": "주인공, 영원히 너만을 사랑해!",
+        "ammo": 10,
+        "ammo_icon": [],
+        "ammo_info": [],
+        "torpedo_ammo": 0,
+        "equip_info": [
+            6
+        ],
+        "equip_parameters": {},
+        "attr_info": [
+            {
+                "key": "durability",
+                "name": "내구",
+                "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/mapping_icons/attribute/health_32.webp",
+                "index": 1
+            }
+        ],
+        "part_main": [],
+        "part_sub": [],
+        "levels": [
+            {
+                "level": 1,
+                "id": 91420,
+                "attr_1_value": "250",
+                "weapon_id": [],
+                "upgrade_gold": 20,
+                "upgrade_items": [
+                    [
+                        17001,
+                        1
+                    ]
+                ],
+                "scrap_gold": 25,
+                "scrap_items": [
+                    [
+                        17003,
+                        1
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 2,
+                "id": 91421,
+                "attr_1_value": "280",
+                "weapon_id": [],
+                "upgrade_gold": 60,
+                "upgrade_items": [
+                    [
+                        17001,
+                        3
+                    ]
+                ],
+                "scrap_gold": 30,
+                "scrap_items": [
+                    [
+                        17001,
+                        1
+                    ],
+                    [
+                        17003,
+                        1
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 3,
+                "id": 91422,
+                "attr_1_value": "310",
+                "weapon_id": [],
+                "upgrade_gold": 100,
+                "upgrade_items": [
+                    [
+                        17001,
+                        5
+                    ]
+                ],
+                "scrap_gold": 45,
+                "scrap_items": [
+                    [
+                        17001,
+                        2
+                    ],
+                    [
+                        17003,
+                        1
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 4,
+                "id": 91423,
+                "attr_1_value": "340",
+                "weapon_id": [],
+                "upgrade_gold": 160,
+                "upgrade_items": [
+                    [
+                        17002,
+                        8
+                    ]
+                ],
+                "scrap_gold": 70,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17003,
+                        1
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 5,
+                "id": 91424,
+                "attr_1_value": "370",
+                "weapon_id": [],
+                "upgrade_gold": 220,
+                "upgrade_items": [
+                    [
+                        17002,
+                        11
+                    ]
+                ],
+                "scrap_gold": 110,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        2
+                    ],
+                    [
+                        17003,
+                        1
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 6,
+                "id": 91425,
+                "attr_1_value": "400",
+                "weapon_id": [],
+                "upgrade_gold": 280,
+                "upgrade_items": [
+                    [
+                        17002,
+                        14
+                    ]
+                ],
+                "scrap_gold": 165,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        5
+                    ],
+                    [
+                        17003,
+                        1
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 7,
+                "id": 91426,
+                "attr_1_value": "430",
+                "weapon_id": [],
+                "upgrade_gold": 360,
+                "upgrade_items": [
+                    [
+                        17003,
+                        18
+                    ]
+                ],
+                "scrap_gold": 235,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        8
+                    ],
+                    [
+                        17003,
+                        1
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 8,
+                "id": 91427,
+                "attr_1_value": "460",
+                "weapon_id": [],
+                "upgrade_gold": 440,
+                "upgrade_items": [
+                    [
+                        17003,
+                        22
+                    ]
+                ],
+                "scrap_gold": 325,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        8
+                    ],
+                    [
+                        17003,
+                        6
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 9,
+                "id": 91428,
+                "attr_1_value": "490",
+                "weapon_id": [],
+                "upgrade_gold": 520,
+                "upgrade_items": [
+                    [
+                        17003,
+                        26
+                    ]
+                ],
+                "scrap_gold": 435,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        8
+                    ],
+                    [
+                        17003,
+                        11
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 10,
+                "id": 91429,
+                "attr_1_value": "520",
+                "weapon_id": [],
+                "upgrade_gold": 600,
+                "upgrade_items": [
+                    [
+                        17003,
+                        30
+                    ]
+                ],
+                "scrap_gold": 565,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        8
+                    ],
+                    [
+                        17003,
+                        17
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 11,
+                "id": 91430,
+                "attr_1_value": "550",
+                "weapon_id": [],
+                "upgrade_gold": 800,
+                "upgrade_items": [
+                    [
+                        17004,
+                        35
+                    ]
+                ],
+                "scrap_gold": 715,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        8
+                    ],
+                    [
+                        17003,
+                        25
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ]
+            },
+            {
+                "level": 12,
+                "id": 91431,
+                "attr_1_value": "580",
+                "weapon_id": [],
+                "upgrade_gold": 1000,
+                "upgrade_items": [
+                    [
+                        17004,
+                        40
+                    ]
+                ],
+                "scrap_gold": 915,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        8
+                    ],
+                    [
+                        17003,
+                        25
+                    ],
+                    [
+                        17004,
+                        9
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ],
+                "anti_siren": 100
+            },
+            {
+                "level": 13,
+                "id": 91432,
+                "attr_1_value": "610",
+                "weapon_id": [],
+                "upgrade_gold": 1200,
+                "upgrade_items": [
+                    [
+                        17004,
+                        45
+                    ],
+                    [
+                        17990,
+                        5
+                    ]
+                ],
+                "scrap_gold": 1165,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        8
+                    ],
+                    [
+                        17003,
+                        25
+                    ],
+                    [
+                        17004,
+                        19
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ],
+                "anti_siren": 200
+            },
+            {
+                "level": 14,
+                "id": 91433,
+                "attr_1_value": "640",
+                "weapon_id": [],
+                "upgrade_gold": 0,
+                "upgrade_items": [],
+                "scrap_gold": 1465,
+                "scrap_items": [
+                    [
+                        17001,
+                        3
+                    ],
+                    [
+                        17002,
+                        8
+                    ],
+                    [
+                        17003,
+                        25
+                    ],
+                    [
+                        17004,
+                        30
+                    ]
+                ],
+                "ship_type_forbidden": [],
+                "skill_id": [
+                    [
+                        61190,
+                        1
+                    ]
+                ],
                 "anti_siren": 300
             }
         ]

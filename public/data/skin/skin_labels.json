@@ -1,7 +1,7 @@
 {
   "_meta": {
-    "synced": "2026-12-26",
-    "count": 2507,
+    "synced": "2026-12-31",
+    "count": 2523,
     "checked": 15
   },
   "entries": {
@@ -2288,6 +2288,19 @@
       "posture": "엎드리기",
       "facing": "후면",
       "emphasis": "발바닥",
+      "hairColor": "청발",
+      "hairMultiTone": "그라데이션",
+      "eyeColor": "분홍",
+      "beastFeatures": [
+        "없음"
+      ],
+      "checked": false
+    },
+    "102139": {
+      "eyewear": "없음",
+      "posture": "서기",
+      "facing": "정면",
+      "emphasis": "없음",
       "hairColor": "청발",
       "hairMultiTone": "그라데이션",
       "eyeColor": "분홍",
@@ -5096,6 +5109,19 @@
       "eyeColor": "청색",
       "beastFeatures": [
         "동물귀"
+      ],
+      "checked": false
+    },
+    "107104": {
+      "eyewear": "없음",
+      "posture": "눕기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "은발·백발",
+      "hairMultiTone": "단색",
+      "eyeColor": "청색",
+      "beastFeatures": [
+        "없음"
       ],
       "checked": false
     },
@@ -10516,6 +10542,19 @@
       "eyeColor": "청색",
       "beastFeatures": [
         "없음"
+      ],
+      "checked": false
+    },
+    "206074": {
+      "eyewear": "없음",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "은발·백발",
+      "hairMultiTone": "단색",
+      "eyeColor": "청색",
+      "beastFeatures": [
+        "동물귀"
       ],
       "checked": false
     },
@@ -27189,6 +27228,48 @@
       ],
       "checked": false
     },
+    "801100": {
+      "eyewear": "없음",
+      "posture": "거꾸로",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "분홍",
+      "hairMultiTone": "단색",
+      "eyeColor": "보라",
+      "beastFeatures": [
+        "꼬리",
+        "동물귀"
+      ],
+      "checked": false
+    },
+    "801101": {
+      "eyewear": "없음",
+      "posture": "엎드리기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "분홍",
+      "hairMultiTone": "단색",
+      "eyeColor": "보라",
+      "beastFeatures": [
+        "꼬리",
+        "동물귀"
+      ],
+      "checked": false
+    },
+    "801102": {
+      "eyewear": "없음",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "분홍",
+      "hairMultiTone": "단색",
+      "eyeColor": "보라",
+      "beastFeatures": [
+        "꼬리",
+        "동물귀"
+      ],
+      "checked": false
+    },
     "802010": {
       "eyewear": "없음",
       "posture": "서기",
@@ -27306,6 +27387,19 @@
       ],
       "checked": false
     },
+    "802023": {
+      "eyewear": "없음",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "겨드랑이",
+      "hairColor": "금발",
+      "hairMultiTone": "단색",
+      "eyeColor": "청색",
+      "beastFeatures": [
+        "동물귀"
+      ],
+      "checked": false
+    },
     "802030": {
       "eyewear": "없음",
       "posture": "앉기·무릎꿇기",
@@ -27368,6 +27462,33 @@
       "eyeColor": "보라",
       "beastFeatures": [
         "없음"
+      ],
+      "checked": false
+    },
+    "802050": {
+      "eyewear": "없음",
+      "posture": "서기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "보라",
+      "hairMultiTone": "투톤",
+      "eyeColor": "보라",
+      "beastFeatures": [
+        "날개",
+        "동물귀"
+      ],
+      "checked": false
+    },
+    "802051": {
+      "eyewear": "없음",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "보라",
+      "hairMultiTone": "투톤",
+      "eyeColor": "보라",
+      "beastFeatures": [
+        "동물귀"
       ],
       "checked": false
     },
@@ -27605,6 +27726,32 @@
       "eyeColor": "청색",
       "beastFeatures": [
         "뿔"
+      ],
+      "checked": false
+    },
+    "805040": {
+      "eyewear": "없음",
+      "posture": "서기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "보라",
+      "hairMultiTone": "투톤",
+      "eyeColor": "오드아이",
+      "beastFeatures": [
+        "뿔"
+      ],
+      "checked": false
+    },
+    "805041": {
+      "eyewear": "없음",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "보라",
+      "hairMultiTone": "투톤",
+      "eyeColor": "오드아이",
+      "beastFeatures": [
+        "동물귀"
       ],
       "checked": false
     },
@@ -28416,6 +28563,60 @@
       "eyeColor": "적색",
       "beastFeatures": [
         "없음"
+      ],
+      "checked": false
+    },
+    "901150": {
+      "eyewear": "없음",
+      "posture": "서기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "금발",
+      "hairMultiTone": "단색",
+      "eyeColor": "청색",
+      "beastFeatures": [
+        "없음"
+      ],
+      "checked": false
+    },
+    "901151": {
+      "eyewear": "안대",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "금발",
+      "hairMultiTone": "단색",
+      "eyeColor": "청색",
+      "beastFeatures": [
+        "꼬리",
+        "동물귀"
+      ],
+      "checked": false
+    },
+    "901160": {
+      "eyewear": "없음",
+      "posture": "서기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "청발",
+      "hairMultiTone": "단색",
+      "eyeColor": "청색",
+      "beastFeatures": [
+        "없음"
+      ],
+      "checked": false
+    },
+    "901161": {
+      "eyewear": "없음",
+      "posture": "앉기·무릎꿇기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "청발",
+      "hairMultiTone": "단색",
+      "eyeColor": "청색",
+      "beastFeatures": [
+        "꼬리",
+        "동물귀"
       ],
       "checked": false
     },
@@ -30315,6 +30516,19 @@
       "facing": "정면",
       "emphasis": "겨드랑이",
       "hairColor": "은발·백발",
+      "hairMultiTone": "단색",
+      "eyeColor": "적색",
+      "beastFeatures": [
+        "없음"
+      ],
+      "checked": false
+    },
+    "9705110": {
+      "eyewear": "없음",
+      "posture": "서기",
+      "facing": "정면",
+      "emphasis": "없음",
+      "hairColor": "분홍",
       "hairMultiTone": "단색",
       "eyeColor": "적색",
       "beastFeatures": [

@@ -1895,6 +1895,7 @@
             "메인 스테이지 해역10-3"
         ],
         "rarity": "SR",
+        "retrofit": true,
         "sp_weapon": true
     },
     "10214": {
@@ -19401,6 +19402,36 @@
         ],
         "rarity": "SR"
     },
+    "80110": {
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/801100.webp",
+        "name": "르 팡타스크",
+        "add_get_attr": 9,
+        "add_get_shiptype": [
+            1,
+            20,
+            21
+        ],
+        "add_get_value": 1,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            1,
+            20,
+            21
+        ],
+        "add_level_value": 1,
+        "class": 80101,
+        "id": 80110,
+        "max_star": 6,
+        "pt_get": 32,
+        "pt_level": 50,
+        "pt_upgrage": 66,
+        "nationality": 8,
+        "type": 1,
+        "description": [
+            "이벤트: 나의 주인공에게"
+        ],
+        "rarity": "UR"
+    },
     "80201": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/802010.webp",
         "name": "에밀 베르탱",
@@ -19508,6 +19539,32 @@
             "이벤트: 심연 아래의 비밀"
         ],
         "rarity": "SR"
+    },
+    "80205": {
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/802050.webp",
+        "name": "조르주 레그",
+        "add_get_attr": 1,
+        "add_get_shiptype": [
+            2
+        ],
+        "add_get_value": 2,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            2
+        ],
+        "add_level_value": 1,
+        "class": 80206,
+        "id": 80205,
+        "max_star": 6,
+        "pt_get": 18,
+        "pt_level": 28,
+        "pt_upgrage": 38,
+        "nationality": 8,
+        "type": 2,
+        "description": [
+            "이벤트: 나의 주인공에게"
+        ],
+        "rarity": "SSR"
     },
     "80301": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/803010.webp",
@@ -19717,6 +19774,36 @@
         "type": 5,
         "description": [
             "이벤트: 휘광의 성에서 피어나라"
+        ],
+        "rarity": "UR"
+    },
+    "80504": {
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/805040.webp",
+        "name": "노르망디",
+        "add_get_attr": 1,
+        "add_get_shiptype": [
+            4,
+            5,
+            10
+        ],
+        "add_get_value": 2,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            4,
+            5,
+            10
+        ],
+        "add_level_value": 1,
+        "class": 80504,
+        "id": 80504,
+        "max_star": 6,
+        "pt_get": 56,
+        "pt_level": 86,
+        "pt_upgrage": 114,
+        "nationality": 8,
+        "type": 5,
+        "description": [
+            "이벤트: 나의 주인공에게"
         ],
         "rarity": "UR"
     },
@@ -20359,6 +20446,66 @@
             "소형함 건조"
         ],
         "rarity": "SSR"
+    },
+    "90115": {
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/901150.webp",
+        "name": "카사르",
+        "add_get_attr": 1,
+        "add_get_shiptype": [
+            1,
+            20,
+            21
+        ],
+        "add_get_value": 1,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            1,
+            20,
+            21
+        ],
+        "add_level_value": 1,
+        "class": 90104,
+        "id": 90115,
+        "max_star": 5,
+        "pt_get": 16,
+        "pt_level": 24,
+        "pt_upgrage": 32,
+        "nationality": 9,
+        "type": 1,
+        "description": [
+            "이벤트: 나의 주인공에게"
+        ],
+        "rarity": "SR"
+    },
+    "90116": {
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/901160.webp",
+        "name": "슈발리에 폴",
+        "add_get_attr": 1,
+        "add_get_shiptype": [
+            1,
+            20,
+            21
+        ],
+        "add_get_value": 1,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            1,
+            20,
+            21
+        ],
+        "add_level_value": 1,
+        "class": 90104,
+        "id": 90116,
+        "max_star": 5,
+        "pt_get": 16,
+        "pt_level": 24,
+        "pt_upgrage": 32,
+        "nationality": 9,
+        "type": 1,
+        "description": [
+            "이벤트: 나의 주인공에게"
+        ],
+        "rarity": "SR"
     },
     "90201": {
         "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/902010.webp",
@@ -22942,6 +23089,36 @@
         "type": 5,
         "description": [
             "이벤트: 봄빛 여관 Online"
+        ],
+        "rarity": "SSR"
+    },
+    "970511": {
+        "icon": "https://raw.githubusercontent.com/JforPlay/data_for_toy/main/skin_icon/9705110.webp",
+        "name": "클레망소·META",
+        "add_get_attr": 1,
+        "add_get_shiptype": [
+            4,
+            5,
+            10
+        ],
+        "add_get_value": 1,
+        "add_level_attr": 2,
+        "add_level_shiptype": [
+            4,
+            5,
+            10
+        ],
+        "add_level_value": 2,
+        "class": 970511,
+        "id": 970511,
+        "max_star": 6,
+        "pt_get": 24,
+        "pt_level": 36,
+        "pt_upgrage": 48,
+        "nationality": 97,
+        "type": 5,
+        "description": [
+            "이벤트: 나의 주인공에게"
         ],
         "rarity": "SSR"
     },
